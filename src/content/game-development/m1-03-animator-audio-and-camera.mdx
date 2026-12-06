@@ -1,0 +1,78 @@
+import { Callout, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { AnimatorControllerLab } from "@/components/mdx/GameDevVisualizers";
+
+# Animator Controllers, Audio and Camera Follow
+
+A character that slides across the screen as a single frozen picture feels lifeless. Traditional cartoon animation solves this with a flipbook: playing a sequence of slightly different drawings quickly enough that the eye sees smooth motion. In Unity, a **Sprite Sheet** packs those frames into one image, and an **Animation Clip** stores the sequence and timing.
+
+## Animation window vs Animator window
+
+Unity splits animation work across two similarly named windows that do completely different jobs:
+
+- The **Animation Window** creates or edits a single **Animation Clip** by placing keyframes or sprite frames on a timeline (for example, building `RabbitRun`).
+- The **Animator Window** controls the flow *between* multiple clips using a state machine called an **Animator Controller**.
+
+<Callout tone="orange" label="Exam favorite">
+The Animation window is not the same as the Animator window. **Animation** creates the clip; **Animator** decides which clip plays right now.
+</Callout>
+
+## States, transitions and the four parameter types
+
+An **Animator Controller** connects four building blocks:
+
+1. **Animation Clip:** the actual frame sequence (`RabbitIdle`, `RabbitRun`, `RabbitJump`).
+2. **State:** a node box in the Animator graph that plays one clip.
+3. **Transition:** a directed arrow telling Unity when to move from one state to another. Turn **Has Exit Time = OFF** on gameplay transitions so switching from Idle to Run happens immediately instead of waiting for the current clip to finish.
+4. **Parameter:** a typed variable that your C# script updates to drive transitions.
+
+Unity provides four parameter types:
+
+| Type | Kind of value | Example in Rabbit game | C# method call |
+| --- | --- | --- | --- |
+| **Bool** | `true` or `false` | `IsRunning`, `IsGrounded` | `animator.SetBool("IsRunning", move != 0);` |
+| **Float** | Decimal number | `Speed` | `animator.SetFloat("Speed", speed);` |
+| **Int** | Whole number | `Lives` | `animator.SetInteger("Lives", 3);` |
+| **Trigger** | One-time signal (auto-resets) | `Jump` | `animator.SetTrigger("Jump");` |
+
+Click the controls below to drive the rabbit's Animator Controller and watch the states, transitions, and C# calls respond in real time:
+
+<AnimatorControllerLab />
+
+<Callout tone="orange" label="Case sensitivity">
+Parameter names in C# must match the Animator Controller character for character, including capital letters. Writing `"isrunning"` when the parameter is named `"IsRunning"` fails silently and the animation never switches.
+</Callout>
+
+<ModelAnswer prompt="Given an Animator Controller with Idle, Run, and Jump states, define the four types of Animator parameters and how C# scripts communicate with them.">
+1. **Bool** (`true`/`false`): toggles ongoing states such as `IsRunning` or `IsGrounded` via `animator.SetBool("IsRunning", move != 0)`.
+2. **Float** (decimal): tracks continuous values such as `Speed` via `animator.SetFloat("Speed", speed)`.
+3. **Int** (whole number): tracks discrete counts such as `Lives` via `animator.SetInteger("Lives", lives)`.
+4. **Trigger** (one-time signal that resets automatically): fires instant events such as `Jump` via `animator.SetTrigger("Jump")`.
+</ModelAnswer>
+
+## Sound effects with AudioSource and AudioClip
+
+Unity separates the sound file from the speaker that plays it:
+
+- **AudioClip** is the imported audio asset file (such as `jump.wav` or `coin.wav`).
+- **AudioSource** is the component attached to a GameObject that actually plays audio.
+
+For short sound effects (jumps and coin pickups), turn **Play On Awake = OFF** and call `audioSource.PlayOneShot(jumpSound)` so the clip plays once without overwriting the component's main clip. For looping background music, attach an `AudioSource` to the `Main Camera`, assign the music clip, and enable **Loop**.
+
+## Smooth camera follow in LateUpdate
+
+Keep camera movement in its own script (`CameraFollow.cs`) attached to the **Main Camera**, never on the rabbit itself. Running it inside [LateUpdate](/courses/game-development/csharp-lifecycle-and-movement#the-unity-script-lifecycle) guarantees the rabbit has already finished moving for the frame, and `Vector3.Lerp` glides the camera smoothly toward `target.position + offset`:
+
+```csharp
+void LateUpdate()
+{
+    if (target == null) return;
+    Vector3 desiredPosition = target.position + offset;
+    transform.position = Vector3.Lerp(
+        transform.position,
+        desiredPosition,
+        smoothSpeed * Time.deltaTime
+    );
+}
+```
+
+Next, [Tags, Layers, LayerMask and OOP](/courses/game-development/tags-layers-and-oop) connects the Rabbit, Coins, and GameManager cleanly using Tags, Layers, and object-oriented design.

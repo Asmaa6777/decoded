@@ -287,6 +287,16 @@ const CgSlope = lesson(() => import("@/content/computer-graphics/m3-03-slope-and
 const CgDda = lesson(() => import("@/content/computer-graphics/m3-04-dda.mdx"));
 const CgBresenham = lesson(() => import("@/content/computer-graphics/m3-05-bresenham.mdx"));
 const CgLinesQuiz = lesson(() => import("@/content/computer-graphics/m3-06-lines-quiz.mdx"));
+const GdGameLoop = lesson(() => import("@/content/game-development/m0-01-the-game-loop-and-unity-model.mdx"));
+const GdEditor = lesson(() => import("@/content/game-development/m0-02-editor-windows-and-transforms.mdx"));
+const GdFoundationsQuiz = lesson(() => import("@/content/game-development/m0-03-foundations-quiz.mdx"));
+const GdCSharp = lesson(() => import("@/content/game-development/m1-01-csharp-lifecycle-and-movement.mdx"));
+const GdPhysics = lesson(() => import("@/content/game-development/m1-02-physics-colliders-and-parenting.mdx"));
+const GdAnimator = lesson(() => import("@/content/game-development/m1-03-animator-audio-and-camera.mdx"));
+const GdTagsLayers = lesson(() => import("@/content/game-development/m2-01-tags-layers-and-oop.mdx"));
+const GdDebugScripts = lesson(() => import("@/content/game-development/m2-02-reading-and-debugging-scripts.mdx"));
+const Gd3D = lesson(() => import("@/content/game-development/m2-03-from-2d-to-3d.mdx"));
+const GdFinalQuiz = lesson(() => import("@/content/game-development/m2-04-final-quiz.mdx"));
 
 import { ahmedAlghali, asmaaFarouq, type Author } from "./authors";
 
@@ -1241,6 +1251,47 @@ export const courses: Course[] = [
           { slug: "dda", title: "The DDA Line Algorithm", duration: "14 min", Component: CgDda },
           { slug: "bresenham", title: "Bresenham's Line Algorithm", duration: "14 min", Component: CgBresenham },
           { slug: "lines-quiz", title: "Quiz: Drawing Lines", duration: "12 min", kind: "quiz", Component: CgLinesQuiz },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "game-development",
+    title: "Game Development",
+    tagline: "How real-time loops, physics, state machines, and C# scripts turn scenes into playable worlds.",
+    description:
+      "The game loop and Unity's object model, Editor windows and transforms, C# scripting lifecycle (Update vs FixedUpdate), 2D physics, colliders vs triggers, Animator Controllers and parameters, Tags, Layers, LayerMask, OOP architecture, script debugging, and 3D fundamentals. Step through one live Rabbit and Coin platformer to see every concept run.",
+    accent: "mint",
+    status: "available",
+    rounds: 3,
+    authors: [ahmedAlghali],
+    modules: [
+      {
+        title: "The Engine and the Workspace",
+        blurb: "How the game loop runs every frame, Unity's six building blocks, and the Editor windows.",
+        lessons: [
+          { slug: "the-game-loop-and-unity-model", title: "The Game Loop and Unity's Object Model", duration: "10 min", Component: GdGameLoop },
+          { slug: "editor-windows-and-transforms", title: "Editor Windows, Transforms and Assets", duration: "10 min", Component: GdEditor },
+          { slug: "foundations-quiz", title: "Quiz: The Engine and the Workspace", duration: "8 min", kind: "quiz", Component: GdFoundationsQuiz },
+        ],
+      },
+      {
+        title: "C# Scripting and 2D Physics",
+        blurb: "Script lifecycle, Update vs FixedUpdate, Rigidbody2D, triggers, Animator Controllers, audio, and camera follow.",
+        lessons: [
+          { slug: "csharp-lifecycle-and-movement", title: "C# Scripting, Lifecycle and Movement", duration: "12 min", Component: GdCSharp },
+          { slug: "physics-colliders-and-parenting", title: "Rigidbody2D, Colliders, Triggers and Parenting", duration: "12 min", Component: GdPhysics },
+          { slug: "animator-audio-and-camera", title: "Animator Controllers, Audio and Camera Follow", duration: "12 min", Component: GdAnimator },
+        ],
+      },
+      {
+        title: "Architecture, OOP and 3D Space",
+        blurb: "Tags, Layers, LayerMask, Empty GameObjects, tracing and fixing Unity C# scripts, and moving from 2D to 3D.",
+        lessons: [
+          { slug: "tags-layers-and-oop", title: "Tags, Layers, LayerMask and OOP", duration: "12 min", Component: GdTagsLayers },
+          { slug: "reading-and-debugging-scripts", title: "Reading and Debugging Unity Scripts", duration: "14 min", Component: GdDebugScripts },
+          { slug: "from-2d-to-3d", title: "From 2D Scenes to 3D Worlds", duration: "10 min", Component: Gd3D },
+          { slug: "final-quiz", title: "Quiz: Physics, Scripting and 3D", duration: "10 min", kind: "quiz", Component: GdFinalQuiz },
         ],
       },
     ],

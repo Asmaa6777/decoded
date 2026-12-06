@@ -143,6 +143,15 @@ const COURSE_GLYPHS: Record<string, (p: IconProps) => JSX.Element> = {
       <circle cx="12" cy="12" r="1.5" fill="currentColor" />
     </svg>
   ),
+  // game controller: d-pad and action buttons
+  "game-development": ({ className }) => (
+    <svg {...base} className={className}>
+      <rect x="2.5" y="6.5" width="19" height="11" rx="5.5" />
+      <path d="M6.5 12h4M8.5 10v4" />
+      <circle cx="15.5" cy="10.8" r="0.9" fill="currentColor" stroke="none" />
+      <circle cx="17.5" cy="13.2" r="0.9" fill="currentColor" stroke="none" />
+    </svg>
+  ),
 };
 
 /** The course's glyph, or a plain square for a course without one yet. */

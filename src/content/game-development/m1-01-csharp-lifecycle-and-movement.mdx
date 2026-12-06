@@ -1,0 +1,73 @@
+import { Callout, ModelAnswer } from "@/components/mdx/MdxComponents";
+
+# C# Scripting, Lifecycle and Movement
+
+A scene filled with sprites and cubes sits completely still until code gives it rules. In Unity, those rules are written in **C#**, and every **C# script** is a [Component](/courses/game-development/the-game-loop-and-unity-model#unitys-six-core-building-blocks) attached to a GameObject. You can edit and debug Unity C# scripts directly from Visual Studio, VS Code, or MonoDevelop.
+
+## Class rules, variables and access modifiers
+
+For Unity to recognize and attach a script, two rules are strict:
+
+1. The `.cs` file name must match the `public class` name exactly (for example, `Movement.cs` defines `public class Movement`).
+2. The class must inherit from **MonoBehaviour** (`: MonoBehaviour`), which lets Unity attach it to a GameObject and invoke lifecycle methods automatically.
+
+Inside a class, **variables** (called **fields**) store data using typed declarations: `float` for decimal numbers (ending with `f`, such as `5f`), `int` for whole numbers, `string` for text, and `bool` for `true` or `false`.
+
+Access modifiers decide who can see and edit a field:
+
+- **`public`** fields appear in the [Inspector](/courses/game-development/editor-windows-and-transforms#the-six-unity-editor-windows) so you can tune values like `speed` without editing code, and other scripts can access them.
+- **`private`** fields stay hidden from the Inspector and can only be read or changed inside their own class, protecting internal state such as `private int score = 0;`.
+
+## The Unity script lifecycle
+
+Unity scripts do not start from a `main()` method. Instead, Unity calls five **lifecycle methods** at specific moments while a GameObject is active:
+
+| Method | When Unity calls it | Best used for |
+| --- | --- | --- |
+| **`Awake()`** | First, when the script instance initializes (even before `Start`). | Setting up the object's own internal state. |
+| **`Start()`** | Once, right before the first frame update when the script is enabled. | Caching components (`GetComponent<>()`), finding managers, initializing UI text. |
+| **`Update()`** | Once every rendered frame (variable rate depending on FPS, often ~60 times per second). | Reading player input, checking game conditions, animations, and non-physics movement. |
+| **`FixedUpdate()`** | On a fixed, consistent physics timestep independent of frame rate. | Physics calculations and applying forces to a `Rigidbody` or `Rigidbody2D`. |
+| **`LateUpdate()`** | Every frame, immediately after all `Update()` methods finish. | Camera follow scripts so the camera moves smoothly after the player has already moved. |
+
+<Callout tone="orange" label="Two classic lifecycle traps">
+First, `Start()` is not the first code that runs on initialization: **`Awake()`** runs before `Start()`. Second, do not use `Awake()` to pass data from one object to another, because other objects may not have finished initializing yet; use `Start()` or public methods for cross-object communication.
+</Callout>
+
+## Update vs FixedUpdate
+
+Because `Update()` is tied to rendering speed, a fast machine running at 120 FPS calls `Update()` twice as often as a 60 FPS machine. That makes `Update()` ideal for responsive keyboard input, but unreliable for raw physics forces. `FixedUpdate()` runs on a fixed clock interval regardless of frame rate, keeping gravity, acceleration, and `AddForce()` deterministic across every machine.
+
+<ModelAnswer prompt="Compare Update() and FixedUpdate() in Unity C#.">
+- `Update()` runs once per rendered frame at a variable interval that depends on the device's frame rate (FPS). Use it for reading player input, checking game conditions, updating animations, and non-physics movement multiplied by `Time.deltaTime`.
+- `FixedUpdate()` runs on a fixed, consistent physics timestep independent of FPS. Use it for physics calculations and applying forces to `Rigidbody` or `Rigidbody2D` components (such as `rb.AddForce()`).
+</ModelAnswer>
+
+## Input, vectors and Time.deltaTime
+
+To move a character smoothly across any frame rate, Unity combines three tools:
+
+- **Input:** `Input.GetAxisRaw("Horizontal")` returns `-1` (left), `0` (still), or `+1` (right). `Input.GetKeyDown(KeyCode.Space)` returns `true` only on the single frame Space is pressed.
+- **Vectors:** `Vector2(x, y)` stores 2D coordinates or velocity; `Vector3(x, y, z)` stores 3D coordinates, directions, or scale.
+- **Time:** `Time.time` is total seconds since game start, `Time.timeScale` controls the speed of game time, and **`Time.deltaTime`** is the time in seconds since the previous frame.
+
+```csharp
+using UnityEngine;
+
+public class Movement : MonoBehaviour
+{
+    public float speed = 5f;
+
+    void Update()
+    {
+        float h = Input.GetAxisRaw("Horizontal");
+        float v = Input.GetAxisRaw("Vertical");
+        Vector3 direction = new Vector3(h, v, 0f);
+        transform.position += direction * speed * Time.deltaTime;
+    }
+}
+```
+
+Multiplying `direction * speed` by `Time.deltaTime` makes movement **frame-rate independent**: whether the game runs at 30 FPS or 144 FPS, the character travels 5 units per second.
+
+Next, [Rigidbody2D, Colliders, Triggers and Parenting](/courses/game-development/physics-colliders-and-parenting) hands movement over to Unity's 2D physics engine and distinguishes solid collisions from coin triggers.

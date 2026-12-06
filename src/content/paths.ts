@@ -68,5 +68,5 @@ export const trackGroups: TrackGroup[] = [
     courses: ["algorithm-design-and-analysis", "data-structures", "computational-mathematics", "advanced-algorithms"],
   },
   { slug: "systems", title: "Systems", courses: ["operating-systems", "computer-networks", "distributed-systems", "advanced-software-engineering"] },
-  { slug: "theory", title: "Theory & graphics", courses: ["theory-of-computation", "computer-graphics"] },
+  { slug: "theory", title: "Theory & graphics", courses: ["theory-of-computation", "computer-graphics", "game-development"] },
 ];
