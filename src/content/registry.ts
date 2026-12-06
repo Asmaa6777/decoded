@@ -125,6 +125,8 @@ const CmSound = lesson(() => import("@/content/computational-mathematics/m4-01-s
 const CmNoise = lesson(() => import("@/content/computational-mathematics/m4-02-noise-and-averaging.mdx"));
 const CmAvgConv = lesson(() => import("@/content/computational-mathematics/m4-03-averaging-is-convolution.mdx"));
 const CmTradeOff = lesson(() => import("@/content/computational-mathematics/m4-04-measuring-the-trade-off.mdx"));
+const LdElectricity = lesson(() => import("@/content/logic-design/m0-02-what-is-electricity.mdx"));
+const LdVoltageSwitches = lesson(() => import("@/content/logic-design/m0-03-voltage-current-and-switches.mdx"));
 const LdSignals = lesson(() => import("@/content/logic-design/m0-01-signals.mdx"));
 const LdNumbers = lesson(() => import("@/content/logic-design/m1-01-number-systems.mdx"));
 const LdArithmetic = lesson(() => import("@/content/logic-design/m1-02-binary-arithmetic.mdx"));
@@ -750,9 +752,11 @@ export const courses: Course[] = [
     authors: [ahmedAlghali],
     modules: [
       {
-        title: "Signals",
-        blurb: "Why digital hardware settles for two values, and what a clock does.",
+        title: "Electricity and Signals",
+        blurb: "What electricity and current physically are, how voltage becomes a switch, and why digital hardware settles for two values.",
         lessons: [
+          { slug: "what-is-electricity", title: "What Electricity Actually Is", duration: "10 min", Component: LdElectricity },
+          { slug: "voltage-current-and-switches", title: "Voltage, Current, Resistance and the First Switch", duration: "10 min", Component: LdVoltageSwitches },
           { slug: "signals", title: "Signals: Why Computers Use Only Two Values", duration: "9 min", Component: LdSignals },
         ],
       },
