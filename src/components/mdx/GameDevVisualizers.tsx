@@ -275,8 +275,10 @@ export function AnimatorControllerLab() {
 type PlaygroundPreset = "all" | "physics" | "layers" | "camera";
 
 export function RabbitPlayground({ preset = "all" }: { preset?: PlaygroundPreset }) {
+  const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const keysRef = useRef({ left: false, right: false, jumpQueued: false });
+  const audioCtxRef = useRef<AudioContext | null>(null);
   const stateRef = useRef({
     x: 90,
     y: 190,
@@ -302,16 +304,104 @@ export function RabbitPlayground({ preset = "all" }: { preset?: PlaygroundPreset
   const [cameraLerp, setCameraLerp] = useState(true);
   const [showColliders, setShowColliders] = useState(preset === "all" || preset === "physics");
   const [showLayers, setShowLayers] = useState(preset === "all" || preset === "layers");
+  const [muted, setMuted] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [kbdActive, setKbdActive] = useState(false);
   const [consoleLog, setConsoleLog] = useState<string[]>([
-    'Start() -> rb = GetComponent<Rigidbody2D>();',
+    'Start() -> rb = GetComponent<Rigidbody2D>(); // Click canvas to control with A/D or Arrows + Space',
   ]);
 
-  const settingsRef = useRef({ gravityScale, coinsAreTriggers, cameraLerp, showColliders, showLayers });
-  settingsRef.current = { gravityScale, coinsAreTriggers, cameraLerp, showColliders, showLayers };
+  const settingsRef = useRef({ gravityScale, coinsAreTriggers, cameraLerp, showColliders, showLayers, muted });
+  settingsRef.current = { gravityScale, coinsAreTriggers, cameraLerp, showColliders, showLayers, muted };
+
+  const playBeep = (freq: number, dur: number, type: OscillatorType = "sine") => {
+    if (settingsRef.current.muted) return;
+    try {
+      if (!audioCtxRef.current) {
+        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(0.07, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + dur);
+    } catch {
+      /* ignore audio context errors in restricted environments */
+    }
+  };
 
   const pushLog = (msg: string) => {
     setConsoleLog((prev) => [...prev.slice(-3), msg]);
   };
+
+  const toggleFullscreen = async () => {
+    const el = wrapRef.current;
+    if (!el) return;
+    try {
+      if (!document.fullscreenElement) {
+        await el.requestFullscreen();
+        el.focus();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      /* fullscreen not supported */
+    }
+  };
+
+  useEffect(() => {
+    const onFs = () => setIsFullscreen(document.fullscreenElement === wrapRef.current);
+    document.addEventListener("fullscreenchange", onFs);
+    return () => document.removeEventListener("fullscreenchange", onFs);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "TEXTAREA" || (target.tagName === "INPUT" && (target as HTMLInputElement).type === "text"))) {
+        return;
+      }
+      const wrap = wrapRef.current;
+      if (!wrap) return;
+      const rect = wrap.getBoundingClientRect();
+      const inView = rect.top < window.innerHeight && rect.bottom > 0;
+      if (!inView && document.fullscreenElement !== wrap) return;
+
+      if (e.code === "ArrowLeft" || e.code === "KeyA") {
+        keysRef.current.left = true;
+        setKbdActive(true);
+        e.preventDefault();
+      } else if (e.code === "ArrowRight" || e.code === "KeyD") {
+        keysRef.current.right = true;
+        setKbdActive(true);
+        e.preventDefault();
+      } else if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+        if (document.activeElement === wrap || document.fullscreenElement === wrap || kbdActive) {
+          keysRef.current.jumpQueued = true;
+          e.preventDefault();
+        }
+      }
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === "ArrowLeft" || e.code === "KeyA") keysRef.current.left = false;
+      if (e.code === "ArrowRight" || e.code === "KeyD") keysRef.current.right = false;
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+    };
+  }, [kbdActive]);
 
   const resetScene = () => {
     stateRef.current.x = 90;
@@ -371,6 +461,7 @@ export function RabbitPlayground({ preset = "all" }: { preset?: PlaygroundPreset
         if (s.isGrounded) {
           s.vy = -440;
           s.isGrounded = false;
+          playBeep(440, 0.13, "triangle");
           pushLog('Space && isGrounded -> rb.linearVelocity.y = jumpForce;');
         } else {
           pushLog("Jump ignored: GroundCheck (LayerMask: Ground) == false.");
@@ -406,6 +497,7 @@ export function RabbitPlayground({ preset = "all" }: { preset?: PlaygroundPreset
           if (cfg.coinsAreTriggers) {
             c.collected = true;
             setScore((sc) => sc + 1);
+            playBeep(760, 0.15, "sine");
             pushLog(`OnTriggerEnter2D -> CompareTag("Player") -> AddPoints(1) -> Destroy(Coin_${c.id});`);
           } else {
             if (s.x + s.w / 2 < c.x) s.x = c.x - c.r - s.w;
@@ -543,21 +635,57 @@ export function RabbitPlayground({ preset = "all" }: { preset?: PlaygroundPreset
   };
 
   return (
-    <div className="my-6 rounded-md border border-border bg-card overflow-hidden not-prose">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-border bg-background/50 text-xs font-mono">
-        <span className="text-mint font-semibold">Rabbit &amp; Coin Live Lab &middot; Score: {score}</span>
-        <button
-          type="button"
-          onClick={resetScene}
-          className="px-2.5 py-1 rounded border border-border hover:border-mint transition"
-        >
-          Reset Coins
-        </button>
+    <div
+      ref={wrapRef}
+      tabIndex={0}
+      onClick={() => {
+        wrapRef.current?.focus();
+        setKbdActive(true);
+      }}
+      className={`my-6 rounded-md border border-border bg-card overflow-hidden not-prose outline-none focus:ring-2 focus:ring-mint/60 ${
+        isFullscreen ? "flex flex-col justify-between h-screen w-screen my-0 rounded-none bg-[#0b1120]" : ""
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-border bg-background/80 text-xs font-mono">
+        <span className="text-mint font-semibold">
+          Rabbit &amp; Coin Live Lab &middot; Score: {score}
+          <span className="ml-2 text-muted-foreground font-normal hidden sm:inline">
+            ({kbdActive ? "Keyboard active: A/D or Arrows + Space" : "Click canvas for Keyboard: A/D + Space"})
+          </span>
+        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); setMuted((m) => !m); }}
+            className="px-2.5 py-1 rounded border border-border hover:border-mint transition"
+          >
+            {muted ? "Sound: OFF" : "Sound: ON"}
+          </button>
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); resetScene(); }}
+            className="px-2.5 py-1 rounded border border-border hover:border-mint transition"
+          >
+            Reset Coins
+          </button>
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); toggleFullscreen(); }}
+            className="px-2.5 py-1 rounded border border-border hover:border-mint transition"
+          >
+            {isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+          </button>
+        </div>
       </div>
 
-      <canvas ref={canvasRef} width={680} height={300} className="w-full h-auto block bg-[#0f172a]" />
+      <canvas
+        ref={canvasRef}
+        width={680}
+        height={300}
+        className={`w-full block bg-[#0f172a] cursor-pointer ${isFullscreen ? "flex-1 object-contain max-h-[76vh]" : "h-auto"}`}
+      />
 
-      <div className="p-3.5 border-t border-border flex flex-wrap items-center justify-between gap-3">
+      <div className="p-3.5 border-t border-border bg-card flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -568,7 +696,7 @@ export function RabbitPlayground({ preset = "all" }: { preset?: PlaygroundPreset
             onTouchEnd={() => hold("left", false)}
             className="px-3 py-1.5 rounded border border-border bg-background text-xs font-mono hover:border-mint"
           >
-            &larr; Left
+            &larr; A / Left
           </button>
           <button
             type="button"
@@ -579,14 +707,14 @@ export function RabbitPlayground({ preset = "all" }: { preset?: PlaygroundPreset
             onTouchEnd={() => hold("right", false)}
             className="px-3 py-1.5 rounded border border-border bg-background text-xs font-mono hover:border-mint"
           >
-            Right &rarr;
+            D / Right &rarr;
           </button>
           <button
             type="button"
             onClick={() => { keysRef.current.jumpQueued = true; }}
             className="px-3 py-1.5 rounded bg-mint text-background text-xs font-mono font-semibold"
           >
-            Jump
+            Space (Jump)
           </button>
         </div>
 
