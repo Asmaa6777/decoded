@@ -34,6 +34,10 @@ A subpath of a shortest path is a shortest path.
 
 **Proof (cut and paste).** If some piece of a shortest path could be replaced by a shorter path between the same two vertices, then the whole path would get shorter. That's impossible, because it was already shortest. ∎
 
+In symbols: split a shortest path $p$ from $u$ to $v$ into three pieces, $u \leadsto x$, then $x \leadsto y$, then $y \leadsto v$, so $w(p) = w(p_{ux}) + w(p_{xy}) + w(p_{yv})$. If some other path $p'_{xy}$ from $x$ to $y$ had $w(p'_{xy}) < w(p_{xy})$, then $u \leadsto x \leadsto y \leadsto v$ using $p'_{xy}$ in the middle would weigh less than $w(p)$. So the middle piece must already be a shortest path from $x$ to $y$.
+
+This is what lets Dijkstra build distances out of other distances: if the best route from A to D goes A, C, B, D, then the first part, A, C, B, is the best route from A to B. So $\delta(s, v) = \delta(s, u) + w(u, v)$, where $u$ is the vertex just before $v$ on a shortest path.
+
 ### Triangle inequality
 
 <Callout tone="violet" label="Theorem">
@@ -50,6 +54,8 @@ $$
 
 If a graph $G$ contains a **negative-weight cycle**, some shortest paths may not exist. Going round the cycle once more always makes the path cheaper, so there's no minimum.
 
+For example, with edges $x \xrightarrow{2} y$ and $y \xrightarrow{-3} x$, the cycle $x \to y \to x$ weighs $2 - 3 = -1$. A path from $x$ to $y$ costs 2 directly, 1 after one lap of the cycle, 0 after two laps, and so on downwards forever. So $\delta(x, y) = -\infty$. A negative **edge** on its own is fine; it's a negative **cycle** that breaks the definition. (Dijkstra, below, can't handle even a single negative edge, but that's a limit of the algorithm, not of the problem.)
+
 ## Single-source shortest paths
 
 **Problem.** From a given source vertex $s \in V$, find the shortest-path weights $\delta(s, v)$ for **all** $v \in V$.
@@ -61,6 +67,8 @@ If all the edge weights $w(u, v)$ are **non-negative**, all the shortest-path we
 1. Maintain a set $S$ of vertices whose shortest-path distances from $s$ are **known**.
 2. At each step, add to $S$ the vertex $v \in V - S$ whose **distance estimate** from $s$ is minimal.
 3. Update the distance estimates of the vertices adjacent to $v$.
+
+A picture that helps: pour water in at $s$, and let it spread along the edges at a steady speed, with each edge's weight as its length. Vertices get wet in order of their distance from $s$. The set $S$ is the wet vertices, and the next one to get wet is always the dry vertex closest to the water. Dijkstra simulates exactly that, one vertex at a time.
 
 ## Dijkstra's algorithm
 
@@ -81,9 +89,24 @@ while Q ≠ ∅
 
 The `if` test is called **relaxing** the edge $(u, v)$: *is going through $u$ a shortcut to $v$?* If yes, lower $v$'s estimate, and remember $u$ as $v$'s **predecessor** $\pi[v]$.
 
+### Relaxation, slowly
+
+Each vertex carries two values:
+
+- $d[v]$, the **distance estimate**: the length of the best path from $s$ to $v$ found **so far**. It starts at $\infty$ ("no path found yet") and can only go down.
+- $\pi[v]$, the **predecessor**: the vertex just before $v$ on that best path so far.
+
+Relaxing the edge $(u, v)$ compares two routes to $v$: the best one known, of length $d[v]$, and the route "best way to $u$, then the edge to $v$", of length $d[u] + w(u, v)$. If the second is shorter, it becomes the new best.
+
+**With numbers.** In the example below, after A is finished, $d[B] = 10$ (straight from A). Then C is finished with $d[C] = 3$, and the edge $C \to B$ has weight 4. Relaxing it: $d[C] + w(C, B) = 3 + 4 = 7 < 10$, so $d[B]$ drops to 7 and $\pi[B]$ becomes C. The route A, C, B beats the direct edge A, B.
+
+The name comes from thinking of $d[v] \le d[u] + w(u, v)$ as a rule every edge should obey once the distances are right. While it's broken, $d[v]$ is too high, and relaxing the edge lowers $d[v]$ until it holds again.
+
+Dijkstra's greedy choice is the EXTRACT-MIN line: of all the vertices not yet finished, it trusts the one with the smallest estimate, declares that estimate final, and relaxes that vertex's edges. The correctness proof below shows why that trust is justified when no edge is negative.
+
 ### Example
 
-The lecture's graph has non-negative edge weights. Step through it:
+The lecture's graph has non-negative edge weights. Its edges are $A \xrightarrow{10} B$, $A \xrightarrow{3} C$, $B \xrightarrow{1} C$, $C \xrightarrow{4} B$, $B \xrightarrow{2} D$, $C \xrightarrow{8} D$, $C \xrightarrow{2} E$, $D \xrightarrow{7} E$ and $E \xrightarrow{9} D$. Step through it:
 
 1. **Initialize:** $d[A] = 0$, everything else $\infty$.
 2. **"A" ← EXTRACT-MIN(Q).** $S = \{A\}$. Relax all edges leaving A: $d[B] = 10$, $d[C] = 3$.
@@ -95,6 +118,51 @@ The lecture's graph has non-negative edge weights. Step through it:
 <DijkstraVisualizer graph="lecture" />
 
 The number above each vertex is its current estimate $d[v]$. The purple edges are the **shortest-path tree**: each vertex's edge from $\pi[v]$. The table underneath records the estimates after each round.
+
+Here is the same run on paper. Each row is one extraction; the columns show $d$ after that vertex's edges are relaxed. A dot means the vertex is finished, and a bold value is one that this round lowered.
+
+| Round | Extract (its $d$) | A | B | C | D | E |
+| --- | --- | --- | --- | --- | --- | --- |
+| start | | 0 | ∞ | ∞ | ∞ | ∞ |
+| 1 | A (0) | · | **10** | **3** | ∞ | ∞ |
+| 2 | C (3) | · | **7** | · | **11** | **5** |
+| 3 | E (5) | · | 7 | · | 11 | · |
+| 4 | B (7) | · | · | · | **9** | · |
+| 5 | D (9) | · | · | · | · | · |
+
+Worth noticing:
+
+- **Round 2** lowers B from 10 to 7, the relaxation worked through above.
+- **Round 3** tries $E \to D$: $5 + 9 = 14$, which is not below 11, so nothing changes. A relaxation that fails is still a relaxation; it just finds no shortcut.
+- **Round 4** tries $B \to C$: $7 + 1 = 8$, but C is already finished at 3, so it's ignored. Then $B \to D$: $7 + 2 = 9 < 11$, so D drops to 9.
+- The extracted values $0, 3, 5, 7, 9$ never go down. That's the water picture: vertices are finished in order of distance.
+
+The final answer is $d = [0, 7, 3, 9, 5]$ for A to E, with $\pi[B] = C$, $\pi[C] = A$, $\pi[D] = B$ and $\pi[E] = C$.
+
+### Reading the paths back from $\pi$
+
+Dijkstra only stores one predecessor per vertex, but that's enough to rebuild every shortest path. Start at the target and follow $\pi$ backwards until you reach $s$, then reverse:
+
+```text
+PRINT-PATH(s, v)
+    if v = s
+        then print s
+    else if π[v] = NIL
+        then print "no path from s to v"
+    else PRINT-PATH(s, π[v])
+         print v
+```
+
+For D: $\pi[D] = B$, $\pi[B] = C$, $\pi[C] = A$. Reversed, that's A, C, B, D, with weight $3 + 4 + 2 = 9$, matching $d[D]$.
+
+| Vertex | Path | Weight |
+| --- | --- | --- |
+| B | A → C → B | 7 |
+| C | A → C | 3 |
+| D | A → C → B → D | 9 |
+| E | A → C → E | 5 |
+
+The $\pi$ edges together form a tree rooted at $s$, the **shortest-path tree**. It has $|V| - 1$ edges, like a spanning tree, but it's a different thing from an MST: it minimises each path from $s$, not the total weight of the tree.
 
 ### A worked table
 
@@ -118,6 +186,8 @@ Initializing $d[s] \leftarrow 0$ and $d[v] \leftarrow \infty$ for all $v \in V -
 
 The estimates are always **too high or exactly right**, never too low.
 
+The proof below has three parts. Part I says estimates never undershoot. Part II says that relaxing the right edge at the right time makes an estimate exact. Part III shows that Dijkstra always relaxes the right edge in time, so every vertex is exact when it's finished.
+
 **Proof.** Suppose not. Let $v$ be the first vertex for which $d[v] < \delta(s, v)$, and let $u$ be the vertex that caused $d[v]$ to change: $d[v] = d[u] + w(u, v)$. Then
 
 $$
@@ -130,6 +200,8 @@ d[v] &< \delta(s, v) && \text{supposition} \\
 $$
 
 So $d[v] < d[u] + w(u, v)$, which contradicts $d[v] = d[u] + w(u, v)$. ∎
+
+In plain words: every finite $d[v]$ is the length of some real path from $s$ to $v$ (the one you get by following $\pi$), and no real path can be shorter than the shortest one. The initial values are fine too: $d[s] = 0 = \delta(s, s)$ when there are no negative cycles, and $\infty$ is never too low.
 
 ### Part II
 
@@ -145,6 +217,8 @@ $$
 
 and the algorithm sets $d[v] = d[u] + w(u, v) = \delta(s, v)$. ∎
 
+**On the example:** a shortest path to D is A, C, B, D, so $u = B$. Once $d[B] = \delta(A, B) = 7$ is exact (round 4), relaxing $B \to D$ sets $d[D] = 7 + 2 = 9 = \delta(A, D)$. Before that, D had the estimate 11, which was too high, as Part I allows.
+
 ### Part III
 
 <Callout tone="mint" label="Theorem">
@@ -153,7 +227,7 @@ Dijkstra's algorithm terminates with $d[v] = \delta(s, v)$ for all $v \in V$.
 
 **Proof.** It's enough to show that $d[v] = \delta(s, v)$ for every $v \in V$ **at the moment $v$ is added to $S$**, because by Part I, estimates never go below the true distance afterwards.
 
-Suppose $u$ is the **first** vertex added to $S$ with $d[u] > \delta(s, u)$. Let $y$ be the first vertex in $V - S$ along a shortest path from $s$ to $u$. Let $x$ be the vertex just before $y$ on that path; $x$ is in $S$. Look at the moment just before $u$ is added to $S$.
+Suppose $u$ is the **first** vertex added to $S$ with $d[u] > \delta(s, u)$. ($u \ne s$, because $d[s] = 0$ is exact.) Follow a shortest path from $s$ to $u$. It starts inside $S$ (at $s$) and ends outside it (at $u$), so at some point it steps out of $S$. Let $y$ be the first vertex in $V - S$ along a shortest path from $s$ to $u$. Let $x$ be the vertex just before $y$ on that path; $x$ is in $S$. Look at the moment just before $u$ is added to $S$.
 
 - Since $u$ is the first violation, $d[x] = \delta(s, x)$.
 - When $x$ was added to $S$, the edge $(x, y)$ was relaxed, so by Part II, $d[y] = \delta(s, y)$.
@@ -165,11 +239,19 @@ $$
 
 But $u$ was chosen by EXTRACT-MIN, so $d[u] \le d[y]$. **Contradiction.** ∎
 
+(If $y = u$, the chain says $d[u] = \delta(s, u)$ directly, which already contradicts $d[u] > \delta(s, u)$.)
+
+The idea in one sentence: if $u$'s estimate were wrong, some vertex $y$ on the true shortest path to $u$ would have a smaller estimate than $u$, and EXTRACT-MIN would have picked $y$ first.
+
 This is exactly where **non-negative weights** are needed. With a negative edge further along the path, $\delta(s, y)$ could be *bigger* than $\delta(s, u)$, and the argument breaks.
 
 <Callout tone="orange" label="The usual slip: negative edges">
 Running Dijkstra on a graph with a negative edge. Take $A \xrightarrow{1} B$, $A \xrightarrow{3} C$, $C \xrightarrow{-3} B$, $B \xrightarrow{1} D$. Dijkstra finishes $B$ at 1, then $D$ at 2, and only then looks at $C$. The edge $C \to B$ lowers $d[B]$ to 0, but $D$ has already been finished and is never fixed. It reports $d[D] = 2$, while the real shortest path $A \to C \to B \to D$ costs $3 - 3 + 1 = 1$. With negative edges, use the Bellman–Ford algorithm instead.
 </Callout>
+
+Step through that graph below and watch the moment the negative edge is found: B is already finished, so the cheaper route is ignored, and D keeps the wrong answer.
+
+<DijkstraVisualizer graph="negative" />
 
 ## Analysis of Dijkstra
 
@@ -180,7 +262,7 @@ $$
 \text{Time} = \Theta(V) \cdot T_{\text{EXTRACT-MIN}} + \Theta(E) \cdot T_{\text{DECREASE-KEY}}
 $$
 
-**Note:** it's the same formula as in the analysis of Prim's MST algorithm, because the two algorithms have the same shape. Only the key is different: the *edge weight* for Prim, and the *path length so far* for Dijkstra.
+**Note:** it's the same formula as in the [analysis of Prim's MST algorithm](/courses/advanced-algorithms/minimum-spanning-trees#analysis-of-prim), because the two algorithms have the same shape. Only the key is different: the *edge weight* for Prim, and the *path length so far* for Dijkstra.
 
 | $Q$ | $T_{\text{EXTRACT-MIN}}$ | $T_{\text{DECREASE-KEY}}$ | Total |
 | --- | --- | --- | --- |
@@ -231,6 +313,15 @@ The vertices come out in the order `a b d c e g i f h`, with distances 0, 1, 1, 
 You met BFS in the first algorithms course, on undirected graphs. Here it runs on the lecture's directed graph. The arrows show each edge's direction, and the queue fills in exactly the order of the table:
 
 <GraphTraversal algorithm="bfs" directed nodes={[{ id: 0, x: 40, y: 30, label: "a" }, { id: 1, x: 40, y: 135, label: "b" }, { id: 2, x: 40, y: 240, label: "c" }, { id: 3, x: 188, y: 80, label: "d" }, { id: 4, x: 188, y: 185, label: "e" }, { id: 5, x: 325, y: 30, label: "f" }, { id: 6, x: 325, y: 135, label: "g" }, { id: 7, x: 474, y: 30, label: "h" }, { id: 8, x: 474, y: 185, label: "i" }]} edges={[{ from: 0, to: 3 }, { from: 0, to: 1 }, { from: 3, to: 1 }, { from: 3, to: 4 }, { from: 1, to: 4 }, { from: 1, to: 2 }, { from: 4, to: 2 }, { from: 4, to: 6 }, { from: 4, to: 8 }, { from: 5, to: 3 }, { from: 5, to: 7 }, { from: 6, to: 5 }, { from: 6, to: 8 }, { from: 7, to: 6 }, { from: 8, to: 7 }]} />
+
+<Callout tone="mint" label="Recap">
+- $d[v]$ is the best distance found so far; it starts at $\infty$ and only goes down. $\pi[v]$ remembers where that best path came from.
+- **Relaxing** $(u, v)$: if $d[u] + w(u, v) < d[v]$, lower $d[v]$ and set $\pi[v] = u$.
+- **Dijkstra** finishes the unfinished vertex with the smallest $d$, then relaxes its edges. Vertices finish in order of distance.
+- It's correct only when **no edge is negative**. One negative edge can leave a finished vertex with a wrong distance.
+- Same running time as Prim: $O(V^2)$ with an array, $O(E \lg V)$ with a binary heap.
+- All edges weigh 1? A FIFO queue is enough: that's BFS, $O(V + E)$.
+</Callout>
 
 <ApplicationsGrid>
   <PracticalApplication title="Navigation and maps" tool="GOOGLE MAPS · OSRM">
