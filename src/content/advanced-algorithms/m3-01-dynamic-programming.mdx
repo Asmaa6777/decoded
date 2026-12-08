@@ -1,10 +1,13 @@
 import { Callout, PracticalApplication, ApplicationsGrid, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
 import { KnapsackTable, LeetCodeProblems } from "@/components/mdx/AlgoVisualizers";
 import { DPVisualizer, FibonacciCalls } from "@/components/mdx/AdvancedVisualizers";
+import { FibCallTree } from "@/components/mdx/DesignVisualizers";
 
 # Dynamic Programming
 
-**Dynamic programming** (DP) is a general technique for designing algorithms. It was invented by the American mathematician **Richard Bellman** in the 1950s to solve **optimization** problems. "Programming" here means **planning** (filling in a table), not writing code.
+Write the Fibonacci numbers as a recursive function, straight from their definition, and ask it for $f(40)$. It makes **331,160,281 calls**. Ask for $f(50)$ and it makes over 40 billion. The function isn't doing anything hard: it adds two numbers. It is doing the **same** additions again and again, because nobody wrote the answers down.
+
+**Dynamic programming** (DP) is the fix. It is a general technique for designing algorithms, invented by the American mathematician **Richard Bellman** in the 1950s to solve [optimization problems](/courses/advanced-algorithms/greedy-algorithms#optimization-problems). "Programming" here means **planning**, in the sense of filling in a schedule or a table, not writing code. Bellman later said he also liked the name because it sounded harmless: his work was paid for by people who didn't like the word "research".
 
 <Callout tone="violet" label="The main idea">
 1. Set up a **recurrence** that relates the solution of a larger instance to solutions of some **smaller instances**.
@@ -13,25 +16,101 @@ import { DPVisualizer, FibonacciCalls } from "@/components/mdx/AdvancedVisualize
 4. **Extract** the solution to the original instance from that table.
 </Callout>
 
-[Divide and conquer](/courses/advanced-algorithms/divide-and-conquer) also splits a problem into smaller ones. The difference is that DP's subproblems **overlap**: the same small instance is needed again and again. Saving each answer in a table means it's never computed twice.
+## When dynamic programming works
+
+DP needs two things from a problem.
+
+**Overlapping subproblems.** A problem has **overlapping subproblems** when solving it the obvious recursive way asks for the same smaller instance many times. $f(5)$ needs $f(4)$ and $f(3)$, and $f(4)$ needs $f(3)$ again. Without a table, $f(3)$ is worked out twice, $f(2)$ three times, $f(1)$ five times.
+
+**Optimal substructure.** A problem has **optimal substructure** when a best solution is built from best solutions of smaller instances. Think of the fastest drive from your home to the airport that passes the train station. Its first part, home to station, must itself be the fastest way from home to the station. If it weren't, you could swap in the faster way and the whole trip would get faster.
+
+[Divide and conquer](/courses/advanced-algorithms/divide-and-conquer) also splits a problem into smaller ones. The difference is the overlap. Merge sort splits an array into two halves that share no elements, so no piece is ever sorted twice and there is nothing to save. DP's subproblems **overlap**, so saving each answer in a table means it's never computed twice.
 
 Algorithm Design and Analysis has a slower introduction to [dynamic programming](/courses/algorithm-design-and-analysis/dynamic-programming#the-problem-with-plain-recursion), built around the knapsack problem.
 
 ## Example: Fibonacci numbers
 
 $$
-f(0) = 0, \qquad f(1) = 1, \qquad f(n) = f(n-1) + f(n-2)
+f(0) = 0, \qquad f(1) = 1, \qquad f(n) = f(n-1) + f(n-2) \quad \text{for } n \ge 2
 $$
 
-**Top-down (recursively):** $f(n)$ calls $f(n-1)$ and $f(n-2)$. Then $f(n-1)$ calls $f(n-2)$ *again*, plus $f(n-3)$, and so on. The same values are recomputed an exponential number of times.
+### Top-down, without a table
 
-**Bottom-up (iteratively):** fill a table from the smallest instance up, so each value is computed once:
+The definition turns straight into code: `f(n)` returns `f(n-1) + f(n-2)`. Each call makes two more calls, and those make two more. Step through the calls for a small $n$, and watch how often the same value comes back:
+
+<FibCallTree n={5} />
+
+The orange circles are calls that repeat work already done somewhere else in the tree. For $f(5)$ that's 9 of the 15 calls. And it gets worse quickly. Let $C(n)$ be the number of calls `f(n)` makes. One call for itself, plus all the calls of its two children:
+
+$$
+C(0) = C(1) = 1, \qquad C(n) = 1 + C(n-1) + C(n-2)
+$$
+
+This grows just like the Fibonacci numbers themselves. In fact $C(n) = 2f(n+1) - 1$: for $n = 6$, that's $2 \cdot 13 - 1 = 25$ calls. The Fibonacci numbers grow by a factor of about $1.618$ each step, so the running time is **exponential**, about $\Theta(1.618^n)$.
+
+| $n$ | 10 | 20 | 30 | 40 |
+| --- | ---: | ---: | ---: | ---: |
+| calls | 177 | 21,891 | 2,692,537 | 331,160,281 |
+
+<FibonacciCalls initialN={35} />
+
+### Top-down, with a table (memoization)
+
+Keep the recursion, but give it a memory. Before computing $f(k)$, check whether it's already in the table. If it is, return it. If not, compute it and **write it down** before returning. This is called **memoization** (from "memo", a note to yourself).
+
+```cpp
+long long memo[100];
+bool known[100];
+
+long long f(int n) {
+    if (known[n]) return memo[n];          // already worked out: look it up
+    long long r = (n < 2) ? n : f(n - 1) + f(n - 2);
+    known[n] = true;                       // write it down before returning
+    memo[n] = r;
+    return r;
+}
+```
+
+Switch the visualizer above to **with a memo table**. The tree collapses into a single path down the left side. Each value from $f(n)$ down to $f(0)$ is computed once, and every right-hand call after the first is answered from the table in one step. That's $2n - 1$ calls in total, so $\Theta(n)$ time.
+
+### Bottom-up (tabulation)
+
+Memoization still recurses from the top. The other way is to start from the bottom and fill the table in order, so that every value you need is already there when you need it:
 
 $$
 f(0) = 0,\; f(1) = 1,\; f(2) = 0 + 1 = 1,\; f(3) = 1 + 1 = 2,\; f(4) = 1 + 2 = 3,\; f(5) = 2 + 3 = 5,\; \dots,\; f(n) = f(n-1) + f(n-2)
 $$
 
-<FibonacciCalls initialN={35} />
+```cpp
+long long fib(int n) {
+    if (n < 2) return n;
+    long long prev = 0, cur = 1;          // f(0) and f(1)
+    for (int i = 2; i <= n; i++) {
+        long long next = prev + cur;      // f(i) = f(i-1) + f(i-2)
+        prev = cur;
+        cur = next;
+    }
+    return cur;
+}
+```
+
+That's $n - 1$ additions: $\Theta(n)$ time. Each step only ever looks back two places, so instead of a whole table this keeps just the last two values: $\Theta(1)$ space. Throwing away the parts of the table you'll never read again is a common last step in DP.
+
+Both styles are dynamic programming. **Bottom-up** has no recursion overhead and can't overflow the call stack. **Top-down** only computes the subproblems that are actually needed, which helps when most of the table is never used.
+
+<Callout tone="orange" label="The usual slip: filling the table in the wrong order">
+Bottom-up only works if every cell you read is already filled. Computing $f(i)$ before $f(i-1)$, or filling a 2D table column by column when each cell reads the cell to its left in the **same row**, reads empty cells. Before writing the loops, look at the recurrence and ask: which cells does one cell read? Then choose an order that fills those first.
+</Callout>
+
+## The recipe
+
+Every example in this lesson is built the same way. Once you see the pattern, a new DP problem is mostly a matter of filling in these five steps.
+
+1. **Define the subproblem in words.** "$F(i)$ = the most money you can pick up from the first $i$ coins." Be exact: a vague definition gives a wrong recurrence.
+2. **Write the recurrence.** Look at the **last** decision. Is the last coin taken or not? Is the last item in the knapsack or not? Each answer leaves a smaller instance of the same problem. Take the best of the answers.
+3. **Write the base cases.** The smallest instances, whose answers you know without any work.
+4. **Choose the order** to fill the table, so every cell a recurrence reads is filled before it.
+5. **Read the answer** from the table, and **backtrack** through the table to find the solution itself, not just its value.
 
 ## Examples of dynamic programming algorithms
 
@@ -47,18 +126,51 @@ There's a row of $n$ coins whose values are positive integers $c_1, c_2, \dots, 
 
 **Example:** for `5, 1, 2, 10, 6, 2`, the best selection is 5, 10, 2, giving the maximum amount of **17**.
 
+**Why not try every selection?** The allowed selections of $n$ coins (no two neighbours) are counted by Fibonacci numbers again: there are $f(n+2)$ of them. Six coins allow 21 selections, which is easy, but 60 coins allow over 4 trillion. We need something smarter.
+
 ### The DP solution
 
-Let $F(n)$ be the maximum amount that can be picked up from the first $n$ coins. To find a recurrence, split all the allowed selections into two groups:
+**Step 1, the subproblem.** Let $F(i)$ be the maximum amount that can be picked up from the **first $i$ coins**, $c_1, \dots, c_i$. The answer we want is $F(n)$.
 
-- **those without the last coin**: the best of these is $F(n-1)$,
-- **those with the last coin**: then coin $n-1$ can't be taken, so the best is $c_n + F(n-2)$.
+**Step 2, the recurrence.** Look at the last coin, $c_i$. Every allowed selection from the first $i$ coins either leaves it or takes it, so split all the selections into those two groups:
+
+- **Selections without the last coin.** They are exactly the allowed selections from the first $i - 1$ coins. The best of them is worth $F(i-1)$.
+- **Selections with the last coin.** Taking $c_i$ rules out its neighbour $c_{i-1}$. What's left to choose from is the first $i - 2$ coins, with the same rule. The best is $c_i + F(i-2)$.
+
+The best selection overall is the better of the two groups' best:
 
 $$
-F(n) = \max\{\, c_n + F(n-2),\; F(n-1) \,\} \quad \text{for } n > 1, \qquad F(0) = 0, \quad F(1) = c_1
+F(i) = \max\{\, c_i + F(i-2),\; F(i-1) \,\} \quad \text{for } i > 1
 $$
+
+**Step 3, base cases.** With no coins you get nothing: $F(0) = 0$. With one coin you take it: $F(1) = c_1$.
+
+**Step 4, order.** $F(i)$ reads $F(i-1)$ and $F(i-2)$, so fill from left to right.
+
+For `5, 1, 2, 10, 6, 2`, each cell is one comparison:
+
+| $i$ | coin $c_i$ | take it: $c_i + F(i-2)$ | leave it: $F(i-1)$ | $F(i)$ |
+| --- | ---: | --- | --- | ---: |
+| 0 | | | | 0 |
+| 1 | 5 | | | 5 |
+| 2 | 1 | $1 + 0 = 1$ | 5 | 5 |
+| 3 | 2 | $2 + 5 = 7$ | 5 | 7 |
+| 4 | 10 | $10 + 5 = 15$ | 7 | 15 |
+| 5 | 6 | $6 + 7 = 13$ | 15 | 15 |
+| 6 | 2 | $2 + 15 = 17$ | 15 | **17** |
+
+Step through it, including the backtrace at the end:
 
 <DPVisualizer problem="coins" coins={[5, 1, 2, 10, 6, 2]} />
+
+**Step 5, which coins?** The table only stores amounts. To find the coins, walk back from $F(6)$ and ask at each cell which side of the $\max$ won:
+
+- $F(6) = 17$ came from **taking** coin 6 ($2 + F(4)$). Take it and jump to $i = 4$, because coin 5 is now forbidden.
+- $F(4) = 15$ came from **taking** coin 4 ($10 + F(2)$). Take it and jump to $i = 2$.
+- $F(2) = 5$ came from **leaving** coin 2 ($F(1)$). Move to $i = 1$.
+- $F(1) = 5$: take coin 1.
+
+The coins are $c_1, c_4, c_6 = 5 + 10 + 2 = 17$.
 
 <Callout tone="orange" label="Why not just grab the biggest coin?">
 A greedy rule, "take the largest coin left, then cross out its neighbours", fails. On `2 10 11 10` it takes 11, which knocks out both 10s, then takes 2: total 13. The DP finds $10 + 10 = 20$. Taking one coin changes what its neighbours are worth, and only the table keeps track of that.
@@ -67,11 +179,11 @@ A greedy rule, "take the largest coin left, then cross out its neighbours", fail
 | | |
 | --- | --- |
 | **Max amount** | $F(6) = 17$ |
-| **Coins of the optimal solution** | $c_1, c_4, c_6$, found by backtracing: at each $i$, did we take coin $i$? |
-| **Time efficiency** | $\Theta(n)$ |
-| **Space efficiency** | $\Theta(n)$ |
+| **Coins of the optimal solution** | $c_1, c_4, c_6$, found by backtracing |
+| **Time efficiency** | $\Theta(n)$: one comparison per coin, then at most $n$ steps back |
+| **Space efficiency** | $\Theta(n)$ for the table |
 
-**Note:** all the smaller instances were solved along the way. $F(i)$ is the answer for the first $i$ coins, for every $i$.
+**Note:** all the smaller instances were solved along the way. $F(i)$ is the answer for the first $i$ coins, for every $i$. If you only need the amount and not the coins, keep just the last two values, as with Fibonacci, for $\Theta(1)$ space.
 
 ## Computing a binomial coefficient
 
@@ -81,18 +193,35 @@ $$
 (a + b)^n = C(n, 0)\,a^n b^0 + \dots + C(n, k)\,a^{n-k} b^k + \dots + C(n, n)\,a^0 b^n
 $$
 
-$C(n, k)$ is also the number of ways to choose $k$ elements from an $n$-element set ($0 \le k \le n$).
+$C(n, k)$ is also the number of ways to choose $k$ elements from an $n$-element set ($0 \le k \le n$). For example, $C(4, 2) = 6$: from $\{1, 2, 3, 4\}$ you can choose $\{1,2\}, \{1,3\}, \{1,4\}, \{2,3\}, \{2,4\}, \{3,4\}$.
 
-**Recurrence.** Split the $k$-element subsets into two groups:
+**Why not use the formula $\frac{n!}{k!\,(n-k)!}$?** Because the factorials get huge long before the answer does. $C(30, 15) = 155{,}117{,}520$ fits easily in a 32-bit integer, but $30!$ has 33 digits, and even $21!$ is too big for a 64-bit integer. The DP only ever adds numbers no bigger than the answer.
 
-- **those without the last element**: there are $C(n-1, k)$ of these,
-- **those with the last element**: choose the other $k-1$ from the first $n-1$, so $C(n-1, k-1)$.
+**Recurrence.** Fix the last element, $n$, and split the $k$-element subsets into two groups:
+
+- **those without the last element**: all $k$ elements come from the first $n - 1$, so there are $C(n-1, k)$ of these,
+- **those with the last element**: the other $k-1$ come from the first $n-1$, so there are $C(n-1, k-1)$.
+
+Check it on $C(4, 2)$. The subsets without 4 are $\{1,2\}, \{1,3\}, \{2,3\}$, which is $C(3, 2) = 3$. The subsets with 4 are $\{1,4\}, \{2,4\}, \{3,4\}$, which is $C(3, 1) = 3$. Total $3 + 3 = 6$.
 
 $$
 C(n, k) = C(n-1, k) + C(n-1, k-1) \quad \text{for } n > k > 0, \qquad C(n, 0) = 1, \quad C(n, n) = 1
 $$
 
-The value of $C(n, k)$ can be computed by filling a table **row by row**. Each cell needs only the cell above it and the one above-left: this is [**Pascal's triangle**](/courses/discrete-mathematics/permutations-and-combinations#pascals-triangle).
+The base cases say there's exactly one way to choose nothing, and one way to choose everything.
+
+Computing this recurrence by plain recursion has the same problem as Fibonacci: $C(n-1, k-1)$ and $C(n-1, k)$ both ask for $C(n-2, k-1)$, and the repeats multiply. So fill a table **row by row**. Each cell needs only the cell above it and the one above-left: this is [**Pascal's triangle**](/courses/discrete-mathematics/permutations-and-combinations#pascals-triangle).
+
+```text
+Binomial(n, k)
+    for i ← 0 to n do
+        for j ← 0 to min(i, k) do
+            if j = 0 or j = i then
+                C[i, j] ← 1
+            else
+                C[i, j] ← C[i − 1, j − 1] + C[i − 1, j]
+    return C[n, k]
+```
 
 **In-class exercise:** compute $C(6, 3)$ with the DP algorithm. Do it on paper first, then step through:
 
@@ -110,25 +239,45 @@ The finished table (only columns up to $k = 3$ are needed):
 | 5 | 1 | 5 | 10 | 10 |
 | 6 | 1 | 6 | 15 | **20** |
 
-So $C(6, 3) = C(5, 3) + C(5, 2) = 10 + 10 = 20$.
+Each inside cell is the sum of the two above it. Row 4: $C(4,1) = 1 + 3 = 4$, $C(4,2) = 3 + 3 = 6$, $C(4,3) = 3 + 1 = 4$. Row 5: $1 + 4 = 5$, $4 + 6 = 10$, $6 + 4 = 10$. Row 6: $1 + 5 = 6$, $5 + 10 = 15$, and finally $C(6, 3) = C(5, 2) + C(5, 3) = 10 + 10 = 20$.
 
-**Time efficiency:** $\Theta(nk)$. **Space efficiency:** $\Theta(nk)$.
+**Time efficiency.** Count the additions, the basic operation. Rows $i = 1$ to $k$ have $i - 1$ inside cells each (the triangle part). Rows $k + 1$ to $n$ have $k$ inside cells each (the rectangle part):
+
+$$
+A(n, k) = \sum_{i=1}^{k} (i - 1) + \sum_{i=k+1}^{n} k = \frac{(k-1)k}{2} + k(n - k) \in \Theta(nk)
+$$
+
+For $C(6, 3)$ that's $\frac{2 \cdot 3}{2} + 3 \cdot 3 = 3 + 9 = 12$ additions. **Space efficiency:** $\Theta(nk)$ for the table. Each row only reads the row above it, so one row of length $k + 1$, updated from right to left, is enough: $\Theta(k)$.
 
 ## Coin collection by a robot
 
 Several coins are placed in cells of an $n \times m$ board. A robot starts in the **upper-left** cell and needs to collect as many coins as possible on its way to the **bottom-right** cell. On each step, the robot can move **one cell to the right or one cell down**.
 
-Let $F(i, j)$ be the largest number of coins the robot can collect on its way to cell $(i, j)$. It can only arrive **from above**, $(i-1, j)$, or **from the left**, $(i, j-1)$:
+**The subproblem.** Let $F(i, j)$ be the largest number of coins the robot can collect on its way to cell $(i, j)$, row $i$ and column $j$.
+
+**The recurrence.** Think about the robot's **last step** into $(i, j)$. It moves only right or down, so it arrived either **from above**, $(i-1, j)$, or **from the left**, $(i, j-1)$. Whichever way it came, the best it can have collected by then is $F$ of that cell, by optimal substructure: a best route to $(i, j)$ through $(i-1, j)$ must use a best route to $(i-1, j)$. So it should come from the better of the two, then add the coin in $(i, j)$, if there is one:
 
 $$
 F(i, j) = \max\{\, F(i-1, j),\; F(i, j-1) \,\} + c_{ij}
 $$
 
-where $c_{ij} = 1$ if there's a coin in cell $(i, j)$ and 0 otherwise, and $F(0, j) = F(i, 0) = 0$ outside the board. The green dots mark the coins:
+where $c_{ij} = 1$ if there's a coin in cell $(i, j)$ and 0 otherwise.
+
+**Base cases.** Treat the cells outside the board as 0: $F(0, j) = F(i, 0) = 0$. Then the first row can only be reached from the left, and the first column only from above, which is exactly right.
+
+**Order.** Each cell reads the cell above and the cell to the left, so fill row by row, left to right. Here is the board from the 2018 final (the green dots mark the coins):
 
 <DPVisualizer problem="robot" />
 
-**Time efficiency:** $\Theta(nm)$. **Space efficiency:** $\Theta(nm)$.
+A few cells by hand. Row 1 has one coin, at column 5, so row 1 reads $0, 0, 0, 0, 1, 1$: the robot can't go back up, so everything after the coin carries the 1 along. In row 2, cell $(2, 2)$ has a coin: $\max\{F(1,2), F(2,1)\} + 1 = \max\{0, 0\} + 1 = 1$. Cell $(2, 4)$ also has a coin: $\max\{F(1,4), F(2,3)\} + 1 = \max\{0, 1\} + 1 = 2$. Cell $(2, 5)$ has no coin, and it reads $\max\{F(1,5), F(2,4)\} = \max\{1, 2\} = 2$: the coin at $(1, 5)$ and the two coins in row 2 can't all be on one route.
+
+The bottom-right cell ends at **5 coins**. To find a route, backtrack from $(5, 6)$: at each cell, step to whichever neighbour (above or left) holds the larger value, because that's where the maximum came from.
+
+**Time efficiency:** $\Theta(nm)$, one $\max$ per cell. **Space efficiency:** $\Theta(nm)$.
+
+<Callout tone="orange" label="The usual slip: forgetting the coin in the current cell">
+The recurrence picks the better neighbour **and then adds** $c_{ij}$. Leaving out $+\,c_{ij}$ gives a table of zeros. Adding it to the neighbours instead, $\max\{F(i-1,j) + c_{ij},\ F(i,j-1)\}$, counts the coin on only one of the two ways in, which is also wrong. The coin belongs to the cell, so it's added once, whichever way the robot arrived.
+</Callout>
 
 ## Longest common subsequence (LCS)
 
@@ -143,9 +292,11 @@ A **substring** must be consecutive; a **subsequence** need not be. "side" is a 
 - "president" and "providence": the LCS is **priden**.
 - "algorithm" and "alignment": one LCS is **algm**. (There can be more than one. The backtrace below finds *algt*, which is just as long.)
 
+**Why not try every subsequence?** A string of length $m$ has $2^m$ subsequences, one for each choice of which letters to keep. Checking each one against the other string takes $O(n)$, so brute force is $O(n \cdot 2^m)$. For two 30-letter strings that's over 30 billion steps.
+
 ### How to compute the LCS
 
-Let $A = a_1 a_2 \dots a_m$ and $B = b_1 b_2 \dots b_n$, and let $len(i, j)$ be the length of an LCS of $a_1 a_2 \dots a_i$ and $b_1 b_2 \dots b_j$. With $len(i, 0) = len(0, j) = 0$:
+Let $A = a_1 a_2 \dots a_m$ and $B = b_1 b_2 \dots b_n$, and let $len(i, j)$ be the length of an LCS of the **prefixes** $a_1 a_2 \dots a_i$ and $b_1 b_2 \dots b_j$. If either prefix is empty, the LCS is empty: $len(i, 0) = len(0, j) = 0$. Otherwise, look at the last letters, $a_i$ and $b_j$:
 
 $$
 len(i, j) =
@@ -155,14 +306,43 @@ len(i-1, j-1) + 1 & \text{if } a_i = b_j \\
 \end{cases}
 $$
 
-- If the last letters **match**, they can end the common subsequence, so extend the diagonal.
-- If they **don't**, one of them isn't in the LCS, so drop it and take whichever choice is better.
+**Why the first case is right.** Suppose the last letters **match**, and take any LCS of the two prefixes. If its last letter were something else, it would use neither $a_i$ nor $b_j$, so you could add the matching letter to its end and get a longer common subsequence. That's impossible, so every LCS ends with this letter. What comes before it is a common subsequence of the shorter prefixes $a_1 \dots a_{i-1}$ and $b_1 \dots b_{j-1}$, and it must be a longest one, or the whole LCS could be longer. So the length is $len(i-1, j-1) + 1$.
 
-**What is the corresponding LCS?** The table only stores *lengths*. To get the letters, use the **backtracing algorithm**: start at $len(m, n)$ and walk back. On a match, take the letter and move diagonally. Otherwise move to the neighbour (above or left) that holds the same value.
+**Why the second case is right.** If the last letters **don't match**, they can't both be the last letter of a common subsequence. So at least one of them is not used: either $a_i$ is useless, and the answer is $len(i-1, j)$, or $b_j$ is, and it's $len(i, j-1)$. We don't know which, so try both and keep the longer.
+
+### A small example by hand
+
+Take $A$ = ABCB (the rows) and $B$ = BDCAB (the columns). Row 0 and column 0 are the empty prefixes:
+
+| | | B | D | C | A | B |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| | 0 | 0 | 0 | 0 | 0 | 0 |
+| **A** | 0 | 0 | 0 | 0 | 1 | 1 |
+| **B** | 0 | 1 | 1 | 1 | 1 | 2 |
+| **C** | 0 | 1 | 1 | 2 | 2 | 2 |
+| **B** | 0 | 1 | 1 | 2 | 2 | **3** |
+
+Some cells, worked out:
+
+- Row A, column A: the letters match, so it's the diagonal cell plus one: $0 + 1 = 1$.
+- Row B, column B (the last column): they match, so $len(1, 4) + 1 = 1 + 1 = 2$. That's "AB".
+- Row C, column C: they match, so $len(2, 2) + 1 = 1 + 1 = 2$. That's "BC".
+- Row C, column A: C ≠ A, so take the larger of the cell above (1) and the cell to the left (2): 2.
+- The last cell: B = B, so $len(3, 4) + 1 = 2 + 1 = 3$.
+
+**What is the corresponding LCS?** The table only stores *lengths*. To get the letters, use the **backtracing algorithm**: start at $len(m, n)$ and walk back. On a match, take the letter and move diagonally. Otherwise move to the neighbour (above or left) that holds the same value. Here:
+
+1. Last cell: B = B. Take **B**, move diagonally to row C, column A.
+2. C ≠ A. The cell to the left holds 2, the same value, so move left to row C, column C.
+3. C = C. Take **C**, move diagonally to row B, column D.
+4. B ≠ D. The cell to the left holds 1, the same value, so move left to row B, column B.
+5. B = B. Take **B**, move diagonally into row A, column 0. That's the edge: stop.
+
+The letters came out backwards: B, C, B. Reversed, the LCS is **BCB**, length 3. When both neighbours hold the same value, either way is correct, and the choice can give a different LCS of the same length. That's why the visualizer finds *algt* where the slides found *algm*.
 
 <DPVisualizer problem="lcs" a="president" b="providence" />
 
-**Running time and memory:** $O(mn)$ and $O(mn)$.
+**Running time and memory:** $O(mn)$ and $O(mn)$: one cell per pair of prefixes, each filled in $O(1)$, plus at most $m + n$ steps to backtrack.
 
 ## The 0-1 knapsack problem
 
@@ -171,9 +351,16 @@ Given $n$ items with
 - integer **weights** $w_1, w_2, \dots, w_n$,
 - **values** $v_1, v_2, \dots, v_n$,
 
-and a knapsack of **capacity** $W$, find the most valuable subset of the items that fits into the knapsack.
+and a knapsack of **capacity** $W$, find the most valuable subset of the items that fits into the knapsack. "0-1" means each item is either taken whole (1) or left (0). You can't take half of one.
 
-Consider the smaller instance made of the first $i$ items and capacity $j$ (with $j \le W$). Let $V[i, j]$ be the optimal value of that instance. Then
+**Why not try every subset?** $n$ items have $2^n$ subsets. Four items give 16, which is fine. Forty items give over a trillion.
+
+**The subproblem.** Consider the smaller instance made of the **first $i$ items** and a knapsack of capacity $j$ (with $j \le W$). Let $V[i, j]$ be the optimal value of that instance. The answer we want is $V[n, W]$.
+
+**The recurrence.** Look at the last item, item $i$. Every subset of the first $i$ items either leaves it out or puts it in:
+
+- **Without item $i$:** the best is the best you can do with the first $i - 1$ items and the same capacity, $V[i-1, j]$.
+- **With item $i$:** only possible if it fits, $w_i \le j$. It uses $w_i$ of the capacity and adds $v_i$. The rest of the knapsack, $j - w_i$, should be filled as well as possible from the first $i - 1$ items: $v_i + V[i-1, j - w_i]$.
 
 $$
 V[i, j] =
@@ -183,7 +370,7 @@ V[i-1, j] & \text{if } j - w_i < 0
 \end{cases}
 $$
 
-with the initial conditions $V[0, j] = 0$ and $V[i, 0] = 0$. In words: either leave item $i$ out (same value as with $i - 1$ items), or put it in, which uses $w_i$ of the capacity and adds $v_i$.
+with the initial conditions $V[0, j] = 0$ (no items, no value) and $V[i, 0] = 0$ (no room, no value).
 
 **Example:** capacity $W = 5$.
 
@@ -206,9 +393,24 @@ The full table, row by row:
 | 3 ($w_3 = 3$, $v_3 = 20$) | 0 | 10 | 12 | 22 | 30 | 32 |
 | 4 ($w_4 = 2$, $v_4 = 15$) | 0 | 10 | 15 | 25 | 30 | **37** |
 
+How some of these cells were filled:
+
+- **Row 1.** Item 1 weighs 2. For $j = 1$ it doesn't fit, so $V[1, 1] = V[0, 1] = 0$. From $j = 2$ on it fits: $\max\{0,\ 12 + 0\} = 12$.
+- **$V[2, 3]$.** Item 2 weighs 1. Leave it: $V[1, 3] = 12$. Take it: $10 + V[1, 2] = 10 + 12 = 22$. Taking wins: items 1 and 2 together weigh 3.
+- **$V[3, 4]$.** Leave item 3: $V[2, 4] = 22$. Take it: $20 + V[2, 1] = 20 + 10 = 30$. So 30, from items 2 and 3.
+- **$V[3, 5]$.** Leave: $V[2, 5] = 22$. Take: $20 + V[2, 2] = 20 + 12 = 32$. So 32, from items 1 and 3.
+- **$V[4, 5]$.** Leave item 4: $V[3, 5] = 32$. Take it: $15 + V[3, 3] = 15 + 22 = 37$. So **37**.
+
 The slides leave $V[4, 2]$ as a question. Item 4 fits ($2 - 2 = 0 \ge 0$), so $V[4, 2] = \max\{V[3, 2],\; 15 + V[3, 0]\} = \max\{12,\; 15\} = 15$. Taking item 4 alone beats the best of the first three items in capacity 2.
 
-**Backtracing** finds the actual optimal subset. Start from the last cell, $V[4, 5] = 37$. If it equals the value **above** it, item 4 is **not** in the knapsack, so go up a row with the same $j$. Otherwise item 4 **is** in, so go up a row to $j - w_4$. Repeat for each row. Here the best subset is items 1, 2 and 4, worth \$37.
+**Backtracing** finds the actual optimal subset. Start from the last cell and compare each cell with the one **above** it. If they're equal, item $i$ was left out: go up a row, same $j$. If not, item $i$ was taken: go up a row to column $j - w_i$.
+
+1. $V[4, 5] = 37$, above it $V[3, 5] = 32$. Different, so **item 4 is in**. Go to $V[3, 5 - 2] = V[3, 3]$.
+2. $V[3, 3] = 22$, above it $V[2, 3] = 22$. Equal, so item 3 is out. Go to $V[2, 3]$.
+3. $V[2, 3] = 22$, above it $V[1, 3] = 12$. Different, so **item 2 is in**. Go to $V[1, 3 - 1] = V[1, 2]$.
+4. $V[1, 2] = 12$, above it $V[0, 2] = 0$. Different, so **item 1 is in**. Go to $V[0, 0]$: done.
+
+The best subset is items 1, 2 and 4: weight $2 + 1 + 2 = 5$, value \$12 + \$10 + \$15 = \$37.
 
 ```text
 Algorithm DPKnapsack(w[1..n], v[1..n], W)
@@ -224,7 +426,29 @@ Algorithm DPKnapsack(w[1..n], v[1..n], W)
     return V[n, W] and the optimal subset by backtracing
 ```
 
-**Running time and space:** $O(nW)$.
+The second table, $P$, saves the backtracing comparisons: $P[i, j]$ is the column to go to in row $i - 1$. If $P[i, j] = j$, item $i$ was left out; otherwise it was taken.
+
+**Running time and space:** $O(nW)$, one cell per item and capacity.
+
+<Callout tone="sky" label="Is O(nW) polynomial?">
+Not quite. The input holds the number $W$ in about $\log_2 W$ bits, so a running time that grows with $W$ itself grows **exponentially** in the size of the input. Add one bit to $W$ and $W$ can double; double the number of bits and $W$ can square. An algorithm like this is called **pseudo-polynomial**: fast when the capacity is a small number, hopeless when it's a 60-digit one. That fits with the 0-1 knapsack problem being [NP-hard](/courses/advanced-algorithms/p-and-np#np-hard).
+</Callout>
+
+<Callout tone="orange" label="The usual slip: greedy by value per kilo">
+It's tempting to sort the items by value per kilo and take the best ones first. For whole items that can fail: the item with the best ratio can waste space that a combination of others would fill better. It does work when items can be cut, which is the [fractional knapsack](/courses/advanced-algorithms/greedy-algorithms#the-fractional-knapsack) in the next lesson.
+</Callout>
+
+<Callout tone="mint" label="What you built">
+| problem | subproblem | the last decision | time |
+| --- | --- | --- | --- |
+| coin row | best from the first $i$ coins | take coin $i$ or not | $\Theta(n)$ |
+| binomial | $C(i, j)$ | element $i$ in the subset or not | $\Theta(nk)$ |
+| robot | best route to cell $(i, j)$ | arrive from above or from the left | $\Theta(nm)$ |
+| LCS | LCS of two prefixes | do the last letters match | $O(mn)$ |
+| 0-1 knapsack | first $i$ items, capacity $j$ | item $i$ in or not | $O(nW)$ |
+
+Each one: define the subproblem, split by the last decision, fill the table in an order that has every cell ready before it's read, then backtrack for the solution.
+</Callout>
 
 <ApplicationsGrid>
   <PracticalApplication title="diff and Git" tool="LCS">
@@ -238,6 +462,7 @@ Algorithm DPKnapsack(w[1..n], v[1..n], W)
 <LeetCodeProblems
   note="solve them in C++"
   problems={[
+    { id: 509, title: "Fibonacci Number", slug: "fibonacci-number", why: "Write all three versions: plain recursion, memoized, and bottom-up with two variables." },
     { id: 198, title: "House Robber", slug: "house-robber", why: "This is the coin-row problem: no two adjacent houses.", difficulty: "Medium" },
     { id: 118, title: "Pascal's Triangle", slug: "pascals-triangle", why: "The binomial coefficient table, row by row." },
     { id: 64, title: "Minimum Path Sum", slug: "minimum-path-sum", why: "The robot's board, with min instead of max.", difficulty: "Medium" },
