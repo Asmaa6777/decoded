@@ -1,12 +1,13 @@
 import { Callout, PracticalApplication, ApplicationsGrid, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
 import { LeetCodeProblems } from "@/components/mdx/AlgoVisualizers";
 import { HuffmanVisualizer, ActivitySelector } from "@/components/mdx/AdvancedVisualizers";
+import { PrefixDecoder, ActivityRules } from "@/components/mdx/DesignVisualizers";
 
 # Greedy Choice: Huffman Codes and Activity Selection
 
-*Greed is good (some of the time).* A [greedy algorithm](/courses/advanced-algorithms/greedy-algorithms#a-short-list-of-algorithm-types) makes the choice that looks best **right now**. This lesson asks *when* that's safe, and proves it for two famous problems.
+*Greed is good (some of the time).* A [greedy algorithm](/courses/advanced-algorithms/greedy-algorithms#a-short-list-of-algorithm-types) makes the choice that looks best **right now**. This lesson asks *when* that's safe, and proves it for two famous problems: squeezing a file into as few bits as possible, and fitting as many bookings as possible into one room.
 
-Greedy algorithms **do not always** give optimal solutions. When they do, it's because the problem has two properties.
+Greedy algorithms **do not always** give optimal solutions. When they do, it's because the problem has two properties. Learning to spot and prove those two properties is the real skill here; the algorithms themselves are short.
 
 ## The elements of a greedy algorithm
 
@@ -18,6 +19,8 @@ A globally optimal solution can be reached by making a **locally optimal (greedy
 A problem has optimal substructure if an optimal solution to the problem **contains optimal solutions to its subproblems**. This property matters for both greedy algorithms and [dynamic programming](/courses/advanced-algorithms/dynamic-programming).
 </Callout>
 
+The two work as a pair. The greedy-choice property says the first move is safe: some best answer starts with it. Optimal substructure says that after the first move, what's left is the same kind of problem, only smaller, so you can make the same safe move again. Chain the two together and induction does the rest: every move is safe, so the finished answer is a best one.
+
 ## Greedy algorithms vs. dynamic programming
 
 | Greedy algorithm | Dynamic programming |
@@ -25,6 +28,8 @@ A problem has optimal substructure if an optimal solution to the problem **conta
 | The best choice is made at each step, **and then** the remaining subproblem is solved. | A choice is made at each step, but it usually **depends on the solutions to subproblems**. |
 | The choice may depend on the choices so far, but **never** on future choices or on solutions to subproblems. | Every subproblem is solved before the choice that uses it. |
 | Usually works **top-down**, making one greedy choice after another and shrinking the problem each time. | Usually solved **bottom-up**, from the smallest subproblems up. |
+
+Put simply: dynamic programming tries every first move and keeps the best, so it has to know the answers to all the subproblems first. A greedy algorithm already knows which first move is right, so it only ever solves one subproblem. That's where the speed comes from, and it's also why a greedy algorithm needs a proof: without one, you don't know that the move you picked is right.
 
 ## Steps in designing a greedy algorithm
 
@@ -41,11 +46,33 @@ A problem has optimal substructure if an optimal solution to the problem **conta
 2. Prove there's always an optimal solution to the original problem that **makes the greedy choice**, so the greedy choice is always safe.
 3. Show that once the greedy choice is made, what's left is a smaller subproblem. Then show that an optimal solution to that subproblem, plus the greedy choice, gives an **optimal solution** to the original problem.
 
+Step 2 is almost always proved the same way, by an **exchange argument**: take any optimal solution that doesn't make the greedy choice, swap one of its parts for the greedy choice, and show the result is no worse. You'll see that move three times in this lesson.
+
 MSTs were the first example (previous lesson). Here are two more.
 
 ## Huffman codes
 
 **Problem:** find an **optimal prefix code** for a set of characters in a file, where each character has a **frequency** of occurrence.
+
+### Why codes of different lengths help
+
+Say a file has 100,000 characters, and only six different ones appear, with these frequencies (in thousands):
+
+| Character | A | B | C | D | E | F |
+| --- | --- | --- | --- | --- | --- | --- |
+| Frequency (thousands) | 45 | 13 | 12 | 16 | 9 | 5 |
+| Fixed-length codeword | 000 | 001 | 010 | 011 | 100 | 101 |
+| Variable-length codeword | 0 | 101 | 100 | 111 | 1101 | 1100 |
+
+With a **fixed-length code**, six characters need 3 bits each (2 bits only give 4 patterns), so the file takes $3 \times 100{,}000 = 300{,}000$ bits.
+
+With the **variable-length code**, the common A gets a 1-bit codeword and the rare E and F get 4 bits. The file takes
+
+$$
+(45 \cdot 1 + 13 \cdot 3 + 12 \cdot 3 + 16 \cdot 3 + 9 \cdot 4 + 5 \cdot 4) \times 1{,}000 = 224 \times 1{,}000 = 224{,}000 \text{ bits}
+$$
+
+That's about 25% smaller, for the same information. The idea is the one Morse code uses: give short codes to frequent letters. The question is how to choose the lengths so the total is as small as possible, and Huffman's algorithm answers it exactly.
 
 ### Prefix codes
 
@@ -54,15 +81,42 @@ A **prefix code** is a code where **no codeword is a prefix of another codeword*
 - $\{0, 110, 101, 111, 1000, 1001\}$ **is** a prefix code.
 - $\{0, 110, 101, 111, 1010, 0111\}$ is **not** a prefix code: $0$ is a prefix of $0111$, and $101$ is a prefix of $1010$.
 
+Why this matters: with the second code, the bits $1010$ could be the single codeword $1010$, or $101$ followed by $0$. The reader can't tell which, so the file can't be decoded reliably. A prefix code never has that problem.
+
+**Decoding by hand.** With the variable-length code from the table, decode $1100010001111101$:
+
+| Bits read | Is it a codeword? | Output so far |
+| --- | --- | --- |
+| 1, 11, 110, 1100 | 1100 is F | F |
+| 0 | 0 is A | FA |
+| 1, 10, 100 | 100 is C | FAC |
+| 0 | 0 is A | FACA |
+| 1, 11, 111 | 111 is D | FACAD |
+| 1, 11, 110, 1101 | 1101 is E | FACADE |
+
+Each time a codeword is complete, you output it and start fresh. You never have to look ahead.
+
+### A prefix code is a binary tree
+
+Any prefix code can be drawn as a binary tree. Start at the root; a 0 means "go left" and a 1 means "go right". Each character sits at a **leaf**, and its codeword is the path from the root down to it. Because characters are only at leaves, no codeword can be the start of another one: to reach a deeper leaf, you'd have to pass through a character, and characters have no children.
+
+Decoding is then a walk down the tree: follow the bits until you hit a leaf, output its character, and jump back to the root. Try it below with the code from the table. Step through the bits and watch the path; then edit the bits and see what happens when they stop partway down the tree.
+
+<PrefixDecoder />
+
 **Optimality:** an optimal code yields a file with the **minimum number of bits**. If $d_T(c)$ is the depth of character $c$ in the code's tree (which equals the length of its codeword), the cost of the tree $T$ is
 
 $$
 B(T) = \sum_{c \in C} f(c)\, d_T(c)
 $$
 
+For the table above, $B(T) = 224$ (thousand bits), the number we computed by hand.
+
 ### Optimal codes are full binary trees
 
 An optimal code for a file is always represented by a **full binary tree**, in which every non-leaf node has **two children**. (If a node had only one child, you could remove it and shorten every codeword below it.)
+
+For example, the fixed-length code is **not** a full tree. No codeword starts with 11, so the node for the prefix 1 has only one child, the node for 10. Remove that wasted step and E and F get the 2-bit codewords 10 and 11 instead of 100 and 101, saving bits. So the fixed-length code can't be optimal here.
 
 <Callout tone="mint" label="Claim">
 If $C$ is the alphabet and all the frequencies are positive, the tree for an optimal prefix code has exactly $|C|$ leaves, one for each letter, and exactly $|C| - 1$ internal nodes.
@@ -74,7 +128,11 @@ If $C$ is the alphabet and all the frequencies are positive, the tree for an opt
 - **Hypothesis:** for $|C| < n$, the full binary tree for an optimal prefix code has $|C|$ leaves and $|C| - 1$ internal nodes.
 - **Step:** take a full binary tree $T$ for $|C|$ letters and add another leaf $L$. There are two ways. Either add a **new root** $R$ with $L$ and the old root as its children. Or replace a leaf $N$ by an **internal node** with $L$ and $N$ as its children. Either way the tree now has $|C| + 1$ leaves and $|C|$ internal nodes. ✓
 
+This count is why Huffman's loop below runs exactly $n - 1$ times: each pass creates one internal node.
+
 ### Creating a Huffman code
+
+Huffman builds the tree **from the bottom up**. Start with every character as a one-node tree, weighted by its frequency. Then keep merging the two **lightest** trees into one, whose weight is their sum, until a single tree is left. The two lightest characters end up deepest, with the longest codewords, which is just what we want.
 
 ```text
 HUFFMAN(C)
@@ -89,11 +147,31 @@ HUFFMAN(C)
     return EXTRACT-MIN(Q)        ⊳ the root of the tree
 ```
 
-Here's an example with six characters. Step through it and watch the forest shrink by one tree at every merge:
+Here's the six-character example from the table, merge by merge. Read each row as "take the two smallest out of the queue, put their sum back in":
+
+| Merge | Two smallest taken out | New node | Queue afterwards |
+| --- | --- | --- | --- |
+| 1 | F (5), E (9) | 14 | C 12, B 13, (14), D 16, A 45 |
+| 2 | C (12), B (13) | 25 | (14), D 16, (25), A 45 |
+| 3 | (14), D (16) | 30 | (25), (30), A 45 |
+| 4 | (25), (30) | 55 | A 45, (55) |
+| 5 | A (45), (55) | 100 | (100), the root |
+
+Five merges for six characters, so five internal nodes, as the claim promised. Reading the codewords off the tree (left = 0, right = 1) gives exactly the variable-length code in the table: A = 0, C = 100, B = 101, F = 1100, E = 1101, D = 111.
+
+Step through it here and watch the forest shrink by one tree at every merge:
 
 <HuffmanVisualizer chars={["A", "B", "C", "D", "E", "F"]} freqs={[45, 13, 12, 16, 9, 5]} />
 
-**Running time:** $O(n)$ to build the heap, plus $n - 1$ iterations of $O(\lg n)$ each, so $O(n \lg n)$.
+**A shortcut for the cost.** Add up the new nodes: $14 + 25 + 30 + 55 + 100 = 224$, the same as $B(T)$. That's no accident. Every merge pushes all the characters under the new node one level deeper, which adds one bit to each of their codewords. So a merge of weight $f[x] + f[y]$ adds exactly $f[x] + f[y]$ bits to the file, and the cost of the tree is the sum of all its internal nodes. The optimal-substructure proof below uses exactly this fact.
+
+**Running time:** $O(n)$ to build the heap, plus $n - 1$ iterations of $O(\lg n)$ each (two EXTRACT-MINs and one INSERT), so $O(n \lg n)$.
+
+<Callout tone="orange" label="Usual slips when building a Huffman tree by hand">
+- **Forgetting that merged nodes go back in the queue.** After merge 1, the new node (14) is smaller than D (16), so merge 3 uses it. If you only ever merge original characters, you get the wrong tree.
+- **Writing the tree from the top down.** Huffman doesn't decide the root first. The **last** merge makes the root, and the **first** merge makes the deepest pair.
+- **Thinking a tie makes the answer wrong.** When two weights are equal, either choice gives an optimal code. Your codewords may differ from someone else's, but $B(T)$ is the same.
+</Callout>
 
 ### The greedy-choice property of Huffman codes
 
@@ -101,9 +179,11 @@ Here's an example with six characters. Step through it and watch the forest shri
 Let $x$ and $y$ be the two characters in $C$ with the **lowest frequencies**. Then there's an optimal prefix code for $C$ in which the codewords for $x$ and $y$ have the **same length** and differ only in the **last bit**.
 </Callout>
 
+This is exactly what Huffman's first merge assumes: that the two rarest characters can be made siblings at the bottom of the tree without losing anything.
+
 **Idea of the proof:** take a tree $T$ for any optimal prefix code, and change it into another optimal tree where $x$ and $y$ are **sibling leaves of maximum depth**. Then their codewords have the same length and differ only in the last bit.
 
-Let $a$ and $b$ be two characters that are sibling leaves of maximum depth in $T$. Assume $f[a] \le f[b]$ and $f[x] \le f[y]$. Since $x$ and $y$ have the two lowest frequencies, $f[x] \le f[a]$ and $f[y] \le f[b]$.
+Let $a$ and $b$ be two characters that are sibling leaves of maximum depth in $T$. (A deepest leaf always has a sibling leaf, because the tree is full: its parent has two children, and the other child can't have anything below it, or that would be deeper.) Assume $f[a] \le f[b]$ and $f[x] \le f[y]$. Since $x$ and $y$ have the two lowest frequencies, $f[x] \le f[a]$ and $f[y] \le f[b]$.
 
 **Swap $a$ and $x$** in $T$ to get $T'$. Only those two leaves moved, so
 
@@ -118,6 +198,10 @@ $$
 
 Both brackets are $\ge 0$: $x$ has the lower frequency, and $a$ is at maximum depth.
 
+The third line is where the swap happens: after swapping, $x$ sits where $a$ was, so $d_{T'}(x) = d_T(a)$, and $a$ sits where $x$ was, so $d_{T'}(a) = d_T(x)$.
+
+**With numbers.** Suppose a tree put F (frequency 5) at depth 2 and B (frequency 13) at depth 4. Swapping them changes the cost by $(13 - 5)(4 - 2) = 16$ bits saved. In general, moving a rarer character down and a more common one up never costs anything.
+
 **Swap $b$ and $y$** in $T'$ to get $T''$. In the same way, $B(T') - B(T'') \ge 0$. So $B(T'') \le B(T)$. But $T$ is optimal, so $B(T) \le B(T'')$, and therefore $B(T'') = B(T)$. **$T''$ is an optimal tree in which $x$ and $y$ are sibling leaves of maximum depth.** ∎
 
 So merging the two smallest first is **safe**.
@@ -128,13 +212,15 @@ So merging the two smallest first is **safe**.
 Let $x$ and $y$ be two characters in $C$ with minimum frequency. Let $C' = C - \{x, y\} \cup \{z\}$, where $z$ is a new character with $f[z] = f[x] + f[y]$. Let $T'$ be any tree for an optimal prefix code for $C'$. Build a tree $T$ from $T'$: replace the leaf $z$ with an internal node whose children are $x$ and $y$. Then $T$ is an optimal prefix code for $C$.
 </Callout>
 
+In the example, after merging F and E into a node of weight 14, the rest of the work is the same problem on the five "characters" A 45, B 13, C 12, D 16 and (FE) 14. The lemma says: solve that smaller problem optimally, then split (FE) back into F and E, and you have an optimal code for the original six.
+
 **Proof.** First, write $B(T)$ using $B(T')$. For every $c \in C - \{x, y\}$, $d_T(c) = d_{T'}(c)$, so those terms are the same. And $d_T(x) = d_T(y) = d_{T'}(z) + 1$, so
 
 $$
 f[x]\, d_T(x) + f[y]\, d_T(y) = \big(f[x] + f[y]\big)\big(d_{T'}(z) + 1\big) = f[z]\, d_{T'}(z) + f[x] + f[y]
 $$
 
-So $B(T) = B(T') + f[x] + f[y]$, or equivalently $B(T') = B(T) - f[x] - f[y]$.
+So $B(T) = B(T') + f[x] + f[y]$, or equivalently $B(T') = B(T) - f[x] - f[y]$. (In the example: the five-character tree costs $224 - 14 = 210$.)
 
 **Now by contradiction.** Suppose $T$ is *not* optimal for $C$. Then there's a tree $T''$ with $B(T'') < B(T)$. By the previous lemma, we can assume without loss of generality that $x$ and $y$ are siblings in $T''$. Let $T'''$ be $T''$ with the common parent of $x$ and $y$ replaced by a leaf $z$ with $f[z] = f[x] + f[y]$. Then
 
@@ -144,7 +230,7 @@ $$
 
 That contradicts $T'$ being optimal for $C'$. So $T$ must be optimal for $C$. ∎
 
-Together, the two lemmas prove that **HUFFMAN produces an optimal prefix code**.
+Together, the two lemmas prove that **HUFFMAN produces an optimal prefix code**. The first says the first merge is safe. The second says that after it, what's left is a smaller Huffman problem. By induction on the number of characters, every merge is safe.
 
 ## Activity selection (interval scheduling)
 
@@ -152,9 +238,22 @@ Together, the two lemmas prove that **HUFFMAN produces an optimal prefix code**.
 
 Activities $a_i$ and $a_j$ are **compatible** if their intervals $[s_i, f_i)$ and $[s_j, f_j)$ don't overlap. The **activity-selection problem** is to select a **largest** subset of mutually compatible activities.
 
+The interval $[s_i, f_i)$ includes its start but not its finish, so an activity that ends at 7 and one that starts at 7 are compatible: one hands the room to the next.
+
+The textbook's example has 11 activities, already sorted by finish time:
+
+| $i$ | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| $s_i$ | 1 | 3 | 0 | 5 | 3 | 5 | 6 | 8 | 8 | 2 | 12 |
+| $f_i$ | 4 | 5 | 6 | 7 | 9 | 9 | 10 | 11 | 12 | 14 | 16 |
+
+For example, $\{a_3, a_9, a_{11}\}$ is compatible, but it isn't the largest: $\{a_1, a_4, a_8, a_{11}\}$ has four. (So does $\{a_2, a_4, a_9, a_{11}\}$, so the largest set isn't unique.)
+
 ### The DP view
 
 Let $S_{ij} = \{\, a_k \in S : f_i \le s_k < f_k \le s_j \,\}$ be the activities that can start after $a_i$ finishes and finish before $a_j$ starts. Add fake activities $a_0$ and $a_{n+1}$ with $f_0 = 0$ and $s_{n+1} = \infty$. Then $S = S_{0, n+1}$.
+
+So $S_{ij}$ is "the gap between $a_i$ and $a_j$". In the example, $S_{1,8}$ is the activities that fit between time 4 (when $a_1$ ends) and time 8 (when $a_8$ starts): only $a_4 = [5, 7)$.
 
 Let $c[i, j]$ be the size of a largest set of mutually compatible activities in $S_{ij}$. If some activity $a_k$ is in such a set, then $c[i, j] = c[i, k] + c[k, j] + 1$, so
 
@@ -166,7 +265,9 @@ c[i, j] =
 \end{cases}
 $$
 
-That works, but it's $\Theta(n^3)$. The greedy choice does much better.
+Why the formula holds: if $a_k$ is in the best set for the gap, it splits the gap into two smaller gaps, the one before $a_k$ and the one after. The best set must use a best set inside each smaller gap, or we could swap in a bigger one (cut and paste again). We don't know which $a_k$ to use, so we try them all and keep the max.
+
+That works, but it's $\Theta(n^3)$: there are about $n^2 / 2$ pairs $(i, j)$, and each one tries up to $n$ choices of $k$. The greedy choice does much better, because it tells us which $k$ to use without trying the others.
 
 ### The greedy choice
 
@@ -177,11 +278,17 @@ Consider any nonempty subproblem $S_{ij}$, and let $a_m$ be the activity in $S_{
 2. The subproblem $S_{im}$ is **empty**, so choosing $a_m$ leaves only $S_{mj}$ to solve.
 </Callout>
 
+The intuition: the activity that finishes first leaves the room free for the longest time afterwards. Whatever you could fit after any other first choice, you can also fit after this one.
+
 **Proof of the first part.** Let $A_{ij}$ be a maximum-size subset of compatible activities of $S_{ij}$, sorted by finish time, and let $a_k$ be its first activity. If $a_k = a_m$, we're done. Otherwise, build $A'_{ij} = A_{ij} - \{a_k\} \cup \{a_m\}$. The activities in $A'_{ij}$ are disjoint, because those in $A_{ij}$ are, $a_k$ is the first one in $A_{ij}$ to finish, and $f_m \le f_k$. $A'_{ij}$ has the same number of activities as $A_{ij}$, so it's also maximum-size, and it contains $a_m$.
+
+To see why $a_m$ can't clash with the rest: every other activity in $A_{ij}$ starts at or after $f_k$ (they're compatible with $a_k$, and $a_k$ finishes first). Since $f_m \le f_k$, they also start at or after $f_m$. **On the example:** the optimal set $\{a_2, a_4, a_9, a_{11}\}$ starts with $a_2 = [3, 5)$, but $a_1 = [1, 4)$ finishes earlier. Swap: $\{a_1, a_4, a_9, a_{11}\}$ is still compatible. $a_4$ starts at 5, and $a_1$ finishes at 4, even earlier than $a_2$ did.
 
 **Proof of the second part.** Suppose $S_{im}$ is nonempty. Then there's an activity $a_k$ with $f_i \le s_k < f_k \le s_m < f_m$. But then $a_k$ is also in $S_{ij}$, and it finishes earlier than $a_m$, which contradicts our choice of $a_m$. So $S_{im}$ is empty. ∎
 
 So the **greedy solution** is: take the activity that **finishes first**, throw away everything that clashes with it, and repeat on what's left.
+
+Compare that with the DP view: instead of $c[i, j]$ trying every $k$, we always pick $k = m$, and one of the two gaps it leaves is empty. The DP's two-sided split becomes a single, one-sided subproblem, so there's nothing to tabulate.
 
 <Callout tone="orange" label="Other greedy rules that look right but fail">
 - **Shortest activity first.** With $[1, 5)$, $[4, 7)$, $[6, 10)$, the shortest is $[4, 7)$, and it clashes with both others: 1 activity. Taking $[1, 5)$ and $[6, 10)$ gives 2.
@@ -189,6 +296,10 @@ So the **greedy solution** is: take the activity that **finishes first**, throw 
 
 Only "earliest **finish**" has the exchange proof above. A greedy rule is only as good as its proof.
 </Callout>
+
+Try the three rules yourself. On the small set, earliest start and shortest first both get stuck at 1 activity; earliest finish gets 2. On the textbook's 11 activities, see which rules still reach 4.
+
+<ActivityRules />
 
 ### Recursive and iterative algorithms
 
@@ -202,6 +313,8 @@ RECURSIVE-ACTIVITY-SELECTOR(s, f, i, n)
         else return ∅
 ```
 
+The first call is RECURSIVE-ACTIVITY-SELECTOR$(s, f, 0, n)$, using the fake $a_0$ with $f_0 = 0$. Since the activities are sorted by finish time, the first one found that starts after $f[i]$ is the one that finishes first among those left, which is the greedy choice.
+
 ```text
 GREEDY-ACTIVITY-SELECTOR(s, f)      ⊳ activities already sorted by finish time
     n = length[s]
@@ -214,11 +327,37 @@ GREEDY-ACTIVITY-SELECTOR(s, f)      ⊳ activities already sorted by finish time
     return A
 ```
 
-Both run in $\Theta(n)$ time, once the activities are sorted by finish time, which takes $O(n \lg n)$.
+Here $i$ is always the last activity taken, so $f[i]$ is the time the room becomes free. The iterative version on the 11 activities:
+
+| $m$ | $[s_m, f_m)$ | Room free at $f[i]$ | $s_m \ge f[i]$? | Action |
+| --- | --- | --- | --- | --- |
+| 1 | $[1, 4)$ | | | take (first) |
+| 2 | $[3, 5)$ | 4 | no | skip |
+| 3 | $[0, 6)$ | 4 | no | skip |
+| 4 | $[5, 7)$ | 4 | yes | take |
+| 5 | $[3, 9)$ | 7 | no | skip |
+| 6 | $[5, 9)$ | 7 | no | skip |
+| 7 | $[6, 10)$ | 7 | no | skip |
+| 8 | $[8, 11)$ | 7 | yes | take |
+| 9 | $[8, 12)$ | 11 | no | skip |
+| 10 | $[2, 14)$ | 11 | no | skip |
+| 11 | $[12, 16)$ | 11 | yes | take |
+
+The result is $A = \{a_1, a_4, a_8, a_{11}\}$: four activities, the most possible.
+
+Both run in $\Theta(n)$ time, once the activities are sorted by finish time, which takes $O(n \lg n)$. Each activity is looked at once, and each look is one comparison.
 
 Step through the textbook's 11 activities:
 
 <ActivitySelector />
+
+<Callout tone="mint" label="Recap">
+- A greedy algorithm needs two proofs: the **greedy choice is safe** (an exchange argument), and **what's left is a smaller copy of the problem** (optimal substructure).
+- **Huffman:** merge the two lightest trees, $n - 1$ times, $O(n \lg n)$. The cost $B(T)$ equals the sum of the merged weights.
+- **Prefix codes** are trees with characters at the leaves, so decoding never needs to look ahead.
+- **Activity selection:** sort by finish time, then take every activity that starts after the last one taken. $O(n \lg n)$ for the sort, $\Theta(n)$ for the scan.
+- "Shortest first" and "earliest start" look reasonable and fail. Only the rule with a proof can be trusted.
+</Callout>
 
 <ApplicationsGrid>
   <PracticalApplication title="Booking rooms and machines" tool="SCHEDULING">

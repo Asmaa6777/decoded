@@ -1,9 +1,12 @@
 import { Callout, PracticalApplication, ApplicationsGrid, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
 import { MstVisualizer, LeetCodeProblems } from "@/components/mdx/AlgoVisualizers";
+import { CutExplorer } from "@/components/mdx/DesignVisualizers";
 
 # Minimum Spanning Trees: Prim and Kruskal
 
-This lesson proves that [greedy algorithms](/courses/advanced-algorithms/greedy-algorithms#a-short-list-of-algorithm-types) **really do** find a minimum spanning tree, and builds the two classic ones: **Prim's** and **Kruskal's**.
+A town wants to connect eight buildings with fibre cable. Some pairs of buildings can be joined directly, each at a known cost. The town doesn't need every pair joined; it needs every building reachable from every other, for the least total cost. Which links should it lay?
+
+That's the minimum spanning tree problem. This lesson proves that [greedy algorithms](/courses/advanced-algorithms/greedy-algorithms#a-short-list-of-algorithm-types) **really do** solve it, and builds the two classic ones: **Prim's** and **Kruskal's**. The proofs all rest on one idea, the cut property, so most of the lesson is about understanding that one idea well.
 
 [Minimum spanning trees](/courses/algorithm-design-and-analysis/greedy-and-mst#minimum-spanning-trees) are introduced without these proofs in Algorithm Design and Analysis.
 
@@ -16,7 +19,7 @@ A **graph** $G = (V, E)$ is
 
 In an **undirected** graph, $(u, v)$ and $(v, u)$ are the same edge. In a **directed** graph (digraph), they're different.
 
-In either case, $|E| = O(V^2)$. Moreover, if $G$ is connected, then $|E| \ge |V| - 1$, which implies that $\lg |E| = \Theta(\lg V)$. (We often write $V$ and $E$ for $|V|$ and $|E|$.)
+In either case, $|E| = O(V^2)$, because there are at most $V^2$ ordered pairs of vertices. Moreover, if $G$ is connected, then $|E| \ge |V| - 1$. Together these give $\lg |E| = \Theta(\lg V)$: from $|E| \le V^2$ we get $\lg E \le 2 \lg V$, and from $|E| \ge V - 1$ we get $\lg E \ge \lg (V - 1)$. That fact matters later, when we compare $O(E \lg E)$ with $O(E \lg V)$. (We often write $V$ and $E$ for $|V|$ and $|E|$.)
 
 ### Adjacency-matrix representation
 
@@ -39,7 +42,7 @@ For the directed graph with edges $1 \to 2$, $1 \to 3$, $2 \to 3$ and $4 \to 3$:
 | **3** | 0 | 0 | 0 | 0 |
 | **4** | 0 | 0 | 1 | 0 |
 
-It takes $\Theta(V^2)$ storage, so it's a **dense** representation.
+It takes $\Theta(V^2)$ storage, however few edges there are, so it's a **dense** representation. Its strength is that "is there an edge from $i$ to $j$?" is one lookup. For a weighted graph, store the weight $w(i, j)$ in the cell instead of 1.
 
 ### Adjacency-list representation
 
@@ -51,7 +54,7 @@ $$
 
 For undirected graphs, $|Adj[v]| = degree(v)$. For digraphs, $|Adj[v]| = \text{out-degree}(v)$.
 
-**Handshaking lemma:** $\sum_{v \in V} degree(v) = 2|E|$ for undirected graphs, since every edge is counted once from each end. So adjacency lists use $\Theta(V + E)$ storage, which makes them a **sparse** representation (good for most graphs in practice).
+**Handshaking lemma:** $\sum_{v \in V} degree(v) = 2|E|$ for undirected graphs, since every edge is counted once from each end. So adjacency lists use $\Theta(V + E)$ storage, which makes them a **sparse** representation (good for most graphs in practice). The same lemma tells us that a loop over "every vertex, then every neighbour" does $\Theta(V + E)$ work in total, which is how both MST algorithms get analysed.
 
 ## Minimum spanning trees
 
@@ -63,9 +66,25 @@ $$
 w(T) = \sum_{(u, v) \in T} w(u, v)
 $$
 
+Two words in that definition matter. **Spanning** means $T$ touches every vertex of $G$. **Tree** means $T$ is connected and has no cycle. A cycle would be wasted money: you could drop any one edge of it and every vertex would still be reachable, for less.
+
+### Three facts about trees
+
+The proofs in this lesson use the same three facts again and again, so here they are once, with reasons.
+
+1. **A tree on $n$ vertices has exactly $n - 1$ edges.** Every tree with at least two vertices has a **leaf**, a vertex of degree 1: walk along the tree without going back, and since there's no cycle, you must get stuck at a vertex with no new neighbour. Remove that leaf and its one edge, and what's left is still a tree, with one vertex and one edge fewer. Keep going until one vertex is left, with no edges. You removed $n - 1$ vertices and $n - 1$ edges. So every MST of our 8-vertex example has 7 edges, and an MST algorithm can stop after it has picked $|V| - 1$ of them.
+2. **Between any two vertices of a tree there is exactly one simple path.** There's at least one because the tree is connected. If there were two different ones, the place where they first split and the place where they meet again would close a cycle.
+3. **Adding one edge $(u, v)$ to a tree makes exactly one cycle, and removing any edge of that cycle gives a tree again.** The cycle is the new edge plus the unique path from fact 2. Removing an edge of the cycle can't disconnect anything, since the rest of the cycle still links its two ends. You're back to $n$ vertices and $n - 1$ edges, connected, so a tree.
+
+Fact 3 is the "swap" move that every exchange proof below is built from: add an edge, then remove a different one from the cycle it made.
+
+### Why not just try every tree?
+
+Because there are far too many. The small graph used in this lesson already has 30 different spanning trees. A complete graph on $n$ vertices has $n^{n - 2}$ of them, so 20 fully connected vertices already give $20^{18}$, about $2.6 \times 10^{23}$ trees. We need a way to build the best tree directly, one edge at a time, without ever comparing whole trees.
+
 ## Optimal substructure
 
-Take an MST $T$ (the other edges of $G$ aren't shown). **Remove any edge $(u, v) \in T$.** Then $T$ splits into two subtrees, $T_1$ and $T_2$.
+Take an MST $T$ (the other edges of $G$ aren't shown). **Remove any edge $(u, v) \in T$.** Then $T$ splits into two subtrees, $T_1$ and $T_2$. (By fact 2 it really does split: $(u, v)$ was the only path between its two ends.)
 
 <Callout tone="violet" label="Theorem (optimal substructure)">
 The subtree $T_1$ is an MST of $G_1 = (V_1, E_1)$, the subgraph of $G$ **induced** by the vertices of $T_1$:
@@ -77,9 +96,15 @@ $$
 Similarly for $T_2$.
 </Callout>
 
+"Induced" means: keep the vertices of $T_1$, and keep **every** edge of $G$ whose two ends are both among them, not just the edges of $T_1$.
+
 **Proof (cut and paste):** $w(T) = w(u, v) + w(T_1) + w(T_2)$. If $T_1'$ were a lower-weight spanning tree than $T_1$ for $G_1$, then $T' = \{(u, v)\} \cup T_1' \cup T_2$ would be a lower-weight spanning tree than $T$ for $G$, which is impossible. ∎
 
-**Do we also have overlapping subproblems?** Yes. Great, then [dynamic programming](/courses/advanced-algorithms/dynamic-programming) may work! But MSTs have **another powerful property** that leads to an even more efficient algorithm.
+Why is $T'$ a spanning tree? $T_1'$ connects all of $V_1$, $T_2$ connects all of $V_2$, and $(u, v)$ joins the two groups. That's $(|V_1| - 1) + (|V_2| - 1) + 1 = |V| - 1$ edges, connected, so by fact 1 it's a tree.
+
+**On the example below:** the MST has total 53 and contains $b$–$h$ (8). Remove it. One side is $\{e, h\}$ with the single edge $e$–$h$ (3). The other side is $\{a, b, c, d, f, g\}$ with $a$–$b$, $b$–$c$, $c$–$f$, $c$–$d$, $f$–$g$, which weigh $6 + 5 + 7 + 9 + 15 = 42$. And $42 + 8 + 3 = 53$. The theorem says 42 is the cheapest way to connect $a, b, c, d, f, g$ using only edges among them; if there were a cheaper way, we could paste it in and beat 53.
+
+**Do we also have overlapping subproblems?** Yes. Great, then [dynamic programming](/courses/advanced-algorithms/dynamic-programming) may work! But MSTs have **another powerful property** that leads to an even more efficient algorithm: we don't have to try all the ways of splitting the tree, because we can tell in advance which edge is safe to commit to.
 
 ## The hallmark of greedy algorithms
 
@@ -91,12 +116,22 @@ A **locally optimal** choice is **globally optimal**.
 Let $T$ be the MST of $G = (V, E)$, and let $A \subseteq V$. Suppose that $(u, v) \in E$ is the **least-weight edge connecting $A$ to $V - A$**. Then $(u, v) \in T$.
 </Callout>
 
+In words: split the vertices into any two groups you like. Of all the edges that go from one group to the other, the cheapest one is in the MST. You don't need to know anything else about the graph.
+
 **Proof.** Suppose $(u, v) \notin T$. **Cut and paste.**
 
-- $T$ is a spanning tree, so it contains a unique simple path from $u$ to $v$.
+- $T$ is a spanning tree, so it contains a unique simple path from $u$ to $v$ (fact 2).
 - $u \in A$ and $v \in V - A$, so somewhere along that path an edge crosses from $A$ to $V - A$.
-- **Swap** $(u, v)$ with the first such edge on the path. The result $T'$ is still a spanning tree, and since $(u, v)$ is the *least-weight* edge crossing, $T'$ weighs **less** than $T$.
+- **Swap** $(u, v)$ with the first such edge on the path. By fact 3 the result $T'$ is still a spanning tree, and since $(u, v)$ is the *least-weight* edge crossing (and weights are distinct), $T'$ weighs **less** than $T$.
 - That contradicts $T$ being minimum. ∎
+
+**On the example.** Take $A = \{f\}$. The edges leaving $f$ are $f$–$c$ (7), $f$–$h$ (10) and $f$–$g$ (15). The theorem says $f$–$c$ is in the MST. Suppose someone hands you a tree $T$ that uses $f$–$h$ instead:
+
+- $T$ = $e$–$h$, $b$–$c$, $a$–$b$, $b$–$h$, $c$–$d$, $f$–$g$, $f$–$h$, which weighs $3 + 5 + 6 + 8 + 9 + 15 + 10 = 56$.
+- The path in $T$ from $f$ to $c$ is $f$–$h$–$b$–$c$. Its first edge leaving $A = \{f\}$ is $f$–$h$.
+- Swap: remove $f$–$h$ (10), add $f$–$c$ (7). The result is still a spanning tree, and it weighs $56 - 10 + 7 = 53$.
+
+So $T$ wasn't minimum. Whatever tree avoids the cheapest crossing edge, the same swap improves it.
 
 ### The same idea, in terms of cuts and safe edges
 
@@ -108,27 +143,58 @@ The textbook says it slightly more generally:
 - An edge is a **light edge** crossing a cut if its weight is the minimum of all the edges crossing the cut.
 - If $A$ is a subset of some MST, an edge $(u, v)$ is **safe** for $A$ if $A \cup \{(u, v)\}$ is still a subset of some MST.
 
+Try it below. Click vertices to move them into or out of $S$. The edges crossing the cut are highlighted, and the light one is marked. Whatever cut you choose, press "Show the MST" and the light edge is always one of its edges.
+
+<CutExplorer />
+
+Notice two things while you play. First, different cuts can have the same light edge, and every MST edge is the light edge of at least one cut (remove it from the MST and use the two halves as the cut). Second, the **heaviest** MST edge, $f$–$g$ (15), is in the tree only because it's the light edge of the cut $(\{g\}, \text{everything else})$: it's the only edge that reaches $g$ at all.
+
 <Callout tone="sky" label="Theorem (safe edges)">
 Let $A$ be a subset of $E$ that's included in some MST of $G$, and let $(S, V - S)$ be any cut of $G$ that respects $A$. If $(u, v)$ is a **light edge** crossing $(S, V - S)$, then $(u, v)$ is **safe** for $A$.
 </Callout>
 
+This is the earlier theorem with one addition: we may already have committed to some edges $A$, and we want to know that the next edge doesn't ruin them. The condition "the cut respects $A$" makes sure the swap in the proof never removes one of the edges we've already chosen.
+
 **Proof.** Let $T$ be an MST that includes $A$.
 
 - If $(u, v) \in T$, then it's safe for $A$.
-- If not, then $T$'s path from $u$ to $v$ contains an edge $(x, y)$ that crosses the cut, and $T \cup \{(u, v)\}$ has a cycle.
-- Build $T' = T - \{(x, y)\} \cup \{(u, v)\}$. It's a spanning tree that includes $A$.
+- If not, then $T$'s path from $u$ to $v$ contains an edge $(x, y)$ that crosses the cut (the path starts in $S$ and ends in $V - S$, so it has to cross somewhere), and $T \cup \{(u, v)\}$ has a cycle.
+- $(x, y)$ is not in $A$, because the cut respects $A$, so no edge of $A$ crosses it.
+- Build $T' = T - \{(x, y)\} \cup \{(u, v)\}$. By fact 3 it's a spanning tree, and it still includes $A$ because we only removed an edge outside $A$.
 - $w(T') = w(T) - w(x, y) + w(u, v)$. Since $(u, v)$ is a light edge, $w(u, v) \le w(x, y)$, so $w(T') \le w(T)$.
-- $T$ is minimum, so $w(T') = w(T)$, and $T'$ is also an MST. So $(u, v)$ is safe for $A$. ∎
+- $T$ is minimum, so $w(T') = w(T)$, and $T'$ is also an MST. It contains $A \cup \{(u, v)\}$, so $(u, v)$ is safe for $A$. ∎
 
-**Corollary.** If $C$ is one connected component (tree) of the forest $G_A = (V, A)$, and $(u, v)$ is a light edge connecting $C$ to another tree of $G_A$, then $(u, v)$ is safe for $A$. (Use the cut $(V_C, V - V_C)$: it respects $A$, and $(u, v)$ is a light edge for it.)
+**Corollary.** If $C$ is one connected component (tree) of the forest $G_A = (V, A)$, and $(u, v)$ is a light edge connecting $C$ to another tree of $G_A$, then $(u, v)$ is safe for $A$. (Use the cut $(V_C, V - V_C)$: it respects $A$, because no edge of $A$ leaves the component $C$, and $(u, v)$ is a light edge for it.)
 
-Both algorithms below are just two ways of picking light edges.
+### One algorithm with two ways of choosing
+
+Put together, the theorem gives a single **generic** algorithm:
+
+```text
+GENERIC-MST(G, w)
+    A = ∅
+    while A does not form a spanning tree
+        find an edge (u, v) that is safe for A
+        A = A ∪ {(u, v)}
+    return A
+```
+
+The invariant is "$A$ is a subset of some MST". It's true at the start ($\emptyset$ is a subset of every MST), and the safe-edge theorem keeps it true at each step. The loop runs exactly $|V| - 1$ times (fact 1), and at the end $A$ is a spanning tree inside some MST, so it **is** that MST.
+
+The only open question is how to find a safe edge quickly. Prim and Kruskal are two answers:
+
+| | What $A$ looks like | The cut it uses | So the safe edge is |
+| --- | --- | --- | --- |
+| **Prim** | one growing tree | (the tree, everything else) | the cheapest edge leaving the tree |
+| **Kruskal** | a forest of many small trees | (one tree, everything else) | the cheapest edge anywhere that joins two different trees |
 
 ## Prim's algorithm
 
 Prim's algorithm keeps the edges in $A$ as **one single tree**. The tree starts from any root you like and grows until it spans all the vertices. At each step it adds a **light edge** connecting the tree to a vertex not yet in it.
 
 **Idea:** maintain $V - A$ as a **priority queue** $Q$. Key each vertex in $Q$ with the weight of the least-weight edge connecting it to a vertex in $A$.
+
+So $key[v]$ answers "if $v$ joined the tree right now, what's the cheapest it could cost?", and $\pi[v]$ remembers which tree vertex that cheapest edge comes from. A vertex no tree edge reaches yet has key $\infty$.
 
 ```text
 Q ← V
@@ -144,15 +210,42 @@ while Q ≠ ∅
 
 At the end, $\{(v, \pi[v])\}$ forms the MST.
 
+When $u$ joins the tree, its edges are the only new ways into the tree, so only its neighbours' keys can drop. That's why the inner loop looks only at $Adj[u]$. And the vertex with the smallest key is, by definition, the end of the cheapest edge leaving the tree: exactly the light edge the corollary asks for.
+
 Here is the lecture's example graph, with its eight vertices named a to h. Prim starts at f (the vertex the lecture gives key 0). Each step adds the cheapest edge leaving the tree: f–c (7), c–b (5), b–a (6), b–h (8), h–e (3), c–d (9), and last f–g (15). The total is **53**.
 
 <MstVisualizer algorithm="prim" nodes={[{ id: 0, x: 296, y: 152, label: "f" }, { id: 1, x: 173, y: 30, label: "a" }, { id: 2, x: 50, y: 91, label: "b" }, { id: 3, x: 296, y: 91, label: "c" }, { id: 4, x: 420, y: 91, label: "d" }, { id: 5, x: 50, y: 152, label: "e" }, { id: 6, x: 420, y: 152, label: "g" }, { id: 7, x: 173, y: 210, label: "h" }]} edges={[{ from: 1, to: 2, weight: 6 }, { from: 1, to: 3, weight: 12 }, { from: 2, to: 3, weight: 5 }, { from: 3, to: 4, weight: 9 }, { from: 2, to: 5, weight: 14 }, { from: 2, to: 7, weight: 8 }, { from: 5, to: 7, weight: 3 }, { from: 3, to: 0, weight: 7 }, { from: 0, to: 6, weight: 15 }, { from: 0, to: 7, weight: 10 }]} />
 
+### Prim, step by step
+
+Here is the same run as a table of keys. Each row shows the vertex taken out of $Q$ and the keys of the vertices still in $Q$ afterwards. A dot means the vertex is already in the tree, and a bold key is one that this step lowered.
+
+| Step | Extract | Edge added | a | b | c | d | e | g | h |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | f (key 0) | none, f is the root | ∞ | ∞ | **7** | ∞ | ∞ | **15** | **10** |
+| 1 | c (key 7) | f–c | **12** | **5** | · | **9** | ∞ | 15 | 10 |
+| 2 | b (key 5) | c–b | **6** | · | · | 9 | **14** | 15 | **8** |
+| 3 | a (key 6) | b–a | · | · | · | 9 | 14 | 15 | 8 |
+| 4 | h (key 8) | b–h | · | · | · | 9 | **3** | 15 | · |
+| 5 | e (key 3) | h–e | · | · | · | 9 | · | 15 | · |
+| 6 | d (key 9) | c–d | · | · | · | · | · | 15 | · |
+| 7 | g (key 15) | f–g | · | · | · | · | · | · | · |
+
+At the end, $\pi[c] = f$, $\pi[b] = c$, $\pi[a] = b$, $\pi[h] = b$, $\pi[e] = h$, $\pi[d] = c$ and $\pi[g] = f$, so the tree is those seven edges, and the extracted keys add to $7 + 5 + 6 + 8 + 3 + 9 + 15 = 53$.
+
+Three things to see in the table:
+
+- **Keys only go down.** $a$ starts at $\infty$, drops to 12 when $c$ joins (edge $a$–$c$), and drops again to 6 when $b$ joins (edge $a$–$b$). The 12 was never used. That's DECREASE-KEY at work.
+- **Already-taken vertices are ignored.** When $a$ joins at step 3, its neighbours are $b$ and $c$, both already in the tree, so nothing changes. That's the `v ∈ Q` test.
+- **A vertex can wait a long time.** $g$ gets key 15 at step 0 and keeps it to the very end, because no other edge ever reaches it.
+
 ### Analysis of Prim
 
+Read the pseudocode line by line:
+
 - Building $Q$ and setting the keys: $\Theta(V)$.
-- The `while` loop runs $|V|$ times, and each time does one EXTRACT-MIN.
-- The `for` loop runs $degree(u)$ times for each $u$. By the handshaking lemma, that's $\Theta(E)$ implicit DECREASE-KEYs in total.
+- The `while` loop runs $|V|$ times, because each pass removes one vertex from $Q$, and each time does one EXTRACT-MIN.
+- The `for` loop runs $degree(u)$ times for each $u$. Over the whole run that's $\sum_u degree(u) = 2|E|$ by the handshaking lemma, so $\Theta(E)$ tests, and in the worst case $\Theta(E)$ implicit DECREASE-KEYs in total.
 
 $$
 \text{Time} = \Theta(V) \cdot T_{\text{EXTRACT-MIN}} + \Theta(E) \cdot T_{\text{DECREASE-KEY}}
@@ -164,6 +257,14 @@ $$
 | binary heap | $O(\lg V)$ | $O(\lg V)$ | $O(E \lg V)$ |
 | Fibonacci heap | $O(\lg V)$ amortized | $O(1)$ amortized | $O(E + V \lg V)$ worst case |
 
+Where each total comes from:
+
+- **Array.** Keep $key$ in a plain array indexed by vertex. EXTRACT-MIN scans all of it, $O(V)$; changing a key is one assignment, $O(1)$. Total $V \cdot V + E \cdot 1 = O(V^2)$, since $E \le V^2$.
+- **Binary heap.** Both operations cost $O(\lg V)$, so the total is $(V + E) \lg V$. In a connected graph $E \ge V - 1$, so this is $O(E \lg V)$.
+- **Fibonacci heap.** EXTRACT-MIN is $O(\lg V)$ and DECREASE-KEY is $O(1)$, both amortized, giving $V \lg V + E$.
+
+Which to use depends on how many edges there are. For a **dense** graph, $E \approx V^2$: the array gives $V^2$ but the binary heap gives $V^2 \lg V$, so the plain array wins. For a **sparse** graph, $E \approx V$: the array still costs $V^2$, but the heap costs only $V \lg V$.
+
 ## Kruskal's algorithm
 
 Kruskal's algorithm builds a **forest** of trees and keeps joining them:
@@ -171,7 +272,7 @@ Kruskal's algorithm builds a **forest** of trees and keeps joining them:
 - Start with every vertex as its own tiny tree.
 - Repeatedly **connect two trees**, always choosing the **least-weight** edge that does so, until all the nodes are covered.
 
-If $C_1$ and $C_2$ are the two trees joined by $(u, v)$, then $(u, v)$ is a light edge connecting $C_1$ to some other tree. So by the corollary it's **safe**. Kruskal's is a greedy algorithm because at each step it adds the edge of **least possible weight**.
+If $C_1$ and $C_2$ are the two trees joined by $(u, v)$, then $(u, v)$ is a light edge connecting $C_1$ to some other tree. Why light? Every cheaper edge has already been looked at, and each was either taken or skipped because it lay inside one tree. So no cheaper edge leaves $C_1$. By the corollary, $(u, v)$ is **safe**. Kruskal's is a greedy algorithm because at each step it adds the edge of **least possible weight**.
 
 ```text
 MST-KRUSKAL(G, w)
@@ -186,18 +287,37 @@ MST-KRUSKAL(G, w)
     return A
 ```
 
-It uses the **disjoint-set** ([union-find](/courses/data-structures/union-find#a-forest-in-an-array)) data structure to tell whether two vertices are already in the same tree.
+It uses the **disjoint-set** ([union-find](/courses/data-structures/union-find#a-forest-in-an-array)) data structure to tell whether two vertices are already in the same tree. Each set holds the vertices of one tree of the forest. MAKE-SET starts each vertex in a set of its own, FIND-SET names the set a vertex is in, and UNION merges two sets into one when an edge joins their trees.
 
 On the same graph, Kruskal takes the edges in order of weight: e–h (3), b–c (5), a–b (6), c–f (7), b–h (8), c–d (9). It skips f–h (10), a–c (12) and b–e (14), because each would close a cycle, and finishes with f–g (15). It ends with the same tree, total 53, but builds it in a different order.
 
 <MstVisualizer algorithm="kruskal" nodes={[{ id: 0, x: 296, y: 152, label: "f" }, { id: 1, x: 173, y: 30, label: "a" }, { id: 2, x: 50, y: 91, label: "b" }, { id: 3, x: 296, y: 91, label: "c" }, { id: 4, x: 420, y: 91, label: "d" }, { id: 5, x: 50, y: 152, label: "e" }, { id: 6, x: 420, y: 152, label: "g" }, { id: 7, x: 173, y: 210, label: "h" }]} edges={[{ from: 1, to: 2, weight: 6 }, { from: 1, to: 3, weight: 12 }, { from: 2, to: 3, weight: 5 }, { from: 3, to: 4, weight: 9 }, { from: 2, to: 5, weight: 14 }, { from: 2, to: 7, weight: 8 }, { from: 5, to: 7, weight: 3 }, { from: 3, to: 0, weight: 7 }, { from: 0, to: 6, weight: 15 }, { from: 0, to: 7, weight: 10 }]} />
+
+### Kruskal, step by step
+
+The table follows the disjoint sets as the edges go by in sorted order. At the start every vertex is a set of its own: $\{a\}, \{b\}, \{c\}, \{d\}, \{e\}, \{f\}, \{g\}, \{h\}$.
+
+| Edge | Weight | FIND-SET of the two ends | Action | Sets afterwards |
+| --- | --- | --- | --- | --- |
+| e–h | 3 | different | take, UNION | $\{e, h\}$, the rest single |
+| b–c | 5 | different | take, UNION | $\{b, c\}, \{e, h\}$, the rest single |
+| a–b | 6 | different | take, UNION | $\{a, b, c\}, \{e, h\}, \{d\}, \{f\}, \{g\}$ |
+| c–f | 7 | different | take, UNION | $\{a, b, c, f\}, \{e, h\}, \{d\}, \{g\}$ |
+| b–h | 8 | different | take, UNION | $\{a, b, c, e, f, h\}, \{d\}, \{g\}$ |
+| c–d | 9 | different | take, UNION | $\{a, b, c, d, e, f, h\}, \{g\}$ |
+| f–h | 10 | same | skip | unchanged |
+| a–c | 12 | same | skip | unchanged |
+| b–e | 14 | same | skip | unchanged |
+| f–g | 15 | different | take, UNION | $\{a, b, c, d, e, f, g, h\}$ |
+
+Seven edges were taken, which is $|V| - 1$, so the forest has become one tree. Each "same" row is an edge that would have closed a cycle: $f$–$h$ would close $f$–$c$–$b$–$h$–$f$. A real implementation can stop as soon as it has taken $|V| - 1$ edges.
 
 <Callout tone="orange" label="Two usual slips">
 - **Prim: taking the cheapest edge anywhere.** Prim only looks at edges with **one end in the tree**. In the example, $e$–$h$ (3) is the cheapest edge in the whole graph, but Prim from $f$ can't take it until $h$ is in the tree. It takes $f$–$c$ (7) first. Taking cheap edges anywhere is Kruskal's rule, and then you need a cycle check.
 - **Kruskal: skipping the cycle check.** After $e$–$h$, $b$–$c$, $a$–$b$, $c$–$f$ and $b$–$h$, the next edge is $f$–$h$ (10). Both ends are already in the same tree ($f$–$c$–$b$–$h$), so adding it would close a cycle. Without the FIND-SET test it gets added, and the result isn't a tree.
 </Callout>
 
-**What if two edges have the same weight?** Then the MST may not be **unique**: two different trees can have the same total. Prim and Kruskal still find *a* minimum spanning tree; they just may pick different ones, depending on how ties are broken.
+**What if two edges have the same weight?** Then the MST may not be **unique**: two different trees can have the same total. Prim and Kruskal still find *a* minimum spanning tree; they just may pick different ones, depending on how ties are broken. The proofs still work, because the safe-edge theorem only needs $w(u, v) \le w(x, y)$, not strictly less. With distinct weights the MST is unique, which is why both algorithms found exactly the same seven edges above.
 
 ### Analysis of Kruskal
 
@@ -205,13 +325,27 @@ $$
 T(n) = \underbrace{O(1)}_{A = \emptyset} + \underbrace{O(V)}_{\text{MAKE-SET}} + \underbrace{O(E \lg E)}_{\text{sorting}} + \underbrace{O(E \lg V)}_{\text{FIND / UNION}}
 $$
 
-So Kruskal is $O(E \lg E)$. You could also say $O(E \lg V)$, because $E \le V^2$, so $\lg E \le 2 \lg V$.
+Term by term:
+
+- **MAKE-SET** runs once per vertex: $O(V)$.
+- **Sorting** $E$ edges with a comparison sort such as merge sort: $O(E \lg E)$.
+- **The main loop** runs once per edge, doing two FIND-SETs each time, plus $|V| - 1$ UNIONs in total. With union by rank, each operation is $O(\lg V)$, so $O(E \lg V)$. With path compression as well it's even less, $O(E\, \alpha(V))$, where $\alpha$ is the [inverse Ackermann function](/courses/data-structures/union-find#a-forest-in-an-array), which is at most 4 for any real input.
+
+So sorting is the slowest part, and Kruskal is $O(E \lg E)$. You could also say $O(E \lg V)$, because $E \le V^2$, so $\lg E \le 2 \lg V$. If the edges come already sorted, or their weights are small integers that can be sorted in linear time, Kruskal becomes nearly linear.
 
 ## MST algorithms, summed up
 
-- **Prim's:** $O(E \lg V)$ with a binary heap.
+- **Prim's:** $O(E \lg V)$ with a binary heap, or $O(V^2)$ with a plain array, which is better for dense graphs.
 - **Kruskal's:** uses the disjoint-set data structure, and runs in $O(E \lg V)$.
 - **Best to date:** a randomized algorithm (Karger, Klein and Tarjan, 1993) runs in $O(V + E)$ **expected** time.
+
+<Callout tone="mint" label="Recap">
+- An MST on $|V|$ vertices has $|V| - 1$ edges, and no cycle.
+- **Cut property:** for any cut, the lightest crossing edge is safe to add. Every proof here is "add that edge, it closes a cycle, remove the other crossing edge on that cycle, the tree gets no heavier".
+- **Prim** grows one tree; the cut is (tree, rest) and the priority queue finds the light edge. Track $key$ and $\pi$.
+- **Kruskal** sorts all edges and takes each one that joins two different trees; union-find does the "different trees?" test.
+- Dense graph: Prim with an array, $O(V^2)$. Sparse graph: either, $O(E \lg V)$.
+</Callout>
 
 <ApplicationsGrid>
   <PracticalApplication title="Designing networks" tool="CABLES · PIPES · ROADS">

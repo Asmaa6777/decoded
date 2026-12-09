@@ -1,34 +1,41 @@
 import { Callout, PracticalApplication, ApplicationsGrid, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
 import { LeetCodeProblems } from "@/components/mdx/AlgoVisualizers";
 import { CoinChangeGreedy, JobScheduling, HuffmanVisualizer } from "@/components/mdx/AdvancedVisualizers";
+import { CoinChangeDP, GreedyTour, KnapsackGreedy } from "@/components/mdx/DesignVisualizers";
 
 # Greedy Algorithms
+
+A cashier owes you 63 cents. Without thinking, they hand you two quarters, a dime and three pennies: the biggest coin that fits, then the biggest that fits again, until the amount is paid. Nobody taught them an algorithm, and nobody checked whether some other mix of coins would be shorter. It never is, with these coins.
+
+That habit, taking whatever looks best **right now** and never looking back, is a **greedy algorithm**. This lesson asks the question that decides whether it's any good: when does the best choice now lead to the best answer overall? Sometimes always, sometimes never, and the difference is subtle.
 
 [The greedy approach](/courses/algorithm-design-and-analysis/greedy-and-mst#the-greedy-approach) in Algorithm Design and Analysis is the gentler introduction to this idea.
 
 ## A short list of algorithm types
 
-Most algorithms you'll meet fall into a few families:
+Most algorithms you'll meet fall into a few families. Each is a different strategy for finding a solution:
 
-- simple recursive algorithms,
-- backtracking algorithms,
-- [divide and conquer](/courses/advanced-algorithms/divide-and-conquer) algorithms,
-- [dynamic programming](/courses/advanced-algorithms/dynamic-programming) algorithms,
-- **greedy algorithms**,
-- branch and bound algorithms,
-- brute force algorithms,
-- randomized algorithms.
+- **simple recursive algorithms** solve a smaller copy of the problem and build on it,
+- **backtracking algorithms** try a choice, and undo it when it leads to a dead end,
+- [divide and conquer](/courses/advanced-algorithms/divide-and-conquer) algorithms split the problem into independent parts,
+- [dynamic programming](/courses/advanced-algorithms/dynamic-programming) algorithms solve overlapping subproblems once each and store the answers,
+- **greedy algorithms** make the best-looking choice at each step and never undo it,
+- **branch and bound algorithms** backtrack, but skip any branch that provably can't beat the best answer found so far,
+- **brute force algorithms** try every possibility,
+- **randomized algorithms** use random choices to be fast on average.
 
 ## Optimization problems
 
-An **optimization problem** is one where you want to find not just *a* solution, but the **best** solution. A **greedy algorithm** sometimes works well for optimization problems.
+An **optimization problem** is one where you want to find not just *a* solution, but the **best** solution. Each candidate that obeys the rules is a **feasible solution**, and a number measures how good it is: the number of coins, the total cost, the finishing time. The goal is the feasible solution with the smallest (or largest) number.
 
-A greedy algorithm works in **phases**. At each phase:
+A **greedy algorithm** sometimes works well for optimization problems. It works in **phases**. At each phase:
 
 - you take **the best you can get right now**, without worrying about future consequences,
 - you **hope** that by choosing a **local optimum** at each step, you'll end up at a **global optimum**.
 
-That hope is sometimes justified and sometimes not. The examples below show both.
+A **local optimum** is the best choice among the options in front of you at this step. The **global optimum** is the best solution to the whole problem. Picture climbing a hill in thick fog: always stepping uphill gets you to *a* top, but maybe not the highest one, which you couldn't see.
+
+Two things make greedy algorithms special. They **never reconsider**: once a coin is handed over or an edge is added, it stays. And they're **fast**: each phase just picks a minimum or a maximum, with no searching through combinations. The price is that the hope is sometimes justified and sometimes not. The examples below show both.
 
 ## Example: counting money
 
@@ -38,13 +45,22 @@ Suppose you want to count out an amount of money using the **fewest possible** b
 
 **Example:** to make \$6.39 you choose:
 
-- a \$5 bill,
-- a \$1 bill, to make \$6,
-- a 25¢ coin, to make \$6.25,
-- a 10¢ coin, to make \$6.35,
+- a \$5 bill, leaving \$1.39,
+- a \$1 bill, to make \$6, leaving 39¢,
+- a 25¢ coin, to make \$6.25, leaving 14¢,
+- a 10¢ coin, to make \$6.35, leaving 4¢,
 - four 1¢ coins, to make \$6.39.
 
-For US money, the greedy algorithm **always** gives the optimum solution.
+That's 8 pieces. For US money, the greedy algorithm **always** gives the optimum solution.
+
+**Why it works for US coins.** Look at any way of paying with the fewest coins, using 1¢, 5¢, 10¢ and 25¢. It can't contain:
+
+- five pennies (one nickel would replace them),
+- two nickels (one dime would replace them),
+- three dimes (a quarter and a nickel would replace them),
+- two dimes and a nickel (one quarter would replace them).
+
+So in a best solution, the coins smaller than a quarter add up to at most $4 + 20 = 24$ cents: four pennies, plus at most 20 cents in dimes and nickels. That means a best solution must use as many quarters as will fit. If it used one fewer, the smaller coins would have to cover 25 cents or more, which we just ruled out. That's exactly what greedy does first. The same argument then works for dimes on what's left, and so on down. Every step of greedy agrees with some best solution, so greedy is best.
 
 ### A failure of the greedy algorithm
 
@@ -55,17 +71,56 @@ In some (made-up) money system, **krons** come in 1-kron, 7-kron and 10-kron coi
 
 That's **six** coins. A better solution is two 7-kron pieces and one 1-kron piece: only **three** coins. The greedy algorithm gives *a* solution, but **not an optimal** one.
 
+What went wrong is the argument above. With krons, two 7s (14) don't trade for anything smaller, so "use as many of the biggest coin as fits" isn't forced. Taking the 10 looked best at step one, and it left 5 krons that only pennies can pay.
+
 <CoinChangeGreedy system="kron" />
 
 Switch between the systems and try other amounts. With krons, try 14 or 21 too.
 
+### Fixing it with dynamic programming
+
+When greedy fails, the safe method is [dynamic programming](/courses/advanced-algorithms/dynamic-programming#the-recipe). Let $best[a]$ be the fewest coins that make the amount $a$. The **last** coin of a best solution is one of the denominations, say $c$, and the coins before it must be a best way to make $a - c$. We don't know which $c$, so try them all:
+
+$$
+best[0] = 0, \qquad best[a] = 1 + \min_{c \,\le\, a} best[a - c]
+$$
+
+For krons, two cells worked out:
+
+- $a = 14$: ending with a 1 gives $best[13] + 1 = 4 + 1 = 5$; ending with a 7 gives $best[7] + 1 = 1 + 1 = 2$; ending with a 10 gives $best[4] + 1 = 4 + 1 = 5$. So $best[14] = 2$: two 7s.
+- $a = 15$: ending with a 1 gives $best[14] + 1 = 3$; with a 7, $best[8] + 1 = 2 + 1 = 3$; with a 10, $best[5] + 1 = 5 + 1 = 6$. So $best[15] = 3$.
+
+Greedy only ever tried "ending with a 10". The table tries every ending:
+
+<CoinChangeDP system="kron" />
+
+With $N$ denominations and a target $S$, the table has $S$ cells and each one tries $N$ coins: $O(S \cdot N)$ time. Greedy is faster, but only DP is correct for every coin system.
+
+<Callout tone="orange" label="The usual slip: trusting greedy because it worked on a few amounts">
+Greedy change-making works for 1, 7, 10 krons on 7, 10, 11, 17 and 20, and fails on 14 and 15. A handful of successful examples proves nothing. To trust a greedy rule you need a proof like the one for US coins; to reject it, one counterexample is enough.
+</Callout>
+
 ## A scheduling problem
 
-You have to run **nine jobs**, with running times of 3, 5, 6, 10, 11, 14, 15, 18 and 20 minutes. You have **three processors** to run them on.
+You have to run **nine jobs**, with running times of 3, 5, 6, 10, 11, 14, 15, 18 and 20 minutes. You have **three processors** to run them on. The goal is to finish all the jobs as early as possible: the **time to completion** is when the busiest processor finishes.
 
-**Greedy idea 1: longest-running jobs first,** each on whichever processor is free. Time to completion: $18 + 11 + 6 = 35$ minutes. Not bad, but we might be able to do better.
+**Greedy idea 1: longest-running jobs first,** each on whichever processor is free first (the one with the least work so far). Here's every step:
 
-**Greedy idea 2: shortest job first.** That wasn't such a good idea: the time to completion is now $6 + 14 + 20 = 40$ minutes.
+| job | goes to | loads of P1, P2, P3 afterwards |
+| ---: | --- | --- |
+| 20 | P1 | 20, 0, 0 |
+| 18 | P2 | 20, 18, 0 |
+| 15 | P3 | 20, 18, 15 |
+| 14 | P3 (least loaded) | 20, 18, 29 |
+| 11 | P2 | 20, 29, 29 |
+| 10 | P1 | 30, 29, 29 |
+| 6 | P2 (tie with P3) | 30, 35, 29 |
+| 5 | P3 | 30, 35, 34 |
+| 3 | P1 | 33, 35, 34 |
+
+Time to completion: P2 finishes last, at $18 + 11 + 6 = 35$ minutes. Not bad, but we might be able to do better.
+
+**Greedy idea 2: shortest job first.** The short jobs go out first, and the long ones arrive at the end, when there's nothing left to balance them: P1 gets 3, 10, 15 (28), P2 gets 5, 11, 18 (34), and P3 gets 6, 14, 20 (40). That wasn't such a good idea: the time to completion is now $6 + 14 + 20 = 40$ minutes.
 
 Note, though, that **the greedy algorithm itself is fast**. At each stage, all we had to do was pick the minimum or the maximum.
 
@@ -75,10 +130,40 @@ Note, though, that **the greedy algorithm itself is fast**. At each stage, all w
 
 Better solutions do exist. Switch to **Best possible** above: 34 minutes.
 
-- This solution is **optimal**. The jobs add up to 102 minutes, and three processors can't do 102 minutes of work in less than $102 / 3 = 34$ minutes.
+- This solution is **optimal**. The jobs add up to 102 minutes, and three processors can't do 102 minutes of work in less than $102 / 3 = 34$ minutes. A solution that reaches a lower bound can't be beaten.
 - There are **other** optimal solutions too. Swapping which processor is called 1, 2 or 3 changes nothing, and different groupings also work: 20 + 14, 18 + 10 + 6 and 15 + 11 + 5 + 3 each add up to 34.
 
 **How do we find such a solution?** One way is to try **all possible assignments** of jobs to processors. Unfortunately, that can take **exponential time**: $3^9 = 19{,}683$ assignments here, and $3^n$ in general. (It's actually an [NP-hard](/courses/advanced-algorithms/p-and-np#np-hard) problem. See the last module.)
+
+Longest-first is still useful. Ronald Graham proved in 1969 that it is never worse than about $\frac{4}{3}$ of the optimum, and here it's within one minute. When the exact answer is out of reach, a greedy rule with a proven bound like this is often the practical choice. Operating systems and cloud schedulers do this kind of load balancing all the time.
+
+## The fractional knapsack
+
+The [0-1 knapsack](/courses/advanced-algorithms/dynamic-programming#the-0-1-knapsack-problem) problem needed dynamic programming. Change one rule and greedy becomes optimal. In the **fractional knapsack** problem, you may take **part** of an item: half a bag of rice, 15 kg of a 25 kg load, and you get that fraction of its value.
+
+**The greedy rule:** work out each item's **value per kilo**, $v_i / w_i$. Take the items from the best ratio down, each one whole while it fits. When the next item doesn't fit, take the fraction of it that exactly fills the knapsack, and stop.
+
+**Example:** capacity 50 kg, and three items: item 1 is \$60 for 10 kg (\$6 per kg), item 2 is \$100 for 20 kg (\$5 per kg), item 3 is \$120 for 30 kg (\$4 per kg).
+
+1. Item 1 has the best ratio. Take all 10 kg: \$60, with 40 kg left.
+2. Item 2 next. Take all 20 kg: \$100, with 20 kg left.
+3. Item 3 doesn't fit whole. Take 20 of its 30 kg, which is $\frac{2}{3}$ of it: $\frac{2}{3} \cdot 120 = 80$, so \$80.
+
+Total **\$240**, and the knapsack is exactly full.
+
+**Why it's optimal.** Suppose some solution has room left in the bag, or holds a kilo of a lower-ratio item while some of a higher-ratio item is left behind. Swap that kilo for a kilo of the better item. The weight stays the same and the value goes up (or stays the same, if the ratios are equal). Keep swapping, and you arrive at the greedy solution without ever losing value. So nothing beats it.
+
+Now switch to whole items:
+
+<KnapsackGreedy />
+
+With whole items, the same greedy order takes items 1 and 2 (\$160), and then item 3 doesn't fit. The best whole-item choice is items 2 and 3, \$220, and it leaves out item 1, the item with the **best** ratio. The swap argument breaks because you can't swap a kilo at a time any more: it's the whole item or nothing.
+
+Sorting by ratio costs $O(n \log n)$, and the filling loop is $O(n)$, so the fractional knapsack takes $O(n \log n)$.
+
+<Callout tone="orange" label="The usual slip: ratio-greedy for the 0-1 knapsack">
+Value per kilo is the right rule only when items can be split. For whole items it's a heuristic that can lose, as above. If an exam question says items can't be divided, the answer is dynamic programming.
+</Callout>
 
 ## Huffman encoding
 
@@ -90,17 +175,17 @@ The **Huffman encoding** algorithm is a greedy algorithm that builds a compact b
 
 <HuffmanVisualizer chars={["A", "B", "C", "D", "E", "F"]} freqs={[22, 12, 24, 6, 27, 9]} />
 
-The resulting codes are A = 00, B = 100, C = 01, D = 1010, E = 11 and F = 1011. The **average number of bits per character** is
+The resulting codes are A = 00, B = 100, C = 01, D = 1010, E = 11 and F = 1011. The **average number of bits per character** is each code's length weighted by how often the character appears:
 
 $$
 0.22 \cdot 2 + 0.12 \cdot 3 + 0.24 \cdot 2 + 0.06 \cdot 4 + 0.27 \cdot 2 + 0.09 \cdot 4 = 2.42
 $$
 
-That's less than the 3 bits a fixed-length code for 6 characters would need. **The Huffman algorithm finds an optimal solution.** We prove it in the Huffman lesson.
+A fixed-length code for 6 characters needs 3 bits each, because 2 bits can only tell 4 characters apart. Huffman's 2.42 bits saves about 19%. **The Huffman algorithm finds an optimal solution.** The [Huffman lesson](/courses/advanced-algorithms/huffman-and-activity-selection#huffman-codes) proves it.
 
 ## Minimum spanning tree
 
-A **minimum spanning tree** is a least-cost subset of the edges of a graph that **connects all the nodes**. A greedy way to build one:
+A **minimum spanning tree** is a least-cost subset of the edges of a graph that **connects all the nodes**. Think of laying cable between towns: every town must be connected, and you pay for every kilometre. A greedy way to build one:
 
 - Start by picking any node and adding it to the tree.
 - **Repeatedly:** pick any least-cost edge from a node *in* the tree to a node *not in* the tree. Add that edge and the new node to the tree.
@@ -109,19 +194,21 @@ A **minimum spanning tree** is a least-cost subset of the edges of a graph that 
 **If you think some other edge should be in the spanning tree:**
 
 - try adding that edge,
-- notice that the edge is part of a **cycle**,
-- to break the cycle you must remove the edge with the **greatest** cost, which will be the edge you just added.
+- notice that the edge is part of a **cycle**, because the tree already connected its two ends,
+- to break the cycle you must remove some edge of it, and the edge with the **greatest** cost will be the edge you just added.
 
-This is **Prim's algorithm**, covered properly in the next lesson.
+So the edge you wanted never helps. This is **Prim's algorithm**, proved correct in the [next lesson](/courses/advanced-algorithms/minimum-spanning-trees#prims-algorithm).
 
 ## Traveling salesman
 
-A salesman must visit every city, starting from city A, and wants to cover the **least possible distance**. He can revisit a city (and reuse a road) if necessary. He uses a greedy algorithm: **go to the nearest city** from wherever he is.
+A salesman must visit every city, starting from city A, and wants to cover the **least possible distance**. He can revisit a city (and reuse a road) if necessary. He uses a greedy algorithm: **go to the nearest unvisited city** from wherever he is.
 
-In the lecture's map, he goes from A to B, then from B to D. That's not going to give a shortest route! The best he can do from there is ABDBCE, at a cost of **16**. But an actual least-cost route from A is ADBCE, at a cost of **14**. The nearest-neighbour choice at the start locked him into a worse route.
+<GreedyTour />
+
+On this map he goes from A to B (2), then from B to D (3). That's not going to give a shortest route! D's only other road leads back to B, so he pays 3 again, then finishes B to C to E. The best he can do from there is ABDBCE, at a cost of **16**. But an actual least-cost route from A is ADBCE, at a cost of **14**. The nearest-neighbour choice at the start locked him into a worse route. No efficient algorithm is known that always finds the best tour; the traveling salesman problem is [NP-hard](/courses/advanced-algorithms/p-and-np#np-hard) too.
 
 <Callout tone="orange" label="Greedy is not always right">
-A greedy algorithm always gives *a* solution, and it's always fast. But it only gives the **best** solution for problems with special structure (the *greedy-choice property*, see the Huffman lesson). Coins in US money, MSTs and Huffman codes have it. Krons, job scheduling and the traveling salesman don't.
+A greedy algorithm always gives *a* solution, and it's always fast. But it only gives the **best** solution for problems with special structure (the *greedy-choice property*, see the Huffman lesson). Coins in US money, MSTs, Huffman codes and the fractional knapsack have it. Krons, job scheduling, the 0-1 knapsack and the traveling salesman don't.
 </Callout>
 
 ## Analysis
@@ -132,17 +219,24 @@ $$
 O\big(n \cdot O(\text{choice}(n))\big)
 $$
 
-where $\text{choice}(n)$ is the cost of making one choice among $n$ objects.
+where $\text{choice}(n)$ is the cost of making one choice among $n$ objects. Often the objects are sorted or put in a heap first, so that each choice is cheap.
 
-- **Counting money:** each step finds the largest usable coin among $k$ sizes, where $k$ is a constant. That's $O(k) = O(1)$, so coin counting is $\Theta(n)$.
+- **Counting money:** each step finds the largest usable coin among $k$ sizes, where $k$ is a constant. That's $O(k) = O(1)$, so handing out $n$ coins is $\Theta(n)$.
 - **Huffman:** must sort the $n$ values (or keep them in a heap) before making $n$ choices. That's $O(n \log n) + O(n) = O(n \log n)$.
 - **Minimum spanning tree:** at each new node, it must include the new edges and keep them sorted, which is $O(n \log n)$ overall. That's $O(n \log n) + O(n) = O(n \log n)$.
+- **Dijkstra's shortest paths:** suppose each node has about $k$ neighbours. It marks $n$ nodes as known, one at a time. Each time, it takes the closest unknown node from a priority queue and updates its $k$ neighbours, each update costing $O(\log n)$ in the queue. That's $O(nk \log n)$ in total.
 
 ## Other greedy algorithms
 
-- **Dijkstra's algorithm** for finding shortest paths in a graph: it always takes the shortest edge connecting a **known** node to an **unknown** node. It's covered in the Shortest Paths lesson.
-- **Kruskal's algorithm** for a minimum spanning tree: it always tries the **lowest-cost remaining edge**.
+- **Dijkstra's algorithm** for finding shortest paths in a graph: it always takes the shortest edge connecting a **known** node to an **unknown** node. It's covered in the [Shortest Paths](/courses/advanced-algorithms/shortest-paths#dijkstras-algorithm) lesson.
+- **Kruskal's algorithm** for a minimum spanning tree: it always tries the **lowest-cost remaining edge**, skipping any that would close a cycle ([Kruskal's algorithm](/courses/advanced-algorithms/minimum-spanning-trees#kruskals-algorithm)).
 - **Prim's algorithm** for a minimum spanning tree: it always takes the lowest-cost edge between nodes **in** the tree and nodes **not yet** in the tree.
+
+<Callout tone="mint" label="How to tell whether greedy will work">
+- **Look for a counterexample first.** Try small inputs where the greedy choice blocks something better later: krons, the dead-end city, the item with the best ratio that wastes space.
+- **If you can't break it, prove it with an exchange.** Take any best solution that disagrees with greedy's first choice, and swap greedy's choice in without making it worse. That's the argument for US coins and the fractional knapsack, and the next three lessons use it for MSTs, Huffman codes and activity selection.
+- **If greedy fails, look for overlapping subproblems** and use dynamic programming, as with coin change and the 0-1 knapsack.
+</Callout>
 
 ## Two exercises
 
@@ -175,14 +269,18 @@ This greedy rule is optimal: each robot takes every coin it could possibly reach
   <PracticalApplication title="ZIP, PNG, JPEG and MP3" tool="HUFFMAN CODING">
     After the clever modelling step, nearly every compression format writes its symbols with a Huffman code, built with exactly the merge-the-two-smallest loop above.
   </PracticalApplication>
+  <PracticalApplication title="Load balancing" tool="SCHEDULERS · CLOUD">
+    Sending each new task to the least-loaded machine is the greedy scheduling rule above. It isn't always optimal, but it's fast and provably close.
+  </PracticalApplication>
 </ApplicationsGrid>
 
 <LeetCodeProblems
   note="solve them in C++"
   problems={[
-    { id: 322, title: "Coin Change", slug: "coin-change", why: "Greedy fails here, just like with krons. Solve it with DP.", difficulty: "Medium" },
+    { id: 322, title: "Coin Change", slug: "coin-change", why: "Greedy fails here, just like with krons. Solve it with the best[a] table.", difficulty: "Medium" },
     { id: 455, title: "Assign Cookies", slug: "assign-cookies", why: "A greedy choice that is provably optimal: sort both lists and match them up." },
     { id: 1046, title: "Last Stone Weight", slug: "last-stone-weight", why: "Repeatedly take the two largest with a heap, the mirror image of Huffman's loop." },
+    { id: 1710, title: "Maximum Units on a Truck", slug: "maximum-units-on-a-truck", why: "A knapsack where greedy by value per box is optimal: every box weighs the same." },
   ]}
 />
 

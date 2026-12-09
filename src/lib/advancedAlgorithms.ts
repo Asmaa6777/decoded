@@ -992,7 +992,12 @@ export function dijkstraFrames(n: number, edges: WEdge[], directed: boolean, s: 
     S.push(u);
     push({ u }, 6, `"${nm(u)}" ← EXTRACT-MIN(Q): it has the smallest estimate, d = ${d[u]}, so that is its true distance. S = {${S.map(nm).join(", ")}}.`);
     for (const [v, w] of adj[u]) {
-      if (S.includes(v)) continue;
+      if (S.includes(v)) {
+        // never happens with non-negative weights: d[u] + w ≥ d[u] ≥ d[v] for every v already in S
+        if (d[u] + w < d[v])
+          push({ u, relaxing: [u, v], improved: false }, 7, `(${nm(u)}, ${nm(v)}) would give ${nm(v)} the shorter distance ${d[u]} + (${w}) = ${d[u] + w} < ${d[v]}, but ${nm(v)} is already finished, so Dijkstra never looks at it again. Anything computed from the old d[${nm(v)}] stays wrong.`);
+        continue;
+      }
       relaxations++;
       const better = d[u] + w < d[v];
       const old = d[v];

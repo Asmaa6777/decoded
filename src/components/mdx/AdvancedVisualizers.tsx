@@ -1273,6 +1273,13 @@ const DIJKSTRA_GRAPHS = {
       { from: 1, to: 4, w: 3 }, { from: 6, to: 4, w: 1 }, { from: 4, to: 3, w: 2 }, { from: 4, to: 5, w: 1 },
     ] as WEdge[],
   },
+  // one negative edge is enough to break it (the Shortest Paths lesson's counterexample)
+  negative: {
+    names: ["A", "B", "C", "D"],
+    pos: [[40, 110], [200, 40], [200, 180], [360, 40]] as [number, number][],
+    directed: true,
+    edges: [{ from: 0, to: 1, w: 1 }, { from: 0, to: 2, w: 3 }, { from: 2, to: 1, w: -3 }, { from: 1, to: 3, w: 1 }] as WEdge[],
+  },
 };
 
 export function DijkstraVisualizer({ graph = "lecture" }: { graph?: keyof typeof DIJKSTRA_GRAPHS }) {
@@ -1477,7 +1484,7 @@ export function JobScheduling({ jobs = JOBS, processors = 3 }: { jobs?: number[]
   );
 }
 
-function HuffTree({ root, highlight }: { root: HuffNode; highlight?: number[] }) {
+export function HuffTree({ root, highlight }: { root: HuffNode; highlight?: number[] }) {
   const pos = new Map<number, { x: number; y: number }>();
   let leaf = 0;
   let depth = 0;
