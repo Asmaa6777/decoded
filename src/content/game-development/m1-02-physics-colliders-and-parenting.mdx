@@ -1,0 +1,42 @@
+import { Callout } from "@/components/mdx/MdxComponents";
+import { RabbitPlayground } from "@/components/mdx/GameDevVisualizers";
+
+# Rigidbody2D, Colliders, Triggers and Parenting
+
+Moving a sprite by editing `transform.position` lets it glide straight through walls and ignore gravity. For a platformer character like our rabbit to fall onto platforms, stop at walls, and pick up coins, Unity splits the work between two separate components.
+
+## Rigidbody2D vs Collider2D
+
+- **Rigidbody2D** puts a GameObject under Unity's 2D physics engine. It simulates gravity, velocity, mass, and physical response. Important Inspector settings include **Body Type** (`Dynamic` for normal physics), **Gravity Scale** (set to `0` for top-down games with no gravity, or `2` to `4` for snappy platformer jumps), **Mass**, and **Freeze Rotation Z** (so a walking character does not tip over like a crate).
+- **Collider2D** defines an invisible boundary shape used to detect contact. Common shapes are `BoxCollider2D` (floors, walls, crates), `CircleCollider2D` (coins, balls), and `CapsuleCollider2D` (upright characters).
+
+<Callout tone="orange" label="Two physics traps">
+First, `Rigidbody2D` is not a `Collider2D`: Rigidbody controls physics motion, while Collider defines the contact shape. Second, **colliders are invisible during gameplay**; the green outlines only appear in the Editor's Scene View while you edit.
+</Callout>
+
+## Normal collision vs trigger
+
+Both solid impacts and coin pickups use a `Collider2D`. The difference is a single checkbox named **Is Trigger**:
+
+| Behavior | Normal Collision (`Is Trigger = OFF`) | Trigger (`Is Trigger = ON`) |
+| --- | --- | --- |
+| Physical blocking | Objects block, push, or land on each other. | Objects pass straight through each other. |
+| Unity 2D callback | `OnCollisionEnter2D(Collision2D col)` | `OnTriggerEnter2D(Collider2D other)` |
+| Typical uses | Floors, walls, solid platforms. | Coins, checkpoints, finish zones, pickups. |
+
+For `OnTriggerEnter2D` (or `OnCollisionEnter2D`) to fire, both objects need 2D colliders, **at least one of them must have a `Rigidbody2D`**, and you must never mix 2D components with 3D callbacks such as `OnTriggerEnter(Collider)`.
+
+Try this live in the rabbit playground below. Walk into the gold coins with **Is Trigger** checked, then uncheck **Is Trigger** and notice how the coins turn into solid walls that block the rabbit:
+
+<RabbitPlayground preset="physics" />
+
+## Object parenting: world vs local position
+
+Dragging one GameObject onto another in the [Hierarchy](/courses/game-development/editor-windows-and-transforms#the-six-unity-editor-windows) makes it a **Child** indented beneath its **Parent**. Whenever the parent moves, rotates, or scales, every child follows automatically, like a wheel and door attached to a car.
+
+- **World position** is measured from the scene origin `(0, 0, 0)`.
+- **Local position** is measured relative to the parent's Transform.
+
+In the Rabbit game, we attach a tiny empty child object named `GroundCheck` at the rabbit's feet. Because it is a child of the rabbit, its local position stays fixed at the feet no matter where the rabbit runs or jumps in the world.
+
+Next, [Animator Controllers, Audio and Camera Follow](/courses/game-development/animator-audio-and-camera) brings the rabbit to life with animation states, sound effects, and smooth camera tracking.

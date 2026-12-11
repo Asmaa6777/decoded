@@ -25,6 +25,7 @@ const TocContextFreeQuiz = lesson(() => import("@/content/theory-of-computation/
 const LitTyping = lesson(() => import("@/content/computer-literacy/01-physical-layer.mdx"));
 const LitLanguage = lesson(() => import("@/content/computer-literacy/02-language-layer.mdx"));
 const LitSystems = lesson(() => import("@/content/computer-literacy/03-systems-layer.mdx"));
+const LitQuiz = lesson(() => import("@/content/computer-literacy/04-fluency-quiz.mdx"));
 const AdaWhatIsAnAlgorithm = lesson(() => import("@/content/algorithm-design-and-analysis/m0-01-what-is-an-algorithm.mdx"));
 const AdaCountingSteps = lesson(() => import("@/content/algorithm-design-and-analysis/m0-02-counting-steps.mdx"));
 const AdaJavaLabToolkit = lesson(() => import("@/content/algorithm-design-and-analysis/m0-03-java-lab-toolkit.mdx"));
@@ -139,6 +140,8 @@ const CmSound = lesson(() => import("@/content/computational-mathematics/m4-01-s
 const CmNoise = lesson(() => import("@/content/computational-mathematics/m4-02-noise-and-averaging.mdx"));
 const CmAvgConv = lesson(() => import("@/content/computational-mathematics/m4-03-averaging-is-convolution.mdx"));
 const CmTradeOff = lesson(() => import("@/content/computational-mathematics/m4-04-measuring-the-trade-off.mdx"));
+const LdElectricity = lesson(() => import("@/content/logic-design/m0-02-what-is-electricity.mdx"));
+const LdVoltageSwitches = lesson(() => import("@/content/logic-design/m0-03-voltage-current-and-switches.mdx"));
 const LdSignals = lesson(() => import("@/content/logic-design/m0-01-signals.mdx"));
 const LdNumbers = lesson(() => import("@/content/logic-design/m1-01-number-systems.mdx"));
 const LdArithmetic = lesson(() => import("@/content/logic-design/m1-02-binary-arithmetic.mdx"));
@@ -301,6 +304,16 @@ const CgSlope = lesson(() => import("@/content/computer-graphics/m3-03-slope-and
 const CgDda = lesson(() => import("@/content/computer-graphics/m3-04-dda.mdx"));
 const CgBresenham = lesson(() => import("@/content/computer-graphics/m3-05-bresenham.mdx"));
 const CgLinesQuiz = lesson(() => import("@/content/computer-graphics/m3-06-lines-quiz.mdx"));
+const GdGameLoop = lesson(() => import("@/content/game-development/m0-01-the-game-loop-and-unity-model.mdx"));
+const GdEditor = lesson(() => import("@/content/game-development/m0-02-editor-windows-and-transforms.mdx"));
+const GdFoundationsQuiz = lesson(() => import("@/content/game-development/m0-03-foundations-quiz.mdx"));
+const GdCSharp = lesson(() => import("@/content/game-development/m1-01-csharp-lifecycle-and-movement.mdx"));
+const GdPhysics = lesson(() => import("@/content/game-development/m1-02-physics-colliders-and-parenting.mdx"));
+const GdAnimator = lesson(() => import("@/content/game-development/m1-03-animator-audio-and-camera.mdx"));
+const GdTagsLayers = lesson(() => import("@/content/game-development/m2-01-tags-layers-and-oop.mdx"));
+const GdDebugScripts = lesson(() => import("@/content/game-development/m2-02-reading-and-debugging-scripts.mdx"));
+const Gd3D = lesson(() => import("@/content/game-development/m2-03-from-2d-to-3d.mdx"));
+const GdFinalQuiz = lesson(() => import("@/content/game-development/m2-04-final-quiz.mdx"));
 
 import { ahmedAlghali, asmaaFarouq, type Author } from "./authors";
 
@@ -350,6 +363,7 @@ export const courses: Course[] = [
     description:
       "Back in the 1930s mathematicians who put the first principles of this field weren't writing and shipping apps. They were asking much simpler questions, like 'what is computable?' That question produced regex, parsers, CPUs, cryptography, and the famous world of antivirus software. This small course decodes each topic in the theory of computation into the tools you are going to use or already in use.",
     accent: "neon",
+    rounds: 8,
     status: "available",
     authors: [ahmedAlghali],
     modules: [
@@ -365,10 +379,10 @@ export const courses: Course[] = [
       },
       {
         title: "Finite Automata",
-        blurb: "The first formal computing model — and the engine behind every regex.",
+        blurb: "The first formal computing model, and the engine behind every regex.",
         lessons: [
           { slug: "states-symbols-and-transitions", title: "States, Symbols, and Transitions", duration: "10 min", Component: TocStatesSymbols },
-          { slug: "nfa", title: "NFA — The Machine That Guesses Right", duration: "12 min", Component: TocNfa },
+          { slug: "nfa", title: "NFA: Nondeterministic Automata", duration: "12 min", Component: TocNfa },
           { slug: "regular-expressions", title: "Reading and Writing Regular Expressions", duration: "15 min", kind: "practical", Component: TocRegularExpressions },
           { slug: "transition-graphs", title: "Transition Graphs", duration: "14 min", Component: TocTransitionGraphs },
           { slug: "kleenes-theorem", title: "Kleene's Theorem", duration: "15 min", Component: TocKleenesTheorem },
@@ -397,6 +411,7 @@ export const courses: Course[] = [
     description:
       "Everything about computing is interaction. The more precisely you speak to the machine, the more effective you become. That fluency has three layers: physical, language and systems. It comes from years of watching what separates fluent users from frustrated ones.",
     accent: "orange",
+    rounds: 8,
     status: "available",
     authors: [ahmedAlghali],
     modules: [
@@ -407,6 +422,7 @@ export const courses: Course[] = [
           { slug: "physical-layer", title: "The Physical Layer", duration: "6 min", Component: LitTyping },
           { slug: "language-layer", title: "The Language Layer", duration: "7 min", Component: LitLanguage },
           { slug: "systems-layer",  title: "The Systems Layer",  duration: "7 min", Component: LitSystems },
+          { slug: "fluency-quiz",   title: "Quiz: The Three Layers of Fluency", duration: "8 min", kind: "quiz", Component: LitQuiz },
         ],
       },
     ],
@@ -780,9 +796,11 @@ export const courses: Course[] = [
     authors: [ahmedAlghali],
     modules: [
       {
-        title: "Signals",
-        blurb: "Why digital hardware settles for two values, and what a clock does.",
+        title: "Electricity and Signals",
+        blurb: "What electricity and current physically are, how voltage becomes a switch, and why digital hardware settles for two values.",
         lessons: [
+          { slug: "what-is-electricity", title: "What Electricity Actually Is", duration: "10 min", Component: LdElectricity },
+          { slug: "voltage-current-and-switches", title: "Voltage, Current, Resistance and the First Switch", duration: "10 min", Component: LdVoltageSwitches },
           { slug: "signals", title: "Signals: Why Computers Use Only Two Values", duration: "9 min", Component: LdSignals },
         ],
       },
@@ -842,6 +860,7 @@ export const courses: Course[] = [
       "Learn a real processor from the inside: its registers, flags, segments and addressing modes. Then write assembly and step through it in the browser, watching every register, flag and stack entry change.",
     accent: "orange",
     status: "available",
+    rounds: 8,
     authors: [ahmedAlghali],
     modules: [
       {
@@ -890,6 +909,7 @@ export const courses: Course[] = [
       "Instruction sets, RISC and CISC, control units, cache, virtual memory, I/O, pipelines and parallelism. Run a cache simulator, cause a pipeline hazard and fix it, and take a page fault, with every abstract term shown working.",
     accent: "violet",
     status: "available",
+    rounds: 8,
     authors: [ahmedAlghali],
     modules: [
       {
@@ -1033,6 +1053,7 @@ export const courses: Course[] = [
       "Exams test mental endurance and strategy as much as knowledge. This course covers how memory works, how to plan the week before, and how to handle stress in the exam room and on the day itself.",
     accent: "sky",
     status: "available",
+    rounds: 8,
     authors: [ahmedAlghali],
     modules: [
       {
@@ -1233,7 +1254,7 @@ export const courses: Course[] = [
       "Pixels, color depth and image size, resolution and pixel density, how CRT, LCD and LED displays light a picture, raster against vector images, and the algorithms that decide which pixels a straight line should light. Sweep a CRT beam, mix a pixel's bytes, zoom into jaggies and step through DDA and Bresenham pixel by pixel.",
     accent: "sky",
     status: "available",
-    rounds: 3,
+    rounds: 8,
     authors: [ahmedAlghali],
     modules: [
       {
@@ -1278,6 +1299,47 @@ export const courses: Course[] = [
           { slug: "dda", title: "The DDA Line Algorithm", duration: "14 min", Component: CgDda },
           { slug: "bresenham", title: "Bresenham's Line Algorithm", duration: "14 min", Component: CgBresenham },
           { slug: "lines-quiz", title: "Quiz: Drawing Lines", duration: "12 min", kind: "quiz", Component: CgLinesQuiz },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "game-development",
+    title: "Game Development",
+    tagline: "How real-time loops, physics, state machines, and C# scripts turn scenes into playable worlds.",
+    description:
+      "The game loop and Unity's object model, Editor windows and transforms, C# scripting lifecycle (Update vs FixedUpdate), 2D physics, colliders vs triggers, Animator Controllers and parameters, Tags, Layers, LayerMask, OOP architecture, script debugging, and 3D fundamentals. Step through one live Rabbit and Coin platformer to see every concept run.",
+    accent: "mint",
+    status: "available",
+    rounds: 3,
+    authors: [ahmedAlghali],
+    modules: [
+      {
+        title: "The Engine and the Workspace",
+        blurb: "How the game loop runs every frame, Unity's six building blocks, and the Editor windows.",
+        lessons: [
+          { slug: "the-game-loop-and-unity-model", title: "The Game Loop and Unity's Object Model", duration: "10 min", Component: GdGameLoop },
+          { slug: "editor-windows-and-transforms", title: "Editor Windows, Transforms and Assets", duration: "10 min", Component: GdEditor },
+          { slug: "foundations-quiz", title: "Quiz: The Engine and the Workspace", duration: "8 min", kind: "quiz", Component: GdFoundationsQuiz },
+        ],
+      },
+      {
+        title: "C# Scripting and 2D Physics",
+        blurb: "Script lifecycle, Update vs FixedUpdate, Rigidbody2D, triggers, Animator Controllers, audio, and camera follow.",
+        lessons: [
+          { slug: "csharp-lifecycle-and-movement", title: "C# Scripting, Lifecycle and Movement", duration: "12 min", Component: GdCSharp },
+          { slug: "physics-colliders-and-parenting", title: "Rigidbody2D, Colliders, Triggers and Parenting", duration: "12 min", Component: GdPhysics },
+          { slug: "animator-audio-and-camera", title: "Animator Controllers, Audio and Camera Follow", duration: "12 min", Component: GdAnimator },
+        ],
+      },
+      {
+        title: "Architecture, OOP and 3D Space",
+        blurb: "Tags, Layers, LayerMask, Empty GameObjects, tracing and fixing Unity C# scripts, and moving from 2D to 3D.",
+        lessons: [
+          { slug: "tags-layers-and-oop", title: "Tags, Layers, LayerMask and OOP", duration: "12 min", Component: GdTagsLayers },
+          { slug: "reading-and-debugging-scripts", title: "Reading and Debugging Unity Scripts", duration: "14 min", Component: GdDebugScripts },
+          { slug: "from-2d-to-3d", title: "From 2D Scenes to 3D Worlds", duration: "10 min", Component: Gd3D },
+          { slug: "final-quiz", title: "Quiz: Physics, Scripting and 3D", duration: "10 min", kind: "quiz", Component: GdFinalQuiz },
         ],
       },
     ],

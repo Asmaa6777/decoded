@@ -1,0 +1,73 @@
+import { Callout } from "@/components/mdx/MdxComponents";
+
+# From 2D Scenes to 3D Worlds
+
+A 3D game is not simply a bigger 2D scene. Adding a third coordinate axis changes how cameras project distance, how light reveals shape, and which physics components control movement.
+
+## 2D space vs 3D space
+
+Every 3D position uses three coordinates `(X, Y, Z)`:
+
+- **X axis** moves left and right.
+- **Y axis** moves up and down (height and jumping).
+- **Z axis** moves forward and backward, adding **depth** into and out of the scene.
+
+For example, the position `(2, 1, 5)` sits 2 units along X, 1 unit up along Y, and 5 units deep along Z.
+
+| Feature | 2D Environment | 3D Environment |
+| --- | --- | --- |
+| Coordinate axes | X and Y on a flat plane | X, Y, and **Z (depth)** |
+| Vectors | `Vector2(x, y)` | `Vector3(x, y, z)` |
+| Physics components | `Rigidbody2D` and `Collider2D` | `Rigidbody` and 3D `Collider` (`BoxCollider`, `SphereCollider`) |
+| Typical camera | **Orthographic** | **Perspective** |
+| Surface visibility | `SpriteRenderer` | `MeshRenderer` + **Material** |
+
+## 3D primitives, materials and textures
+
+Unity provides built-in 3D primitive shapes for fast prototyping: a **Sphere** (commonly used as a rolling ball or player), a **Cube** (walls, crates, obstacles), and a **Plane** (floors and ground surfaces).
+
+A **Material** controls how a 3D surface looks: its color, smoothness, reflectivity, and any **Texture** image (such as wood or stone) wrapped onto it.
+
+<Callout tone="orange" label="Appearance is not collision">
+Assigning or changing a Material changes only how a 3D object *looks*. It does not change the object's physical collision shape or add physics behavior.
+</Callout>
+
+## Perspective vs Orthographic cameras and lighting
+
+- A **Perspective camera** makes objects appear smaller as they get farther away, creating a natural sense of depth and distance for 3D worlds.
+- An **Orthographic camera** keeps objects the exact same apparent size regardless of distance, producing a flat visual appearance well suited to 2D games and certain isometric 3D styles.
+
+Lighting gives 3D geometry readable form and depth:
+
+- **Directional Light** simulates distant sunlight, sending parallel light rays in one shared direction across the entire scene.
+- **Point Light** radiates light outward from a single position in all directions, like a lamp.
+- **Shadows** anchor objects visually so the player can tell how high an object sits above the ground.
+
+## Rolling a 3D ball with FixedUpdate and AddForce
+
+To roll a 3D sphere across a flat Plane, the ball moves along the **X** (left/right) and **Z** (forward/back) axes while keeping `Y = 0`. Because pushing a 3D `Rigidbody` with `AddForce()` is a physics operation, the code runs inside [FixedUpdate](/courses/game-development/csharp-lifecycle-and-movement#update-vs-fixedupdate):
+
+```csharp
+using UnityEngine;
+
+public class BallMovement : MonoBehaviour
+{
+    public float moveForce = 10f;
+    private Rigidbody rb;
+
+    void Start()
+    {
+        rb = GetComponent<Rigidbody>();
+    }
+
+    void FixedUpdate()
+    {
+        float x = Input.GetAxis("Horizontal");
+        float z = Input.GetAxis("Vertical");
+        Vector3 direction = new Vector3(x, 0, z);
+        rb.AddForce(direction * moveForce);
+    }
+}
+```
+
+Finish the course with the [Final Quiz](/courses/game-development/final-quiz) covering C# lifecycle, 2D physics, Animator controllers, Tags/Layers/LayerMask, OOP, and 3D fundamentals.
