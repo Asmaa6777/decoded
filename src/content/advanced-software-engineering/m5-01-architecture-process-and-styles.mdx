@@ -115,6 +115,47 @@ The styles the lecture covers:
 
 The next lessons cover [n-tier, client-server and peer-to-peer](/courses/advanced-software-engineering/n-tier-client-server-and-peer-to-peer), [pipe-and-filter and messaging](/courses/advanced-software-engineering/pipe-and-filter-and-messaging), and [all ten styles at a glance](/courses/advanced-software-engineering/ten-styles-at-a-glance).
 
+## The whole process on one small system
+
+The steps are easier to follow on a real case. A cafeteria wants an app so students can order lunch ahead and skip the queue.
+
+**Step 1: requirements.** The functional ones are simple: browse today's menu, order, pay, get a pickup number. Talking to the cafeteria manager turns up the ones that shape the architecture:
+
+| Requirement | Kind | Why it's architecturally significant |
+| --- | --- | --- |
+| Show the menu | functional | not by itself |
+| Between 12:00 and 12:15, 2,000 students order at once | quality (performance) | the system must survive a 15-minute spike, then sit almost idle |
+| An order must never be charged twice | quality (reliability) | payment needs a careful, retry-safe design |
+| The kitchen screen must keep working if the payment provider is slow | quality (availability) | kitchen and payment can't wait on each other |
+
+**Step 2a: choose styles.** A 3-tier client-server design fits the basic shape (phone app, application server, database). The kitchen requirement suggests adding messaging: once an order is paid, it's put on a queue, and the kitchen screen reads from the queue at its own pace.
+
+**Step 2b: allocate components.**
+
+<BoxDiagram
+  title="Lunch-ordering app after step 2"
+  width={640}
+  height={220}
+  nodes={[
+    { id: "app", label: "Phone app", x: 80, y: 60, w: 110, h: 40, tone: "sky" },
+    { id: "api", label: "Order service", x: 250, y: 60, w: 130, h: 40, tone: "violet" },
+    { id: "pay", label: "Payment\nprovider", x: 250, y: 165, w: 120, h: 46 },
+    { id: "db", label: "Orders DB", x: 430, y: 165, w: 110, h: 40, kind: "store" },
+    { id: "q", label: "Paid-orders\nqueue", x: 430, y: 60, w: 120, h: 46, tone: "mint" },
+    { id: "k", label: "Kitchen\nscreen", x: 585, y: 60, w: 100, h: 46, tone: "sky" },
+  ]}
+  edges={[
+    { from: "app", to: "api", label: "order" },
+    { from: "api", to: "pay", label: "charge" },
+    { from: "api", to: "db" },
+    { from: "api", to: "q", label: "paid" },
+    { from: "q", to: "k", dashed: true },
+  ]}
+  caption="Client-server for the order itself, a message queue between ordering and the kitchen."
+/>
+
+**Step 3: validation.** Walk the requirements through the design. "Payment provider is slow": the order service waits, but the kitchen keeps reading earlier orders from the queue, so that one passes. "2,000 orders in 15 minutes": one order service on one server may not keep up. That sends you **back to step 2** to run several copies of the order service behind a load balancer. That loop back is the "iterative" in the process: the first design is a draft that validation improves.
+
 <Callout tone="mint" label="Connection">
 Choosing a style is applying the [First Law](/courses/advanced-software-engineering/the-architects-role#the-laws-of-software-architecture): each style buys some qualities by giving up others. Recording why you chose it is the Second Law.
 </Callout>

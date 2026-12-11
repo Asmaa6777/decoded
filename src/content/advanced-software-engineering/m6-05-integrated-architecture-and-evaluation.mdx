@@ -1,5 +1,5 @@
 import { Callout, ModelAnswer } from "@/components/mdx/MdxComponents";
-import { Term, KeyTerms, BoxDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
+import { Term, KeyTerms, BoxDiagram, SequenceDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
 
 # Streamify: The Integrated Architecture, ADRs and Evaluation
 
@@ -95,6 +95,16 @@ A lightweight version of <Term id="atam">ATAM</Term> looks for three things.
 - the partitioning key of event topics → ordering guarantees vs. consumer parallelism;
 - the CDN cache-hit ratio → the single largest lever on cost and latency.
 
+Why is the CDN hit ratio such a big lever? Take the 2.4 Tbps peak from the [Stage 1 estimate](/courses/advanced-software-engineering/requirements-and-quality-scenarios#back-of-the-envelope-estimation). Every request the CDN can't answer goes back to Streamify's own origin servers:
+
+| CDN hit ratio | Traffic reaching origin | Change |
+| --- | --- | --- |
+| 90% | 10% of 2.4 Tbps = 240 Gbps | |
+| 95% | 5% = 120 Gbps | half the origin load |
+| 99% | 1% = 24 Gbps | a tenth of the 90% case |
+
+Moving one number from 90% to 99% cuts origin traffic by ten times, and every miss is also a slower start for the listener. One parameter, a large effect on two qualities: that's what makes it a sensitivity point.
+
 **<Term id="trade-off-point">Trade-off points</Term>:** one decision that helps one quality and hurts another.
 
 | Decision | Improves | Degrades |
@@ -103,6 +113,23 @@ A lightweight version of <Term id="atam">ATAM</Term> looks for three things.
 | at-least-once messaging | reliability (no loss) | needs dedupe → complexity |
 | strict layering in the client | modifiability, portability | raw audio-path performance (→ relaxed layering there) |
 | many fine-grained services | team autonomy (QA6) | operational complexity, network latency |
+
+The at-least-once row is worth seeing in motion. The client resends an event when it doesn't hear back, so sometimes the same play arrives twice:
+
+<SequenceDiagram
+  title="At-least-once delivery with an idempotent consumer"
+  participants={["Client", "Event bus", "Royalty job"]}
+  steps={[
+    { from: 0, to: 1, label: "play #8812" },
+    { from: 1, to: 0, label: "ack (lost on the network)", dashed: true },
+    { note: "no ack: retry", at: 0 },
+    { from: 0, to: 1, label: "play #8812 again" },
+    { from: 1, to: 2, label: "play #8812" },
+    { from: 1, to: 2, label: "play #8812" },
+    { note: "seen #8812 already: count once", at: 2 },
+  ]}
+  caption="Nothing is lost (reliability improves), but every consumer must remember event IDs so a duplicate isn't paid twice (complexity grows)."
+/>
 
 **<Term id="architecture-risk">Risks</Term> and non-risks:**
 

@@ -38,6 +38,37 @@ The difference between 3 and 4: a decision is a constraint you must not break; a
 A whiteboard drawing that nobody follows is not architecture; it's modern art. Making sure the architecture is actually followed is the architect's first job, and fitness functions are how you automate that.
 </Callout>
 
+### What a fitness function looks like
+
+A fitness function is just a test whose subject is the architecture instead of a feature. Take decision 3 from the table above, "the UI cannot query the database directly". In Java, the ArchUnit library turns that sentence into a test:
+
+```java
+@Test
+void uiNeverTouchesTheDatabase() {
+    JavaClasses classes = new ClassFileImporter().importPackages("com.shop");
+
+    noClasses().that().resideInAPackage("..ui..")
+        .should().dependOnClassesThat().resideInAPackage("..db..")
+        .check(classes);                 // fails the build if any UI class imports db
+}
+```
+
+<BoxDiagram
+  title="The rule, enforced on every push"
+  width={640}
+  height={150}
+  nodes={[
+    { id: "p", label: "Developer pushes\nOrderScreen with\nimport ..db..", x: 90, y: 70, w: 150, h: 60 },
+    { id: "u", label: "Unit tests\npass", x: 245, y: 70, w: 100, h: 46, tone: "mint" },
+    { id: "f", label: "Fitness function\nuiNeverTouchesTheDatabase", x: 420, y: 70, w: 190, h: 50, tone: "sky" },
+    { id: "r", label: "Build RED\nmerge blocked", x: 580, y: 70, w: 110, h: 46, tone: "orange" },
+  ]}
+  edges={[{ from: "p", to: "u" }, { from: "u", to: "f" }, { from: "f", to: "r" }]}
+  caption="The feature works, so ordinary tests pass. Only the architecture test notices the forbidden path."
+/>
+
+Nobody has to remember the rule or catch it in a code review. Other common fitness functions: "no module has a dependency cycle", "every service's p99 response time stays under 300 ms in the load test", "no class is longer than 500 lines".
+
 ## Two case studies: architecture depends on context
 
 **Pets.com: the failure of elastic scale.** The company launched a huge national marketing campaign, which caused a surge of simultaneous orders. It had put business behavior (marketing, checkout features) ahead of operational architecture. Without <Term id="elastic-scale">elastic scale</Term>, the databases locked, transactions were corrupted, order fulfilment choked, and the business was liquidated.
@@ -92,6 +123,27 @@ Students and organizations often mix these up:
 
 *Example:* any architect can read an unfamiliar system's diagrams and work out how its services talk. Without <Term id="adr">Architecture Decision Records (ADRs)</Term> or other recorded context, they can't tell why a particular database, boundary or integration was chosen over the alternatives.
 
+An ADR fixes that in a page. A short one looks like this:
+
+```markdown
+# ADR 007: Use PostgreSQL for orders
+
+Status: Accepted (2026-03-02)
+
+## Context
+Orders need multi-row transactions (order + lines + payment must save together).
+The team already runs PostgreSQL for the user service.
+
+## Decision
+Store orders in PostgreSQL, not in the document database used for the catalog.
+
+## Consequences
++ Real transactions; one less technology to operate.
+- Schema changes need migrations; horizontal scaling is harder than with a document store.
+```
+
+Two years later, when someone proposes "let's move orders to MongoDB like the catalog", the ADR tells them what they'd be giving up and why the choice was made. They can still change it, but now they know the trade-off.
+
 ## The "circle of life": architects and developers together
 
 The traditional model, where an architect hands a finished blueprint to developers, is called a catastrophic anti-pattern: a common habit that does serious harm. Instead, architecture and design form a synchronized **circle of life**:
@@ -99,6 +151,22 @@ The traditional model, where an architect hands a finished blueprint to develope
 - architects stay hands-on, writing code and building proofs of concept;
 - developers understand the architectural constraints, so their class designs fit them;
 - and architects avoid the **bottleneck trap**: they don't take ownership of framework code on the <Term id="critical-path">critical path</Term>, because then the whole team waits for them.
+
+<BoxDiagram
+  title="The circle of life"
+  width={600}
+  height={240}
+  nodes={[
+    { id: "a", label: "Architect sets\nboundaries and rules", x: 300, y: 40, w: 180, h: 48, tone: "sky" },
+    { id: "d", label: "Developers design\nclasses inside them", x: 500, y: 130, w: 170, h: 48, tone: "violet" },
+    { id: "f", label: "Code and fitness\nfunctions show what\nworks and what hurts", x: 300, y: 205, w: 190, h: 58, tone: "mint" },
+    { id: "p", label: "Architect codes POCs,\nreads the feedback", x: 100, y: 130, w: 170, h: 48, tone: "sky" },
+  ]}
+  edges={[
+    { from: "a", to: "d" }, { from: "d", to: "f" }, { from: "f", to: "p" }, { from: "p", to: "a", label: "adjust" },
+  ]}
+  caption="Decisions flow down, feedback flows back up, and the architecture keeps changing as the team learns. A one-way hand-over has no return arrow."
+/>
 
 ### Staying hands-on without becoming the bottleneck
 

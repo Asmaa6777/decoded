@@ -1,5 +1,5 @@
 import { Callout, Epigraph } from "@/components/mdx/MdxComponents";
-import { Term, KeyTerms, BoxDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
+import { Term, KeyTerms, BoxDiagram, DiagramTabs } from "@/components/mdx/SoftwareEngineeringVisualizers";
 
 # Software Engineering in the Age of AI
 
@@ -10,6 +10,17 @@ This course has one idea running through every lecture:
 > **Architecture is the decisions that are hard to change later.**
 
 Choosing a programming language, splitting a system into services, deciding which module may call which: once a team has built on top of these choices, undoing them is slow and expensive. Software engineering is about making those choices well, on purpose.
+
+A quick way to feel the difference is to compare two kinds of change in the same food-delivery app:
+
+| Change | What it touches | Cost to undo |
+| --- | --- | --- |
+| Rename a button from "Order" to "Checkout" | one line in one screen | minutes |
+| Change the color of the menu | one style file | minutes |
+| Switch the database from MySQL to MongoDB | every query, every data model, the backups, the team's skills | months |
+| Split the app into ten services that call each other over the network | deployment, testing, error handling, every team's daily work | months, sometimes never |
+
+The first two are code. The last two are architecture. Nobody holds a design review for a button label; everybody should hold one before the database choice.
 
 ## What this course is for
 
@@ -71,6 +82,49 @@ The breakthrough came from changing the question. Instead of *"how do we make th
   ]}
   caption="State lives in files and commits, not in a model's memory. Each worker starts clean and picks up where the last one stopped."
 />
+
+### What a verification gate changes
+
+Take one task from the benchmark: "make `discount(total)` give 10% off orders of 100 or more." Here is what happens with and without a gate.
+
+<DiagramTabs
+  title="The same task, with and without a gate"
+  tabs={[
+    {
+      label: "No gate",
+      width: 620,
+      height: 130,
+      nodes: [
+        { id: "w", label: "Model writes\nif total > 100", x: 90, y: 65, w: 140, h: 48 },
+        { id: "c", label: "Code compiles", x: 260, y: 65, w: 130, h: 40 },
+        { id: "d", label: "Model says\n\"Done\"", x: 420, y: 65, w: 120, h: 48 },
+        { id: "b", label: "Bug ships:\n100 gets no discount", x: 560, y: 65, w: 140, h: 48, tone: "orange" },
+      ],
+      edges: [{ from: "w", to: "c" }, { from: "c", to: "d" }, { from: "d", to: "b" }],
+      caption: "Compiling is not the same as working. Nothing checked the edge case, so the model declared victory early.",
+    },
+    {
+      label: "With a gate",
+      width: 620,
+      height: 190,
+      nodes: [
+        { id: "w", label: "Model writes\nif total > 100", x: 90, y: 60, w: 140, h: 48 },
+        { id: "t", label: "Gate runs tests\ndiscount(100) == 90 ?", x: 300, y: 60, w: 170, h: 48, tone: "sky" },
+        { id: "f", label: "FAIL: exit code 1\nexpected 90, got 100", x: 300, y: 155, w: 170, h: 48, tone: "orange" },
+        { id: "p", label: "PASS: commit\nand move on", x: 520, y: 60, w: 130, h: 48, tone: "mint" },
+      ],
+      edges: [
+        { from: "w", to: "t" },
+        { from: "t", to: "f", label: "red" },
+        { from: "f", to: "w", label: "fix and retry" },
+        { from: "t", to: "p", label: "green" },
+      ],
+      caption: "The model can only leave the loop through a passing test. The failure message even says what to fix.",
+    },
+  ]}
+/>
+
+The model is the same in both tabs. The only difference is a few lines of deterministic code around it that refuse to accept "done" until a test agrees.
 
 <Callout tone="mint" label="Notice">
 Every part of the harness is ordinary engineering: splitting responsibilities, keeping state outside the worker, loading things on demand, and automated tests as the definition of done. Lecture 3's [Single Responsibility Principle](/courses/advanced-software-engineering/design-principles-and-srp) is the same instinct applied to classes.

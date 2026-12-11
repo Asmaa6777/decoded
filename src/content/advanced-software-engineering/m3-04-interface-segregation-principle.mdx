@@ -1,5 +1,5 @@
 import { Callout } from "@/components/mdx/MdxComponents";
-import { Term, KeyTerms, DiagramTabs } from "@/components/mdx/SoftwareEngineeringVisualizers";
+import { Term, KeyTerms, DiagramTabs, BoxDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
 
 # The Interface Segregation Principle
 
@@ -20,6 +20,44 @@ Why it matters in cars:
 - **Mixed criticality.** A QM (non-safety) infotainment app must never depend on an interface that exposes <Term id="asil">ASIL-rated</Term> motion control.
 - **Cybersecurity (ISO/SAE 21434).** Bloated interfaces enlarge the <Term id="attack-surface">attack surface</Term>. Small interfaces enforce <Term id="least-privilege">least privilege</Term>.
 - **SOA and AUTOSAR Adaptive.** Services are deployed as small, fine-grained interfaces, not as one vehicle-wide "god interface." They talk over automotive service protocols such as SOME/IP and DDS.
+
+## A smaller example first: the office printer
+
+An office buys two machines: an expensive one that prints, scans and faxes, and a cheap one that only prints. Someone writes one interface for "a machine":
+
+```java
+interface Machine {
+    void print(Document d);
+    void scan(Document d);
+    void fax(Document d);
+}
+
+class CheapPrinter implements Machine {
+    public void print(Document d) { /* prints */ }
+    public void scan(Document d)  { throw new UnsupportedOperationException(); }  // can't
+    public void fax(Document d)   { throw new UnsupportedOperationException(); }  // can't
+}
+```
+
+Two things are wrong. The cheap printer lies: its type says "I can scan", and the first caller who believes it crashes at run time. And the code that only prints, such as a "print invoice" button, now depends on `scan` and `fax` too, so a change to the fax method's parameters forces it to recompile.
+
+The fix splits by what each client needs:
+
+```java
+interface Printer { void print(Document d); }
+interface Scanner { void scan(Document d); }
+interface Fax     { void fax(Document d); }
+
+class CheapPrinter implements Printer { public void print(Document d) { /* prints */ } }
+class OfficeMachine implements Printer, Scanner, Fax { /* all three, for real */ }
+
+class InvoiceButton {
+    private final Printer printer;          // asks only for what it uses
+    InvoiceButton(Printer p) { printer = p; }
+}
+```
+
+Now `CheapPrinter` can't be passed where a `Scanner` is needed: the compiler refuses. The invoice button works with either machine and never notices if the fax method changes. The car example below is the same move, with much higher stakes.
 
 ## The violation: a fat VehicleOperator
 
@@ -73,6 +111,23 @@ public class AutomatedDrivingStack implements VehicleOperator {
 - **Silent logic bugs:** `areHandsOnWheel() == false` from the AD stack triggers a spurious emergency alert.
 - **Attack surface:** the OTA manager can call steering and braking directly.
 - **Verification <Term id="coupling">coupling</Term>:** changing the DMS gaze format forces recompiling and re-certifying the motion controllers.
+
+<BoxDiagram
+  title="Who is affected when the gaze format changes?"
+  width={620}
+  height={190}
+  nodes={[
+    { id: "ch", label: "Change:\ngetGazeDirection()\nreturns a new type", x: 100, y: 95, w: 160, h: 60, tone: "violet" },
+    { id: "vo", label: "VehicleOperator\n(fat interface)", x: 300, y: 95, w: 150, h: 48 },
+    { id: "dms", label: "DriverMonitoring\nre-test (fair)", x: 510, y: 35, w: 160, h: 44, tone: "mint" },
+    { id: "mc", label: "MotionController\nre-certify (ASIL!)", x: 510, y: 95, w: 160, h: 44, tone: "orange" },
+    { id: "ota", label: "OtaUpdateManager\nre-test", x: 510, y: 155, w: 160, h: 44, tone: "orange" },
+  ]}
+  edges={[
+    { from: "ch", to: "vo" }, { from: "vo", to: "dms" }, { from: "vo", to: "mc" }, { from: "vo", to: "ota" },
+  ]}
+  caption="One change to a method only the DMS uses spreads to every client of the fat interface. Re-certifying safety-critical motion code costs weeks."
+/>
 
 ## The fix: client-specific interfaces
 

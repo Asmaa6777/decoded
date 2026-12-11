@@ -94,7 +94,31 @@ Watch FR3, FR5, FR7 and FR8. They look like simple features, but each one leads 
 | Response | playback starts |
 | **<Term id="response-measure">Response measure</Term>** | **≤ 250 ms median, ≤ 1 s <Term id="p99">p99</Term>** |
 
+<BoxDiagram
+  title="The six parts as a chain"
+  width={660}
+  height={170}
+  nodes={[
+    { id: "src", label: "Source\na listener", x: 70, y: 70, w: 110, h: 46 },
+    { id: "st", label: "Stimulus\npresses play", x: 190, y: 70, w: 110, h: 46 },
+    { id: "art", label: "Artifact\nplayback path", x: 345, y: 70, w: 120, h: 46, tone: "sky" },
+    { id: "env", label: "Environment\ncache miss, normal load", x: 345, y: 145, w: 180, h: 46, kind: "note" },
+    { id: "re", label: "Response\nplayback starts", x: 500, y: 70, w: 120, h: 46 },
+    { id: "m", label: "Measure\n≤ 250 ms median", x: 610, y: 145, w: 120, h: 46, tone: "mint" },
+  ]}
+  edges={[{ from: "src", to: "st" }, { from: "st", to: "art" }, { from: "art", to: "re" }, { from: "re", to: "m" }, { from: "env", to: "art", dashed: true, head: "none" }]}
+  caption="Someone does something to part of the system, in some situation; the system responds, and the response is measured."
+/>
+
 Written out: *"On a cache miss under normal load, playback starts in ≤ 250 ms (median), ≤ 1 s (p99)."* Now you can measure it, test it, and trade it against other qualities. The median says what a typical play feels like; the p99 says how bad the slow ones get.
+
+The habit takes practice, so here are three vague requirements rewritten. In each, notice that the rewrite adds a situation and a number:
+
+| Vague | Rewritten as a scenario |
+| --- | --- |
+| "Search should be fast." | When a user types a query under normal load, results appear in ≤ 300 ms for 95% of searches. |
+| "The app must be reliable." | When one server in a region crashes, users notice nothing: requests move to other servers within 10 s and no saved playlist is lost. |
+| "It should be easy to add features." | When a team adds a new podcast filter, it reaches production in ≤ 2 days and changes no other team's code. |
 
 Streamify's eight scenarios:
 
@@ -163,6 +187,26 @@ Not every requirement drives the architecture. **[Architecturally significant re
 | (H, H) | QA1, QA3, QA5, QA6, plus constraint C1 | the hardest and most valuable: design these first. **These are Streamify's ASRs.** |
 | (H, L) | QA7 security | critical, but solved with known techniques |
 | (M, H) | QA8 cost | hard, but negotiable |
+
+<BoxDiagram
+  title="Part of Streamify's utility tree"
+  width={660}
+  height={250}
+  nodes={[
+    { id: "u", label: "Utility", x: 70, y: 125, w: 90, h: 40, tone: "violet" },
+    { id: "p", label: "Performance", x: 230, y: 45, w: 130, h: 36, tone: "sky" },
+    { id: "s", label: "Scalability", x: 230, y: 125, w: 130, h: 36, tone: "sky" },
+    { id: "m", label: "Modifiability", x: 230, y: 205, w: 130, h: 36, tone: "sky" },
+    { id: "q1", label: "(H,H) QA1: play starts\n≤ 250 ms on a cache miss", x: 500, y: 45, w: 230, h: 46, tone: "orange" },
+    { id: "q3", label: "(H,H) QA3: 5 M to 15 M\nstreams, QA1 still holds", x: 500, y: 125, w: 230, h: 46, tone: "orange" },
+    { id: "q6", label: "(H,H) QA6: change recommender\nalone, in < 1 day", x: 500, y: 205, w: 230, h: 46, tone: "orange" },
+  ]}
+  edges={[
+    { from: "u", to: "p" }, { from: "u", to: "s" }, { from: "u", to: "m" },
+    { from: "p", to: "q1" }, { from: "s", to: "q3" }, { from: "m", to: "q6" },
+  ]}
+  caption="Root, then quality attributes, then concrete scenarios as leaves, each rated (importance, difficulty). The (H,H) leaves get designed first."
+/>
 
 Treating everything as top priority means nothing is prioritised.
 

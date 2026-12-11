@@ -1,5 +1,5 @@
 import { Callout } from "@/components/mdx/MdxComponents";
-import { Term, KeyTerms, BoxDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
+import { Term, KeyTerms, BoxDiagram, DiagramTabs } from "@/components/mdx/SoftwareEngineeringVisualizers";
 
 # Complexity, Architecture and Design
 
@@ -25,6 +25,49 @@ He split complexity into two kinds:
 | Example | An insurance policy has 40 exceptions because the law does | The same rule is copied into five places, so a change needs five edits |
 
 **The whole discipline of software engineering is dedicated to eliminating accidental complexity.** Essential complexity can only be organized, not removed.
+
+### A worked example: the 14% tax rule
+
+A shop must add 14% VAT to every price. That rule is essential: the law says so, and no design can remove it. How the code holds the rule is up to us.
+
+<DiagramTabs
+  title="Where does the 14% live?"
+  tabs={[
+    {
+      label: "Copied five times",
+      width: 620,
+      height: 170,
+      nodes: [
+        { id: "a", label: "Cart.java\nprice * 1.14", x: 75, y: 50, w: 120, h: 44, tone: "orange" },
+        { id: "b", label: "Invoice.java\nprice * 1.14", x: 210, y: 50, w: 120, h: 44, tone: "orange" },
+        { id: "c", label: "Receipt.java\nprice + price*0.14", x: 355, y: 50, w: 140, h: 44, tone: "orange" },
+        { id: "d", label: "Report.java\nprice * 1.14", x: 505, y: 50, w: 120, h: 44, tone: "orange" },
+        { id: "e", label: "Refund.java\nprice * 1.4  (typo)", x: 300, y: 135, w: 160, h: 44, tone: "orange" },
+      ],
+      edges: [],
+      caption: "When the rate changes to 15%, someone must find and edit five files. One already has a bug nobody noticed.",
+    },
+    {
+      label: "Written once",
+      width: 620,
+      height: 170,
+      nodes: [
+        { id: "t", label: "Tax.addVat(price)\nrate = 0.14", x: 310, y: 45, w: 170, h: 48, tone: "mint" },
+        { id: "a", label: "Cart", x: 80, y: 135, w: 80, h: 36 },
+        { id: "b", label: "Invoice", x: 195, y: 135, w: 80, h: 36 },
+        { id: "c", label: "Receipt", x: 310, y: 135, w: 80, h: 36 },
+        { id: "d", label: "Report", x: 425, y: 135, w: 80, h: 36 },
+        { id: "e", label: "Refund", x: 540, y: 135, w: 80, h: 36 },
+      ],
+      edges: [
+        { from: "a", to: "t" }, { from: "b", to: "t" }, { from: "c", to: "t" }, { from: "d", to: "t" }, { from: "e", to: "t" },
+      ],
+      caption: "Same business rule, same law. A rate change is now one edit, and one test covers every caller.",
+    },
+  ]}
+/>
+
+Both versions carry the same essential complexity: there is a 14% tax. The first adds accidental complexity on top: five copies to keep in sync, three different ways of writing the same formula, and a typo hiding in the one file nobody tests. Good engineering can't make tax law simpler, but it can stop us making it harder than it is.
 
 ## Why software is uniquely hard
 
@@ -110,6 +153,55 @@ A building architect doesn't stop at sketches. A complete blueprint covers both 
 If the microscopic details are neglected, the house doesn't work, however good the layout.
 
 **The software equivalent:** high-level <Term id="decoupling">decoupling</Term> is achieved only through microscopic code choices, such as `import` statements and variable declarations. If one class imports another, they are <Term id="coupling">coupled</Term>, whatever the diagram says.
+
+Here is what that looks like in practice. The team's whiteboard shows three clean layers: UI, business logic, database. Then someone writes this in the UI code to save time:
+
+```java
+// OrderScreen.java, in the UI layer
+import com.shop.db.OrderTable;          // reaches straight past the business layer
+
+class OrderScreen {
+    void showTotal(int orderId) {
+        double total = OrderTable.findById(orderId).sumOfLines();   // skips discounts and tax
+        label.setText(total + " EGP");
+    }
+}
+```
+
+<DiagramTabs
+  title="The whiteboard vs the imports"
+  tabs={[
+    {
+      label: "What the diagram says",
+      width: 520,
+      height: 200,
+      nodes: [
+        { id: "ui", label: "UI", x: 260, y: 35, w: 220, h: 38, tone: "sky" },
+        { id: "bl", label: "Business logic", x: 260, y: 100, w: 220, h: 38, tone: "violet" },
+        { id: "db", label: "Database", x: 260, y: 165, w: 220, h: 38, tone: "mint" },
+      ],
+      edges: [{ from: "ui", to: "bl" }, { from: "bl", to: "db" }],
+      caption: "Each layer talks only to the one below it.",
+    },
+    {
+      label: "What the code does",
+      width: 520,
+      height: 200,
+      nodes: [
+        { id: "ui", label: "UI", x: 260, y: 35, w: 220, h: 38, tone: "sky" },
+        { id: "bl", label: "Business logic", x: 260, y: 100, w: 220, h: 38, tone: "violet" },
+        { id: "db", label: "Database", x: 260, y: 165, w: 220, h: 38, tone: "mint" },
+      ],
+      edges: [
+        { from: "ui", to: "bl" }, { from: "bl", to: "db" },
+        { from: "ui", to: "db", bend: -120, label: "one import", dashed: true },
+      ],
+      caption: "One import line created a path the architecture said shouldn't exist. Now the screen shows totals without discounts, and the database can't change without breaking the UI.",
+    },
+  ]}
+/>
+
+The diagram didn't change. The architecture did. That's why a [fitness function](/courses/advanced-software-engineering/the-architects-role#the-eight-expectations-of-an-architect) that fails the build on forbidden imports is worth more than a nicer diagram.
 
 <Callout tone="orange" label="Common mistake">
 Deciding what is architectural by *size*: "big boxes are architecture, small code is design." A one-line import rule can be architectural. The test is whether you need the detail to reason about the system's qualities and failures.

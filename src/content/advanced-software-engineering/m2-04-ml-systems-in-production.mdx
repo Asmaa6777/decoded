@@ -34,6 +34,22 @@ In traditional software, engineers write <Term id="deterministic">deterministic<
 
 **The architectural challenge:** in ML, *data is code*. If the real-world data changes, which is called <Term id="data-drift">data drift</Term>, the system's behavior changes silently, with no code change and no error.
 
+**A worked example.** A delivery app trains a model to predict how long an order will take. It learns from a year of data: distance, time of day, restaurant, weather. In testing it's accurate to within 4 minutes. Then the city opens a new metro line, and thousands of customers in one district start ordering at different times and from different restaurants. Nobody touches the code. The model keeps returning confident, well-formed predictions, and for that district they're now 15 minutes off.
+
+<BoxDiagram
+  title="Same code, different data"
+  width={640}
+  height={170}
+  nodes={[
+    { id: "t", label: "Train on last year\nerror: 4 min", x: 100, y: 60, w: 160, h: 48, tone: "mint" },
+    { id: "d", label: "Deploy\nerror: 4 min", x: 280, y: 60, w: 130, h: 48, tone: "mint" },
+    { id: "w", label: "Metro line opens\n(the world changes)", x: 450, y: 60, w: 160, h: 48, tone: "violet" },
+    { id: "x", label: "Same model\nerror: 15 min\nno exception, no log", x: 450, y: 145, w: 170, h: 56, tone: "orange" },
+  ]}
+  edges={[{ from: "t", to: "d" }, { from: "d", to: "w" }, { from: "w", to: "x" }]}
+  caption="Nothing in the code changed, so no test fails. Only comparing predictions with real delivery times would show the drift."
+/>
+
 ## What machine learning is, and when to use it
 
 > **Machine learning** is the use of complex models to extract patterns from existing data to predict unseen data.
@@ -55,6 +71,16 @@ Before adding a probabilistic engine, an architect must check that ML is really 
 5. **Errors are too costly.** The system can't tolerate a probabilistic failure at all, such as a critical hardware shut-off where a failure costs lives.
 
 **Architecture default:** start with clean, rule-based logic, and switch to ML only when evidence shows rules can't meet the requirements.
+
+Some examples, to calibrate your instinct:
+
+| Problem | Rules or ML? | Why |
+| --- | --- | --- |
+| Is this a valid email address? | rules (a regex) | the format is fixed and written down |
+| Shipping cost from weight and zone | rules (a lookup table) | the business sets the prices; it doesn't need to discover them |
+| Is this card payment fraud? | ML | patterns change weekly and there are millions of labelled past payments |
+| Which products to recommend to this user | ML | too many users and products for hand-written rules |
+| Should the brakes fire in an emergency? | rules, with ML only as one input | a wrong answer costs lives and must be fully explainable |
 
 <BoxDiagram
   title="Should this be machine learning?"
@@ -86,6 +112,24 @@ Before adding a probabilistic engine, an architect must check that ML is really 
 2. **Scalability.** Handling growth in data, in <Term id="qps">QPS</Term>, or in the number of models. This needs automatic CPU/GPU scaling and a way to run thousands of customized models.
 3. **Maintainability.** Clear separation of concerns, standard feature stores (one shared place where the inputs models use are computed and stored), and shared interfaces so data scientists and MLOps engineers (the people who deploy and run models in production) can work together.
 4. **Adaptability.** The architecture can detect performance decay (drift) and trigger retraining smoothly.
+
+The last pillar is easiest to see as a loop that keeps running after launch:
+
+<BoxDiagram
+  title="The adaptability loop"
+  width={600}
+  height={230}
+  nodes={[
+    { id: "s", label: "Serve predictions", x: 300, y: 40, w: 170, h: 40, tone: "sky" },
+    { id: "m", label: "Monitor: compare\npredictions with reality", x: 500, y: 125, w: 180, h: 48 },
+    { id: "a", label: "Error above threshold?\nAlert", x: 300, y: 200, w: 180, h: 48, tone: "orange" },
+    { id: "r", label: "Retrain on fresh data,\nevaluate, redeploy", x: 100, y: 125, w: 180, h: 48, tone: "mint" },
+  ]}
+  edges={[
+    { from: "s", to: "m" }, { from: "m", to: "a" }, { from: "a", to: "r" }, { from: "r", to: "s" },
+  ]}
+  caption="Ordinary software is finished when it ships. An ML system needs this loop built in from the start, or drift goes unnoticed."
+/>
 
 ## Traditional software engineering versus ML engineering
 

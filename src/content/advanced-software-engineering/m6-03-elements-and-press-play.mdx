@@ -1,5 +1,5 @@
 import { Callout } from "@/components/mdx/MdxComponents";
-import { Term, KeyTerms, SequenceDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
+import { Term, KeyTerms, SequenceDiagram, BoxDiagram, DiagramTabs } from "@/components/mdx/SoftwareEngineeringVisualizers";
 
 # Streamify, Stage 3: Elements, Connectors and "Press Play"
 
@@ -54,6 +54,37 @@ The lines between the boxes matter too. <Term id="connector">Connectors</Term> a
 
 **Choosing a connector is often choosing a style.** Pick synchronous or asynchronous, request or stream, durable or not, and the style mostly follows. Same boxes, different connectors, different system: play events sent over synchronous REST instead of a durable bus would fail QA5 and put QA1 at risk.
 
+<DiagramTabs
+  title="Same boxes, different connector: sending play events"
+  tabs={[
+    {
+      label: "Synchronous REST",
+      width: 620,
+      height: 170,
+      nodes: [
+        { id: "c", label: "Client\n(playing music)", x: 90, y: 70, w: 140, h: 48, tone: "sky" },
+        { id: "a", label: "Analytics API\n(down for 2 min)", x: 330, y: 70, w: 150, h: 48, tone: "orange" },
+        { id: "r", label: "client waits, times out,\nevent lost", x: 540, y: 70, w: 170, h: 48, tone: "orange" },
+      ],
+      edges: [{ from: "c", to: "a", label: "POST /event (wait)" }, { from: "a", to: "r" }],
+      caption: "Every play waits on analytics. When analytics is down, plays stutter (QA1) and events vanish, so artists aren't paid (QA5).",
+    },
+    {
+      label: "Durable bus",
+      width: 620,
+      height: 170,
+      nodes: [
+        { id: "c", label: "Client\n(playing music)", x: 90, y: 70, w: 140, h: 48, tone: "sky" },
+        { id: "l", label: "Event logger\nbuffers on device", x: 260, y: 70, w: 150, h: 48 },
+        { id: "b", label: "Message bus\nstores events", x: 430, y: 70, w: 140, h: 48, tone: "mint" },
+        { id: "a", label: "Analytics\n(reads when back)", x: 570, y: 70, w: 120, h: 48 },
+      ],
+      edges: [{ from: "c", to: "l", label: "log()" }, { from: "l", to: "b", label: "batch" }, { from: "b", to: "a", dashed: true }],
+      caption: "The client hands the event off in microseconds and keeps playing. If analytics is down, events wait on the bus and are read later.",
+    },
+  ]}
+/>
+
 ## Data stores: polyglot persistence
 
 **<Term id="polyglot-persistence">Polyglot persistence</Term>** means each kind of data gets the kind of store that fits it.
@@ -103,6 +134,30 @@ Walk through it once:
 5. **⑩** The "play started" event is handed to the event logger. It goes to the bus later, in a batch.
 
 ## Design tactics for latency
+
+The first tactic is easiest to see as the audio fetcher's decision path. Each step down is slower, so the fetcher tries the fastest source first:
+
+<BoxDiagram
+  title="Where does the next chunk come from?"
+  width={620}
+  height={250}
+  nodes={[
+    { id: "q", label: "fetchChunk(fileId)", x: 100, y: 40, w: 160, h: 38, tone: "sky" },
+    { id: "l", label: "In local cache?", x: 100, y: 120, w: 150, h: 38 },
+    { id: "lc", label: "play now\n~0 ms network", x: 330, y: 120, w: 140, h: 44, tone: "mint" },
+    { id: "c", label: "On the nearest CDN?", x: 100, y: 200, w: 170, h: 38 },
+    { id: "cc", label: "fetch from CDN\ntens of ms", x: 330, y: 200, w: 140, h: 44, tone: "mint" },
+    { id: "o", label: "origin storage\nslowest", x: 520, y: 200, w: 130, h: 44, tone: "orange" },
+  ]}
+  edges={[
+    { from: "q", to: "l" },
+    { from: "l", to: "lc", label: "yes" },
+    { from: "l", to: "c", label: "no" },
+    { from: "c", to: "cc", label: "yes" },
+    { from: "cc", to: "o", label: "no", dashed: true },
+  ]}
+  caption="Many plays end at the first 'yes' and never touch the network. That's how a 250 ms budget survives a 2.4 Tbps system."
+/>
 
 How the sequence meets QA1 (start time) and QA2 (no stutter):
 

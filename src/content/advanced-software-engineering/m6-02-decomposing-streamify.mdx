@@ -1,5 +1,5 @@
 import { Callout } from "@/components/mdx/MdxComponents";
-import { Term, KeyTerms, BoxDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
+import { Term, KeyTerms, BoxDiagram, DiagramTabs } from "@/components/mdx/SoftwareEngineeringVisualizers";
 
 # Streamify, Stage 2: Decomposing the System
 
@@ -47,6 +47,39 @@ The lecture uses five criteria. Each one is a question you ask about a possible 
 
 **Good decomposition:** every box can be explained by at least one criterion. **Bad decomposition:** boxes split by technology layer ("the DB box", "the Java box") with no criterion behind them. That isn't a decomposition argument.
 
+Here is the difference on a small slice of Streamify: accounts, playlists and search.
+
+<DiagramTabs
+  title="Splitting the same slice two ways"
+  tabs={[
+    {
+      label: "By technology (bad)",
+      width: 600,
+      height: 190,
+      nodes: [
+        { id: "ui", label: "The React box\n(all screens)", x: 110, y: 90, w: 150, h: 50, tone: "orange" },
+        { id: "java", label: "The Java box\n(all business logic)", x: 300, y: 90, w: 160, h: 50, tone: "orange" },
+        { id: "db", label: "The DB box\n(all tables)", x: 490, y: 90, w: 140, h: 50, kind: "store", tone: "orange" },
+      ],
+      edges: [{ from: "ui", to: "java" }, { from: "java", to: "db" }],
+      caption: "Adding 'collaborative playlists' touches all three boxes, so three teams must coordinate. No criterion explains these boundaries.",
+    },
+    {
+      label: "By capability (good)",
+      width: 600,
+      height: 200,
+      nodes: [
+        { id: "id", label: "S3 Identity\nUI + logic + data", x: 110, y: 80, w: 160, h: 50, tone: "mint" },
+        { id: "pl", label: "S6 Playlists\nUI + logic + data", x: 300, y: 80, w: 160, h: 50, tone: "mint" },
+        { id: "se", label: "S5 Search\nUI + logic + index", x: 490, y: 80, w: 160, h: 50, tone: "mint" },
+        { id: "n", label: "criterion 1: each owns one part of the domain and its data", x: 300, y: 165, kind: "plain" },
+      ],
+      edges: [],
+      caption: "'Collaborative playlists' is now one team's change, inside S6. Each box is explained by a criterion.",
+    },
+  ]}
+/>
+
 Criterion 2 is the module-level version of Lecture 3's advice to [encapsulate what varies](/courses/advanced-software-engineering/design-principles-and-srp).
 
 ## The twelve subsystems
@@ -79,6 +112,20 @@ The criteria at work:
 - **S1 is heavy on purpose:** playback, cache, offline storage, DRM. At this scale the client is an active participant in the architecture, not a [thin client](/courses/advanced-software-engineering/n-tier-client-server-and-peer-to-peer#the-n-tier-client-server-pattern).
 - **S7 and S10 have different quality profiles.** S7 is about milliseconds, S10 about petabytes overnight. One subsystem would force a compromise on both.
 - **FR8 crosses four subsystems:** S1 logs the play → S9 carries it → S10 analyses it → S12 pays for it. Recording a play is a data flow, not one feature.
+
+<BoxDiagram
+  title="FR8: one play, four subsystems"
+  width={660}
+  height={150}
+  nodes={[
+    { id: "s1", label: "S1 Client\nlogs \"played 31 s\"", x: 90, y: 65, w: 150, h: 50, tone: "sky" },
+    { id: "s9", label: "S9 Event delivery\ncarries it, at least once", x: 260, y: 65, w: 170, h: 50, tone: "violet" },
+    { id: "s10", label: "S10 Data platform\ncounts it, feeds recs", x: 440, y: 65, w: 160, h: 50, tone: "mint" },
+    { id: "s12", label: "S12 Royalties\npays the artist", x: 595, y: 65, w: 120, h: 50, tone: "orange" },
+  ]}
+  edges={[{ from: "s1", to: "s9" }, { from: "s9", to: "s10" }, { from: "s10", to: "s12" }]}
+  caption="If S9 loses the event, the artist isn't paid for that play. That's why QA5 (no event loss) matters so much."
+/>
 
 ## The decomposition diagram (C4 level 2)
 

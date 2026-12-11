@@ -1,5 +1,5 @@
 import { Callout } from "@/components/mdx/MdxComponents";
-import { Term, KeyTerms, BoxDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
+import { Term, KeyTerms, BoxDiagram, DiagramTabs } from "@/components/mdx/SoftwareEngineeringVisualizers";
 
 # Allocation Views: Deployment, Install and Work Assignment
 
@@ -63,6 +63,18 @@ UML can also nest nodes, one inside another. The lecture's second example has fo
 
 **Can a deployment view help with memory capacity analysis?** Yes, if you record the right properties: properties of the physical units (how much memory each machine *provides*) and properties of the software elements (how much each component *requires*). Add up what's allocated to each machine and compare.
 
+A worked example. Two machines, each with 16 GB of memory, and five components:
+
+| Component | Needs | Placed on |
+| --- | --- | --- |
+| Web server | 2 GB | Machine A |
+| Order service | 4 GB | Machine A |
+| Search index | 9 GB | Machine A |
+| Payment service | 3 GB | Machine B |
+| Database | 10 GB | Machine B |
+
+Machine A: 2 + 4 + 9 = **15 GB of 16**. Machine B: 3 + 10 = **13 GB of 16**. Both fit, but A has only 1 GB to spare, so the first busy day that grows the search index will push it into swapping. Moving the order service to B gives A 11 GB and B 17 GB, which no longer fits. The deployment view, with numbers on it, lets you see this before buying hardware, not after the outage.
+
 ## The install style
 
 The install style allocates components of a C&C view to a **file management system** in the production environment.
@@ -119,6 +131,50 @@ The lecture's example is a table for a satellite ground system:
 | Flight Operations (FOS) | Planning and Scheduling | Orbital vehicle team |
 | | Data Management | Database team |
 | | User Interface | User interface team |
+
+Here's why the choice matters, on a smaller system. A food-delivery app has a checkout module and a payment module that call each other on every order, and a separate menu module that rarely talks to either.
+
+<DiagramTabs
+  title="Two ways to assign the same modules"
+  tabs={[
+    {
+      label: "Split the chatty pair",
+      width: 600,
+      height: 190,
+      nodes: [
+        { id: "t1", label: "Team A\n(mobile)", x: 120, y: 40, w: 160, h: 44, tone: "sky" },
+        { id: "t2", label: "Team B\n(backend)", x: 470, y: 40, w: 140, h: 44, tone: "violet" },
+        { id: "ch", label: "Checkout", x: 120, y: 140, w: 120, h: 38 },
+        { id: "mn", label: "Menu", x: 300, y: 140, w: 100, h: 38 },
+        { id: "py", label: "Payment", x: 470, y: 140, w: 120, h: 38 },
+      ],
+      edges: [
+        { from: "t1", to: "ch", dashed: true, head: "none" }, { from: "t2", to: "mn", dashed: true, head: "none" },
+        { from: "t2", to: "py", dashed: true, head: "none" },
+        { from: "ch", to: "py", both: true, label: "every order", bend: 50 },
+      ],
+      caption: "Every change to the checkout/payment interface needs a meeting between two teams. Changes slow down, and the interface gets awkward.",
+    },
+    {
+      label: "Keep the pair together",
+      width: 600,
+      height: 190,
+      nodes: [
+        { id: "t1", label: "Team A\n(ordering)", x: 200, y: 40, w: 150, h: 44, tone: "sky" },
+        { id: "t2", label: "Team B\n(catalog)", x: 470, y: 40, w: 140, h: 44, tone: "violet" },
+        { id: "ch", label: "Checkout", x: 120, y: 140, w: 120, h: 38 },
+        { id: "py", label: "Payment", x: 280, y: 140, w: 120, h: 38 },
+        { id: "mn", label: "Menu", x: 470, y: 140, w: 100, h: 38 },
+      ],
+      edges: [
+        { from: "t1", to: "ch", dashed: true, head: "none" }, { from: "t1", to: "py", dashed: true, head: "none" },
+        { from: "t2", to: "mn", dashed: true, head: "none" },
+        { from: "ch", to: "py", both: true, label: "every order" },
+      ],
+      caption: "The modules that talk most are owned by one team. The interface between teams is the quiet one.",
+    },
+  ]}
+/>
 
 <Callout tone="violet" label="Why work assignment is architecture">
 Teams build systems that mirror their communication structure. If two modules that must talk constantly are given to two teams that never meet, the interface between them will suffer. The [Single Responsibility Principle](/courses/advanced-software-engineering/design-principles-and-srp#responsibility--actor) makes the same point at class level: one module, one actor.
