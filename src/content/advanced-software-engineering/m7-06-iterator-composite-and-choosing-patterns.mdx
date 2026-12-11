@@ -1,0 +1,284 @@
+import { Callout, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { Term, KeyTerms, BoxDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
+
+# Iterator, Composite, and Choosing a Pattern
+
+Two restaurants merge: a diner and a pancake house. Each keeps its menu in a different kind of collection, and a waitress has to print both. Then the merged restaurant wants a dessert menu **inside** the diner menu. This lesson solves both problems, then steps back to ask the most important question of the lecture: when should you use a pattern at all?
+
+## Iterator
+
+### The crisis: two menus, two loops
+
+The Pancake House stores its menu items in an `ArrayList`. The Diner uses a plain array. The waitress has to know both:
+
+```java
+ArrayList<MenuItem> pancakeItems = pancakeMenu.getMenuItems();
+MenuItem[] dinerItems = dinerMenu.getMenuItems();
+
+// Waitress, before:
+for (int i = 0; i < pancakeItems.size(); i++)  print(pancakeItems.get(i));
+for (int i = 0; i < dinerItems.length; i++)    print(dinerItems[i]);
+```
+
+Two loops, and the waitress knows the internal storage of both menus. A third restaurant that uses a `Hashtable` means a third loop. Changing the diner from an array to a list breaks the waitress.
+
+### The pattern
+
+Give every menu a way to hand out an iterator, an object that walks through the items one at a time:
+
+```java
+// Waitress, after:
+void printMenu(Iterator<MenuItem> it) {
+    while (it.hasNext()) print(it.next());
+}
+
+printMenu(pancakeMenu.createIterator());
+printMenu(dinerMenu.createIterator());
+```
+
+The diner's iterator knows about arrays; the pancake house's iterator knows about `ArrayList`s; the waitress knows about neither.
+
+**Definition:** the <Term id="iterator-pattern">Iterator pattern</Term> provides a way to access the elements of an aggregate object sequentially without exposing its underlying representation.
+
+```java
+public class DinerMenuIterator implements Iterator<MenuItem> {
+    private final MenuItem[] items;
+    private int position = 0;
+
+    public DinerMenuIterator(MenuItem[] items) { this.items = items; }
+
+    public boolean hasNext() { return position < items.length && items[position] != null; }
+    public MenuItem next()   { return items[position++]; }
+}
+```
+
+In Java you rarely write this yourself: implement `Iterable<MenuItem>` and you get the for-each loop for free (`for (MenuItem m : menu)`).
+
+### Why this is also about SRP
+
+The [Single Responsibility Principle](/courses/advanced-software-engineering/design-principles-and-srp) says **a class should have only one reason to change.** Before, a menu had two jobs: managing its items, **and** being walked through. Now:
+
+- the menu manages its items;
+- the iterator handles traversal.
+
+Each class does one closely related set of things. That's high <Term id="cohesion">cohesion</Term>.
+
+## Composite
+
+### The crisis: menus within menus
+
+The restaurant now wants a dessert menu **inside** the diner menu, and a café menu alongside the others. A menu can now contain menu items **and** other menus. The waitress's simple loop can't handle a menu that contains a menu.
+
+### The pattern
+
+Give items and menus one shared type, `MenuComponent`. A `Menu` holds a list of `MenuComponent`s, each of which may be a `MenuItem` (a leaf) or another `Menu` (a composite).
+
+```java
+public abstract class MenuComponent {
+    public void add(MenuComponent c)  { throw new UnsupportedOperationException(); }
+    public String getName()           { throw new UnsupportedOperationException(); }
+    public double getPrice()          { throw new UnsupportedOperationException(); }
+    public abstract void print();
+}
+
+public class MenuItem extends MenuComponent {          // a leaf
+    private final String name; private final double price;
+    public MenuItem(String name, double price) { this.name = name; this.price = price; }
+    public String getName()  { return name; }
+    public double getPrice() { return price; }
+    public void print()      { System.out.println("  " + name + ", " + price); }
+}
+
+public class Menu extends MenuComponent {              // a composite
+    private final List<MenuComponent> children = new ArrayList<>();
+    private final String name;
+    public Menu(String name) { this.name = name; }
+    public void add(MenuComponent c) { children.add(c); }
+    public void print() {
+        System.out.println(name);
+        for (MenuComponent c : children) c.print();    // works for items AND menus
+    }
+}
+```
+
+**Definition:** the <Term id="composite-pattern">Composite pattern</Term> composes objects into tree structures to represent part-whole hierarchies. It lets clients treat individual objects and compositions of objects uniformly.
+
+<BoxDiagram
+  title="The merged restaurant's menu tree"
+  width={600}
+  height={260}
+  nodes={[
+    { id: "all", label: "All Menus", x: 300, y: 30, w: 120, h: 34, tone: "sky" },
+    { id: "pan", label: "Pancake Menu", x: 110, y: 105, w: 120, h: 34, tone: "sky" },
+    { id: "din", label: "Diner Menu", x: 300, y: 105, w: 110, h: 34, tone: "sky" },
+    { id: "cafe", label: "Cafe Menu", x: 490, y: 105, w: 110, h: 34, tone: "sky" },
+    { id: "waf", label: "Waffles", x: 110, y: 175, w: 90, h: 30 },
+    { id: "blt", label: "BLT", x: 230, y: 175, w: 70, h: 30 },
+    { id: "soup", label: "Soup", x: 320, y: 175, w: 70, h: 30 },
+    { id: "des", label: "Dessert Menu", x: 430, y: 175, w: 115, h: 34, tone: "sky" },
+    { id: "pie", label: "Apple Pie", x: 430, y: 235, w: 100, h: 30 },
+    { id: "lat", label: "Latte", x: 545, y: 175, w: 70, h: 30 },
+  ]}
+  edges={[
+    { from: "all", to: "pan" }, { from: "all", to: "din" }, { from: "all", to: "cafe" },
+    { from: "pan", to: "waf" }, { from: "din", to: "blt" }, { from: "din", to: "soup" },
+    { from: "din", to: "des" }, { from: "des", to: "pie" }, { from: "cafe", to: "lat" },
+  ]}
+  caption="Blue boxes are composites (Menu); plain boxes are leaves (MenuItem). The dessert menu is a menu inside a menu."
+/>
+
+Now `allMenus.print()` prints everything. Trace it on the dessert branch: the diner menu prints its name, then loops over its children. `BLT.print()` and `Soup.print()` print one line each. The dessert menu is also a `MenuComponent`, so `print()` is called on it in exactly the same way; it prints "Dessert Menu" and loops over its own child, Apple Pie. The recursion follows the tree, and the waitress code is still one line.
+
+### Transparency or safety?
+
+Look at the base class: `add()` is declared in `MenuComponent`, so a `MenuItem` has an `add()` that throws. That's a deliberate choice, and it has a cost.
+
+| | Transparency (the version above) | Safety |
+| --- | --- | --- |
+| Child methods (`add`, `remove`, `getChild`) live in | the base `MenuComponent` | only the composite `Menu` |
+| Client code | treats every node the same | must check the type before calling `add()` |
+| Risk | `leaf.add()` throws at runtime | less uniform code |
+| Cost | the base class has two jobs (being a node and managing children), against SRP | fewer surprises |
+
+Neither is "correct". Transparency trades a little safety for uniformity, and the classic presentation chooses it.
+
+## One architecture, many patterns
+
+Patterns rarely appear alone. Here's a build-pipeline runner (the kind of tool behind the CI pipelines in the [CI/CD lab](/courses/advanced-software-engineering/lab-4-ci-cd)) that uses eight of them, each answering one kind of change:
+
+<BoxDiagram
+  title="A build pipeline runner"
+  width={620}
+  height={260}
+  nodes={[
+    { id: "task", label: "Task\nexecute()  undo()", stereo: "interface", x: 160, y: 55, w: 160, h: 56, tone: "violet" },
+    { id: "shell", label: "ShellTask\nexecute()", x: 70, y: 185, w: 120, h: 44 },
+    { id: "group", label: "TaskGroup\nchildren: List<Task>\nstrategy\niterator()", x: 250, y: 190, w: 160, h: 70, tone: "sky" },
+    { id: "strat", label: "ExecutionStrategy\nrun(Iterator<Task>)", stereo: "interface", x: 480, y: 55, w: 180, h: 56 },
+    { id: "seq", label: "Sequential", x: 410, y: 190, w: 95, h: 32 },
+    { id: "par", label: "Parallel", x: 510, y: 190, w: 85, h: 32 },
+    { id: "ff", label: "FailFast", x: 590, y: 235, w: 80, h: 32 },
+  ]}
+  edges={[
+    { from: "shell", to: "task", head: "triangle", dashed: true },
+    { from: "group", to: "task", head: "triangle", dashed: true },
+    { from: "group", to: "task", label: "children", bend: 40 },
+    { from: "group", to: "strat", label: "has-a" },
+    { from: "seq", to: "strat", head: "triangle", dashed: true },
+    { from: "par", to: "strat", head: "triangle", dashed: true },
+    { from: "ff", to: "strat", head: "triangle", dashed: true },
+  ]}
+  caption="A Task is a Command; a TaskGroup is a Composite of Tasks; how a group runs its children is a Strategy."
+/>
+
+| Pattern | Its role in the pipeline | The change it makes cheap |
+| --- | --- | --- |
+| Command | each `Task` has `execute()` and `undo()` | a new kind of task |
+| Composite | a `TaskGroup` holds tasks and other groups | nesting stages inside stages |
+| Strategy | `Sequential`, `Parallel` or `FailFast` | a new scheduling rule |
+| Iterator | `TaskGroup.iterator()` walks the children without exposing the list | changing how children are stored |
+| Template Method | `AbstractTask.run()` calls `before()`, `doRun()`, `after()` | adding a new task type with the same lifecycle |
+| Factory | `TaskFactory` builds tasks from a YAML pipeline file | a new task keyword in the YAML |
+| Observer | `TaskListener`s get started / finished / failed events | a new dashboard or notifier |
+| Facade | `Pipeline.run(file)` hides the factory, strategy and listeners | a simpler entry point for users |
+
+**Each pattern answers one change.** That's how to read any design that uses several.
+
+## The pattern selection guide
+
+Start from the problem, never from the pattern:
+
+| The problem (the crisis) | Pattern | The price you pay |
+| --- | --- | --- |
+| An algorithm varies, or must be swapped at runtime | Strategy | more classes; the client must choose |
+| Many objects must react to a state change | Observer | leaks, ordering, threading |
+| Client code is tied to the concrete classes it creates | Factory Method / Abstract Factory | parallel hierarchies; Abstract Factory is hard to extend |
+| Requests must be queued, logged or undone | Command | a class per action; undo state to capture |
+| A subsystem is too complex to use | Facade | wrapper methods; can grow into a god class |
+| A fixed algorithm, some steps vary | Template Method | locked into inheritance |
+| Traverse a collection without exposing its internals | Iterator | an extra object; concurrent modification |
+| Part-whole trees treated uniformly | Composite | transparency versus safety |
+
+## Your design toolbox, and too many patterns
+
+The principles behind the eight patterns are more important than the patterns themselves:
+
+- Encapsulate what varies.
+- Favor composition over inheritance.
+- Program to interfaces, not implementations.
+- Strive for loosely coupled designs between objects that interact.
+- Classes should be open for extension, closed for modification.
+- Depend on abstractions, not concrete classes (DIP).
+- Talk only to your friends (Least Knowledge).
+- Don't call us, we'll call you (Hollywood).
+- A class should have one reason to change (<Term id="srp">SRP</Term>).
+
+### The anti-pattern: patternitis
+
+<Term id="patternitis">Patternitis</Term> is using patterns where no real change needs them. Its symptoms:
+
+- a Strategy with exactly one implementation;
+- class names like `FactoryFactoryProvider`;
+- five classes to print "Hello";
+- patterns chosen before the problem is known.
+
+**The litmus test:** can you name the change this pattern makes cheaper, and has that change happened (or is it certain)? If not, use the simplest code that works.
+
+## Three questions to argue about
+
+**1. Evaluate.** A report exporter writes PDF, CSV and HTML. Every format opens a file, writes a header, writes the rows, then writes a footer. Strategy or Template Method? Justify with the mechanism and the variation point.
+
+<ModelAnswer>
+**Template Method.** The skeleton (open, header, rows, footer) is fixed and must not be reordered; only how each step is written varies per format. So: mechanism = inheritance, variation point = individual steps. A `final export()` in an abstract `ReportExporter` calls abstract `writeHeader()`, `writeRow()` and `writeFooter()`; `PdfExporter`, `CsvExporter` and `HtmlExporter` fill them in. Strategy would fit if the user had to switch format at runtime on the same exporter object, or if the formats had nothing in common; but here the shared skeleton would be duplicated across strategies.
+</ModelAnswer>
+
+**2. Design.** A collaborative drawing app: shapes can be grouped into shapes, every edit can be undone, and every connected user sees changes live. Which patterns, and where?
+
+<ModelAnswer>
+- **Composite** for shapes: a `Group` and a `Circle` share a `Shape` interface, so moving a group moves all its children, and groups can nest.
+- **Command** for edits: `MoveCommand`, `ResizeCommand` and `GroupCommand`, each capturing what it needs for `undo()`, kept in a two-stack history.
+- **Observer** for live updates: each user's canvas observes the shared document. Across machines, this becomes a pub/sub broker, and back-pressure matters (send the latest position of a dragged shape, not every pixel).
+
+The commands are also what travels to the other users: each one is a small object that can be serialized and replayed.
+</ModelAnswer>
+
+**3. Analyze.** "A facade just hides Law of Demeter violations inside one class." Critique this claim. When does a facade become a god class?
+
+<ModelAnswer>
+Partly true: inside `watchMovie()` the facade does talk to many objects. But they are its own fields (its immediate friends), so it doesn't break the Law of Demeter, and it doesn't reach through them into **their** parts. What it really does is move the knowledge of the sequence into one place, so clients stop needing it. That's a gain: one place to change.
+
+It becomes a god class when it starts doing work that belongs to the subsystem: business rules, validation, data transformation, state of its own. Signs: it grows methods for every client's special case, other code starts depending on it for things unrelated to the subsystem, and changes to unrelated features all land in it. Keep a facade to forwarding and sequencing, and split it per client (as a BFF does) when clients want different things.
+</ModelAnswer>
+
+## Mini-project: Refactor Rescue
+
+The lecture's take-home assignment, worth doing even on your own:
+
+1. Pick a messy codebase: a starter repository or one of your own old projects.
+2. Write <Term id="characterization-test">characterization tests</Term> first: tests that record what the code does **today**, right or wrong, so you can tell if your refactoring changes behaviour.
+3. Identify three change requests that would hurt in the current code.
+4. Refactor toward at least two of the patterns from this lecture.
+5. Write a one-page design note: before and after UML, the principle each change serves, and **one pattern you rejected, and why**.
+
+| Criterion | Weight |
+| --- | --- |
+| Tests protect behaviour before and after | 20% |
+| The patterns fit real change requests (no patternitis) | 25% |
+| Correct implementation and clean code | 25% |
+| Before/after UML, with the principles named | 15% |
+| Reasoning for the rejected pattern | 15% |
+
+Work in small, safe steps: every commit keeps the tests green. A good submission shows the history, not just the end state.
+
+<Callout tone="orange" label="Common mistake">
+Choosing the pattern first and then looking for a place to use it. In an exam or a design review, the strongest answer always starts from the change: "the alert rules change at runtime, so the rule is a Strategy." An answer that starts from the pattern ("I'll use Observer here") without naming the change it makes cheaper is exactly what patternitis looks like.
+</Callout>
+
+<Callout tone="mint" label="Recap">
+- Iterator walks a collection without exposing how it's stored; menus manage items, iterators traverse.
+- Composite builds trees where a group and a leaf share one interface; choose transparency or safety.
+- Real designs combine patterns; each one answers one kind of change.
+- Pick a pattern from the problem, and only when the change it makes cheaper is real.
+</Callout>
+
+<KeyTerms ids={["iterator-pattern", "composite-pattern", "cohesion", "srp", "patternitis", "characterization-test"]} />

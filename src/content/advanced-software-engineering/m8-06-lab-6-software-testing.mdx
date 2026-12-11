@@ -1,0 +1,420 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { Term, KeyTerms, BoxDiagram, DiagramTabs } from "@/components/mdx/SoftwareEngineeringVisualizers";
+
+# Lab 6: Software Testing
+
+CampusCart is a small shop that sells notebooks to students. One notebook costs 50 EGP, and an order of 100 EGP or more gets 10% off. A student buys two notebooks, so the subtotal is exactly 100 EGP, and the receipt says **100 EGP**. It should say 90.
+
+Nobody typed a wrong number. One character in the code was wrong, and no test noticed. This lab follows that one bug from start to finish: how to write the rule down, which values to test, how to write the test, how to read a red result, and how to check tests that an AI wrote for you.
+
+## Step 1: write the rule down first
+
+A test compares what the code **does** with what it **should** do. Before you can test anything, "what it should do" must be written down in a form nobody can argue with. CampusCart keeps its rules in a file called `SPEC.md`, one numbered rule per line:
+
+| ID | Rule |
+| --- | --- |
+| CC-01 | One notebook costs 50.00 EGP. |
+| CC-02 | A subtotal of 100.00 EGP or more gets 10% off. Below 100, no discount. |
+| CC-03 | A quantity of 0 or less is refused. No receipt is saved. |
+| CC-04 | A successful checkout saves exactly one receipt. |
+| CC-05 | The command `CartCli 2` prints the quantity and the total. |
+| CC-06 | There is no maximum quantity. 6 is allowed (270.00 EGP). |
+
+The IDs matter. Every test names the rule it checks, so when a test fails you know which rule is at stake. The source of the expected answer has a name: the <Term id="test-oracle">test oracle</Term>. For CampusCart, the oracle is `SPEC.md`, never the code.
+
+**Why "never the code"?** If you read the expected value off the code, the test just copies whatever the code already does, bugs included. The rule "100 or more" says two notebooks cost 90. The code said 100. Only a test written from the rule can see that gap.
+
+The owner decides **what** the rule is. The team makes it exact ("is 100 itself included?") and the owner approves the wording. A vague rule like "big orders get a discount" can't be tested at all, because nobody knows which answer is right.
+
+## Step 2: choose the test values
+
+Quantity can be any whole number. You can't test them all, so you pick a few that cover every case. Two techniques do the job.
+
+### Equivalence partitioning
+
+<Term id="equivalence-partitioning">Equivalence partitioning</Term> splits all possible inputs into groups that the rules treat the same way. If the code handles one value in a group correctly, it almost certainly handles the rest of that group too, so one value per group is enough.
+
+<BoxDiagram
+  title="Three groups of quantities"
+  width={640}
+  height={150}
+  nodes={[
+    { id: "inv", label: "Invalid\n... -1, 0\n(CC-03)", x: 110, y: 70, w: 170, h: 70, tone: "orange" },
+    { id: "nod", label: "No discount\n1\n(CC-02)", x: 320, y: 70, w: 170, h: 70, tone: "sky" },
+    { id: "dis", label: "Discount\n2, 3, 4 ...\n(CC-02, CC-06)", x: 530, y: 70, w: 170, h: 70, tone: "mint" },
+  ]}
+  edges={[]}
+  caption="Every quantity falls in exactly one group. Each group gets at least one test."
+/>
+
+### Boundary values
+
+Bugs gather at the edges between groups, because that's where a programmer chooses between `>` and `>=`. <Term id="boundary-value-analysis">Boundary value analysis</Term> tests the value **on** each edge and the value just **across** it.
+
+| Edge | Comes from | On it | Across it |
+| --- | --- | --- | --- |
+| invalid / no discount | CC-03 (0 or less refused) | 0 | 1 |
+| no discount / discount | CC-02 (100 EGP = 2 notebooks) | 2 | 1 |
+
+Combine the two steps and you get the smallest set that covers every group and every edge: **0, 1, 2**. Then check whether any other rule still has no test. CC-06 ("no maximum") does, so add **6**. Four tests in total:
+
+| Quantity | Expected | Rule |
+| --- | --- | --- |
+| 0 | refused, no receipt | CC-03 |
+| 1 | 50.00 EGP | CC-02 |
+| 2 | 90.00 EGP | CC-02 |
+| 6 | 270.00 EGP | CC-06 |
+
+Ten random values like 3, 7, 15 and 40 would all land inside the discount group and test the same thing ten times. The value 2 is the one that catches the bug.
+
+## Step 3: the one-character bug
+
+Here is the code that shipped:
+
+```java
+// SPEC CC-02: discount from 100.00 EGP
+double total(int quantity) {
+    double subtotal = quantity * 50.00;
+    if (subtotal > 100.00) {          // bug: should be >=
+        subtotal = subtotal * 0.90;
+    }
+    return subtotal;
+}
+```
+
+With two notebooks, `subtotal` is exactly 100.00. `100.00 > 100.00` is false, so no discount. Three notebooks (150) still get the discount, which is why casual testing missed it. Only the boundary value 2 exposes it.
+
+### Black box and white box
+
+You found the test values above without reading a line of code. That's <Term id="black-box-testing">black-box testing</Term>: tests come from the rules, the inputs and the outputs. **White-box testing** reads the code and makes sure every branch runs, for example "one test where the `if` is true and one where it's false". The two work together. Black-box finds rules the code forgot; white-box finds code no test touched.
+
+## Step 4: write the test (Arrange, Act, Assert)
+
+A good unit test has three short parts, called AAA:
+
+```java
+@Test
+void twoNotebooksGetTheDiscount() {      // CC-02
+    // Arrange: set up what the test needs
+    PricePolicy policy = new PricePolicy();
+
+    // Act: call the behavior once
+    double actual = policy.total(2);
+
+    // Assert: compare with the value from the SPEC
+    assertEquals(90.00, actual, 0.001);
+}
+```
+
+The `0.001` is the allowed rounding difference for decimal numbers. In Python with pytest the same assertion is `assert policy.total(2) == pytest.approx(90.00)`.
+
+Run it against the buggy code:
+
+```text
+RED   expected: <90.0> but was: <100.0>
+```
+
+The test says 90. CC-02 says 90. Test and rule agree, so the **code** is wrong. Change `>` to `>=`, run again, and the same unchanged test turns green. Keep the test forever: if anyone brings the bug back, it fails again. A test kept for that reason is a regression test.
+
+## Unit, integration and system tests
+
+The discount test checks one method alone. Other bugs live in how parts connect. Each level of test catches a different kind:
+
+<BoxDiagram
+  title="Three levels for CampusCart"
+  width={660}
+  height={200}
+  nodes={[
+    { id: "u", label: "Unit\nPricePolicy.total(2) = 90", x: 115, y: 60, w: 200, h: 54, tone: "mint" },
+    { id: "i", label: "Integration\ncheckout() returns a receipt\nAND the store holds 1", x: 330, y: 60, w: 200, h: 64, tone: "sky" },
+    { id: "s", label: "System\nrun \"CartCli 2\", read\nthe printed line", x: 545, y: 60, w: 200, h: 64, tone: "violet" },
+    { id: "u2", label: "fast, exact line;\nmisses wiring bugs", x: 115, y: 155, w: 180, h: 44, kind: "note" },
+    { id: "i2", label: "catches a receipt\nthat was never saved", x: 330, y: 155, w: 180, h: 44, kind: "note" },
+    { id: "s2", label: "catches mistakes in main();\nslow, hard to pinpoint", x: 545, y: 155, w: 190, h: 44, kind: "note" },
+  ]}
+  edges={[
+    { from: "u", to: "u2", dashed: true, head: "none" },
+    { from: "i", to: "i2", dashed: true, head: "none" },
+    { from: "s", to: "s2", dashed: true, head: "none" },
+  ]}
+  caption="Each level sees a bigger slice of the system and pays for it in speed."
+/>
+
+```java
+@Test
+void checkoutReturnsAndSavesTheReceipt() {     // CC-02, CC-04
+    ReceiptStore store = new InMemoryReceiptStore();
+    Checkout checkout = new Checkout(new PricePolicy(), store);
+
+    Receipt receipt = checkout.buy(2);
+
+    assertEquals(90.00, receipt.total, 0.001);  // the price is right
+    assertEquals(1, store.size());              // and exactly one receipt was saved
+}
+```
+
+The integration test asserts **both** effects. A checkout that prices correctly but forgets to save would pass a unit test and fail here.
+
+### How many of each? The test pyramid
+
+The <Term id="test-pyramid">test pyramid</Term> says: many unit tests at the bottom, fewer integration tests in the middle, a handful of system tests on top.
+
+<BoxDiagram
+  title="The test pyramid"
+  width={560}
+  height={210}
+  nodes={[
+    { id: "s", label: "System: a few", x: 280, y: 40, w: 160, h: 40, tone: "violet" },
+    { id: "i", label: "Integration: some", x: 280, y: 100, w: 280, h: 40, tone: "sky" },
+    { id: "u", label: "Unit: many (milliseconds each)", x: 280, y: 160, w: 420, h: 40, tone: "mint" },
+  ]}
+  edges={[]}
+  caption="Higher up means slower and more realistic. Lower down means faster and more precise."
+/>
+
+Unit tests run in milliseconds, so you can run hundreds on every change. System tests are realistic but slow, and when one fails it can't point to the exact line. An upside-down pyramid (mostly system tests) gives a suite that takes an hour and still leaves you hunting for the bug.
+
+## TDD, BDD and CI: three different questions
+
+These three are often mixed up. They answer different questions, so you can use all three at once.
+
+| | Question it answers | In one line |
+| --- | --- | --- |
+| TDD | **When** do I write the test? | before the code: red, green, refactor |
+| BDD | **How** do we describe the behavior? | in Given / When / Then sentences the owner can read |
+| CI | **Where** do the tests run? | automatically on every push |
+
+<Term id="tdd">Test-driven development (TDD)</Term> is a short loop:
+
+<BoxDiagram
+  title="The TDD loop on CC-02"
+  width={640}
+  height={150}
+  nodes={[
+    { id: "r", label: "RED\nwrite the CC-02 test for 2.\nIt fails: 100", x: 110, y: 70, w: 190, h: 70, tone: "orange" },
+    { id: "g", label: "GREEN\nchange > to >=.\nRe-run: 90", x: 330, y: 70, w: 170, h: 70, tone: "mint" },
+    { id: "f", label: "REFACTOR\nclean names and structure.\nAll tests stay green", x: 545, y: 70, w: 190, h: 70, tone: "sky" },
+  ]}
+  edges={[
+    { from: "r", to: "g" },
+    { from: "g", to: "f" },
+    { from: "f", to: "r", bend: 60, label: "next rule" },
+  ]}
+  caption="Never write code without a failing test that asks for it."
+/>
+
+<Term id="bdd">Behavior-driven development (BDD)</Term> writes each rule as an example in plain sentences, so the owner can check it before anyone codes:
+
+```gherkin
+# CC-02: discount starts at 100
+Scenario: two notebooks get the discount
+  Given a notebook costs 50.00 EGP
+  When the customer buys 2 notebooks
+  Then the total is 90.00 EGP
+```
+
+And [CI](/courses/advanced-software-engineering/lab-4-ci-cd) runs all of it on every push, so the `>` bug turns the build red minutes after it's written instead of weeks later at a customer's till.
+
+<Callout tone="orange" label="Common mistake">
+Treating coverage as proof. A test can run every line of `total()` and still check nothing. `assertTrue(policy.total(2) > 0)` is green for 90 **and** for 100, so it can never fail, yet the coverage report says 100%. Coverage answers "which lines ran?", not "would the test notice a wrong answer?". Always assert the exact value from the SPEC.
+</Callout>
+
+## Testing with AI
+
+An AI can write fifty tests in a minute. Some will be wrong, and a wrong test is worse than none: it either blocks correct code or protects broken code. Four habits keep you safe.
+
+### 1. Tests come from the SPEC, not from the code
+
+<DiagramTabs
+  title="Two ways to ask an AI for tests"
+  tabs={[
+    {
+      label: "Path A: from the rule",
+      width: 620,
+      height: 120,
+      nodes: [
+        { id: "r", label: "Requirement", x: 70, y: 60, w: 110, h: 40 },
+        { id: "s", label: "SPEC", x: 190, y: 60, w: 80, h: 40 },
+        { id: "t", label: "Test cases", x: 305, y: 60, w: 100, h: 40 },
+        { id: "c", label: "Test code", x: 420, y: 60, w: 100, h: 40 },
+        { id: "run", label: "Run vs. code:\nRED on the bug", x: 545, y: 60, w: 120, h: 48, tone: "mint" },
+      ],
+      edges: [{ from: "r", to: "s" }, { from: "s", to: "t" }, { from: "t", to: "c" }, { from: "c", to: "run" }],
+      caption: "Expected values come from the rule. If the code is wrong, the test says so.",
+    },
+    {
+      label: "Path B: from the code",
+      width: 620,
+      height: 120,
+      nodes: [
+        { id: "r", label: "Requirement", x: 80, y: 60, w: 110, h: 40 },
+        { id: "c", label: "Code\n(subtotal > 100)", x: 230, y: 60, w: 130, h: 48, tone: "orange" },
+        { id: "t", label: "Test copies it:\nexpects 100", x: 390, y: 60, w: 130, h: 48 },
+        { id: "run", label: "GREEN,\nand wrong", x: 540, y: 60, w: 100, h: 48, tone: "orange" },
+      ],
+      edges: [{ from: "r", to: "c" }, { from: "c", to: "t" }, { from: "t", to: "run" }],
+      caption: "The test copies the code's mistake. Code and test agree, both are wrong, CI is green.",
+    },
+  ]}
+/>
+
+Even when the code already exists, as with CampusCart, follow Path A. The code only enters at the very last step, when you run the tests.
+
+### 2. A red test is a question, not a verdict
+
+Red only says "expected one thing, got another". It doesn't say who is wrong. The SPEC decides. Compare two red results:
+
+| | Run 1 | Run 2 |
+| --- | --- | --- |
+| Test expects | 90.00 for 2 notebooks | an error for quantity 6 (the AI's guess) |
+| Code gives | 100.00 | accepts 6, charges 270.00 |
+| SPEC says | CC-02: 100 or more gets 10% off | CC-06: no maximum, 6 is allowed |
+| Verdict | the **code** is wrong: fix it, keep the test | the **test** is wrong: fix or delete it, don't touch the code |
+
+The AI invented a maximum of 5. If you "fixed" the code to please that test, you'd add a new real bug (customers buying 6 get refused) and a green test guarding it. The routine for every red test: read the input and the two values, find the CC rule behind the expected value, then decide. If the test matches a rule, fix the code. If no rule supports it, fix the test. If the SPEC is silent, ask the owner.
+
+### 3. Prove a fix with Fail-to-Pass and Pass-to-Pass
+
+Run the whole suite on the buggy code and on the fixed code, then compare:
+
+| Test | Buggy (`>`) | Fixed (`>=`) | Type |
+| --- | --- | --- | --- |
+| twoNotebooks (2) | RED | GREEN | Fail-to-Pass |
+| oneNotebook (1) | GREEN | GREEN | Pass-to-Pass |
+| threeNotebooks (3) | GREEN | GREEN | Pass-to-Pass |
+| quantityZero (0) | GREEN | GREEN | Pass-to-Pass |
+| quantitySix (6) | GREEN | GREEN | Pass-to-Pass |
+
+A <Term id="fail-to-pass">Fail-to-Pass test</Term> is red before the fix and green after: it proves the fix works. Pass-to-Pass tests are green both times: they prove the fix broke nothing else. Accept a fix, yours or an AI's, only with at least one Fail-to-Pass test and every Pass-to-Pass test still green.
+
+### 4. Plant a bug to test your tests
+
+How do you know your tests would notice a bug? Put one in on purpose. <Term id="mutation-testing">Mutation testing</Term> makes a small change to correct code, called a mutant, and runs the same tests.
+
+<BoxDiagram
+  title="One mutant, two outcomes"
+  width={640}
+  height={170}
+  nodes={[
+    { id: "c", label: "Correct code\nsubtotal >= 100", x: 90, y: 85, w: 140, h: 50 },
+    { id: "m", label: "Mutant\nsubtotal > 100", x: 260, y: 85, w: 140, h: 50, tone: "orange" },
+    { id: "k", label: "RED: mutant killed.\nThe tests noticed.", x: 500, y: 40, w: 190, h: 46, tone: "mint" },
+    { id: "s", label: "GREEN: mutant survived.\nA real bug could hide here.", x: 500, y: 130, w: 210, h: 46, tone: "orange" },
+  ]}
+  edges={[
+    { from: "c", to: "m", label: "change one character" },
+    { from: "m", to: "k", label: "run tests" },
+    { from: "m", to: "s" },
+  ]}
+  caption="Tools like PIT (Java) and mutmut (Python) plant hundreds of mutants automatically."
+/>
+
+The weak `> 0` test from the Common mistake box lets this mutant survive. The `assertEquals(90.00, ...)` test kills it. That's the quick check for any test an AI hands you: break the code on purpose, and if the test stays green, reject it.
+
+### The prompt chain
+
+The lab builds all of this with a chain of prompts, each using the [five-part prompt](/courses/advanced-software-engineering/lab-2-prompt-engineering) (context, task, input, constraints, output). Every prompt reads only the approved file from the step before and saves exactly one new file:
+
+<BoxDiagram
+  title="One file in, one file out, you approve, next"
+  width={680}
+  height={140}
+  nodes={[
+    { id: "p0", label: "P0\nrequirements", x: 50, y: 60, w: 80, h: 48 },
+    { id: "p1", label: "P1\nSPEC", x: 140, y: 60, w: 70, h: 48 },
+    { id: "p2", label: "P2\ntest design", x: 230, y: 60, w: 80, h: 48 },
+    { id: "p3", label: "P3\ntest cases", x: 320, y: 60, w: 80, h: 48 },
+    { id: "p4", label: "P4\ntest code", x: 410, y: 60, w: 80, h: 48 },
+    { id: "p5", label: "P5\ncode (TDD)", x: 500, y: 60, w: 80, h: 48 },
+    { id: "p6", label: "P6\ntriage", x: 585, y: 60, w: 70, h: 48 },
+    { id: "p7", label: "P7\nreview", x: 650, y: 60, w: 50, h: 48 },
+  ]}
+  edges={[
+    { from: "p0", to: "p1" }, { from: "p1", to: "p2" }, { from: "p2", to: "p3" },
+    { from: "p3", to: "p4" }, { from: "p4", to: "p5" }, { from: "p5", to: "p6" }, { from: "p6", to: "p7" },
+  ]}
+  caption="Approve means open the file, check it, fix it. Only then run the next prompt."
+/>
+
+Why files? From then on every prompt reads only approved files, never your memory of the chat. When the SPEC prompt is told "use only R1 to R6, no new rule, limit or number", there's nowhere for an invented maximum of 5 to sneak in, and if one does, you catch it at the approval step instead of in a red test three steps later.
+
+## Quick check
+
+<Quiz
+  practice
+  courseSlug="advanced-software-engineering"
+  lessonSlug="lab-6-software-testing"
+  questions={[
+    {
+      id: "t1",
+      prompt: "A ticket rule says: 'Children under 12 ride free.' Which set of ages is the smallest that tests both groups and the edge?",
+      options: [
+        { id: "a", text: "5, 30" },
+        { id: "b", text: "11, 12" },
+        { id: "c", text: "0, 6, 11, 12, 13, 50" },
+        { id: "d", text: "12 only" },
+      ],
+      correctOptionId: "b",
+      explanation: "The edge is between 11 (free) and 12 (pays). One value on each side covers both groups and the boundary.",
+    },
+    {
+      id: "t2",
+      prompt: "An AI-written test expects quantity 6 to be refused. The SPEC says there is no maximum. The test is red. What do you do?",
+      options: [
+        { id: "a", text: "Add a limit of 5 to the code" },
+        { id: "b", text: "Fix or delete the test" },
+        { id: "c", text: "Mark the test as skipped and move on" },
+        { id: "d", text: "Ask the AI which is right" },
+      ],
+      correctOptionId: "b",
+      explanation: "The expected value has no rule behind it and contradicts CC-06, so the test is wrong. The code stays as it is.",
+    },
+    {
+      id: "t3",
+      prompt: "You plant a mutant (change >= to >) and every test stays green. What does that tell you?",
+      options: [
+        { id: "a", text: "The code is correct" },
+        { id: "b", text: "The tests are missing a boundary case" },
+        { id: "c", text: "The mutant was killed" },
+        { id: "d", text: "Coverage is too high" },
+      ],
+      correctOptionId: "b",
+      explanation: "A surviving mutant means no test checks the value where > and >= differ. Add a test at the boundary.",
+    },
+  ]}
+/>
+
+## Your turn
+
+<ModelAnswer title="Task: test a library late fee">
+
+**The rule (LIB-01):** a book returned up to 14 days after borrowing has no fee. From day 15, the fee is 2 EGP per late day. **LIB-02:** a negative number of days is refused. Choose the test values, give the expected result for each, and write one AAA test in JUnit for the boundary.
+
+**Groups:** invalid (negative), no fee (0 to 14), fee (15 and up).
+
+**Edges and values:**
+
+| Days | Expected | Why |
+| --- | --- | --- |
+| -1 | refused | across the invalid edge (LIB-02) |
+| 0 | 0 EGP | on the invalid edge |
+| 14 | 0 EGP | last day with no fee (LIB-01) |
+| 15 | 2 EGP | first late day (LIB-01) |
+
+```java
+@Test
+void day15IsTheFirstLateDay() {      // LIB-01
+    // Arrange
+    LateFee fee = new LateFee();
+    // Act
+    double actual = fee.forDays(15);
+    // Assert
+    assertEquals(2.00, actual, 0.001);
+}
+```
+
+A good answer names the rule ID in every test and gets the expected values from the rule text, not by running the code. The 14/15 pair is the one most likely to catch a `>` vs `>=` slip.
+
+</ModelAnswer>
+
+<KeyTerms ids={["test-oracle", "equivalence-partitioning", "boundary-value-analysis", "black-box-testing", "test-pyramid", "tdd", "bdd", "fail-to-pass", "mutation-testing"]} />

@@ -2032,5 +2032,473 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation: "Rejected alternatives with reasons let reviewers see what was considered. Context → decision → consequences, plus the alternatives."
+  },
+  {
+    id: "advanced-software-engineering/lecture-7-practice/q1",
+    quiz: "lecture-7-practice",
+    lesson: "why-patterns-and-strategy",
+    prompt: "Which statement best describes a design pattern?",
+    options: [
+      {
+        id: "a",
+        text: "A library you import to get proven behaviour"
+      },
+      {
+        id: "b",
+        text: "A named, proven solution to a recurring problem in a context"
+      },
+      {
+        id: "c",
+        text: "A rule that every class must follow"
+      },
+      {
+        id: "d",
+        text: "A UML diagram of a finished system"
+      }
+    ],
+    correctOptionId: "b",
+    explanation: "A pattern is a named template for arranging classes in response to a recurring problem. It isn't code you import, and it's not a goal in itself: the name gives a team shared vocabulary."
+  },
+  {
+    id: "advanced-software-engineering/lecture-7-practice/q2",
+    quiz: "lecture-7-practice",
+    lesson: "why-patterns-and-strategy",
+    prompt: "SimUDuck added fly() to the Duck superclass and a rubber duck started flying. Which belief caused this?",
+    options: [
+      {
+        id: "a",
+        text: "\"Program to an interface\""
+      },
+      {
+        id: "b",
+        text: "\"Inheritance = reuse\""
+      },
+      {
+        id: "c",
+        text: "\"Encapsulate what varies\""
+      },
+      {
+        id: "d",
+        text: "\"Talk only to your friends\""
+      }
+    ],
+    correctOptionId: "b",
+    explanation: "Putting shared code in a superclass gives it to every subclass, including ones that must never have it. The other three are the principles that fix the problem."
+  },
+  {
+    id: "advanced-software-engineering/lecture-7-practice/q3",
+    quiz: "lecture-7-practice",
+    lesson: "why-patterns-and-strategy",
+    prompt: "After the Strategy refactoring, a ModelDuck calls setFlyBehavior(new FlyRocketPowered()). What has to change in the Duck class?",
+    options: [
+      {
+        id: "a",
+        text: "performFly() needs a new if branch for rockets"
+      },
+      {
+        id: "b",
+        text: "Duck needs a new subclass RocketDuck"
+      },
+      {
+        id: "c",
+        text: "Nothing: Duck delegates to whatever FlyBehavior it holds"
+      },
+      {
+        id: "d",
+        text: "FlyBehavior must become an abstract class"
+      }
+    ],
+    correctOptionId: "c",
+    explanation: "That's the payoff of Strategy: Duck's performFly() only forwards to flyBehavior.fly(). A new behaviour is a new class plus a setter call; the context is never edited."
+  },
+  {
+    id: "advanced-software-engineering/lecture-7-practice/q4",
+    quiz: "lecture-7-practice",
+    lesson: "observer-pattern",
+    prompt: "In the Observer pattern, which object keeps the list of interested parties?",
+    options: [
+      {
+        id: "a",
+        text: "Each observer keeps a list of subjects"
+      },
+      {
+        id: "b",
+        text: "The subject"
+      },
+      {
+        id: "c",
+        text: "A separate factory"
+      },
+      {
+        id: "d",
+        text: "The client's main method"
+      }
+    ],
+    correctOptionId: "b",
+    explanation: "The subject owns the state and the list of observers. It offers register, remove and notify, and calls update() on each observer when its state changes."
+  },
+  {
+    id: "advanced-software-engineering/lecture-7-practice/q5",
+    quiz: "lecture-7-practice",
+    lesson: "observer-pattern",
+    prompt: "A display window is closed, but it keeps receiving weather updates and is never garbage-collected. Which Observer pitfall is this?",
+    options: [
+      {
+        id: "a",
+        text: "Ordering"
+      },
+      {
+        id: "b",
+        text: "Threading"
+      },
+      {
+        id: "c",
+        text: "Lapsed listener (memory leak)"
+      },
+      {
+        id: "d",
+        text: "Back-pressure"
+      }
+    ],
+    correctOptionId: "c",
+    explanation: "Nobody called removeObserver, so the subject still holds a reference to the closed window. Always unregister observers that are done, or use weak references."
+  },
+  {
+    id: "advanced-software-engineering/lecture-7-practice/q6",
+    quiz: "lecture-7-practice",
+    lesson: "observer-pattern",
+    prompt: "You add a windSpeed field to the weather station. With which style do you NOT have to change every observer's update() signature?",
+    options: [
+      {
+        id: "a",
+        text: "Push"
+      },
+      {
+        id: "b",
+        text: "Pull"
+      },
+      {
+        id: "c",
+        text: "Both styles need the change"
+      },
+      {
+        id: "d",
+        text: "Neither: Observer can't carry new fields"
+      }
+    ],
+    correctOptionId: "b",
+    explanation: "In the pull style observers call getters on the subject, so a new field is just a new getter. In the push style the values are update()'s parameters, so every implementation changes."
+  },
+  {
+    id: "advanced-software-engineering/lecture-7-practice/q7",
+    quiz: "lecture-7-practice",
+    lesson: "factory-patterns",
+    prompt: "In Factory Method, who decides which concrete product class is created?",
+    options: [
+      {
+        id: "a",
+        text: "The client that calls orderPizza()"
+      },
+      {
+        id: "b",
+        text: "The abstract creator's final method"
+      },
+      {
+        id: "c",
+        text: "A subclass of the creator, by overriding the factory method"
+      },
+      {
+        id: "d",
+        text: "The product class itself"
+      }
+    ],
+    correctOptionId: "c",
+    explanation: "The superclass owns the process (orderPizza) and declares the abstract createPizza(); each subclass, such as NYPizzaStore, decides which concrete pizza to return."
+  },
+  {
+    id: "advanced-software-engineering/lecture-7-practice/q8",
+    quiz: "lecture-7-practice",
+    lesson: "factory-patterns",
+    prompt: "Head office wants every New York pizza made only with New York dough, sauce and cheese, never mixed with Chicago ones. Which pattern fits best?",
+    options: [
+      {
+        id: "a",
+        text: "Simple Factory"
+      },
+      {
+        id: "b",
+        text: "Abstract Factory"
+      },
+      {
+        id: "c",
+        text: "Template Method"
+      },
+      {
+        id: "d",
+        text: "Iterator"
+      }
+    ],
+    correctOptionId: "b",
+    explanation: "The ingredients are a family that must match. An Abstract Factory has one create method per product in the family, and one concrete factory per region makes the whole matching set."
+  },
+  {
+    id: "advanced-software-engineering/lecture-7-practice/q9",
+    quiz: "lecture-7-practice",
+    lesson: "factory-patterns",
+    prompt: "Which statement about Simple Factory is TRUE?",
+    options: [
+      {
+        id: "a",
+        text: "It is one of the 23 classic GoF patterns"
+      },
+      {
+        id: "b",
+        text: "It removes the if/else chain completely"
+      },
+      {
+        id: "c",
+        text: "It moves creation into one class, but is an idiom rather than a classic pattern"
+      },
+      {
+        id: "d",
+        text: "It relies on subclasses overriding a create method"
+      }
+    ],
+    correctOptionId: "c",
+    explanation: "Simple Factory gathers the creation code into one place. The if chain still exists, just where change is expected. Overriding a create method in subclasses is Factory Method."
+  },
+  {
+    id: "advanced-software-engineering/lecture-7-practice/q10",
+    quiz: "lecture-7-practice",
+    lesson: "command-pattern",
+    prompt: "In the remote-control example, which object is the invoker?",
+    options: [
+      {
+        id: "a",
+        text: "The Light"
+      },
+      {
+        id: "b",
+        text: "The LightOnCommand"
+      },
+      {
+        id: "c",
+        text: "The RemoteControl"
+      },
+      {
+        id: "d",
+        text: "The client that sets up the slots"
+      }
+    ],
+    correctOptionId: "c",
+    explanation: "The remote holds commands and calls execute() without knowing what they do. The Light is the receiver; the client creates and loads the commands."
+  },
+  {
+    id: "advanced-software-engineering/lecture-7-practice/q11",
+    quiz: "lecture-7-practice",
+    lesson: "command-pattern",
+    prompt: "A MacroCommand turns on the stereo and then sets its volume. Why does its undo() run the commands in reverse order?",
+    options: [
+      {
+        id: "a",
+        text: "Reverse order is faster"
+      },
+      {
+        id: "b",
+        text: "Undo must unwind like a stack: restore the volume before switching the stereo off"
+      },
+      {
+        id: "c",
+        text: "Java arrays can only be read backwards in undo()"
+      },
+      {
+        id: "d",
+        text: "So that NoCommand runs first"
+      }
+    ],
+    correctOptionId: "b",
+    explanation: "The last action done must be the first undone. If the stereo were switched off first, restoring its volume would act on a device that's already off."
+  },
+  {
+    id: "advanced-software-engineering/lecture-7-practice/q12",
+    quiz: "lecture-7-practice",
+    lesson: "command-pattern",
+    prompt: "Command and Strategy both have one interface with many implementations. What really separates them?",
+    options: [
+      {
+        id: "a",
+        text: "Command uses inheritance, Strategy uses composition"
+      },
+      {
+        id: "b",
+        text: "Their intent: Strategy is how something is done and returns now; Command is what to do, and can be queued, logged or undone"
+      },
+      {
+        id: "c",
+        text: "Strategy can only have one implementation"
+      },
+      {
+        id: "d",
+        text: "Command objects cannot hold state"
+      }
+    ],
+    correctOptionId: "b",
+    explanation: "Same shape, different intent. Name a pattern by its intent: a command bundles a receiver with an action and remembers enough to reverse itself."
+  },
+  {
+    id: "advanced-software-engineering/lecture-7-practice/q13",
+    quiz: "lecture-7-practice",
+    lesson: "facade-and-template-method",
+    prompt: "station.getThermometer().getTemperature() breaks which principle?",
+    options: [
+      {
+        id: "a",
+        text: "The Hollywood Principle"
+      },
+      {
+        id: "b",
+        text: "The Law of Demeter (Principle of Least Knowledge)"
+      },
+      {
+        id: "c",
+        text: "The Open-Closed Principle"
+      },
+      {
+        id: "d",
+        text: "Liskov Substitution"
+      }
+    ],
+    correctOptionId: "b",
+    explanation: "It's a train wreck: the code reaches through the station into the thermometer. Ask the station instead (station.getTemperature()), so you only know your immediate friend."
+  },
+  {
+    id: "advanced-software-engineering/lecture-7-practice/q14",
+    quiz: "lecture-7-practice",
+    lesson: "facade-and-template-method",
+    prompt: "In CaffeineBeverage, customerWantsCondiments() returns true by default and Coffee may override it. What kind of method is it?",
+    options: [
+      {
+        id: "a",
+        text: "An abstract step"
+      },
+      {
+        id: "b",
+        text: "A concrete final step"
+      },
+      {
+        id: "c",
+        text: "A hook"
+      },
+      {
+        id: "d",
+        text: "A factory method"
+      }
+    ],
+    correctOptionId: "c",
+    explanation: "A hook has a default or empty body that subclasses may override if they want to change one decision. Abstract steps (brew, addCondiments) must be overridden."
+  },
+  {
+    id: "advanced-software-engineering/lecture-7-practice/q15",
+    quiz: "lecture-7-practice",
+    lesson: "facade-and-template-method",
+    prompt: "You must wrap one old projector so it works with a new remote's API, without simplifying anything. Which wrapper is this?",
+    options: [
+      {
+        id: "a",
+        text: "Facade"
+      },
+      {
+        id: "b",
+        text: "Adapter"
+      },
+      {
+        id: "c",
+        text: "Decorator"
+      },
+      {
+        id: "d",
+        text: "Composite"
+      }
+    ],
+    correctOptionId: "b",
+    explanation: "An Adapter converts one interface into another that the client expects. A Facade simplifies a whole subsystem; a Decorator adds responsibilities while keeping the same interface."
+  },
+  {
+    id: "advanced-software-engineering/lecture-7-practice/q16",
+    quiz: "lecture-7-practice",
+    lesson: "iterator-composite-and-choosing-patterns",
+    prompt: "What does the Iterator pattern let the waitress do?",
+    options: [
+      {
+        id: "a",
+        text: "Sort every menu by price"
+      },
+      {
+        id: "b",
+        text: "Walk through any menu's items without knowing how the menu stores them"
+      },
+      {
+        id: "c",
+        text: "Add submenus to a menu"
+      },
+      {
+        id: "d",
+        text: "Notify menus when a price changes"
+      }
+    ],
+    correctOptionId: "b",
+    explanation: "Each menu hands out an iterator (hasNext, next) that knows its own storage. The waitress writes one loop that works for arrays, lists or hashtables."
+  },
+  {
+    id: "advanced-software-engineering/lecture-7-practice/q17",
+    quiz: "lecture-7-practice",
+    lesson: "iterator-composite-and-choosing-patterns",
+    prompt: "In the transparent Composite design, calling add() on a MenuItem (a leaf)...",
+    options: [
+      {
+        id: "a",
+        text: "adds a child to the item"
+      },
+      {
+        id: "b",
+        text: "is a compile error"
+      },
+      {
+        id: "c",
+        text: "throws an exception at runtime"
+      },
+      {
+        id: "d",
+        text: "adds the child to the item's parent menu"
+      }
+    ],
+    correctOptionId: "c",
+    explanation: "Transparency puts child methods in the shared base class so clients treat every node the same. The price is that a leaf's add() can only fail at runtime."
+  },
+  {
+    id: "advanced-software-engineering/lecture-7-practice/q18",
+    quiz: "lecture-7-practice",
+    lesson: "iterator-composite-and-choosing-patterns",
+    prompt: "Which is a symptom of patternitis?",
+    options: [
+      {
+        id: "a",
+        text: "Using Observer for a GUI button's listeners"
+      },
+      {
+        id: "b",
+        text: "A Strategy interface with exactly one implementation and no planned second one"
+      },
+      {
+        id: "c",
+        text: "Refactoring to Command when undo is required"
+      },
+      {
+        id: "d",
+        text: "Using a Facade in front of a complex SDK"
+      }
+    ],
+    correctOptionId: "b",
+    explanation: "The litmus test: name the change the pattern makes cheaper, and check that the change has happened or is certain. A one-implementation Strategy adds a class and buys nothing."
   }
 ];

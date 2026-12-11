@@ -1,0 +1,283 @@
+import { Callout } from "@/components/mdx/MdxComponents";
+import { Term, KeyTerms, BoxDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
+
+# Facade and Template Method
+
+Two problems in this lesson. First, a home theater where watching one film takes thirteen method calls. Second, a coffee recipe and a tea recipe that are almost the same code, copied twice. The first is fixed by hiding complexity behind one simple class; the second by putting the shared steps in one place and letting only the different steps vary.
+
+## Facade
+
+### The crisis: thirteen calls to watch one movie
+
+A home theater has a popcorn popper, lights, a screen, a projector, an amplifier and a streaming player. Each has its own class and its own methods. Here's what the client has to write to watch a film:
+
+```java
+// Client: "I just want to watch a movie"
+popper.on();
+popper.pop();
+lights.dim(10);
+screen.down();
+projector.on();
+projector.setInput(player);
+projector.wideScreenMode();
+amp.on();
+amp.setStreamingPlayer(player);
+amp.setSurroundSound();
+amp.setVolume(5);
+player.on();
+player.play(movie);
+// ...and ending the movie needs all of it again, in reverse
+```
+
+Every client that wants a film must know all six devices, all thirteen calls and their order. If the projector is replaced by a new model with different methods, every client breaks.
+
+### The pattern
+
+The <Term id="facade-pattern">Facade pattern</Term> puts one class in front of the subsystem with a few high-level methods:
+
+```java
+public class HomeTheaterFacade {
+    private final Amplifier amp;
+    private final Projector projector;
+    private final StreamingPlayer player;
+    private final Screen screen;
+    private final TheaterLights lights;
+    private final PopcornPopper popper;
+
+    // the constructor receives every subsystem object (they are injected)
+
+    public void watchMovie(String movie) {
+        popper.on(); popper.pop();
+        lights.dim(10);
+        screen.down();
+        projector.on(); projector.setInput(player); projector.wideScreenMode();
+        amp.on(); amp.setStreamingPlayer(player); amp.setSurroundSound(); amp.setVolume(5);
+        player.on(); player.play(movie);
+    }
+
+    public void endMovie() { /* the same devices, switched off in reverse order */ }
+}
+
+// Client:
+homeTheater.watchMovie("Raiders");
+```
+
+**Definition:** Facade provides a unified interface to a set of interfaces in a subsystem. It defines a higher-level interface that makes the subsystem easier to use.
+
+<BoxDiagram
+  title="Facade: one door into the subsystem"
+  width={600}
+  height={250}
+  nodes={[
+    { id: "client", label: "Client", x: 300, y: 30, w: 110, h: 36 },
+    { id: "facade", label: "HomeTheaterFacade\nwatchMovie(movie)\nendMovie()", x: 300, y: 105, w: 190, h: 60, tone: "sky" },
+    { id: "amp", label: "Amplifier", x: 80, y: 205, w: 100, h: 34 },
+    { id: "proj", label: "Projector", x: 190, y: 205, w: 100, h: 34 },
+    { id: "scr", label: "Screen", x: 295, y: 205, w: 90, h: 34 },
+    { id: "pop", label: "PopcornPopper", x: 405, y: 205, w: 115, h: 34 },
+    { id: "lights", label: "TheaterLights", x: 525, y: 205, w: 110, h: 34 },
+    { id: "player", label: "StreamingPlayer", x: 520, y: 105, w: 125, h: 34 },
+  ]}
+  edges={[
+    { from: "client", to: "facade" },
+    { from: "facade", to: "amp" }, { from: "facade", to: "proj" }, { from: "facade", to: "scr" },
+    { from: "facade", to: "pop" }, { from: "facade", to: "lights" }, { from: "facade", to: "player" },
+  ]}
+  caption="The client talks to one object. The subsystem classes are still there, and a power user can still call them directly."
+/>
+
+Two important details:
+
+- **The facade doesn't lock the subsystem away.** A client that needs fine control (say, a different volume) can still call `amp.setVolume()` directly. The facade is a convenience, not a wall.
+- **It decouples the client from the subsystem.** Replace the projector with a new model, and only the facade changes. Every client keeps calling `watchMovie()`.
+
+### The Principle of Least Knowledge
+
+A facade helps you follow the <Term id="law-of-demeter">Law of Demeter</Term>, also called the Principle of Least Knowledge: **talk only to your immediate friends.** Inside a method, call methods only on:
+
+1. the object itself (`this`);
+2. objects passed in as parameters;
+3. objects the method creates;
+4. the object's own fields (its has-a components).
+
+Breaking it produces a **train wreck**, a chain of calls through objects you got back from other calls:
+
+```java
+// Train wreck: we reach through the station to its thermometer
+float t = station.getThermometer().getTemperature();
+
+// Fix: ask the station; it makes the request for us
+float t = station.getTemperature();
+```
+
+In the first version our code knows about the station **and** the thermometer, and breaks if the station ever stores temperature differently. In the second, we know one friend, not its friends.
+
+### Facade, Adapter and Decorator: three wrappers
+
+All three wrap other objects, so they're easy to confuse. Tell them apart by their intent:
+
+| | Facade | Adapter | Decorator |
+| --- | --- | --- | --- |
+| Intent | simplify an interface | convert one interface into another | add responsibilities |
+| Wraps | many objects (a subsystem) | one object, usually | one object, keeping the same interface |
+| Interface the client sees | new and simpler | the one the client already expects | unchanged |
+| Home theater example | `watchMovie()` | an old projector behind the new remote's API | logging around the amplifier's calls |
+
+You met <Term id="adapter">adapters</Term> in the [Dependency Inversion lesson](/courses/advanced-software-engineering/dependency-inversion-principle), plugging a supplier's sensor API into your own interface.
+
+### Facades in real systems
+
+- **API gateway:** one entry point in front of many microservices. See [the API gateway](/courses/advanced-software-engineering/ten-styles-at-a-glance) in Lecture 5.
+- **Backend for Frontend (BFF):** a separate facade for each client app (mobile, web), each shaped to what that app needs.
+- **Cloud SDKs:** `s3.putObject()` hides request signing, retries and HTTP.
+- **Spring's JdbcTemplate:** hides opening the connection, preparing the statement, closing everything and translating exceptions.
+
+## Template Method
+
+### The crisis: same recipe, two copies
+
+```java
+class Coffee {                        class Tea {
+    void prepareRecipe() {                void prepareRecipe() {
+        boilWater();                          boilWater();
+        brewCoffeeGrinds();                   steepTeaBag();
+        pourInCup();                          pourInCup();
+        addSugarAndMilk();                    addLemon();
+    }                                     }
+}                                     }
+```
+
+Spot the duplication:
+
+- `boilWater()` and `pourInCup()` are identical, copied in both classes.
+- `brewCoffeeGrinds()` and `steepTeaBag()` are **the same step with different names**: put hot water through something.
+- `addSugarAndMilk()` and `addLemon()` are also the same step: add condiments.
+
+The algorithm (boil, brew, pour, add) is identical. Only two steps vary. Generalise their names to `brew()` and `addCondiments()`, and the two recipes become one.
+
+### The pattern
+
+```java
+public abstract class CaffeineBeverage {
+
+    // the template method: final, so subclasses can't reorder the steps
+    public final void prepareRecipe() {
+        boilWater();
+        brew();
+        pourInCup();
+        if (customerWantsCondiments()) {     // a hook decides
+            addCondiments();
+        }
+    }
+
+    protected abstract void brew();
+    protected abstract void addCondiments();
+
+    void boilWater() { System.out.println("Boiling water"); }
+    void pourInCup() { System.out.println("Pouring into cup"); }
+
+    // hook: a default the subclasses MAY override
+    boolean customerWantsCondiments() { return true; }
+}
+
+public class Coffee extends CaffeineBeverage {
+    protected void brew()          { System.out.println("Dripping coffee through filter"); }
+    protected void addCondiments() { System.out.println("Adding sugar and milk"); }
+
+    @Override
+    boolean customerWantsCondiments() {
+        return askUser().startsWith("y");
+    }
+}
+```
+
+**Definition:** the <Term id="template-method">Template Method</Term> defines the skeleton of an algorithm in a method, deferring some steps to subclasses. Subclasses can redefine certain steps without changing the algorithm's structure.
+
+Trace `new Coffee().prepareRecipe()` when the user answers "no":
+
+1. `prepareRecipe` is in `CaffeineBeverage` and is final, so that version always runs.
+2. `boilWater()`: the shared version prints "Boiling water".
+3. `brew()`: abstract in the base, so `Coffee`'s version runs: "Dripping coffee through filter".
+4. `pourInCup()`: shared, "Pouring into cup".
+5. `customerWantsCondiments()`: `Coffee` overrode the hook, asks the user, gets "no", returns false. So `addCondiments()` is skipped.
+
+<BoxDiagram
+  title="Template Method: the skeleton is final, the steps are not"
+  width={560}
+  height={250}
+  nodes={[
+    { id: "base", label: "CaffeineBeverage (abstract)\nfinal prepareRecipe()\nabstract brew()\nabstract addCondiments()\nboilWater()  pourInCup()\ncustomerWantsCondiments()  // hook", x: 280, y: 75, w: 260, h: 120, tone: "sky" },
+    { id: "coffee", label: "Coffee\nbrew()  addCondiments()\ncustomerWantsCondiments()", x: 150, y: 215, w: 210, h: 56 },
+    { id: "tea", label: "Tea\nbrew()  addCondiments()", x: 420, y: 215, w: 180, h: 44 },
+  ]}
+  edges={[
+    { from: "coffee", to: "base", head: "triangle" },
+    { from: "tea", to: "base", head: "triangle" },
+  ]}
+  caption="Tea doesn't override the hook, so it always gets condiments. Coffee overrides it to ask the customer."
+/>
+
+### Three kinds of methods in a template class
+
+| Kind | Declared as | Must the subclass override it? | Example |
+| --- | --- | --- | --- |
+| **Concrete** | implemented, often final | no | `boilWater()`, `pourInCup()` |
+| **Abstract** | abstract | yes | `brew()`, `addCondiments()` |
+| **Hook** | implemented with an empty or default body | optional | `customerWantsCondiments()` |
+
+A <Term id="hook-method">hook</Term> gives subclasses a chance to react to a point in the algorithm, or change one decision, without being forced to.
+
+### The Hollywood Principle
+
+Notice who calls whom. `Coffee` never calls `prepareRecipe()`'s steps itself. The base class calls `Coffee`'s `brew()` when it's time. This is the <Term id="hollywood-principle">Hollywood Principle</Term>: **"Don't call us, we'll call you."** High-level components call low-level ones, never the reverse. It prevents "dependency rot", where high-level and low-level classes call each other in a tangle.
+
+You've seen it in every framework:
+
+| Framework | The template method | Your step |
+| --- | --- | --- |
+| `HttpServlet` | `service()` | your `doGet()` / `doPost()` |
+| JUnit | the runner calls setUp, the test, tearDown, in that order | your test method |
+| `Arrays.sort` | `sort()` owns the algorithm | your `compareTo()` |
+| Android | the framework calls `onCreate`, `onStart`, `onResume` | your overrides |
+
+### Template Method or Strategy?
+
+Both let part of an algorithm vary. Imagine them arguing:
+
+> **Template Method:** I define the outline of an algorithm and let my subclasses fill in the steps.
+>
+> **Strategy:** I hand the **whole** algorithm to whoever wants it, and you can swap me at runtime.
+>
+> **Template Method:** I keep control of the structure. Less duplicated code, because the shared steps live in me.
+>
+> **Strategy:** But you rely on inheritance. Your subclasses are stuck with you forever.
+>
+> **Template Method:** True. And you need an extra object, and clients have to pick you.
+>
+> **Strategy:** Fine: you for a fixed skeleton with varying steps, me for whole interchangeable algorithms.
+
+| Question | Template Method | Strategy |
+| --- | --- | --- |
+| Mechanism | inheritance | composition |
+| What varies | some steps of a fixed algorithm | the entire algorithm |
+| When it's chosen | compile time (which subclass) | runtime (setter or constructor) |
+| Shared code | lives in the superclass | duplicated or in helpers |
+| Pick it when | the order must never change; steps vary | algorithms are interchangeable; swap at runtime |
+
+**Exam tip:** when asked to choose, name the **mechanism** (inheritance or composition) **and** the **variation point** (a step, or the whole algorithm).
+
+**Connecting the dots:** Factory Method is a special case of Template Method. `orderPizza()` in the [factory lesson](/courses/advanced-software-engineering/factory-patterns) is a template method: a fixed skeleton (prepare, bake, cut, box) with one step deferred to subclasses. That deferred step just happens to create an object: `createPizza()`.
+
+<Callout tone="orange" label="Common mistake">
+Forgetting `final` on the template method. Without it, a subclass can override `prepareRecipe()` itself and reorder or skip steps, and the "fixed skeleton" is gone. A related slip with Facade: letting it grow until it holds business logic for everything. A facade should only **forward and sequence** calls. When it starts making decisions that belong in the subsystem, it's turning into a god class.
+</Callout>
+
+<Callout tone="mint" label="Recap">
+- Facade: one simple class in front of a complicated subsystem; clients call `watchMovie()` instead of thirteen methods.
+- Law of Demeter: talk only to your immediate friends; avoid train-wreck call chains.
+- Facade simplifies, Adapter converts, Decorator adds.
+- Template Method: a final method fixes the steps; abstract steps must be filled in; hooks may be.
+- Hollywood Principle: the framework calls your code, not the other way round.
+</Callout>
+
+<KeyTerms ids={["facade-pattern", "law-of-demeter", "adapter", "template-method", "hook-method", "hollywood-principle"]} />

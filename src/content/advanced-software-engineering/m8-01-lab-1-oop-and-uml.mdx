@@ -1,0 +1,148 @@
+import { Callout, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { Term, KeyTerms, BoxDiagram, SequenceDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
+
+# Lab 1: OOP and UML Revision
+
+Before designing whole systems, you need two tools to be second nature: object-oriented programming, to build the parts, and UML, to draw them before you build them. This lab revises both on one running example, a library.
+
+**The running example: a library management system.** A library has members who can borrow books. A member searches for a book and asks to borrow it. The system checks whether the book is available. If it is, the system creates a loan and marks the book as unavailable.
+
+## 1. OOP revision
+
+| Idea | What it means | In the library |
+| --- | --- | --- |
+| **Class vs object** | A class is a blueprint; an object is one thing built from it. | `Book` is a class; `book1 : Book` is one particular book. |
+| **Encapsulation** | Keep data and the behaviour that uses it together, and control who can change the data. | `available` is private; only `borrow()` and `returnBook()` change it. |
+| **Inheritance** | A specialized class reuses and extends a general one. | `Student` and `Staff` are kinds of `Member`. |
+| **Polymorphism** | The same operation can have different implementations. | `maxLoans()` returns 3 for a student and 10 for staff. |
+| **Abstraction** | Show the essential behaviour; hide the details. | Callers use `borrow()` and never see how availability is stored. |
+
+How do we show the structure **before** writing the code? With a class diagram.
+
+## 2. Class diagrams
+
+A UML class box has three parts: the **name**, the **attributes** and the **operations**. A symbol before each member shows its visibility: `+` public, `-` private, `#` protected.
+
+<BoxDiagram
+  title="Two classes from the library"
+  width={460}
+  height={140}
+  nodes={[
+    { id: "book", label: "Book\n- title : String\n- isbn : String\n- available : Boolean\n+ borrow()\n+ returnBook()", x: 120, y: 70, w: 180, h: 120 },
+    { id: "member", label: "Member\n- memberId : int\n- name : String\n+ borrowBook()\n+ returnBook()", x: 340, y: 70, w: 180, h: 100 },
+  ]}
+  caption="Attributes are private (-) and operations public (+): encapsulation, drawn."
+/>
+
+### The relationships
+
+The line between two classes says what they mean to each other. **The meaning matters more than the shape.**
+
+**1. Association: "uses / knows about."** The most general relationship: objects of one class are connected to objects of another, and neither depends on the other to exist. A student enrolls in courses; both exist on their own.
+
+**2. Aggregation: weak "has-a".** A whole-part relationship where the part can live on without the whole. Drawn with an **empty** diamond at the whole's end. Deleting a department doesn't make its professors cease to exist.
+
+**3. Composition: strong "has-a".** A whole-part relationship where the whole owns the part and controls its life. Drawn with a **filled** diamond. An order item belongs to one order and means nothing without it.
+
+**4. Generalization (inheritance): "is-a".** A hollow triangle points at the parent. Test it with the sentence "A is a B": "a Student is a Person" works; "an Engine is a Car" doesn't (a car **has** an engine).
+
+<BoxDiagram
+  title="The four relationships, with multiplicities"
+  width={620}
+  height={250}
+  nodes={[
+    { id: "st", label: "Student", x: 80, y: 40, w: 100, h: 34 },
+    { id: "co", label: "Course", x: 260, y: 40, w: 100, h: 34 },
+    { id: "dep", label: "Department ◇", x: 420, y: 40, w: 120, h: 34 },
+    { id: "prof", label: "Professor", x: 560, y: 40, w: 100, h: 34 },
+    { id: "ord", label: "Order ◆", x: 80, y: 150, w: 100, h: 34 },
+    { id: "item", label: "OrderItem", x: 260, y: 150, w: 100, h: 34 },
+    { id: "person", label: "Person", x: 490, y: 130, w: 100, h: 34 },
+    { id: "stu2", label: "Student", x: 490, y: 220, w: 100, h: 34 },
+  ]}
+  edges={[
+    { from: "st", to: "co", label: "enrolls in  0..* / 0..*", head: "none" },
+    { from: "dep", to: "prof", label: "has 1 / 0..*", head: "none" },
+    { from: "ord", to: "item", label: "contains 1 / 1..*", head: "none" },
+    { from: "stu2", to: "person", head: "triangle" },
+  ]}
+  caption="Association (plain line), aggregation (empty diamond ◇ at Department), composition (filled diamond ◆ at Order), generalization (triangle at the parent)."
+/>
+
+| Question | <Term id="aggregation">Aggregation</Term> | <Term id="composition">Composition</Term> |
+| --- | --- | --- |
+| Relationship | whole-part | whole-part |
+| Ownership | weak | strong |
+| Can the part exist alone? | yes | generally no |
+| If the whole is deleted | the part can remain | the part normally disappears |
+| UML symbol | empty diamond | filled diamond |
+
+### Multiplicity
+
+<Term id="multiplicity">Multiplicity</Term> says how many objects can take part at each end of an association: `1` (exactly one), `0..1` (zero or one), `0..*` or `*` (zero or more), `1..*` (one or more).
+
+**How to read it:** for "Customer 1, places, 0..* Order", read the number **next to Order** from the customer's side: one customer has zero or many orders. Read the number next to Customer from the order's side: each order belongs to exactly one customer.
+
+### Choosing a relationship
+
+1. Is "A is a B" true? **Generalization.**
+2. Does A strongly own B, and B's life depend on A? **Composition.**
+3. Does A contain B, but B stays independent? Possibly **aggregation.**
+4. Does A simply keep a connection or reference to B? **Association.**
+
+## 3. Sequence diagrams
+
+A class diagram shows **static structure**: what classes exist and how they're related. A <Term id="sequence-diagram">sequence diagram</Term> shows **dynamic behaviour**: how objects talk to each other over time to carry out one scenario. Time flows from top to bottom.
+
+<SequenceDiagram
+  title="Borrowing a book"
+  participants={["Member", "LibrarySystem", "Book", "Loan"]}
+  steps={[
+    { from: 0, to: 1, label: "borrowBook(isbn)" },
+    { from: 1, to: 2, label: "isAvailable()" },
+    { from: 2, to: 1, label: "true", dashed: true },
+    { from: 1, to: 3, label: "create()" },
+    { from: 1, to: 2, label: "markUnavailable()" },
+    { from: 1, to: 0, label: "confirmation", dashed: true },
+  ]}
+  caption="Solid arrows are calls; dashed arrows are returns. Each vertical line is one participant's lifeline."
+/>
+
+Read it top to bottom: the member asks the system to borrow; the system asks the book if it's available; the book answers `true`; the system creates a loan, marks the book unavailable, and confirms to the member. Every sentence in the scenario became one arrow.
+
+## 4. Mini exercise: an online shop
+
+**Scenario:** a customer adds a product to a shopping cart and places an order. The system checks the product's availability, creates the order, processes the payment, and sends a confirmation to the customer.
+
+**Your task:** (1) list the likely classes; (2) sketch the sequence for checkout.
+
+<ModelAnswer>
+**Classes:** `Customer`, `Product`, `ShoppingCart`, `Order`, `Payment`. Each is a noun in the scenario that has data and responsibilities.
+
+**Sequence for checkout:**
+
+1. `Customer` → `ShoppingCart`: `checkout()`
+2. `ShoppingCart` → `Product`: `checkAvailability()`
+3. `ShoppingCart` → `Order`: `createOrder()`
+4. `Order` → `Payment`: `processPayment()`
+5. `Payment` → `Order`: `paymentSuccessful()` (return)
+6. `Order` → `Customer`: `confirmation()`
+
+**Relationships worth noting:** `Customer 1 to 0..* Order`; `Order ◆ 1..* OrderItem` (composition: an item doesn't exist without its order); `Customer 1 to 1 ShoppingCart`.
+</ModelAnswer>
+
+## How this lab connects to the course
+
+OOP taught you how to build classes and objects. This course goes one level up: how should the whole system be structured, which class should be responsible for what, and how should the parts interact? Those are the questions of [the SOLID principles](/courses/advanced-software-engineering/design-principles-and-srp) and of [architectural views](/courses/advanced-software-engineering/views-and-structures).
+
+<Callout tone="orange" label="Common mistake">
+Choosing composition versus aggregation by how "close" two classes feel. The test is about **lifetime**: if the whole is deleted, does the part disappear too? An order's items do (composition); a department's professors don't (aggregation). A second slip is reading multiplicity from the wrong end: the number next to a class tells you how many of **that** class one object at the other end has.
+</Callout>
+
+<Callout tone="mint" label="Recap">
+- Class = blueprint, object = instance; encapsulation, inheritance, polymorphism, abstraction.
+- Class diagrams show structure: association, aggregation (◇), composition (◆), generalization (triangle), with multiplicities.
+- Sequence diagrams show behaviour over time, top to bottom.
+</Callout>
+
+<KeyTerms ids={["aggregation", "composition", "multiplicity", "sequence-diagram"]} />

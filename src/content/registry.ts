@@ -93,6 +93,21 @@ const AseL6Elements = lesson(() => import("@/content/advanced-software-engineeri
 const AseL6Styles = lesson(() => import("@/content/advanced-software-engineering/m6-04-choosing-styles-per-subsystem.mdx"));
 const AseL6Integrated = lesson(() => import("@/content/advanced-software-engineering/m6-05-integrated-architecture-and-evaluation.mdx"));
 const AseL6Practice = lesson(() => import("@/content/advanced-software-engineering/m6-06-lecture-6-practice.mdx"));
+const AseL7Strategy = lesson(() => import("@/content/advanced-software-engineering/m7-01-why-patterns-and-strategy.mdx"));
+const AseL7Observer = lesson(() => import("@/content/advanced-software-engineering/m7-02-observer-pattern.mdx"));
+const AseL7Factory = lesson(() => import("@/content/advanced-software-engineering/m7-03-factory-patterns.mdx"));
+const AseL7Command = lesson(() => import("@/content/advanced-software-engineering/m7-04-command-pattern.mdx"));
+const AseL7Facade = lesson(() => import("@/content/advanced-software-engineering/m7-05-facade-and-template-method.mdx"));
+const AseL7Iterator = lesson(() => import("@/content/advanced-software-engineering/m7-06-iterator-composite-and-choosing-patterns.mdx"));
+const AseL7Practice = lesson(() => import("@/content/advanced-software-engineering/m7-07-lecture-7-practice.mdx"));
+const AseLab1 = lesson(() => import("@/content/advanced-software-engineering/m8-01-lab-1-oop-and-uml.mdx"));
+const AseLab2 = lesson(() => import("@/content/advanced-software-engineering/m8-02-lab-2-prompt-engineering.mdx"));
+const AseLab3 = lesson(() => import("@/content/advanced-software-engineering/m8-03-lab-3-docker.mdx"));
+const AseLab4 = lesson(() => import("@/content/advanced-software-engineering/m8-04-lab-4-ci-cd.mdx"));
+const AseLab5 = lesson(() => import("@/content/advanced-software-engineering/m8-05-lab-5-ai-augmented-design.mdx"));
+const AseLab6 = lesson(() => import("@/content/advanced-software-engineering/m8-06-lab-6-software-testing.mdx"));
+const AseLab7 = lesson(() => import("@/content/advanced-software-engineering/m8-07-lab-7-design-patterns-catalogue.mdx"));
+const AseLab8 = lesson(() => import("@/content/advanced-software-engineering/m8-08-lab-8-monolith-to-microservices.mdx"));
 const CmMatrices = lesson(() => import("@/content/computational-mathematics/m0-01-matrices-and-matlab.mdx"));
 const CmTranspose = lesson(() => import("@/content/computational-mathematics/m0-02-transpose-and-products.mdx"));
 const CmMultiply = lesson(() => import("@/content/computational-mathematics/m0-03-multiplying-matrices.mdx"));
@@ -525,7 +540,7 @@ export const courses: Course[] = [
     title: "Advanced Software Engineering",
     tagline: "Architecture is the decisions that are hard to change later.",
     description:
-      "Software engineering for the age of AI, decoded. Why an LLM needs an engineered harness, essential versus accidental complexity, the economics of architecture, the SOLID principles applied to real car software, architectural views (module, component-and-connector, allocation), ten architectural styles from n-tier to microservices, and a full case study that architects a Spotify-style streaming platform with five styles at once. Every lecture has highlighted terms you can tap for a definition, diagrams of the systems it describes, and a practice set with system and diagram questions.",
+      "Software engineering for the age of AI, decoded. Why an LLM needs an engineered harness, essential versus accidental complexity, the economics of architecture, the SOLID principles applied to real car software, architectural views (module, component-and-connector, allocation), ten architectural styles from n-tier to microservices, a full case study that architects a Spotify-style streaming platform with five styles at once, and the classic design patterns. Eight hands-on labs cover UML, prompting, Docker, CI/CD, AI-assisted design, testing, the full pattern catalogue and splitting a monolith into microservices. Every lecture has highlighted terms you can tap for a definition, diagrams of the systems it describes, and a practice set with system and diagram questions.",
     accent: "sky",
     status: "available",
     authors: [asmaaFarouq],
@@ -600,6 +615,35 @@ export const courses: Course[] = [
           { slug: "choosing-styles-per-subsystem", title: "Streamify, Stage 4: Choosing a Style for Each Subsystem", duration: "24 min", Component: AseL6Styles },
           { slug: "integrated-architecture-and-evaluation", title: "Streamify: The Integrated Architecture, ADRs and Evaluation", duration: "20 min", Component: AseL6Integrated },
           { slug: "lecture-6-practice", title: "Lecture 6 Practice", duration: "25 min", kind: "quiz", Component: AseL6Practice },
+        ],
+      },
+      {
+        title: "Design Patterns",
+        label: "Lecture 7",
+        blurb: "Eight classic patterns, each introduced by the change that makes it worth using.",
+        lessons: [
+          { slug: "why-patterns-and-strategy", title: "Why Design Patterns, and the Strategy Pattern", duration: "20 min", Component: AseL7Strategy },
+          { slug: "observer-pattern", title: "The Observer Pattern", duration: "18 min", Component: AseL7Observer },
+          { slug: "factory-patterns", title: "Factory Patterns: Simple Factory, Factory Method and Abstract Factory", duration: "20 min", Component: AseL7Factory },
+          { slug: "command-pattern", title: "The Command Pattern", duration: "20 min", Component: AseL7Command },
+          { slug: "facade-and-template-method", title: "Facade and Template Method", duration: "20 min", Component: AseL7Facade },
+          { slug: "iterator-composite-and-choosing-patterns", title: "Iterator, Composite, and Choosing a Pattern", duration: "22 min", Component: AseL7Iterator },
+          { slug: "lecture-7-practice", title: "Lecture 7 Practice", duration: "25 min", kind: "quiz", Component: AseL7Practice },
+        ],
+      },
+      {
+        title: "Labs",
+        label: "Labs",
+        blurb: "Hands-on sessions: UML, prompting, Docker, CI/CD, AI-assisted design, testing, the full pattern catalogue and splitting a monolith.",
+        lessons: [
+          { slug: "lab-1-oop-and-uml", title: "Lab 1: OOP and UML Revision", duration: "40 min", kind: "practical", Component: AseLab1 },
+          { slug: "lab-2-prompt-engineering", title: "Lab 2: Prompt Engineering", duration: "35 min", kind: "practical", Component: AseLab2 },
+          { slug: "lab-3-docker", title: "Lab 3: Docker", duration: "45 min", kind: "practical", Component: AseLab3 },
+          { slug: "lab-4-ci-cd", title: "Lab 4: CI/CD", duration: "40 min", kind: "practical", Component: AseLab4 },
+          { slug: "lab-5-ai-augmented-design", title: "Lab 5: From a Real Business to Working Code, with AI", duration: "45 min", kind: "practical", Component: AseLab5 },
+          { slug: "lab-6-software-testing", title: "Lab 6: Software Testing", duration: "45 min", kind: "practical", Component: AseLab6 },
+          { slug: "lab-7-design-patterns-catalogue", title: "Lab 7: The Design Patterns Catalogue", duration: "50 min", kind: "practical", Component: AseLab7 },
+          { slug: "lab-8-monolith-to-microservices", title: "Lab 8: From Monolith to Microservices", duration: "45 min", kind: "practical", Component: AseLab8 },
         ],
       },
     ],

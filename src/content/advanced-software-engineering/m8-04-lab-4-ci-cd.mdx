@@ -1,0 +1,353 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { Term, KeyTerms, BoxDiagram, DiagramTabs } from "@/components/mdx/SoftwareEngineeringVisualizers";
+
+# Lab 4: CI/CD
+
+Five developers are building five features: login, payment, dashboard, notifications and the database. Every time one of them pushes code, someone has to ask "can someone test this?", download the code, install the dependencies, build it, run the tests, find the error and tell the developer. The developer fixes it, pushes again, and the whole manual loop repeats. It's slow, boring and easy to get wrong.
+
+**What if every push automatically built and tested the code?** That idea is Continuous Integration. This lab connects two tools you already know, Git and [Docker](/courses/advanced-software-engineering/lab-3-docker), with automation.
+
+## Why CI/CD
+
+### Continuous Integration
+
+<Term id="continuous-integration">Continuous Integration (CI)</Term> means developers merge their code into a shared repository often, and on **every** change, automation:
+
+1. builds the application;
+2. runs the tests;
+3. checks the code;
+4. reports whether the change is valid.
+
+**One tiny typo shows why it matters.** The original function is:
+
+```python
+def calculate_total(price, tax):
+    return price + tax
+```
+
+Someone accidentally changes `+` to `-`. Without CI, nobody notices, the bug ships, and customers are charged the wrong amount. With CI, the push runs the tests, a test fails, and the developer hears about it within minutes, when the problem is cheapest to fix.
+
+### Continuous Delivery and Continuous Deployment
+
+"CD" means two related things, and the difference is one human click.
+
+<DiagramTabs
+  title="Delivery vs deployment"
+  tabs={[
+    {
+      label: "Continuous Delivery",
+      width: 600,
+      height: 120,
+      nodes: [
+        { id: "p", label: "Push", x: 50, y: 60, w: 70, h: 34 },
+        { id: "b", label: "Build", x: 145, y: 60, w: 70, h: 34 },
+        { id: "t", label: "Test", x: 240, y: 60, w: 70, h: 34 },
+        { id: "k", label: "Package\nready", x: 340, y: 60, w: 80, h: 44, tone: "mint" },
+        { id: "h", label: "A person clicks\n\"Deploy\"", x: 465, y: 60, w: 120, h: 44, tone: "violet" },
+        { id: "pr", label: "Prod", x: 565, y: 60, w: 55, h: 34 },
+      ],
+      edges: [{ from: "p", to: "b" }, { from: "b", to: "t" }, { from: "t", to: "k" }, { from: "k", to: "h" }, { from: "h", to: "pr" }],
+      caption: "The software is always ready to release; a person decides when.",
+    },
+    {
+      label: "Continuous Deployment",
+      width: 600,
+      height: 120,
+      nodes: [
+        { id: "p", label: "Push", x: 60, y: 60, w: 80, h: 34 },
+        { id: "b", label: "Build", x: 180, y: 60, w: 80, h: 34 },
+        { id: "t", label: "Test", x: 300, y: 60, w: 80, h: 34 },
+        { id: "d", label: "Deploy", x: 420, y: 60, w: 80, h: 34, tone: "mint" },
+        { id: "pr", label: "Production", x: 540, y: 60, w: 100, h: 34 },
+      ],
+      edges: [{ from: "p", to: "b" }, { from: "b", to: "t" }, { from: "t", to: "d" }, { from: "d", to: "pr" }],
+      caption: "If every check passes, the change ships itself. No manual step.",
+    },
+  ]}
+/>
+
+| | CI | <Term id="continuous-delivery">Continuous Delivery</Term> | <Term id="continuous-deployment">Continuous Deployment</Term> |
+| --- | --- | --- | --- |
+| What | build and test automatically | keep the software ready to release | release automatically |
+| Release | (not its job) | may need a person's approval | no manual step |
+| Runs | after every code change | after CI | after all CI/CD checks pass |
+
+**Remember:** CI automatically **checks** the code. CD automatically **prepares or delivers** it.
+
+Why teams love it: **fast feedback** (errors found minutes after a push, not two weeks later), **less manual work**, **consistency** (the same process every time, no "works on my machine"), **early bug detection** (the earlier, the cheaper), and **faster releases** with confidence.
+
+## GitLab CI/CD: four words
+
+| Word | Meaning |
+| --- | --- |
+| **<Term id="ci-pipeline">Pipeline</Term>** | the whole sequence of automated steps for one push |
+| **Stage** | a logical phase: build, test, deploy. Stages run in order. |
+| **Job** | an actual task that runs commands. Jobs in the same stage can run in parallel. |
+| **<Term id="ci-runner">Runner</Term>** | the machine or agent that executes the jobs |
+
+<BoxDiagram
+  title="Stages contain jobs"
+  width={600}
+  height={170}
+  nodes={[
+    { id: "sb", label: "BUILD stage", kind: "package", x: 120, y: 85, w: 190, h: 130, tone: "sky" },
+    { id: "j1", label: "Job: build frontend", x: 120, y: 85, w: 160, h: 32 },
+    { id: "j2", label: "Job: build backend", x: 120, y: 125, w: 160, h: 32 },
+    { id: "st", label: "TEST stage", kind: "package", x: 330, y: 85, w: 170, h: 130, tone: "sky" },
+    { id: "j3", label: "Job: unit tests", x: 330, y: 105, w: 140, h: 32 },
+    { id: "sd", label: "DEPLOY stage", kind: "package", x: 520, y: 85, w: 150, h: 130, tone: "sky" },
+    { id: "j4", label: "Job: deploy", x: 520, y: 105, w: 110, h: 32 },
+  ]}
+  edges={[
+    { from: "sb", to: "st" },
+    { from: "st", to: "sd" },
+  ]}
+  caption="The two build jobs can run in parallel. The test stage starts only when the whole build stage has passed."
+/>
+
+**The usual confusion: stages vs jobs.** In this file the job and the stage are both called `build`, but they're still two different things:
+
+```yaml
+build:            # the job's name
+  stage: build    # the stage it belongs to
+  script:
+    - echo "Building application"
+```
+
+### Who does what
+
+<BoxDiagram
+  title="How a push becomes a pipeline"
+  width={620}
+  height={150}
+  nodes={[
+    { id: "dev", label: "Developer\nwrites code, git push", x: 80, y: 75, w: 150, h: 50 },
+    { id: "gl", label: "GitLab\nstores code + .gitlab-ci.yml\ncreates the pipeline", x: 310, y: 75, w: 200, h: 64, tone: "sky" },
+    { id: "run", label: "GitLab Runner\nruns: pip install, pytest,\ndocker build", x: 530, y: 75, w: 170, h: 64, tone: "violet" },
+  ]}
+  edges={[
+    { from: "dev", to: "gl", label: "push" },
+    { from: "gl", to: "run", label: "jobs" },
+    { from: "run", to: "gl", label: "results", dashed: true, bend: 30 },
+  ]}
+  caption="GitLab decides WHAT to run. The Runner does the running."
+/>
+
+In the lab, one shared GitLab server and a Runner both run in Docker on the lab machine, and students use GitLab from the browser. GitLab is much heavier than the apps you've containerised, so installing it per student would eat the whole lab in startup time, memory, ports and runner registration. (Running your own GitLab and Runner in Docker is a good pre-lab exercise if you want the practice.)
+
+## Live demo: build a pipeline
+
+**Step 1: a tiny project.** The lesson is the pipeline, not the code.
+
+```python
+# app.py
+def add(a, b):
+    return a + b
+
+if __name__ == "__main__":
+    print(add(10, 20))
+```
+
+```python
+# test_app.py
+from app import add
+
+def test_add():
+    assert add(10, 20) == 30
+```
+
+**Step 2: the first `.gitlab-ci.yml`.**
+
+```yaml
+stages:          # the list of phases; here, just one
+  - test
+
+test:            # the job's name
+  stage: test    # this job belongs to the test stage
+  image: python:3.12   # the Runner starts a container from this Docker image
+  script:              # the commands the Runner executes inside it
+    - pip install pytest
+    - pytest
+```
+
+`image: python:3.12` is your Docker knowledge at work: every job runs in a fresh container from that image.
+
+**Step 3: push, and watch.**
+
+```bash
+git add .
+git commit -m "Add CI pipeline"
+git push origin main
+```
+
+Then open **CI/CD → Pipelines** in GitLab: pipeline #1, job `test`, passed. **Did we run the pipeline by hand? No.** We only pushed. GitLab found `.gitlab-ci.yml` and started the pipeline. That is the core idea of the whole lab.
+
+**Step 4: break it on purpose, then fix it.** Change the test to `assert add(10, 20) == 50`, commit and push: the pipeline **fails**, and the job log shows the failing assertion. Put back `30`, push again: it **passes**. This loop (push, fail, fix, pass) is exactly why CI exists.
+
+**Step 5: add a build stage.**
+
+```yaml
+stages:
+  - build
+  - test
+
+build:
+  stage: build
+  image: python:3.12
+  script:
+    - echo "Building application..."
+    - python -m py_compile app.py    # catches syntax errors
+
+test:
+  stage: test
+  image: python:3.12
+  script:
+    - pip install pytest
+    - pytest
+```
+
+Stages run in order: build, then test. **If build fails, test is skipped.**
+
+**Step 6: run only on `main`.** Add a rule to each job:
+
+```yaml
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+```
+
+`$CI_COMMIT_BRANCH` is a variable GitLab fills in for every pipeline. A push to `main` starts the jobs; a push to `feature/x` doesn't run them.
+
+**Optional: build a Docker image in CI.** A job could run `docker build -t ci-cd-demo .` with a small Python Dockerfile. Be aware that running `docker` commands inside CI needs a Docker-capable runner (usually Docker-in-Docker); a normal Docker executor won't work as it is.
+
+## The real-world version
+
+What you did is a small version of what professional teams run:
+
+<BoxDiagram
+  title="A professional flow"
+  width={620}
+  height={190}
+  nodes={[
+    { id: "dev", label: "Developer", x: 60, y: 40, w: 100, h: 34 },
+    { id: "fb", label: "Feature branch", x: 200, y: 40, w: 120, h: 34 },
+    { id: "mr", label: "Merge request", x: 350, y: 40, w: 120, h: 34 },
+    { id: "ci", label: "CI: build · unit tests ·\nintegration tests ·\ncode quality · security", x: 530, y: 60, w: 170, h: 70, tone: "sky" },
+    { id: "mg", label: "Merge to main", x: 500, y: 160, w: 120, h: 34 },
+    { id: "cd", label: "CD pipeline", x: 340, y: 160, w: 110, h: 34, tone: "violet" },
+    { id: "pr", label: "Deploy to production", x: 160, y: 160, w: 160, h: 34, tone: "mint" },
+  ]}
+  edges={[
+    { from: "dev", to: "fb" }, { from: "fb", to: "mr" }, { from: "mr", to: "ci" },
+    { from: "ci", to: "mg" }, { from: "mg", to: "cd" }, { from: "cd", to: "pr" },
+  ]}
+/>
+
+The automated checks in CI are a [verification gate](/courses/advanced-software-engineering/engineering-in-the-age-of-ai): a change doesn't count as done until they pass, whoever (or whatever AI) wrote it.
+
+## Quick checks
+
+<Quiz
+  courseSlug="advanced-software-engineering"
+  lessonSlug="lab-4-ci-cd"
+  practice
+  questions={[
+    {
+      id: "c1",
+      prompt: "Tests pass and the new version goes live with nobody clicking anything. Which practice is this?",
+      options: [
+        { id: "a", text: "Continuous Integration" },
+        { id: "b", text: "Continuous Delivery" },
+        { id: "c", text: "Continuous Deployment" },
+      ],
+      correctOptionId: "c",
+      explanation: "No manual step between passing checks and production is Continuous Deployment. Continuous Delivery would stop at 'ready', waiting for a person to click deploy.",
+    },
+    {
+      id: "c2",
+      prompt: "In GitLab CI/CD, who actually executes the commands in a job (pip install, pytest)?",
+      options: [
+        { id: "a", text: "GitLab, the server that stores the code" },
+        { id: "b", text: "The GitLab Runner" },
+        { id: "c", text: "The developer's laptop, after git push" },
+      ],
+      correctOptionId: "b",
+      explanation: "GitLab decides what to run and stores the results; the Runner does the running, usually inside a container from the job's image.",
+    },
+    {
+      id: "c3",
+      prompt: "With the rules from step 6, a student pushes to the branch feature/login. What happens?",
+      options: [
+        { id: "a", text: "Build and test run as normal" },
+        { id: "b", text: "The build and test jobs don't run" },
+        { id: "c", text: "GitLab rejects the push" },
+      ],
+      correctOptionId: "b",
+      explanation: "The push is accepted, but each job's rule only matches when $CI_COMMIT_BRANCH is main, so neither job is added to the pipeline.",
+    },
+  ]}
+/>
+
+## Your turn: student-ci-demo
+
+Create a project with:
+
+- `calculator.py`: your own `add`, `subtract` and `multiply` functions;
+- `test_calculator.py`: tests checking `add(5, 3) == 8`, `subtract(5, 3) == 2`, `multiply(5, 3) == 15`;
+- `.gitlab-ci.yml` with two stages, build and test, that runs automatically on a push to `main`, checks the Python code in the build stage, installs pytest, and runs the tests.
+
+**Bonus:** break one test, push, read the failed job's log, fix it and push again.
+
+<ModelAnswer>
+```python
+# calculator.py
+def add(a, b):      return a + b
+def subtract(a, b): return a - b
+def multiply(a, b): return a * b
+```
+
+```python
+# test_calculator.py
+from calculator import add, subtract, multiply
+
+def test_add():      assert add(5, 3) == 8
+def test_subtract(): assert subtract(5, 3) == 2
+def test_multiply(): assert multiply(5, 3) == 15
+```
+
+```yaml
+# .gitlab-ci.yml
+stages:
+  - build
+  - test
+
+build:
+  stage: build
+  image: python:3.12
+  script:
+    - python -m py_compile calculator.py test_calculator.py
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+test:
+  stage: test
+  image: python:3.12
+  script:
+    - pip install pytest
+    - pytest
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+```
+</ModelAnswer>
+
+<Callout tone="orange" label="Common mistake">
+Thinking the pipeline runs on your laptop, or that you have to start it. It runs on the Runner, in a fresh container, and it starts by itself when you push. That's also why "it works on my machine" doesn't count: if a package isn't installed in the job's `script` (like `pip install pytest`), the job fails even though your laptop has it. The other classic slip is confusing a stage with a job because they share a name.
+</Callout>
+
+<Callout tone="mint" label="Recap">
+- CI: every push is built and tested automatically, so bugs are found in minutes.
+- Continuous Delivery keeps software ready to release; Continuous Deployment releases it automatically.
+- Pipeline → stages (in order) → jobs (can run in parallel); the Runner executes jobs.
+- `.gitlab-ci.yml` lives in the repository; `image:` picks the Docker image each job runs in; `rules:` choose when jobs run.
+</Callout>
+
+<KeyTerms ids={["continuous-integration", "continuous-delivery", "continuous-deployment", "ci-pipeline", "ci-runner"]} />

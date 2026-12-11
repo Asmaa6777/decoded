@@ -1,0 +1,289 @@
+import { Callout, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { Term, KeyTerms, BoxDiagram, SequenceDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
+
+# Lab 5: From a Real Business to Working Code, with AI
+
+This lab follows one example along a whole chain: a real business, its requirements, use cases, candidate classes, a class diagram, a sequence diagram, running code, and finally two Docker containers talking to each other. An AI assistant drafts every step. **You check every step**, against the step before it.
+
+<BoxDiagram
+  title="One chain; AI helps at every arrow"
+  width={640}
+  height={110}
+  nodes={[
+    { id: "b", label: "Business\nneeds", x: 50, y: 55, w: 80, h: 48 },
+    { id: "r", label: "FR / NFR", x: 140, y: 55, w: 80, h: 40 },
+    { id: "u", label: "Use cases", x: 230, y: 55, w: 85, h: 40 },
+    { id: "c", label: "Classes", x: 320, y: 55, w: 80, h: 40 },
+    { id: "d", label: "UML", x: 405, y: 55, w: 70, h: 40, tone: "sky" },
+    { id: "k", label: "Code", x: 485, y: 55, w: 70, h: 40, tone: "mint" },
+    { id: "x", label: "Docker", x: 575, y: 55, w: 80, h: 40, tone: "violet" },
+  ]}
+  edges={[
+    { from: "b", to: "r" }, { from: "r", to: "u" }, { from: "u", to: "c" },
+    { from: "c", to: "d" }, { from: "d", to: "k" }, { from: "k", to: "x" },
+  ]}
+  caption="A good prompt gives a good first draft in seconds. The AI is most often wrong about relationship types, multiplicities and message order."
+/>
+
+You'll need an AI assistant (any one is fine) and [mermaid.live](https://mermaid.live), which turns Mermaid text into a picture. The prompts use the five-part structure from [Lab 2](/courses/advanced-software-engineering/lab-2-prompt-engineering).
+
+## Diagrams as code
+
+<Term id="diagram-as-code">Diagram-as-code</Term> means writing a UML diagram as plain text, in PlantUML or Mermaid syntax, and letting a renderer draw it. **Augmented design** goes one step further: you describe the system to an AI, it writes the diagram code, and you review and fix it.
+
+Why it's useful: a full diagram in seconds instead of dragging boxes; one-line edits instead of redrawing; and because the diagram is text, it lives in Git and can be compared like code. But it **still requires understanding**: the AI gets relationships and multiplicities wrong, so you must know UML well enough to catch it.
+
+| | PlantUML | Mermaid |
+| --- | --- | --- |
+| Common use | IDEs, Confluence, formal documentation | GitHub/GitLab markdown, Notion, chat tools |
+| Syntax | closer to formal UML, more options | simpler and lighter, faster to write |
+| Online editor | plantuml.com | mermaid.live |
+
+**A diagram prompt must name:** the diagram type; every entity or actor; each relationship **and its type**; the multiplicities; for a sequence diagram, the time order of events; and the output format ("Mermaid code only").
+
+## Step 1: the business
+
+**FoodNow** is a food-delivery app with three kinds of user:
+
+- a **customer** browses a menu and places an order;
+- a **restaurant** confirms or rejects the order;
+- a **delivery person** is assigned to confirmed orders and delivers them.
+
+Three questions give you requirements: **who** uses it, **what** must they be able to do, and **how well** must it work?
+
+| ID | Requirement |
+| --- | --- |
+| R1 | A customer can browse a restaurant's menu. |
+| R2 | A customer can place an order with one or more menu items. |
+| R3 | A restaurant can confirm or reject an incoming order. |
+| R4 | The system assigns an available delivery person to a confirmed order. |
+| R5 | Customer personal data shall be accessible only to authorized users. |
+| R6 | Order confirmation shall appear within 2 seconds. |
+| R7 | The app shall be usable on a phone screen. |
+
+## Step 2: functional or non-functional? (Prompt 1)
+
+```text
+Context: FoodNow, a food-delivery app.
+Task: Classify each requirement as Functional or Non-functional.
+Examples: "Response within 2 seconds" -> Non-functional.
+          "User can reset password" -> Functional.
+Input: R1 ... R7 (as above)
+Constraints: Keep my IDs and wording. Add nothing.
+Output: table ID | Requirement | Type | Category
+```
+
+The two examples inside the prompt are few-shot prompting. The checked answer: R1 to R4 are **functional** (menu, ordering, order handling, delivery); R5, R6, R7 are <Term id="non-functional-requirement">non-functional</Term> (security, performance, usability).
+
+**Check:** the AI often calls R5 functional. Protecting personal data is a quality of the system (security), not a feature a user performs.
+
+## Step 3: use cases, text first (Prompts 2 and 3)
+
+A <Term id="use-case">use case</Term> is one goal an actor achieves with the system. Write them as text first, then draw. Non-functional requirements don't become use cases.
+
+| UC | Name | Actor | Req | Use case text |
+| --- | --- | --- | --- | --- |
+| UC1 | Browse menu | Customer | R1 | As Customer I browse a restaurant's menu. |
+| UC2 | Place order | Customer | R2 | As Customer I place an order with one or more items. |
+| UC3 | Confirm or reject order | Restaurant | R3 | As Restaurant I confirm or reject an incoming order. |
+| UC4 | Assign delivery person | System | R4 | As System I assign an available delivery person. |
+| UC5 | Notify rejection | System | R3 | As System I tell the customer the order was rejected. |
+
+**Place order, main flow:** (1) choose a restaurant and items; (2) submit; (3) the restaurant confirms; (4) the system assigns a delivery person; (5) the customer sees CONFIRMED.
+
+**Alternative flows:** 3a, the restaurant rejects: the customer sees REJECTED and UC5 notifies them. 4a, no courier is free: WAITING_FOR_COURIER. (4a is our own assumption, and the use case says so.)
+
+The delivery person is **not** an actor here: the system assigns them, so UC4 and UC5 have no human actor and extend UC3.
+
+<BoxDiagram
+  title="The FoodNow use case diagram"
+  width={600}
+  height={240}
+  nodes={[
+    { id: "C", label: "Customer", x: 60, y: 90, w: 90, h: 36, tone: "sky" },
+    { id: "sys", label: "FoodNow", kind: "package", x: 300, y: 125, w: 300, h: 220 },
+    { id: "u1", label: "UC1 Browse menu", x: 230, y: 50, w: 140, h: 32 },
+    { id: "u2", label: "UC2 Place order", x: 230, y: 110, w: 140, h: 32 },
+    { id: "u3", label: "UC3 Confirm or\nreject order", x: 370, y: 110, w: 120, h: 44 },
+    { id: "u4", label: "UC4 Assign\ndelivery person", x: 300, y: 195, w: 120, h: 44 },
+    { id: "u5", label: "UC5 Notify\nrejection", x: 410, y: 195, w: 100, h: 44 },
+    { id: "R", label: "Restaurant", x: 540, y: 110, w: 100, h: 36, tone: "sky" },
+  ]}
+  edges={[
+    { from: "C", to: "u1", head: "none" },
+    { from: "C", to: "u2", head: "none" },
+    { from: "R", to: "u3", head: "none" },
+    { from: "u4", to: "u3", label: "«extend»", dashed: true },
+    { from: "u5", to: "u3", label: "«extend»", dashed: true },
+  ]}
+  caption="Actors stand outside the system box; use cases are inside; UC4 and UC5 have no actor and extend UC3."
+/>
+
+## Step 4: candidate classes (Prompt 4)
+
+Ask the AI to label each candidate **Explicit** (the word is in the requirements), **Inferred** (not named, but the design needs it) or **Rejected** (no evidence), with the requirement number as evidence.
+
+| Class | Evidence | Label | Why |
+| --- | --- | --- | --- |
+| Customer | R1, R2 | Explicit | the word is in the requirements |
+| Restaurant | R1, R3 | Explicit | the word is in the requirements |
+| Order | R2, R3, R4 | Explicit | R2 says "place an order" |
+| DeliveryPerson | R4 | Explicit | R4 says "delivery person" |
+| OrderItem | R2: "one or more menu items" | **Inferred** | never named, but each line needs a quantity and the price at purchase time |
+| Payment, GPS | none | **Rejected** | no requirement asks for them |
+
+## Step 5: the class diagram (Prompt 5)
+
+The prompt gives the facts: a customer places many orders; a restaurant receives many orders and works with many delivery persons; an order has one or more items and can't exist without them; an order has at most one delivery person; an item keeps its name, unit price and quantity.
+
+<BoxDiagram
+  title="FoodNow class diagram"
+  width={620}
+  height={250}
+  nodes={[
+    { id: "cu", label: "Customer\n+placeOrder()", x: 90, y: 50, w: 140, h: 44 },
+    { id: "or", label: "Order\n-orderId  -status\n+submit()  +getTotal()", x: 320, y: 55, w: 190, h: 60, tone: "sky" },
+    { id: "it", label: "OrderItem\n-itemName -unitPrice\n-quantity +getSubtotal()", x: 320, y: 195, w: 190, h: 60 },
+    { id: "re", label: "Restaurant\n+getMenu()\n+confirmOrder(order)", x: 540, y: 55, w: 150, h: 60 },
+    { id: "dp", label: "DeliveryPerson\n+assign(order)", x: 540, y: 195, w: 150, h: 44 },
+  ]}
+  edges={[
+    { from: "cu", to: "or", label: "places 1 / 0..*", head: "none" },
+    { from: "or", to: "it", label: "◆ 1 / 1..*", head: "none" },
+    { from: "re", to: "or", label: "receives 1 / 0..*", head: "none" },
+    { from: "re", to: "dp", label: "works with", head: "none" },
+    { from: "or", to: "dp", label: "0..1", head: "none", bend: 30 },
+  ]}
+  caption="Order to OrderItem is composition (filled diamond at Order). Multiplicity on every line. unitPrice lives on the item: the price at purchase time."
+/>
+
+**Checklist:** all five classes and no extras? Order–OrderItem is composition? A multiplicity on every line? `unitPrice` on `OrderItem`?
+
+## Step 6: the sequence diagram (Prompt 6)
+
+**Give the AI the order of events as numbered steps.** It doesn't guess the order well.
+
+<SequenceDiagram
+  title="Place order"
+  participants={["Customer", "Order", "Restaurant", "DeliveryPerson"]}
+  steps={[
+    { note: "placeOrder()", at: 0 },
+    { from: 0, to: 1, label: "submit()" },
+    { from: 1, to: 2, label: "confirmOrder(order)" },
+    { from: 2, to: 1, label: "accepted / rejected", dashed: true },
+    { note: "alt rejected: return REJECTED", at: 1 },
+    { from: 1, to: 3, label: "assign(order)" },
+    { from: 3, to: 1, label: "assigned?", dashed: true },
+    { from: 1, to: 0, label: "CONFIRMED or WAITING_FOR_COURIER", dashed: true },
+  ]}
+  caption="The restaurant confirms BEFORE a courier is assigned; answers are dashed arrows back to the caller; every message is a method in the class diagram."
+/>
+
+## Spot the AI's mistakes
+
+An AI produced a class diagram with **four** problems:
+
+1. Order and OrderItem joined by a plain association. Items can't live without their order: it should be **composition**.
+2. `OrderItem` has no `unitPrice`. The price at purchase time must live on the item.
+3. Customer to Order is 1 to 1. A customer places many orders: **1 to `0..*`**.
+4. Order to OrderItem is `0..*`. An order needs at least one item: **`1..*`**.
+
+And a sequence diagram with **three**:
+
+1. **Wrong order:** `assign(order)` comes before `confirmOrder`. The restaurant must confirm first.
+2. **Reversed arrow:** the answer `true` goes from Order to Restaurant. It must go back from Restaurant to Order.
+3. **No reject branch:** nothing shows what happens when the restaurant rejects. Add `alt / else`.
+
+**Lesson:** asking the same AI "is this correct?" is not enough. Check against the use case.
+
+## Step 7: from diagrams to code (Prompt 7)
+
+```text
+Context: Python 3, standard library only, ONE file named main.py.
+Task: Write the classes of my class diagram and a small demo.
+Input: [PASTE your class diagram code] [PASTE your sequence diagram code]
+Constraints: Class and method names exactly as in the diagrams. Order owns its
+OrderItems. Reject unknown menu items and quantity below 1. main() runs one
+successful order and one rejected order and prints the status and total of each.
+Output: ONLY the Python code, in one code block. It must run with: python main.py
+```
+
+The AI needs **both** diagrams. Never paste only a picture and ask for the whole app. The sequence diagram's `alt / else` becomes `if / elif / else`:
+
+```python
+class Order:
+    # ...
+    def getTotal(self):
+        return sum(i.getSubtotal() for i in self.items)
+
+    def submit(self):
+        if not self.restaurant.confirmOrder(self):
+            self.status = "REJECTED"
+        elif any(c.assign(self) for c in self.restaurant.couriers):
+            self.status = "CONFIRMED"
+        else:
+            self.status = "WAITING_FOR_COURIER"
+        return self.status
+```
+
+**Don't trust it: run it.** Order 1 (two Margheritas at 80 and a Cola at 15, total 175) is confirmed and a courier is assigned: CONFIRMED. Order 2 asks for sushi, which isn't on the menu, so the restaurant rejects it: REJECTED. Those are the two branches of the sequence diagram. If the code doesn't run, paste the error back and ask for a fix.
+
+## Step 8: two services in Docker
+
+Split the app into an **order service** and a **restaurant service**. Now one arrow of the sequence diagram, `Order → Restaurant: confirmOrder(order)`, becomes an HTTP call: the order container sends `POST /confirm` to the restaurant container over the network.
+
+<BoxDiagram
+  title="A sequence arrow becomes a network call"
+  width={600}
+  height={130}
+  nodes={[
+    { id: "b", label: "Browser / curl", x: 80, y: 65, w: 120, h: 36 },
+    { id: "o", label: "order container\n:5000", x: 290, y: 65, w: 140, h: 48, tone: "sky" },
+    { id: "r", label: "restaurant container\n:5001", x: 500, y: 65, w: 160, h: 48, tone: "violet" },
+  ]}
+  edges={[
+    { from: "b", to: "o", label: "POST /orders" },
+    { from: "o", to: "r", label: "POST /confirm" },
+    { from: "r", to: "o", label: "confirmed / rejected", dashed: true, bend: 30 },
+  ]}
+  caption="'localhost' means three different things: your laptop, the inside of the order container, the inside of the restaurant container."
+/>
+
+**Experiment B, no network:** start both containers separately with `RESTAURANT_URL=http://restaurant:5001`. The order service answers `"restaurant service unreachable"`. Both containers run, but each is isolated: without a shared network, the name `restaurant` means nothing.
+
+**Experiment C, one network:** `docker network create foodnow-net` and run both with `--network foodnow-net`. Now order O1 comes back CONFIRMED with courier Omar and total 175, and O2 comes back REJECTED, "not on menu". Containers on one network find each other by name; the URL comes from an environment variable, not hard-coded; only the order service publishes a port.
+
+**With Compose,** the same setup is one file: the service name `restaurant` becomes a host name, and a healthcheck with `depends_on: condition: service_healthy` makes the order service wait until the restaurant is ready. See [Lab 3](/courses/advanced-software-engineering/lab-3-docker) for Compose itself.
+
+## Your turn: cinema ticket booking
+
+**Scenario:** classes Customer, Movie, Showtime, Ticket. A showtime shows one movie; a movie has many showtimes. A customer books tickets; each ticket is for one showtime and has a seat. If the seat is free, a ticket is issued; otherwise the booking is refused.
+
+Write two prompts (a Mermaid class diagram, then a sequence diagram with `alt / else`), render them on mermaid.live, compare with the checklist, and write down **one mistake the AI made**.
+
+<ModelAnswer>
+**Class diagram checks:** a `Showtime` class exists; Movie 1 to `0..*` Showtime (or `1..*`); Customer 1 to `0..*` Ticket; Ticket `0..*` to 1 Showtime, with a `seat` attribute on Ticket; methods `Customer.bookTicket` and `Showtime.isSeatFree`; multiplicities on every line.
+
+**Sequence diagram:** Customer → Showtime: `bookTicket(seat)`; Showtime → Showtime: `isSeatFree(seat)`; **alt** free: Showtime creates a Ticket and returns it to the Customer (dashed); **else** taken: Showtime returns `seatTaken()` (dashed). Check that the taken branch exists, answers are dashed, and both method names match the class diagram.
+
+**Typical AI mistakes:** no Showtime (the ticket points straight at the movie), the seat stored on Showtime instead of Ticket, or a missing else branch.
+</ModelAnswer>
+
+## Home task, in teams
+
+Each team gets a business and a twist rule (for example "Library: a member can borrow at most 3 books") and runs the same chain in a public GitHub repository: `1_requirements.md`, `2_use_cases.md`, `3_candidate_classes.md`, `4_class_diagram.md`, `5_sequence_diagram.md`, `main.py`, and `6_ai_journal.md`, a log of every time the AI was wrong: what it said, why it was wrong, and how you noticed. Bonus: unit tests and a [traceability table](/courses/advanced-software-engineering/integrated-architecture-and-evaluation) from requirements to code.
+
+Teamwork practice is part of it: each member works on their own branch and opens a pull request, a teammate writes a real review comment, and the team resolves a deliberate merge conflict on one line of the README.
+
+<Callout tone="orange" label="Common mistake">
+Accepting a diagram because it **looks** right. The three things AI gets wrong most often are exactly the things a quick glance misses: the relationship type (association instead of composition), the multiplicities (1 instead of `0..*`) and the order of messages. Check each diagram against the step before it (the class diagram against the requirements, the sequence diagram against the use case), and then run the code.
+</Callout>
+
+<Callout tone="mint" label="Recap">
+- AI drafts, you review; check each artifact against the one before.
+- Requirements → use cases → classes (explicit / inferred / rejected) → class and sequence diagrams → code → containers.
+- Give relationship types, multiplicities and the order of events explicitly in the prompt.
+- Run the code. A diagram that looks right can still be wrong.
+</Callout>
+
+<KeyTerms ids={["diagram-as-code", "non-functional-requirement", "use-case"]} />

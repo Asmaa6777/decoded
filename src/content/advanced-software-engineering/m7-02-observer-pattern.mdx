@@ -1,0 +1,236 @@
+import { Callout } from "@/components/mdx/MdxComponents";
+import { Term, KeyTerms, BoxDiagram, SequenceDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
+
+# The Observer Pattern
+
+A weather station measures temperature, humidity and pressure. Three screens show that data: current conditions, statistics and a forecast. Every time a new measurement comes in, all three screens must update. Next month a customer will ask for a fourth screen. How should the station tell the screens?
+
+## The crisis: Weather-O-Rama's station knows too much
+
+Here is the first version of the station's code:
+
+```java
+public class WeatherData {
+    public void measurementsChanged() {
+        float t = getTemperature();
+        float h = getHumidity();
+        float p = getPressure();
+
+        // coding to concrete classes!
+        currentConditionsDisplay.update(t, h, p);
+        statisticsDisplay.update(t, h, p);
+        forecastDisplay.update(t, h, p);
+    }
+}
+```
+
+It works. Now ask what breaks when:
+
+- **a customer wants a heat-index display?** You edit `WeatherData` and add a fourth line.
+- **a display must be switched off while the program runs?** You can't; the three calls are hard-coded.
+- **another company writes a display?** They'd need to edit your `WeatherData` source.
+
+`WeatherData` names every concrete display. Each new screen is an edit to the station.
+
+### Polling or pushing?
+
+There are two ways to get new data to the screens:
+
+| | Polling (pull on a timer) | Push (notify on change) |
+| --- | --- | --- |
+| How | Each display asks "changed yet?" every N milliseconds. | The station tells the registered displays when its state changes. |
+| Cost | Wastes CPU and network on "no" answers. | No wasted calls. |
+| Freshness | Data is stale between polls. | Always up to date. |
+| Who knows whom | The station never knows who is watching. | The station needs a list of who to tell, with one agreed method to call. |
+
+Push is better, but it needs that agreement: one interface that every display implements, so the station can call them all the same way. That agreement is the Observer pattern.
+
+## The Observer pattern
+
+The <Term id="observer-pattern">Observer pattern</Term> has two roles:
+
+- The <Term id="subject">subject</Term> owns the state (here, `WeatherData`). It keeps a list of observers and offers `registerObserver`, `removeObserver` and `notifyObservers`.
+- An **observer** is anything that wants to hear about changes. It implements one method, `update(...)`.
+
+It works like a newspaper subscription: the publisher doesn't know its readers personally, it just keeps a list and delivers to everyone on it. Readers subscribe and cancel whenever they like.
+
+**Definition:** Observer defines a one-to-many dependency between objects, so that when one object changes state, all its dependents are notified and updated automatically.
+
+<BoxDiagram
+  title="Observer: class diagram"
+  width={600}
+  height={260}
+  nodes={[
+    { id: "subj", label: "Subject\nregisterObserver(o)\nremoveObserver(o)\nnotifyObservers()", stereo: "interface", x: 120, y: 65, w: 190, h: 80 },
+    { id: "obs", label: "Observer\nupdate(t, h, p)", stereo: "interface", x: 470, y: 65, w: 170, h: 56 },
+    { id: "wd", label: "WeatherData\nobservers: List<Observer>\nsetMeasurements(t, h, p)", x: 120, y: 205, w: 200, h: 64, tone: "sky" },
+    { id: "cur", label: "CurrentConditionsDisplay", x: 400, y: 205, w: 180, h: 40 },
+    { id: "stat", label: "StatisticsDisplay", x: 540, y: 160, w: 120, h: 36 },
+  ]}
+  edges={[
+    { from: "subj", to: "obs", label: "0..* observers" },
+    { from: "wd", to: "subj", head: "triangle", dashed: true },
+    { from: "cur", to: "obs", head: "triangle", dashed: true },
+    { from: "stat", to: "obs", head: "triangle", dashed: true },
+  ]}
+  caption="The subject only knows the Observer interface. It never names a concrete display."
+/>
+
+And here is what happens at runtime when a new measurement arrives:
+
+<SequenceDiagram
+  title="setMeasurements(80, 65, 30.4)"
+  participants={["WeatherData", "CurrentConditions", "Statistics"]}
+  steps={[
+    { note: "setMeasurements → measurementsChanged → notifyObservers", at: 0 },
+    { from: 0, to: 1, label: "update(80, 65, 30.4)" },
+    { note: "display()", at: 1 },
+    { from: 0, to: 2, label: "update(80, 65, 30.4)" },
+    { note: "display()", at: 2 },
+  ]}
+  caption="The subject loops over its list. A new display just registers; nothing in WeatherData changes."
+/>
+
+### The code
+
+```java
+public interface Observer {
+    void update(float temp, float humidity, float pressure);
+}
+
+public class WeatherData implements Subject {
+    private final List<Observer> observers = new ArrayList<>();
+    private float temperature, humidity, pressure;
+
+    public void registerObserver(Observer o) { observers.add(o); }
+    public void removeObserver(Observer o)   { observers.remove(o); }
+
+    public void notifyObservers() {
+        for (Observer o : observers)
+            o.update(temperature, humidity, pressure);
+    }
+
+    public void setMeasurements(float t, float h, float p) {
+        temperature = t; humidity = h; pressure = p;
+        notifyObservers();
+    }
+}
+
+public class CurrentConditionsDisplay implements Observer {
+    private float temp, humidity;
+
+    public CurrentConditionsDisplay(Subject weatherData) {
+        weatherData.registerObserver(this);      // subscribe
+    }
+    public void update(float t, float h, float p) {
+        this.temp = t; this.humidity = h;
+        display();
+    }
+    void display() { System.out.println(temp + "F and " + humidity + "% humidity"); }
+}
+```
+
+Trace one run:
+
+1. `main` creates a `WeatherData` and then a `CurrentConditionsDisplay`, passing the station in. The display's constructor registers itself, so the station's list now holds one observer.
+2. Later, `setMeasurements(80, 65, 30.4f)` stores the three values and calls `notifyObservers()`.
+3. The loop calls `update(80, 65, 30.4)` on every observer in the list. The display stores the values and prints "80.0F and 65.0% humidity".
+4. To add a heat-index screen, write a `HeatIndexDisplay` that implements `Observer` and registers itself. **Zero edits to `WeatherData`.**
+
+The principle behind this: **strive for loosely coupled designs between objects that interact.** The subject knows only that its observers implement `Observer`. It doesn't know their class, what they do with the data, or how many there are. This is the same idea as [coupling and decoupling](/courses/advanced-software-engineering/complexity-architecture-and-design) from Lecture 2, at the scale of a few classes.
+
+## Push or pull?
+
+Our `update(t, h, p)` sends the values to each observer. That's the push style. There's another way, and choosing between them is the first design decision in any Observer.
+
+| | <Term id="push-vs-pull">Push</Term> | Pull |
+| --- | --- | --- |
+| Who sends data | The subject passes values in `update(t, h, p)`. | The subject calls `update()` with no data; the observer calls getters on the subject. |
+| Coupling | Observers depend on the parameter list. | Observers depend on the subject's getters. |
+| Efficiency | May send data nobody needs. | Each observer fetches only what it needs. |
+| Adding a new field (say, wind speed) | Change every `update()` signature. | Add one getter. |
+
+## Four ways Observer bites
+
+| Pitfall | What goes wrong | What to do |
+| --- | --- | --- |
+| **Memory leaks** | An observer nobody removed stays referenced by the subject forever, a <Term id="lapsed-listener">lapsed listener</Term>. A closed window keeps receiving updates and is never freed. | Always unregister when an observer is done; consider weak references. |
+| **Ordering** | Code that assumes the statistics screen updates before the forecast screen. | Never depend on notification order; it isn't part of the contract. |
+| **Threading** | Notifying on the subject's thread can block it, or race with the UI thread. | Hand slow work off to another thread or queue. |
+| **Exceptions** | One observer throws, and the loop stops, so the observers after it never hear the news. | Wrap each `update` call so one failure doesn't stop the others. |
+
+## Observer is everywhere
+
+The same idea appears at three distances:
+
+| In one process | In one process, asynchronous | Across services |
+| --- | --- | --- |
+| GUI listeners: `button.addActionListener(e -> save())`, the browser's `addEventListener`, Android's `onClick`. Same pattern, with events instead of `update()`. | Reactive streams (RxJava, Project Reactor, Java's Flow API): an `Observable` and its `Subscriber`s, with back-pressure and operators that chain observers. | Pub/sub brokers (Kafka, MQTT, Google Pub/Sub): a broker sits between subject and observers, and **topics** replace the observer list. |
+
+The further apart the subject and its observers are, the more you must handle lost messages, ordering and back-pressure. The cross-service version is the [publish-subscribe style](/courses/advanced-software-engineering/pipe-and-filter-and-messaging) from Lecture 5.
+
+## Activity: the stock ticker dashboard
+
+**Scenario:** a market feed pushes thousands of price ticks per second. Traders open dashboards (a chart, a table and an alert panel) and set alert rules that may change while the app runs: a price threshold, a percentage move, or a moving average.
+
+Before reading on, sketch the classes. Which part is Observer? Which part is Strategy? What happens when ticks arrive faster than a slow widget can redraw?
+
+### Debrief: two patterns, two questions
+
+- **Observer answers "who is told?"** The dashboards subscribe to a `TickerFeed` subject.
+- **Strategy answers "how is it computed?"** The `AlertPanel` holds an `AlertRule`, which can be `ThresholdRule`, `PercentMoveRule` or `MovingAverageRule`, swapped at runtime when the trader changes their rule.
+
+<BoxDiagram
+  title="The ticker: Observer and Strategy together"
+  width={600}
+  height={240}
+  nodes={[
+    { id: "feed", label: "TickerFeed\n(subject)", x: 90, y: 60, w: 130, h: 48, tone: "sky" },
+    { id: "chart", label: "ChartView", x: 300, y: 30, w: 110, h: 36 },
+    { id: "table", label: "TableView", x: 300, y: 90, w: 110, h: 36 },
+    { id: "alert", label: "AlertPanel", x: 300, y: 160, w: 120, h: 40, tone: "violet" },
+    { id: "rule", label: "AlertRule\ncheck(tick)", stereo: "interface", x: 500, y: 160, w: 140, h: 52 },
+    { id: "thr", label: "Threshold", x: 440, y: 225, w: 90, h: 28 },
+    { id: "pct", label: "PercentMove", x: 555, y: 225, w: 95, h: 28 },
+  ]}
+  edges={[
+    { from: "feed", to: "chart", label: "update" },
+    { from: "feed", to: "table" },
+    { from: "feed", to: "alert" },
+    { from: "alert", to: "rule", label: "has-a" },
+    { from: "thr", to: "rule", head: "triangle", dashed: true },
+    { from: "pct", to: "rule", head: "triangle", dashed: true },
+  ]}
+  caption="Patterns compose: an observer (AlertPanel) can hold a strategy (AlertRule). Real designs are rarely one pattern."
+/>
+
+| | Strategy | Observer |
+| --- | --- | --- |
+| Intent | vary an algorithm | notify dependents of a change |
+| Relationship | one context, one strategy | one subject, many observers |
+| Who calls whom | the context calls the strategy when it needs a result | the subject calls observers when its state changes |
+| Swap at runtime | yes, `setStrategy()` | yes, register / remove |
+| Ticker role | `AlertRule` | dashboards on `TickerFeed` |
+
+**What about ticks arriving faster than the chart can redraw?** That's a <Term id="back-pressure">back-pressure</Term> problem. There are four choices:
+
+1. **Buffer** the ticks in a bounded queue (and decide what happens when it's full).
+2. **Drop** old ticks and keep only the latest. A chart needs the latest price, not every tick.
+3. **Sample**: deliver one tick per 100 ms.
+4. **Signal upstream** so the producer slows down, as Reactive Streams does with `request(n)`.
+
+The alert panel probably must see every tick (a 5% spike that lasts 50 ms still matters), while the chart can drop. Different observers can make different choices.
+
+<Callout tone="orange" label="Common mistake">
+Making the subject know its observers' concrete classes "just for one special case": `if (o instanceof ChartView) ...` inside `notifyObservers()`. As soon as the subject names a concrete observer, you're back to the hard-coded version, and the next display needs an edit to the subject again. If one observer needs different data, give it a pull-style getter, or a separate subject.
+</Callout>
+
+<Callout tone="mint" label="Recap">
+- Observer: the subject keeps a list of observers and calls `update()` on each when its state changes.
+- New observers register themselves; the subject is never edited.
+- Choose push (send values) or pull (observers call getters).
+- Watch for lapsed listeners, order assumptions, threading and one observer's exception stopping the loop.
+- Observer says *who is told*; Strategy says *how something is computed*. They combine well.
+</Callout>
+
+<KeyTerms ids={["observer-pattern", "subject", "push-vs-pull", "lapsed-listener", "back-pressure"]} />

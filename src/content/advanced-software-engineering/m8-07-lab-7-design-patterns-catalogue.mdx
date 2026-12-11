@@ -1,0 +1,608 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { Term, KeyTerms, BoxDiagram, DiagramTabs, SequenceDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
+
+# Lab 7: The Design Patterns Catalogue
+
+A coffee shop wants an ordering system. A customer orders a latte, large, with an extra shot and oat milk. The cashier's screen, the barista's tablet and the customer's phone all need to know when it's ready. Payment goes through an old card reader with the wrong method names. And customers keep asking to undo the last thing they added.
+
+Every one of those needs has a known shape, and each shape has a name. The classic catalogue, from the 1994 book usually called the Gang of Four book, lists 23 of them. [Lecture 7](/courses/advanced-software-engineering/why-patterns-and-strategy) taught nine in depth. This lab puts all 23 on the same coffee shop so you can see them side by side, spends its time on the fourteen you haven't met yet, and ends with eight tasks where you pick the pattern yourself.
+
+## The 23 patterns at a glance
+
+The catalogue sorts patterns by the kind of problem they solve:
+
+<BoxDiagram
+  title="Three families"
+  width={660}
+  height={170}
+  nodes={[
+    { id: "c", label: "Creational (5)\nHOW objects are made", x: 115, y: 50, w: 190, h: 50, tone: "mint" },
+    { id: "s", label: "Structural (7)\nHOW objects fit together", x: 330, y: 50, w: 200, h: 50, tone: "sky" },
+    { id: "b", label: "Behavioral (11)\nHOW objects talk and\nshare the work", x: 545, y: 55, w: 200, h: 60, tone: "violet" },
+    { id: "c2", label: "Singleton, Factory Method,\nAbstract Factory, Builder,\nPrototype", x: 115, y: 135, w: 190, h: 56, kind: "note" },
+    { id: "s2", label: "Adapter, Bridge, Composite,\nDecorator, Facade,\nFlyweight, Proxy", x: 330, y: 135, w: 200, h: 56, kind: "note" },
+    { id: "b2", label: "Chain, Command, Interpreter,\nIterator, Mediator, Memento,\nObserver, State, Strategy,\nTemplate Method, Visitor", x: 545, y: 140, w: 200, h: 66, kind: "note" },
+  ]}
+  edges={[
+    { from: "c", to: "c2", dashed: true, head: "none" },
+    { from: "s", to: "s2", dashed: true, head: "none" },
+    { from: "b", to: "b2", dashed: true, head: "none" },
+  ]}
+/>
+
+| # | Pattern | Family | In one line | Coffee shop use | Where to learn it |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Singleton | Creational | exactly one instance, reachable everywhere | shop config (name, tax rate) | below |
+| 2 | Factory Method | Creational | subclasses decide which class to create | each shop creates its own coffee | [Lecture 7](/courses/advanced-software-engineering/factory-patterns) |
+| 3 | Abstract Factory | Creational | families of objects that belong together | hot menu vs cold menu | [Lecture 7](/courses/advanced-software-engineering/factory-patterns) |
+| 4 | Builder | Creational | build a complex object step by step | an order with many options | below |
+| 5 | Prototype | Creational | create by copying an existing object | "the usual" order template | below |
+| 6 | Adapter | Structural | wrap a class so it fits the interface you expect | old bank gateway | [Lecture 7](/courses/advanced-software-engineering/facade-and-template-method) |
+| 7 | Bridge | Structural | split two directions of change | notification type vs channel | below |
+| 8 | Composite | Structural | treat one item and a group the same way | combos that contain items | [Lecture 7](/courses/advanced-software-engineering/iterator-composite-and-choosing-patterns) |
+| 9 | Decorator | Structural | add behavior by wrapping | milk, sugar, syrup extras | below |
+| 10 | Facade | Structural | one simple entry to a complicated subsystem | `placeOrder()` | [Lecture 7](/courses/advanced-software-engineering/facade-and-template-method) |
+| 11 | Flyweight | Structural | share common data among many objects | one `CoffeeType` per drink | below |
+| 12 | Proxy | Structural | a stand-in that controls access | cached menu | below |
+| 13 | Chain of Responsibility | Behavioral | pass a request along until someone handles it | order validation | below |
+| 14 | Command | Behavioral | turn a request into an object | undo the last cart item | [Lecture 7](/courses/advanced-software-engineering/command-pattern) |
+| 15 | Interpreter | Behavioral | a tiny language with a class per rule | discount rules | below |
+| 16 | Iterator | Behavioral | walk a collection without seeing inside | loop over the menu | [Lecture 7](/courses/advanced-software-engineering/iterator-composite-and-choosing-patterns) |
+| 17 | Mediator | Behavioral | objects talk through one hub | cashier and barista | below |
+| 18 | Memento | Behavioral | save and restore state without exposing it | order draft snapshots | below |
+| 19 | Observer | Behavioral | notify every listener when something changes | "order ready" | [Lecture 7](/courses/advanced-software-engineering/observer-pattern) |
+| 20 | State | Behavioral | behavior changes with an internal state | preparing, ready, delivered | below |
+| 21 | Strategy | Behavioral | swap one algorithm for another at run time | student, staff, normal pricing | [Lecture 7](/courses/advanced-software-engineering/why-patterns-and-strategy) |
+| 22 | Template Method | Behavioral | fixed steps, some filled by subclasses | brew coffee vs tea | [Lecture 7](/courses/advanced-software-engineering/facade-and-template-method) |
+| 23 | Visitor | Behavioral | add operations without changing the classes | tax and receipt printing | below |
+
+All the snippets below share one interface, so they fit together:
+
+```java
+interface Coffee { String name(); double cost(); }
+
+class Espresso implements Coffee {
+    public String name() { return "Espresso"; }
+    public double cost() { return 30; }
+}
+```
+
+## Creational patterns
+
+### Singleton: one shared instance
+
+The shop name and the 14% tax rate must be the same for every class. If two parts of the program each made their own config object, they could drift apart. The <Term id="singleton-pattern">Singleton pattern</Term> makes the constructor private so nobody else can call `new`, and hands out the one instance through a static method.
+
+```java
+public class ShopConfig {
+    private static ShopConfig instance;
+    private final double taxRate = 0.14;
+
+    private ShopConfig() {}                        // nobody else can create one
+
+    public static ShopConfig getInstance() {
+        if (instance == null) instance = new ShopConfig();  // created on first use
+        return instance;
+    }
+    public double getTaxRate() { return taxRate; }
+}
+// ShopConfig.getInstance() == ShopConfig.getInstance()   -> true
+```
+
+This simple version isn't safe when two threads call `getInstance()` at the same moment; in multi-threaded code use an `enum` or a holder class. Singleton is also the most overused pattern on this page: it's a global variable with a nicer name, and it makes testing harder because every test shares the same object. [Dependency injection](/courses/advanced-software-engineering/dependency-inversion-principle) (create one object and pass it in) usually does the job better.
+
+### Builder: step by step
+
+An order has a drink, a size, an extra shot, a milk type, syrup, a name for the cup. A constructor with six parameters, most optional, is unreadable: what does `new Order("Latte", "large", true, null, false, "Sara")` mean? The <Term id="builder-pattern">Builder pattern</Term> collects the values one named step at a time:
+
+```java
+class Order {
+    private final String drink, size;
+    private final boolean extraShot;
+
+    private Order(Builder b) { drink = b.drink; size = b.size; extraShot = b.extraShot; }
+
+    static class Builder {
+        private String drink;
+        private String size = "medium";       // sensible default
+        private boolean extraShot;
+
+        Builder drink(String d) { drink = d; return this; }   // return this -> chainable
+        Builder size(String s)  { size = s;  return this; }
+        Builder extraShot()     { extraShot = true; return this; }
+        Order build()           { return new Order(this); }
+    }
+}
+
+Order o = new Order.Builder().drink("Latte").size("large").extraShot().build();
+```
+
+Every value is labeled, the defaults are in one place, and the finished `Order` has `final` fields, so nothing can change it after `build()`. You've used builders already: Java's `StringBuilder` and most HTTP client libraries work this way.
+
+### Prototype: copy instead of create
+
+A regular customer always orders "the usual": a large oat latte with two extras. Rather than build it from scratch each time, the **Prototype** pattern keeps a template and copies it.
+
+```java
+class OrderTemplate implements Cloneable {
+    String drink;
+    List<String> extras = new ArrayList<>();
+
+    @Override public OrderTemplate clone() {
+        try {
+            OrderTemplate copy = (OrderTemplate) super.clone();
+            copy.extras = new ArrayList<>(extras);   // deep copy: the copy gets its own list
+            return copy;
+        } catch (CloneNotSupportedException e) { throw new AssertionError(e); }
+    }
+}
+```
+
+The one line that matters is the deep copy. Without it, the copy and the template share one `extras` list, and adding syrup to today's order silently adds syrup to "the usual" forever.
+
+## Structural patterns
+
+### Decorator: wrap to add
+
+Customers add milk, sugar or syrup in any combination. One subclass per combination (`EspressoWithMilk`, `EspressoWithMilkAndSugar`, `EspressoWithDoubleMilk`...) explodes in number. The <Term id="decorator-pattern">Decorator pattern</Term> wraps the drink in extras, each of which looks like a `Coffee` from outside:
+
+```java
+abstract class CoffeeDecorator implements Coffee {
+    protected final Coffee base;                  // the drink being wrapped
+    CoffeeDecorator(Coffee base) { this.base = base; }
+}
+
+class Milk extends CoffeeDecorator {
+    Milk(Coffee c) { super(c); }
+    public String name() { return base.name() + " + Milk"; }
+    public double cost() { return base.cost() + 5; }   // add to whatever is inside
+}
+
+Coffee c = new Milk(new Milk(new Espresso()));    // cost() = 30 + 5 + 5 = 40
+```
+
+<BoxDiagram
+  title="new Milk(new Milk(new Espresso())).cost()"
+  width={620}
+  height={170}
+  nodes={[
+    { id: "m1", label: "Milk (outer)\n+5", x: 310, y: 85, w: 560, h: 140, tone: "sky" },
+    { id: "m2", label: "Milk (inner)\n+5", x: 330, y: 95, w: 380, h: 100, tone: "violet" },
+    { id: "e", label: "Espresso\n30", x: 360, y: 105, w: 160, h: 56, tone: "mint" },
+  ]}
+  edges={[]}
+  caption="Each layer asks the one inside for its cost, then adds its own: 30, then 35, then 40."
+/>
+
+Java's own I/O classes are decorators: `new BufferedReader(new InputStreamReader(new FileInputStream(f)))` wraps a file in buffering and character decoding, one layer each.
+
+### Bridge: two directions of change
+
+Notifications come in kinds (order ready, order delayed) and go out through channels (email, SMS). With inheritance alone you'd need a class for every pair: `ReadyEmail`, `ReadySms`, `DelayedEmail`, `DelayedSms`. Add push notifications and you need two more. **Bridge** splits the two directions and connects them with a reference:
+
+<DiagramTabs
+  title="Notifications: inheritance vs Bridge"
+  tabs={[
+    {
+      label: "Inheritance only",
+      width: 600,
+      height: 170,
+      nodes: [
+        { id: "n", label: "Notification", x: 300, y: 35, w: 140, h: 36 },
+        { id: "a", label: "ReadyEmail", x: 90, y: 130, w: 110, h: 36, tone: "orange" },
+        { id: "b", label: "ReadySms", x: 230, y: 130, w: 110, h: 36, tone: "orange" },
+        { id: "c", label: "DelayedEmail", x: 370, y: 130, w: 115, h: 36, tone: "orange" },
+        { id: "d", label: "DelayedSms", x: 510, y: 130, w: 110, h: 36, tone: "orange" },
+      ],
+      edges: [
+        { from: "a", to: "n", head: "triangle" }, { from: "b", to: "n", head: "triangle" },
+        { from: "c", to: "n", head: "triangle" }, { from: "d", to: "n", head: "triangle" },
+      ],
+      caption: "kinds x channels classes. 3 kinds and 3 channels already means 9.",
+    },
+    {
+      label: "Bridge",
+      width: 600,
+      height: 190,
+      nodes: [
+        { id: "n", label: "Notification\n(abstraction)", x: 150, y: 45, w: 150, h: 48, tone: "sky" },
+        { id: "ch", label: "<<interface>>\nChannel", x: 450, y: 45, w: 150, h: 48, tone: "mint" },
+        { id: "r", label: "ReadyNotification", x: 90, y: 150, w: 140, h: 36 },
+        { id: "dl", label: "DelayedNotification", x: 240, y: 150, w: 150, h: 36 },
+        { id: "e", label: "EmailChannel", x: 390, y: 150, w: 120, h: 36 },
+        { id: "s", label: "SmsChannel", x: 525, y: 150, w: 110, h: 36 },
+      ],
+      edges: [
+        { from: "n", to: "ch", label: "has a" },
+        { from: "r", to: "n", head: "triangle" }, { from: "dl", to: "n", head: "triangle" },
+        { from: "e", to: "ch", head: "triangle", dashed: true }, { from: "s", to: "ch", head: "triangle", dashed: true },
+      ],
+      caption: "kinds + channels classes. A new channel is one class, and every kind can use it.",
+    },
+  ]}
+/>
+
+```java
+abstract class Notification {
+    protected final Channel channel;              // the bridge
+    Notification(Channel c) { channel = c; }
+    abstract void notifyCustomer(String orderId);
+}
+
+class ReadyNotification extends Notification {
+    ReadyNotification(Channel c) { super(c); }
+    void notifyCustomer(String id) { channel.send("Order " + id + " is ready"); }
+}
+
+new ReadyNotification(new SmsChannel()).notifyCustomer("42");
+```
+
+### Flyweight: share what's the same
+
+On a busy day the shop records thousands of order lines. Each one stores "Latte, 45 EGP". The name and price are the same for every latte; only the table number differs. **Flyweight** splits the data into a shared part (intrinsic) and a per-object part (extrinsic), and keeps one shared object per drink in a cache:
+
+```java
+class CoffeeType {                                 // shared: one per drink
+    final String name; final double price;
+    CoffeeType(String n, double p) { name = n; price = p; }
+}
+
+class CoffeeTypes {
+    private static final Map<String, CoffeeType> cache = new HashMap<>();
+    static CoffeeType get(String name, double price) {
+        return cache.computeIfAbsent(name, n -> new CoffeeType(n, price));
+    }
+}
+
+class OrderLine {                                  // unique: one per order
+    final CoffeeType type; final int table;
+    OrderLine(CoffeeType t, int table) { type = t; this.table = table; }
+}
+```
+
+Ten thousand latte orders now point at **one** `CoffeeType`. Java does this itself: `Integer.valueOf(5)` returns the same cached object every time for small numbers.
+
+### Proxy: a stand-in
+
+Loading the menu from the database is slow. The **Proxy** pattern puts an object with the same interface in front of the real one and decides when (or whether) to call it:
+
+```java
+interface MenuService { List<String> getMenu(); }
+
+class MenuProxy implements MenuService {
+    private final MenuService real;
+    private List<String> cache;
+    MenuProxy(MenuService real) { this.real = real; }
+
+    public List<String> getMenu() {
+        if (cache == null) cache = real.getMenu();   // load only once
+        return cache;
+    }
+}
+```
+
+The client can't tell the difference. Proxies are used for caching (above), lazy loading, access control ("is this user an admin?") and logging.
+
+**Decorator, Proxy, Adapter and Facade all wrap something.** The difference is why:
+
+| Pattern | Same interface as the wrapped object? | Purpose |
+| --- | --- | --- |
+| Adapter | no, it **converts** | make a mismatched class fit |
+| Decorator | yes | **add** behavior, can stack many layers |
+| Proxy | yes | **control** access to the real object |
+| Facade | no, it **simplifies** | one entry point to many classes |
+
+## Behavioral patterns
+
+### Chain of Responsibility: pass it along
+
+Before an order is accepted it goes through checks: is everything in stock? did payment go through? is the shop open? The <Term id="chain-of-responsibility">Chain of Responsibility</Term> links the checks in a row. Each one either stops the request or passes it to the next.
+
+```java
+abstract class Handler {
+    private Handler next;
+    Handler setNext(Handler n) { next = n; return n; }    // returns n so links can chain
+    void handle(Order o) { if (next != null) next.handle(o); }
+}
+
+class StockCheck extends Handler {
+    void handle(Order o) {
+        if (!inStock(o)) { System.out.println("Out of stock"); return; }   // stop here
+        super.handle(o);                                                   // pass it on
+    }
+}
+
+Handler chain = new StockCheck();
+chain.setNext(new PaymentCheck()).setNext(new OpeningHoursCheck());
+chain.handle(order);
+```
+
+<SequenceDiagram
+  title="An order that fails payment"
+  participants={["Client", "StockCheck", "PaymentCheck", "OpeningHoursCheck"]}
+  steps={[
+    { from: 0, to: 1, label: "handle(order)" },
+    { note: "in stock: pass it on", at: 1 },
+    { from: 1, to: 2, label: "handle(order)" },
+    { note: "card declined: stop", at: 2 },
+    { from: 2, to: 0, label: "\"Payment failed\"", dashed: true },
+  ]}
+  caption="OpeningHoursCheck is never called. Adding a new check means adding one link, not editing the others."
+/>
+
+Web frameworks use exactly this for middleware: each request passes through logging, authentication and rate limiting before it reaches your code.
+
+### State: behavior that depends on the stage
+
+An order moves through preparing, ready and delivered. You can only cancel while it's preparing; you can only hand it over when it's ready. Written with `if`, every method grows a `switch` on the status, and adding a stage means editing every one of them. The <Term id="state-pattern">State pattern</Term> gives each stage its own class:
+
+<BoxDiagram
+  title="Order states"
+  width={620}
+  height={140}
+  nodes={[
+    { id: "p", label: "Preparing\ncancel(): allowed", x: 110, y: 60, w: 170, h: 54, tone: "sky" },
+    { id: "r", label: "Ready\ncancel(): too late", x: 320, y: 60, w: 160, h: 54, tone: "mint" },
+    { id: "d", label: "Delivered\nnext(): nothing", x: 525, y: 60, w: 160, h: 54, tone: "violet" },
+  ]}
+  edges={[
+    { from: "p", to: "r", label: "next()" },
+    { from: "r", to: "d", label: "next()" },
+  ]}
+  caption="Each box is a class. The order holds one of them and hands every call to it."
+/>
+
+```java
+interface OrderState {
+    void next(OrderContext ctx);
+    void cancel(OrderContext ctx);
+}
+
+class Preparing implements OrderState {
+    public void next(OrderContext ctx)   { ctx.setState(new Ready()); }
+    public void cancel(OrderContext ctx) { System.out.println("Cancelled"); }
+}
+
+class Ready implements OrderState {
+    public void next(OrderContext ctx)   { ctx.setState(new Delivered()); }
+    public void cancel(OrderContext ctx) { System.out.println("Too late to cancel"); }
+}
+
+class OrderContext {
+    private OrderState state = new Preparing();
+    void setState(OrderState s) { state = s; }
+    void next()   { state.next(this); }        // no if, no switch
+    void cancel() { state.cancel(this); }
+}
+```
+
+State and [Strategy](/courses/advanced-software-engineering/why-patterns-and-strategy) have the same class diagram. The difference is who changes the object inside: with Strategy, the **client** picks it; with State, the **states themselves** switch to the next one.
+
+### Mediator: talk through a hub
+
+The cashier tells the barista about a new order; the barista tells the cashier when it's ready; soon the screen, the kitchen and the delivery app all know about each other, and every class depends on every other. A **Mediator** sits in the middle. Each object only knows the mediator, and the mediator decides who reacts.
+
+<DiagramTabs
+  title="Who knows whom"
+  tabs={[
+    {
+      label: "Without a mediator",
+      width: 520,
+      height: 200,
+      nodes: [
+        { id: "c", label: "Cashier", x: 100, y: 50, w: 100, h: 36 },
+        { id: "b", label: "Barista", x: 420, y: 50, w: 100, h: 36 },
+        { id: "s", label: "Screen", x: 100, y: 160, w: 100, h: 36 },
+        { id: "d", label: "Delivery", x: 420, y: 160, w: 100, h: 36 },
+      ],
+      edges: [
+        { from: "c", to: "b", both: true }, { from: "c", to: "s", both: true }, { from: "c", to: "d", both: true },
+        { from: "b", to: "s", both: true }, { from: "b", to: "d", both: true }, { from: "s", to: "d", both: true },
+      ],
+      caption: "4 objects, 6 links. With 10 objects it would be 45.",
+    },
+    {
+      label: "With a mediator",
+      width: 520,
+      height: 200,
+      nodes: [
+        { id: "m", label: "ShopMediator", x: 260, y: 105, w: 130, h: 40, tone: "mint" },
+        { id: "c", label: "Cashier", x: 100, y: 50, w: 100, h: 36 },
+        { id: "b", label: "Barista", x: 420, y: 50, w: 100, h: 36 },
+        { id: "s", label: "Screen", x: 100, y: 160, w: 100, h: 36 },
+        { id: "d", label: "Delivery", x: 420, y: 160, w: 100, h: 36 },
+      ],
+      edges: [
+        { from: "c", to: "m", both: true }, { from: "b", to: "m", both: true },
+        { from: "s", to: "m", both: true }, { from: "d", to: "m", both: true },
+      ],
+      caption: "4 objects, 4 links. Each new object adds one link.",
+    },
+  ]}
+/>
+
+```java
+class ShopMediator {
+    Cashier cashier; Barista barista;
+    void notify(Object sender, String event) {
+        if (event.equals("new order")) barista.prepare();
+        if (event.equals("ready"))     cashier.callCustomer();
+    }
+}
+
+class Cashier {
+    private final ShopMediator m;
+    Cashier(ShopMediator m) { this.m = m; }
+    void takeOrder() { m.notify(this, "new order"); }    // doesn't know the barista exists
+    void callCustomer() { System.out.println("Order ready!"); }
+}
+```
+
+An airport control tower is the usual real-world picture: planes talk to the tower, never to each other. The risk is that the mediator grows into a [god class](/courses/advanced-software-engineering/design-principles-and-srp) that knows everything.
+
+### Memento: save and restore
+
+A customer is building an order on the app and wants to go back to how it looked five minutes ago. The <Term id="memento-pattern">Memento pattern</Term> lets the draft hand out a sealed snapshot of itself, which only the draft can read back.
+
+```java
+class OrderDraft {
+    private String text = "";
+    void write(String t) { text = t; }
+
+    Memento save() { return new Memento(text); }         // take a snapshot
+    void restore(Memento m) { text = m.text; }           // go back to it
+
+    static class Memento {                               // sealed: no getters for outsiders
+        private final String text;
+        private Memento(String t) { text = t; }
+    }
+}
+
+OrderDraft.Memento m = draft.save();
+draft.write("changed");
+draft.restore(m);                                        // back to the saved text
+```
+
+The code that keeps the snapshots (the caretaker, often a stack of mementos) never looks inside them. Compare with [Command](/courses/advanced-software-engineering/command-pattern): Command undoes by running the **opposite action**; Memento undoes by **restoring a saved copy**. Memento is simpler when the opposite action is hard to write; Command is cheaper when the state is big.
+
+### Interpreter: a tiny language
+
+The shop wants discount rules like "student AND morning". **Interpreter** builds one class per grammar rule; a sentence becomes a small tree of objects you can evaluate.
+
+```java
+interface Expr { boolean interpret(Set<String> ctx); }
+
+class Tag implements Expr {
+    private final String tag;
+    Tag(String t) { tag = t; }
+    public boolean interpret(Set<String> ctx) { return ctx.contains(tag); }
+}
+
+class And implements Expr {
+    private final Expr a, b;
+    And(Expr a, Expr b) { this.a = a; this.b = b; }
+    public boolean interpret(Set<String> ctx) { return a.interpret(ctx) && b.interpret(ctx); }
+}
+
+new And(new Tag("student"), new Tag("morning"))
+    .interpret(Set.of("student", "morning"));            // true
+```
+
+It's a [Composite](/courses/advanced-software-engineering/iterator-composite-and-choosing-patterns) whose job is to compute an answer. Regular expressions and SQL `WHERE` clauses are interpreted the same way, by much bigger versions of this idea.
+
+### Visitor: new operations, same classes
+
+The menu has a stable set of classes: `Drink`, `Snack`, `Combo`. Every month someone wants a new operation over all of them: calculate tax, print a receipt line, export to JSON. Adding a method to every class each time is tiring and spreads one feature across many files. **Visitor** puts each operation in its own class, with one `visit` method per element type:
+
+```java
+interface MenuVisitor { void visit(Drink d); void visit(Snack s); }
+
+interface MenuElement { void accept(MenuVisitor v); }
+
+class Drink implements MenuElement {
+    double price = 45;
+    public void accept(MenuVisitor v) { v.visit(this); }   // "visit me as a Drink"
+}
+
+class TaxVisitor implements MenuVisitor {
+    double total;
+    public void visit(Drink d) { total += d.price * 0.14; }
+    public void visit(Snack s) { total += 0; }             // snacks are tax-free here
+}
+```
+
+The trade-off is the opposite of normal classes. A new **operation** is one new visitor class. A new **element type** (say `Dessert`) means adding a `visit(Dessert)` method to every visitor. Use Visitor only when the element classes rarely change and the operations often do.
+
+<Callout tone="orange" label="Common mistake">
+Learning the catalogue and then hunting for places to use it. A ten-line class with a Singleton, a Builder and a Visitor is harder to read than the same ten lines without them. That's [patternitis](/courses/advanced-software-engineering/iterator-composite-and-choosing-patterns). Start from the problem: read the "when to use" line, and only reach for a pattern when your code already has that problem, such as a constructor with too many parameters or a `switch` on status in every method.
+</Callout>
+
+## Quick check
+
+<Quiz
+  practice
+  courseSlug="advanced-software-engineering"
+  lessonSlug="lab-7-design-patterns-catalogue"
+  questions={[
+    {
+      id: "p1",
+      prompt: "A Report class has a constructor with nine parameters, seven of them optional. Which pattern makes creating a Report readable?",
+      options: [
+        { id: "a", text: "Prototype" },
+        { id: "b", text: "Builder" },
+        { id: "c", text: "Singleton" },
+        { id: "d", text: "Flyweight" },
+      ],
+      correctOptionId: "b",
+      explanation: "Builder replaces a long parameter list with named, chainable steps and keeps defaults in one place.",
+    },
+    {
+      id: "p2",
+      prompt: "Two classes have the same structure: a context holds an interface and delegates to it. In one, the object inside switches itself to the next one after each call. Which pattern is that?",
+      options: [
+        { id: "a", text: "Strategy" },
+        { id: "b", text: "State" },
+        { id: "c", text: "Bridge" },
+        { id: "d", text: "Decorator" },
+      ],
+      correctOptionId: "b",
+      explanation: "In State the state objects choose the next state themselves. In Strategy the client picks the algorithm.",
+    },
+    {
+      id: "p3",
+      prompt: "A wrapper has the same interface as the object it wraps and only lets admin users through to it. Which pattern is it?",
+      options: [
+        { id: "a", text: "Adapter" },
+        { id: "b", text: "Facade" },
+        { id: "c", text: "Proxy" },
+        { id: "d", text: "Decorator" },
+      ],
+      correctOptionId: "c",
+      explanation: "Same interface plus controlling access to the real object is a Proxy. A Decorator adds behavior rather than guarding access.",
+    },
+    {
+      id: "p4",
+      prompt: "Undo for a drawing app with very large images, where each action has a cheap opposite action. Command or Memento?",
+      options: [
+        { id: "a", text: "Memento, because it always uses less memory" },
+        { id: "b", text: "Command, because saving a copy of a huge image for every step is expensive" },
+        { id: "c", text: "Neither can do undo" },
+        { id: "d", text: "Both are the same pattern" },
+      ],
+      correctOptionId: "b",
+      explanation: "Memento stores a full snapshot per step. When the state is big and the reverse action is easy, Command is cheaper.",
+    },
+  ]}
+/>
+
+## Practice tasks
+
+For each need in the coffee shop, decide which pattern fits, then implement it in Java with a small `main()` that shows it working. Choose the classes and methods yourself.
+
+1. The shop name and tax rate are read from one place. Every class must see the same values.
+2. The shop sells espresso, latte and tea. Adding a new drink must not require changing the ordering code.
+3. Customers add milk, sugar or syrup in any combination, and the price must follow.
+4. The old card reader uses a different method name than the cashier expects. Connect them without editing the old class.
+5. When an order is ready, the screen, the barista app and the customer phone must all be updated.
+6. Students, staff and normal customers get different prices. The rule can change while the program runs.
+7. An order moves through preparing, ready and delivered. Each stage allows different actions.
+8. Customers must be able to undo the last item added to the cart.
+
+<ModelAnswer title="Suggested patterns and the clue in each task">
+
+| Task | Pattern | The clue |
+| --- | --- | --- |
+| 1 | Singleton | "one place", "every class must see the same values" |
+| 2 | Factory Method | "adding a new drink must not require changing the ordering code" |
+| 3 | Decorator | "any combination", price follows each extra |
+| 4 | Adapter | "different method name", "without editing the old class" |
+| 5 | Observer | one event, several parts must react |
+| 6 | Strategy | several ways to do one job, chosen "while the program runs" |
+| 7 | State | stages, and "each stage allows different actions" |
+| 8 | Command | "undo the last item" |
+
+Other answers can be right if you can justify them. Task 3 could use a Builder if extras are only chosen once at order time. Task 8 could use a Memento that saves the cart before each change. Task 1 could avoid Singleton entirely by creating one config object in `main()` and passing it to the classes that need it, which is easier to test.
+
+</ModelAnswer>
+
+<KeyTerms ids={["singleton-pattern", "builder-pattern", "decorator-pattern", "chain-of-responsibility", "state-pattern", "memento-pattern"]} />

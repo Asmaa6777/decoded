@@ -1,0 +1,227 @@
+import { Callout, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { Term, KeyTerms, BoxDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
+
+# Lab 2: Prompt Engineering
+
+Ask an AI assistant to "design an online bookstore" and you'll get an answer. Ask again and you'll get a different one. Neither is wrong exactly, but neither is what **your** assignment needed, because the model didn't know your requirements, your constraints, or the format you wanted. This lab is about asking well, and then checking what comes back.
+
+The goal isn't just to get an answer. It's to get one that is **useful, constrained and verifiable**.
+
+## Why prompts matter in software design
+
+A prompt is the instruction and information you give a generative AI model. <Term id="prompt-engineering">Prompt engineering</Term> is designing that input so the output is useful. An <Term id="llm">LLM</Term> doesn't automatically know your assignment, your codebase's rules, your design constraints, your audience or your preferred format. If those details matter, write them down.
+
+In software design this matters because:
+
+- the same vague request can produce very different designs;
+- generated code can compile and still break the requirements or the design principles;
+- architecture is about trade-offs, so the prompt has to state the constraints that drive them;
+- structured output is easier to review, compare, test and turn into diagrams or code;
+- **you stay responsible.** Treat AI output as a proposal, not as the truth.
+
+This is the same message as [Lecture 1](/courses/advanced-software-engineering/engineering-in-the-age-of-ai): the model is the engine, and the engineering around it is what makes it safe.
+
+## The anatomy of a strong prompt
+
+Use five parts as a starting point. Not every prompt needs all five, but the list stops you forgetting something important.
+
+<BoxDiagram
+  title="Five parts of a prompt"
+  width={620}
+  height={110}
+  nodes={[
+    { id: "c", label: "1. Context / role\nwhat situation?", x: 70, y: 55, w: 120, h: 56, tone: "sky" },
+    { id: "t", label: "2. Task\none clear goal", x: 190, y: 55, w: 110, h: 56, tone: "sky" },
+    { id: "i", label: "3. Input\nrequirements, code", x: 310, y: 55, w: 120, h: 56, tone: "sky" },
+    { id: "k", label: "4. Constraints\nrules, scope, limits", x: 435, y: 55, w: 125, h: 56, tone: "violet" },
+    { id: "o", label: "5. Output\nformat to return", x: 560, y: 55, w: 110, h: 56, tone: "mint" },
+  ]}
+  edges={[
+    { from: "c", to: "t" }, { from: "t", to: "i" }, { from: "i", to: "k" }, { from: "k", to: "o" },
+  ]}
+/>
+
+| Part | Purpose | Example |
+| --- | --- | --- |
+| **Context / role** | What situation is the model working in? | "You are reviewing the design of a small online bookstore." |
+| **Task** | The exact action. Prefer one clear goal per prompt. | "Identify candidate classes and their responsibilities." |
+| **Input** | The requirements, code, diagram, error or data to work from. | "Customers can search books, add them to a cart, order and pay online." |
+| **Constraints** | Rules, scope, assumptions, technologies, exclusions. | "Use basic OOP; don't add design patterns unless they solve a clear problem." |
+| **Expected output** | How to present the answer. | "Return a table: Class, Responsibility, Attributes, Key methods." |
+
+**Weak prompt:** "Design an online bookstore."
+
+**Improved prompt:**
+
+```text
+You are assisting with the object-oriented design of a small online bookstore.
+
+Task: Identify the main domain classes and their responsibilities.
+
+Requirements:
+- A customer can search for books.
+- A customer can add books to a shopping cart.
+- A customer can place an order and pay online.
+- The store tracks book title, author, price and stock quantity.
+
+Constraints:
+- Keep the design suitable for an undergraduate OOP level.
+- Do not add classes unless they have a clear responsibility.
+- State any assumption you need to make.
+
+Output: a table with Class, Responsibility, Important attributes and Key methods.
+After the table, list at most three important relationships between the classes.
+```
+
+## Six techniques
+
+**1. Be specific, not just long.** Relevant detail helps; unrelated detail doesn't.
+
+- Vague: "Write good Java code for a library system."
+- Specific: "Write a Java `Book` class for a library system with `isbn`, `title`, `author` and availability. Use private fields, a constructor, getters, and a `checkout()` method that refuses when the book is already unavailable. No persistence or UI code."
+
+**2. Ask for a clear output format.**
+
+| Instead of... | Ask for... |
+| --- | --- |
+| "Explain the classes." | "A table: Class, Responsibility, Main relationships." |
+| "Review this code." | "Issues grouped under Correctness, Design, Readability and Testability." |
+| "Give me tests." | "Test cases with Name, Scenario, Input, Expected result and Reason." |
+
+**3. Show examples when the style is hard to describe.** Giving a few worked examples first is called <Term id="few-shot-prompting">few-shot prompting</Term>:
+
+```text
+Classify each requirement as Functional or Non-functional.
+Example: "The response time shall be below 2 seconds." -> Non-functional
+Example: "The user can reset a forgotten password." -> Functional
+Now classify:
+1. The system shall allow a customer to cancel an unpaid order.
+2. The service shall support 5,000 concurrent users.
+```
+
+**4. Break complex work into stages.** Don't ask for the whole architecture, code, tests and deployment plan in one prompt. Ask for: (1) the important requirements and assumptions; (2) the main responsibilities or components; (3) the relationships, with a reason for each; (4) the diagram or code; (5) a review of the result against the original requirements. Each stage is small enough to check.
+
+**5. Iterate: it's a conversation.** The first answer is a draft. Targeted follow-ups improve it:
+
+- "You introduced a `PaymentManager` and a `PaymentService` with overlapping responsibilities. Compare them and simplify."
+- "Check the design against Requirement 3. Which class validates stock?"
+- "Don't rewrite everything. Change only the part related to order cancellation."
+
+**6. Ask for assumptions.** "Before finalizing, list the assumptions you made because the requirements were incomplete, and mark any recommendation that depends on one."
+
+## Never skip verification
+
+A better prompt raises the chance of a useful answer. It doesn't guarantee a correct one. Review AI output the way you'd review a colleague's work:
+
+| Check | Question to ask |
+| --- | --- |
+| **Correctness** | Are there factual, logical or syntax errors? |
+| **Completeness** | Did it ignore a requirement, an edge case or a requested field? |
+| **Consistency** | Do names, relationships, assumptions and behaviour agree with each other? |
+| **Simplicity** | Did it invent unnecessary classes, layers, patterns or technologies? |
+| **Traceability** | Can each major decision be traced to a requirement or constraint? |
+| **Testability** | Can the behaviour be checked with a test or an observable result? |
+
+Don't make "Is this correct?" your only check. The same model can confidently approve its own mistake. Check against the requirements, run tests, read documentation, or ask a person. This is a [verification gate](/courses/advanced-software-engineering/engineering-in-the-age-of-ai) for your own work.
+
+## Worked demo: a parking reservation system
+
+**Requirements:** a driver can view available spots; a driver can reserve an available spot; a reservation has a start and end time; two reservations for the same spot must not overlap.
+
+**Step 1, weak:** "Give me classes for a parking app." What's missing? The model doesn't know the rules, the size, or the format. Two students would get very different answers.
+
+**Step 2, improved:**
+
+```text
+You are helping design the domain model for a simple parking reservation system.
+Requirements:
+- A driver can view available parking spots.
+- A driver can reserve an available spot.
+- A reservation has a start time and an end time.
+- Two reservations for the same spot must not overlap.
+Task: Propose the minimum set of domain classes needed for these requirements.
+Constraints:
+- Use object-oriented design.
+- Keep it simple: no database, UI, framework or design-pattern classes.
+- Don't create a class unless you can state its responsibility.
+Output:
+1. Table: Class | Responsibility | Key data | Key operations
+2. Up to four relationships, with multiplicities if relevant
+3. The assumptions you made
+```
+
+**Step 3, critique the answer.** Don't check whether class names match an expected answer; check whether the responsibilities make sense:
+
+- Where is the no-overlap rule enforced? (It belongs with `ParkingSpot`, which knows all its reservations.)
+- Did it add `ReservationManager` or `ReservationService` despite the constraint?
+- Can a `Reservation` exist without a `Driver` and a `ParkingSpot`? What relationship does the answer imply?
+- Are `startTime` and `endTime` in the right class (`Reservation`)?
+- Did it state assumptions instead of quietly inventing requirements?
+
+**Step 4, refine:** "The design contains both `ReservationManager` and `ReservationService`, but the problem needs neither. Re-evaluate against the 'minimum set of domain classes' constraint. Remove the unnecessary classes and explain each removal in one sentence."
+
+## Your turn
+
+**Task 1, repair a weak prompt.** Rewrite "Make a class diagram for an e-commerce system" with the five parts. It must say: a customer adds products to a cart; places an order from the cart; each order has one or more order items; each item stores the product, quantity and price at purchase time; and the output should be easy to turn into a UML class diagram.
+
+<ModelAnswer>
+```text
+Context: You are helping design the domain model of a small e-commerce application.
+Task: Propose the classes and relationships for a UML class diagram.
+Requirements:
+- A customer can add products to a cart.
+- A customer can place an order from the cart.
+- Each order contains one or more order items.
+- Each order item stores the product, the quantity and the price at purchase time.
+Constraints:
+- Domain classes only: no database, UI or framework classes.
+- Don't add a class without a clear responsibility. State any assumption.
+Output:
+1. Table: Class | Attributes (with types) | Operations
+2. Relationships: type (association / aggregation / composition / generalization) and multiplicity at both ends
+3. Assumptions
+```
+**Most important improvement:** the output section asks for relationship types and multiplicities, which is exactly what a UML class diagram needs and what an AI most often gets wrong. Storing "price at purchase time" in `OrderItem` is also stated explicitly, so the model can't just reuse the product's current price.
+</ModelAnswer>
+
+**Task 2, prompt, critique, refine.** Scenario: a student browses offered courses and registers; each course has a maximum capacity; a student can't register twice for the same course; a registration records the student, course and date. Write a structured prompt, run it, critique the answer with at least three checks from the table above, then write one follow-up that fixes the worst problem.
+
+**Task 3, constraint challenge.** An AI proposed: `Student`, `Course`, `Registration`, `RegistrationManager`, `RegistrationService`, `CourseRepository`, `StudentRepository`, `RegistrationFactory`, `CapacityValidator`, `NotificationService`. Write a prompt that makes it simplify the design and justify every class it keeps or removes.
+
+<ModelAnswer>
+```text
+Here is a proposed design for the course-registration requirements below:
+[paste the class list and the four requirements]
+Simplify it.
+Constraints:
+- Domain model only.
+- Don't add persistence or notification requirements; none were given.
+- Prefer the smallest design that satisfies the requirements.
+Output: for each class, KEEP or REMOVE with a one-sentence justification.
+```
+**A defensible result:** KEEP `Student`, `Course`, `Registration` (each holds data the requirements name). REMOVE `CourseRepository`, `StudentRepository` (persistence wasn't asked for) and `NotificationService` (no notifications in the requirements). REMOVE `RegistrationManager`, `RegistrationService` and `RegistrationFactory`: `Course.register(student)` can create the `Registration`. REMOVE `CapacityValidator`: the capacity and duplicate checks belong in `Course`, which knows its capacity and its registrations (the [Information Expert](/courses/advanced-software-engineering/design-principles-and-srp) idea).
+</ModelAnswer>
+
+## A prompt checklist
+
+Before you send an important prompt, check:
+
+- Is the task specific?
+- Did I give the necessary context and input?
+- Did I state the important constraints and exclusions?
+- Did I ask for a useful output format?
+- Did I ask for assumptions, if the requirements are incomplete?
+- Can I verify the result against requirements, tests or other evidence?
+- If the answer is poor, can I say exactly what to refine?
+
+<Callout tone="orange" label="Common mistake">
+Making the prompt longer instead of more specific, and then accepting the first answer. A page of background with no constraints and no output format still produces an unpredictable design. And asking the same model "is this correct?" isn't verification: check the answer against the requirements one by one, or run it.
+</Callout>
+
+<Callout tone="mint" label="Recap">
+- Five parts: context, task, input, constraints, expected output.
+- Be specific, ask for a format, use examples, break work into stages, iterate, ask for assumptions.
+- Verify for correctness, completeness, consistency, simplicity, traceability and testability. You stay responsible.
+</Callout>
+
+<KeyTerms ids={["prompt-engineering", "llm", "few-shot-prompting"]} />

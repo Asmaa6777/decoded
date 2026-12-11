@@ -65,7 +65,7 @@ export function Term({ id, children }: { id: string; children?: ReactNode }) {
             <div className="w-1 shrink-0 bg-sky" aria-hidden />
             <div className="min-w-0 px-4 py-3">
               <div className="font-display text-base leading-tight text-foreground">{entry.term}</div>
-              <div className="mt-0.5 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Lecture {entry.lecture}</div>
+              <div className="mt-0.5 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{entry.lecture === 8 ? "Labs" : `Lecture ${entry.lecture}`}</div>
               <p className="mt-2 font-body text-[13.5px] leading-relaxed text-muted-foreground">{entry.definition}</p>
             </div>
           </div>

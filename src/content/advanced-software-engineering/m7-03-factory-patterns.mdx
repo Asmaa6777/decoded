@@ -1,0 +1,274 @@
+import { Callout } from "@/components/mdx/MdxComponents";
+import { Term, KeyTerms, BoxDiagram, DiagramTabs } from "@/components/mdx/SoftwareEngineeringVisualizers";
+
+# Factory Patterns: Simple Factory, Factory Method and Abstract Factory
+
+A pizza shop's ordering code has to create a pizza before it can bake it. The menu changes every season: a pizza is dropped, a new one is added. Then the shop becomes a franchise, and the New York and Chicago stores each want their own style of every pizza. Where should the `new` go?
+
+This is the third trap from the [first pattern lesson](/courses/advanced-software-engineering/why-patterns-and-strategy): "`new` is just how you make objects." `new` isn't evil, but every `new` names one concrete class, and that name is a place where change lands.
+
+## The crisis: the order code creates its own pizzas
+
+```java
+Pizza orderPizza(String type) {
+    Pizza pizza;
+    if (type.equals("cheese")) {
+        pizza = new CheesePizza();
+    } else if (type.equals("greek")) {          // dropped from the menu!
+        pizza = new GreekPizza();
+    } else if (type.equals("pepperoni")) {
+        pizza = new PepperoniPizza();
+    } else if (type.equals("clam")) {           // new this season!
+        pizza = new ClamPizza();
+    }
+    pizza.prepare();
+    pizza.bake();
+    pizza.cut();
+    pizza.box();
+    return pizza;
+}
+```
+
+Ask which lines change and which never do:
+
+- The `if`/`else` chain changes **every season**.
+- `prepare`, `bake`, `cut`, `box` **never change**.
+
+Because the two are mixed in one method, `orderPizza` can never be closed for modification. Every menu change means editing (and re-testing) the ordering code. Following the rule [encapsulate what varies](/courses/advanced-software-engineering/why-patterns-and-strategy#three-design-principles), the creation code should move out.
+
+## Step 1: Simple Factory
+
+Move the `if` chain into a class whose only job is creating pizzas:
+
+```java
+public class SimplePizzaFactory {
+    public Pizza createPizza(String type) {
+        if (type.equals("cheese"))    return new CheesePizza();
+        if (type.equals("pepperoni")) return new PepperoniPizza();
+        if (type.equals("clam"))      return new ClamPizza();
+        throw new IllegalArgumentException(type);
+    }
+}
+
+public class PizzaStore {
+    private final SimplePizzaFactory factory;
+    public PizzaStore(SimplePizzaFactory factory) { this.factory = factory; }
+
+    public Pizza orderPizza(String type) {
+        Pizza pizza = factory.createPizza(type);   // no concrete class named here
+        pizza.prepare(); pizza.bake(); pizza.cut(); pizza.box();
+        return pizza;
+    }
+}
+```
+
+A <Term id="simple-factory">Simple Factory</Term> puts object creation in **one** place. If three other classes also create pizzas (a delivery app, a menu printer), they all use the same factory, so a menu change is one edit. The `if` chain still exists, but it now lives where change is expected.
+
+Simple Factory is not one of the 23 classic patterns; it's a programming idiom. But it's the first step toward the real ones.
+
+## Step 2: Factory Method
+
+**The franchise crisis.** The shop opens stores in New York and Chicago. New York wants thin crust and marinara sauce; Chicago wants deep dish and plum tomatoes. The franchises start improvising their own ordering processes, cutting pizzas differently and using the wrong boxes. Head office wants **one** ordering process everywhere, with each region deciding only **which** pizza to make.
+
+The answer: keep `orderPizza()` in the superclass, and make creation an abstract method that each regional store overrides.
+
+```java
+public abstract class PizzaStore {
+    public final Pizza orderPizza(String type) {
+        Pizza pizza = createPizza(type);   // the factory method
+        pizza.prepare();
+        pizza.bake();
+        pizza.cut();
+        pizza.box();
+        return pizza;
+    }
+    protected abstract Pizza createPizza(String type);
+}
+
+public class NYPizzaStore extends PizzaStore {
+    protected Pizza createPizza(String type) {
+        switch (type) {
+            case "cheese": return new NYStyleCheesePizza();
+            case "clam":   return new NYStyleClamPizza();
+            default: throw new IllegalArgumentException(type);
+        }
+    }
+}
+
+PizzaStore nyStore = new NYPizzaStore();
+Pizza p = nyStore.orderPizza("cheese");   // a thin-crust cheese pizza
+```
+
+**Read it like this: the superclass owns the process; the subclass owns the decision of which concrete product to make.**
+
+Trace `nyStore.orderPizza("cheese")`:
+
+1. `orderPizza` is defined in `PizzaStore`, so that code runs.
+2. Its first line calls `createPizza("cheese")`. The object is an `NYPizzaStore`, so **its** version runs and returns an `NYStyleCheesePizza`.
+3. Back in `orderPizza`, the pizza is prepared, baked, cut and boxed, the same four steps every store uses.
+4. `orderPizza` never knew which concrete pizza it held. It only knew the `Pizza` type.
+
+**Definition:** <Term id="factory-method">Factory Method</Term> defines an interface for creating an object, but lets subclasses decide which class to instantiate. It lets a class defer instantiation to its subclasses.
+
+<BoxDiagram
+  title="Factory Method: two parallel hierarchies"
+  width={620}
+  height={250}
+  nodes={[
+    { id: "store", label: "PizzaStore (abstract)\norderPizza()\ncreatePizza() (abstract)", x: 150, y: 55, w: 210, h: 64, tone: "sky" },
+    { id: "pizza", label: "Pizza (abstract)\nprepare() bake()\ncut() box()", x: 470, y: 55, w: 180, h: 64 },
+    { id: "ny", label: "NYPizzaStore\ncreatePizza()", x: 80, y: 195, w: 130, h: 44 },
+    { id: "chi", label: "ChicagoPizzaStore\ncreatePizza()", x: 230, y: 195, w: 150, h: 44 },
+    { id: "nyc", label: "NYStyleCheesePizza", x: 410, y: 175, w: 140, h: 32 },
+    { id: "chc", label: "ChicagoStyleCheesePizza", x: 520, y: 225, w: 170, h: 32 },
+  ]}
+  edges={[
+    { from: "ny", to: "store", head: "triangle" },
+    { from: "chi", to: "store", head: "triangle" },
+    { from: "nyc", to: "pizza", head: "triangle" },
+    { from: "chc", to: "pizza", head: "triangle" },
+    { from: "ny", to: "nyc", label: "creates", dashed: true, bend: -20 },
+    { from: "chi", to: "chc", label: "creates", dashed: true, bend: 30 },
+  ]}
+  caption="Creator classes on the left, product classes on the right. Each concrete creator knows how to make its own regional products."
+/>
+
+### Questions to ask about the code
+
+- **Why is `orderPizza()` final?** So no franchise can reorder or skip the steps. Head office's process is protected; only the creation step is open.
+- **Where is the switch now, and is that OK?** Inside each regional store's `createPizza`. That's fine: it's the one place that must know the concrete classes, and it changes only when that region's menu changes.
+- **What does adding a California store cost?** One new subclass, `CaliforniaPizzaStore`, plus its pizza classes. `PizzaStore` and the other stores are not touched.
+
+## Invert the arrows: the Dependency Inversion Principle
+
+Draw the dependencies of the very first version. `PizzaStore` creates every concrete pizza itself, so it depends directly on `NYStyleCheesePizza`, `NYStyleClamPizza`, `ChicagoStyleCheesePizza` and so on: eight arrows pointing down to low-level classes.
+
+<DiagramTabs
+  title="Dependencies before and after the factory"
+  tabs={[
+    {
+      label: "Before",
+      width: 560,
+      height: 190,
+      nodes: [
+        { id: "s", label: "PizzaStore", x: 280, y: 40, w: 130, tone: "orange" },
+        { id: "a", label: "NYCheese", x: 70, y: 150, w: 100, h: 36 },
+        { id: "b", label: "NYClam", x: 210, y: 150, w: 100, h: 36 },
+        { id: "c", label: "ChicagoCheese", x: 350, y: 150, w: 120, h: 36 },
+        { id: "d", label: "ChicagoClam", x: 490, y: 150, w: 110, h: 36 },
+      ],
+      edges: [
+        { from: "s", to: "a" }, { from: "s", to: "b" }, { from: "s", to: "c" }, { from: "s", to: "d" },
+      ],
+      caption: "The high-level store depends on every low-level pizza. A new pizza means editing the store.",
+    },
+    {
+      label: "After",
+      width: 560,
+      height: 230,
+      nodes: [
+        { id: "s", label: "PizzaStore", x: 280, y: 35, w: 130, tone: "mint" },
+        { id: "p", label: "Pizza", stereo: "abstract", x: 280, y: 115, w: 120, h: 44 },
+        { id: "a", label: "NYCheese", x: 70, y: 200, w: 100, h: 36 },
+        { id: "b", label: "NYClam", x: 210, y: 200, w: 100, h: 36 },
+        { id: "c", label: "ChicagoCheese", x: 350, y: 200, w: 120, h: 36 },
+        { id: "d", label: "ChicagoClam", x: 490, y: 200, w: 110, h: 36 },
+      ],
+      edges: [
+        { from: "s", to: "p" },
+        { from: "a", to: "p", head: "triangle" }, { from: "b", to: "p", head: "triangle" },
+        { from: "c", to: "p", head: "triangle" }, { from: "d", to: "p", head: "triangle" },
+      ],
+      caption: "Both the store and the pizzas now depend on the abstraction Pizza. The arrows into the low-level classes are inverted.",
+    },
+  ]}
+/>
+
+This is the [Dependency Inversion Principle](/courses/advanced-software-engineering/dependency-inversion-principle) from Lecture 3: **depend upon abstractions; do not depend upon concrete classes.** Three heuristics help you follow it:
+
+1. **No variable should hold a reference to a concrete class.** Use a factory instead of `new` for the things that vary.
+2. **No class should derive from a concrete class.** Derive from an abstraction (an interface or an abstract class).
+3. **No method should override an implemented method of its base class.** If you have to, the base wasn't really an abstraction.
+
+These are guidelines, not laws. `String` is a concrete class and nobody wraps it in a factory, because it never changes. Apply the heuristics to the parts that vary.
+
+The result also follows the [Open–Closed Principle](/courses/advanced-software-engineering/open-closed-principle): a new regional store or a new pizza extends the system without editing `PizzaStore`.
+
+## Step 3: Abstract Factory
+
+The franchises now cut costs with cheap ingredients. Head office wants every New York pizza made with New York ingredients (thin-crust dough, marinara, reggiano) and every Chicago pizza with Chicago ingredients (thick-crust dough, plum-tomato sauce, mozzarella). The ingredients come as a **family** that must match.
+
+An <Term id="abstract-factory">Abstract Factory</Term> is an object with one create method per product in the family:
+
+```java
+public interface PizzaIngredientFactory {
+    Dough createDough();
+    Sauce createSauce();
+    Cheese createCheese();
+}
+
+public class NYPizzaIngredientFactory implements PizzaIngredientFactory {
+    public Dough createDough()   { return new ThinCrustDough(); }
+    public Sauce createSauce()   { return new MarinaraSauce(); }
+    public Cheese createCheese() { return new ReggianoCheese(); }
+}
+
+public class CheesePizza extends Pizza {
+    private final PizzaIngredientFactory ingredients;
+    public CheesePizza(PizzaIngredientFactory f) { this.ingredients = f; }
+
+    void prepare() {
+        dough  = ingredients.createDough();    // whichever region's dough
+        sauce  = ingredients.createSauce();
+        cheese = ingredients.createCheese();
+    }
+}
+```
+
+Now `CheesePizza` is written once. Give it the New York factory and it gets a New York family; give it the Chicago factory and it gets a Chicago family. It can never end up with New York dough and Chicago sauce, because one factory makes the whole set.
+
+## Three factories compared
+
+| | Simple Factory | Factory Method | Abstract Factory |
+| --- | --- | --- | --- |
+| Mechanism | one class with a create method | a subclass overrides an abstract create method | an object with a family of create methods |
+| Relies on | delegation to a helper | inheritance | composition |
+| Creates | one product type | one product per creator subclass | a family of related products |
+| Extend by | editing the factory | adding a creator subclass | adding a concrete factory |
+| In the pizza story | `SimplePizzaFactory` | `NYPizzaStore.createPizza()` | `NYPizzaIngredientFactory` |
+
+### In real code
+
+- **JDBC:** `DriverManager.getConnection(url)` returns a vendor-specific `Connection` (MySQL, PostgreSQL...) without your code naming the class. The `Connection` is itself a factory for `Statement`s.
+- **Spring's BeanFactory:** `getBean()` hides which class is created and how it's wired. The container is a configurable factory.
+- **GUI toolkits:** a look-and-feel factory creates matching buttons, scrollbars and menus, so a dark theme never gets a light scrollbar. That's Abstract Factory.
+
+### Factory Method vs Abstract Factory, in their own words
+
+The two look alike on a UML diagram. Imagine them talking:
+
+> **Factory Method:** I use inheritance. Extend me, override one method, and you decide which product gets created.
+>
+> **Abstract Factory:** I use composition. You hand me to a client, and I create a whole family of products that belong together.
+>
+> **Factory Method:** A whole family? What if someone needs a new kind of product?
+>
+> **Abstract Factory:** Fair. I have to change my interface and every concrete factory. That's my big weakness.
+>
+> **Factory Method:** I only make one product, but it's easy to add a new creator.
+>
+> **Abstract Factory:** And guess what my create methods often are inside? Factory Methods. We work well together.
+
+<Callout tone="orange" label="Common mistake">
+Thinking the Simple Factory "removed" the `if` chain. It moved it. That's the point: the chain now lives in one class that is expected to change, instead of being copied into every place that creates pizzas. A second common slip: adding a new product type (say, `createPepperoni()`) to an Abstract Factory and forgetting that **every** concrete factory must now implement it. Adding a product to a family is the expensive change for Abstract Factory.
+</Callout>
+
+<Callout tone="mint" label="Recap">
+- Every `new` names a concrete class; creation is something that varies.
+- Simple Factory: creation in one class (an idiom, the first step).
+- Factory Method: the superclass owns the process, a subclass decides which product to create.
+- Abstract Factory: one object creates a matching family of products.
+- All three serve the Dependency Inversion and Open–Closed principles.
+</Callout>
+
+<KeyTerms ids={["simple-factory", "factory-method", "abstract-factory"]} />

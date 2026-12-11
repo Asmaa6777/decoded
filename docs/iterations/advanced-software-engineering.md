@@ -4,7 +4,7 @@ Tracks the Advanced Software Engineering course through the rounds in [Build in 
 
 The course follows the lectures, not chapters. Each module is one lecture, labelled **Lecture N** in the registry, and ends with a **Lecture N Practice** lesson holding a scored multiple-choice quiz and a separate set of system and diagram questions.
 
-Lectures: **L1** Foundations of Modern Engineering: The AI-Augmented SDLC · **L2** Foundations of Modern Engineering · **L3** SOLID Principles · **L4** Architectural Views · **L5** Building Software Architecture (with the ten-styles infographic) · **L6** Architecting a Global Music Streaming Platform (added after round 12)
+Lectures: **L1** Foundations of Modern Engineering: The AI-Augmented SDLC · **L2** Foundations of Modern Engineering · **L3** SOLID Principles · **L4** Architectural Views · **L5** Building Software Architecture (with the ten-styles infographic) · **L6** Architecting a Global Music Streaming Platform (added after round 12) · **L7** Design Patterns (added 2026-12-11) · **Labs** Labs 1 to 8, one module labelled **Labs** with no practice lesson; its glossary terms use `lecture: 8` and show "Labs" in the popup (added 2026-12-11)
 
 - [x] 1. Skeleton (whole course)
 - [x] 2. Source fidelity

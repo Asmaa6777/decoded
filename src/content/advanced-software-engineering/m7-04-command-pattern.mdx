@@ -1,0 +1,317 @@
+import { Callout } from "@/components/mdx/MdxComponents";
+import { Term, KeyTerms, BoxDiagram, SequenceDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
+
+# The Command Pattern
+
+You're asked to program a home-automation remote control. It has seven slots, each with an **on** and an **off** button, plus one **undo** button. Each slot can be loaded with any device: a light, a garage door, a stereo, a ceiling fan. The devices come from different vendors, and every vendor's class has different methods.
+
+## The crisis: seven slots, a zoo of vendor APIs
+
+```java
+class Light       { void on(); void off(); }
+class GarageDoor  { void up(); void down(); void stop(); void lightOn(); }
+class Stereo      { void on(); void setCd(); void setVolume(int v); }
+class CeilingFan  { void high(); void medium(); void low(); void off(); }
+// ...and a dozen more vendor classes
+```
+
+There's no common interface. The naive remote looks like this:
+
+```java
+void onButtonPushed(int slot) {
+    if (slots[slot] == garageDoor)  garageDoor.up();
+    else if (slots[slot] == light)  light.on();
+    else if (slots[slot] == fan)    fan.high();
+    // ...
+}
+```
+
+Every new vendor class means editing the remote. And there's no way to support undo: the remote doesn't remember what it did or how to reverse it.
+
+## The diner: a familiar picture of Command
+
+Think of how a diner works:
+
+| In the diner | What they do | Role in the pattern |
+| --- | --- | --- |
+| The customer | decides what they want and creates the order | **client** |
+| The order slip | holds the request: "burger, no onions" | **command** |
+| The waitress | takes the slip and calls `orderUp()` | **invoker** |
+| The cook | knows how to make the meal | **receiver** |
+| `orderUp()` | the one method the waitress ever calls | `execute()` |
+
+**The waitress never knows how to cook a burger.** She just takes the slip and calls `orderUp()`. The slip could say burger, salad or milkshake; she treats them all the same. That decoupling is the whole pattern.
+
+## The Command pattern
+
+The <Term id="command-pattern">Command pattern</Term> turns a request into an object. Every command implements the same tiny interface:
+
+```java
+public interface Command {
+    void execute();
+    void undo();
+}
+```
+
+Each command object bundles a <Term id="receiver">receiver</Term> (the device that does the real work) with the action to perform on it:
+
+```java
+public class LightOnCommand implements Command {
+    private final Light light;                       // the receiver
+    public LightOnCommand(Light light) { this.light = light; }
+
+    public void execute() { light.on(); }
+    public void undo()    { light.off(); }           // the reverse action
+}
+
+public class GarageDoorUpCommand implements Command {
+    private final GarageDoor door;
+    public GarageDoorUpCommand(GarageDoor door) { this.door = door; }
+
+    public void execute() { door.up(); }
+    public void undo()    { door.down(); }
+}
+```
+
+The remote is the <Term id="invoker">invoker</Term>. It holds commands in its slots and calls `execute()`, without knowing what any command does:
+
+```java
+public class RemoteControl {
+    private final Command[] onCommands  = new Command[7];
+    private final Command[] offCommands = new Command[7];
+    private Command lastCommand = new NoCommand();
+
+    public RemoteControl() {
+        Command none = new NoCommand();
+        for (int i = 0; i < 7; i++) { onCommands[i] = none; offCommands[i] = none; }
+    }
+    public void setCommand(int slot, Command on, Command off) {
+        onCommands[slot] = on;
+        offCommands[slot] = off;
+    }
+    public void onButtonWasPushed(int slot) {
+        onCommands[slot].execute();
+        lastCommand = onCommands[slot];
+    }
+    public void undoButtonWasPushed() {
+        lastCommand.undo();
+    }
+}
+```
+
+**Definition:** Command encapsulates a request as an object, letting you parameterize other objects with different requests, queue or log requests, and support undoable operations. It decouples the object that **requests** an action from the object that **performs** it.
+
+<BoxDiagram
+  title="Command: the four roles"
+  width={620}
+  height={260}
+  nodes={[
+    { id: "client", label: "Client\n(sets up the remote)", x: 90, y: 50, w: 150, h: 48 },
+    { id: "inv", label: "RemoteControl (invoker)\nonCommands: Command[]\nsetCommand(slot, on, off)\nonButtonWasPushed(slot)", x: 330, y: 55, w: 220, h: 80, tone: "sky" },
+    { id: "cmd", label: "Command\nexecute()\nundo()", stereo: "interface", x: 330, y: 200, w: 140, h: 64 },
+    { id: "lon", label: "LightOnCommand\nexecute() undo()", x: 530, y: 200, w: 150, h: 44, tone: "violet" },
+    { id: "light", label: "Light (receiver)\non() off()", x: 530, y: 70, w: 140, h: 44 },
+    { id: "none", label: "NoCommand\nexecute() { }", x: 130, y: 200, w: 140, h: 44 },
+  ]}
+  edges={[
+    { from: "client", to: "inv", label: "loads" },
+    { from: "inv", to: "cmd", label: "holds" },
+    { from: "lon", to: "cmd", head: "triangle", dashed: true },
+    { from: "none", to: "cmd", head: "triangle", dashed: true },
+    { from: "lon", to: "light", label: "calls" },
+  ]}
+  caption="The client creates the command, binds it to a receiver, and loads it into the invoker. The invoker only ever sees the Command interface."
+/>
+
+Here is one press of a button, then undo:
+
+<SequenceDiagram
+  title="Slot 0 on, then undo"
+  participants={["Client", "RemoteControl", "LightOnCommand", "Light"]}
+  steps={[
+    { from: 0, to: 1, label: "setCommand(0, lightOn, lightOff)" },
+    { note: "user presses ON for slot 0", at: 1 },
+    { from: 1, to: 2, label: "execute()" },
+    { from: 2, to: 3, label: "on()" },
+    { note: "user presses UNDO", at: 1 },
+    { from: 1, to: 2, label: "undo()" },
+    { from: 2, to: 3, label: "off()" },
+  ]}
+  caption="The remote never calls the light directly. Supporting a new device means writing a new command class; the remote doesn't change."
+/>
+
+## The Null Object
+
+Look at the remote's constructor: every empty slot is filled with a `NoCommand`.
+
+```java
+public class NoCommand implements Command {
+    public void execute() { }
+    public void undo()    { }
+}
+```
+
+Without it, every button method would need `if (onCommands[slot] != null)`. A <Term id="null-object">Null Object</Term> is an object that **does nothing on purpose**, so callers never need a null check. Pressing an empty slot simply does nothing.
+
+## Macro commands: "party mode"
+
+One button that turns on the lights, the stereo and the hot tub, then sets the volume. A <Term id="macro-command">macro command</Term> is a command that holds other commands:
+
+```java
+public class MacroCommand implements Command {
+    private final Command[] commands;
+    public MacroCommand(Command[] commands) { this.commands = commands; }
+
+    public void execute() {
+        for (Command c : commands) c.execute();
+    }
+    public void undo() {                     // reverse order!
+        for (int i = commands.length - 1; i >= 0; i--)
+            commands[i].undo();
+    }
+}
+```
+
+**Why undo in reverse?** Party mode turns the stereo on and then sets the volume to 11. To undo, you must first put the volume back and **then** switch the stereo off. If you switched it off first, "restore the volume" would act on a stereo that's off. Undo unwinds like a stack: the last thing done is the first thing undone.
+
+## Undo and redo with two stacks
+
+A single `lastCommand` gives one level of undo. An editor needs many levels, and redo too. The standard answer is two stacks of commands:
+
+<BoxDiagram
+  title="Two stacks after Type('Hel'), Type('lo'), Bold, Delete(line 3), then one undo"
+  width={520}
+  height={220}
+  nodes={[
+    { id: "uh", label: "UNDO stack", kind: "plain", x: 130, y: 20, w: 120, h: 20 },
+    { id: "u1", label: "Bold(word)", x: 130, y: 60, w: 150, h: 32, tone: "sky" },
+    { id: "u2", label: "Type('lo')", x: 130, y: 100, w: 150, h: 32 },
+    { id: "u3", label: "Type('Hel')", x: 130, y: 140, w: 150, h: 32 },
+    { id: "rh", label: "REDO stack", kind: "plain", x: 390, y: 20, w: 120, h: 20 },
+    { id: "r1", label: "Delete(line 3)", x: 390, y: 140, w: 150, h: 32, tone: "violet" },
+  ]}
+  caption="Top of each stack is at the top. Delete(line 3) was undone, so it moved from the undo stack to the redo stack."
+/>
+
+The three operations:
+
+```java
+class History {
+    private final Deque<Command> undo = new ArrayDeque<>();
+    private final Deque<Command> redo = new ArrayDeque<>();
+
+    void run(Command c)  { c.execute(); undo.push(c); redo.clear(); }
+    void undo() { if (!undo.isEmpty()) { Command c = undo.pop(); c.undo();    redo.push(c); } }
+    void redo() { if (!redo.isEmpty()) { Command c = redo.pop(); c.execute(); undo.push(c); } }
+}
+```
+
+Walk through it:
+
+1. Type "Hel", type "lo", bold a word, delete line 3. Each `run` executes the command and pushes it on the undo stack. Undo stack (top first): Delete, Bold, Type('lo'), Type('Hel').
+2. **Undo:** pop Delete, call its `undo()` (line 3 comes back), push it on the redo stack. That's the picture above.
+3. **Redo:** pop Delete from the redo stack, execute it again, push it back on the undo stack.
+4. **A new command clears redo.** If after step 2 you type something new instead of redoing, the old "Delete" can no longer be redone: history has forked.
+
+## Where Command runs the world
+
+| Use | How it's Command |
+| --- | --- |
+| **Editor undo** | every edit is a command on the history stack |
+| **Saga / transaction rollback** | each step has a compensating action, run in reverse when a later step fails |
+| **Thread pools** | a `Runnable` is a command; the executor is the invoker |
+| **Job queues** | serialized commands wait in a queue for workers |
+| **Event sourcing** | store the commands or events, and replay them to rebuild the state |
+
+The last three only work because a command is an object: you can store it, send it, and run it later. That's what "queue or log requests" in the definition means.
+
+## Command vs Strategy
+
+Both are an interface with one main method and lots of implementations. On a UML diagram they look the same. The difference is intent:
+
+| | Strategy | Command |
+| --- | --- | --- |
+| About | **how** something is done | **what** should be done, and when |
+| Called | right away, by a context that wants a result back | maybe later; can be queued, logged or undone |
+| Remembers | nothing special | enough to reverse itself |
+
+**Name a pattern by its intent, not its shape.**
+
+## Hands-on: rescue the text editor
+
+Here's a monolithic editor. Every operation is a `case`, and undo is impossible because nothing is remembered:
+
+```java
+public class TextEditor {
+    private StringBuilder text = new StringBuilder();
+
+    public void handle(String cmd, String arg) {
+        switch (cmd) {
+            case "insert": text.append(arg); break;
+            case "delete": text.setLength(text.length() - Integer.parseInt(arg)); break;
+            case "upper":  text = new StringBuilder(text.toString().toUpperCase()); break;
+            case "undo":   // ??? no history at all
+                break;
+            default: throw new IllegalArgumentException();
+        }
+    }
+}
+```
+
+**Your task:**
+
+1. Extract an `EditorCommand` interface with `execute()` and `undo()`.
+2. Write one class per case: `InsertCommand`, `DeleteCommand`, `UpperCommand`.
+3. Add a `History` with undo and redo stacks.
+4. Make `handle()` only build and run commands.
+
+**Stretch task:** a `switch` still builds the commands. Move it into a `CommandFactory`, a `Map<String, Function<String, EditorCommand>>`, so adding a "replace" operation touches one registration line.
+
+### Reference solution
+
+```java
+interface EditorCommand { void execute(); void undo(); }
+
+class DeleteCommand implements EditorCommand {
+    private final Document doc;
+    private final int n;
+    private String removed;                        // state captured for undo
+
+    DeleteCommand(Document doc, int n) { this.doc = doc; this.n = n; }
+    public void execute() { removed = doc.removeLast(n); }
+    public void undo()    { doc.append(removed); }
+}
+
+class CommandFactory {                             // stretch task
+    private final Map<String, Function<String, EditorCommand>> registry;
+    CommandFactory(Document doc) {
+        registry = Map.of(
+            "insert", a -> new InsertCommand(doc, a),
+            "delete", a -> new DeleteCommand(doc, Integer.parseInt(a)),
+            "upper",  a -> new UpperCommand(doc));
+    }
+    EditorCommand create(String cmd, String arg) { return registry.get(cmd).apply(arg); }
+}
+```
+
+| Rubric criterion |
+| --- |
+| A command interface with `execute` and `undo` |
+| One class per operation, capturing the state it needs for undo |
+| History with undo and redo, and redo cleared on a new command |
+| The editor has no `switch` on operations |
+| Stretch: a factory registry |
+
+<Callout tone="orange" label="Common mistake">
+A `DeleteCommand.undo()` that can't restore the text, because `execute()` didn't save what it deleted. Undo needs the state **captured at execute time**: the deleted characters, the old volume, the previous fan speed. If `undo()` tries to work it out afterwards, the information is already gone. The same goes for `UpperCommand`: it must remember the text before it was upper-cased, because you can't "lower-case back" a mix of capitals.
+</Callout>
+
+<Callout tone="mint" label="Recap">
+- Command turns a request into an object with `execute()` and usually `undo()`.
+- Client creates and binds the command; the invoker calls it; the receiver does the work.
+- Null Object removes null checks; a macro command undoes in reverse.
+- Two stacks give unlimited undo and redo; a new command clears redo.
+- Command and Strategy share a shape but not an intent: *what and when* versus *how*.
+</Callout>
+
+<KeyTerms ids={["command-pattern", "receiver", "invoker", "null-object", "macro-command"]} />

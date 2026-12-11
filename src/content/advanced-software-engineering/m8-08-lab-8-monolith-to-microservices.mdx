@@ -1,0 +1,451 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { Term, KeyTerms, BoxDiagram, DiagramTabs, SequenceDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
+
+# Lab 8: From Monolith to Microservices
+
+CampusHub is a small app where students enroll in courses and pay for them. It's one Spring Boot program with one class doing everything. It works fine for most of the year. Then registration week arrives, enrollment traffic jumps fifty times, and the whole app slows down, including the parts that have nothing to do with enrolling. A declined card in the payment code throws an exception, and the student ends up enrolled without paying.
+
+Neither problem is a typo you can fix in one line. Both come from **where the code lives and what each part depends on**. That's architecture. This lab takes CampusHub apart twice: first into microservices along its business boundaries, then into services that talk through events instead of waiting on each other.
+
+## Four ways to arrange the same code
+
+You met architecture styles in [Lecture 5](/courses/advanced-software-engineering/ten-styles-at-a-glance). This lab uses four of them on one system.
+
+<DiagramTabs
+  title="CampusHub, four ways"
+  tabs={[
+    {
+      label: "Layered",
+      width: 560,
+      height: 210,
+      nodes: [
+        { id: "p", label: "Presentation (UI / REST API)", x: 280, y: 40, w: 360, h: 40, tone: "sky" },
+        { id: "b", label: "Business logic", x: 280, y: 105, w: 360, h: 40, tone: "violet" },
+        { id: "d", label: "Data access", x: 280, y: 170, w: 360, h: 40, tone: "mint" },
+      ],
+      edges: [{ from: "p", to: "b" }, { from: "b", to: "d" }],
+      caption: "Code is split into horizontal layers. Each layer calls only the one below it.",
+    },
+    {
+      label: "Monolith",
+      width: 560,
+      height: 200,
+      nodes: [
+        { id: "box", label: "", x: 280, y: 95, w: 480, h: 150, kind: "package", stereo: "one process, one deploy" },
+        { id: "e", label: "Enrollment", x: 145, y: 100, w: 120, h: 40 },
+        { id: "bl", label: "Billing", x: 280, y: 100, w: 110, h: 40 },
+        { id: "c", label: "Catalog", x: 415, y: 100, w: 110, h: 40 },
+        { id: "db", label: "one database", x: 280, y: 155, w: 150, h: 34, kind: "store" },
+      ],
+      edges: [],
+      caption: "Every domain is built, deployed and run together. One memory leak can take down all of it.",
+    },
+    {
+      label: "Microservices",
+      width: 600,
+      height: 220,
+      nodes: [
+        { id: "g", label: "API Gateway", x: 300, y: 35, w: 140, h: 36, tone: "sky" },
+        { id: "e", label: "Enrollment\nservice", x: 120, y: 110, w: 120, h: 46 },
+        { id: "bl", label: "Billing\nservice", x: 300, y: 110, w: 120, h: 46 },
+        { id: "c", label: "Catalog\nservice", x: 480, y: 110, w: 120, h: 46 },
+        { id: "d1", label: "Enrollment DB", x: 120, y: 185, w: 120, h: 32, kind: "store" },
+        { id: "d2", label: "Billing DB", x: 300, y: 185, w: 110, h: 32, kind: "store" },
+        { id: "d3", label: "Catalog DB", x: 480, y: 185, w: 110, h: 32, kind: "store" },
+      ],
+      edges: [
+        { from: "g", to: "e" }, { from: "g", to: "bl" }, { from: "g", to: "c" },
+        { from: "e", to: "d1" }, { from: "bl", to: "d2" }, { from: "c", to: "d3" },
+      ],
+      caption: "Each service owns one business capability and its own data, and deploys on its own.",
+    },
+    {
+      label: "Event-driven",
+      width: 600,
+      height: 190,
+      nodes: [
+        { id: "e", label: "Enrollment", x: 90, y: 90, w: 120, h: 40 },
+        { id: "bus", label: "event broker\n\"StudentEnrolled\"", x: 290, y: 90, w: 150, h: 50, tone: "mint" },
+        { id: "bl", label: "Billing", x: 500, y: 40, w: 110, h: 36 },
+        { id: "n", label: "Notification", x: 500, y: 95, w: 110, h: 36 },
+        { id: "a", label: "Analytics", x: 500, y: 150, w: 110, h: 36 },
+      ],
+      edges: [
+        { from: "e", to: "bus", label: "publish" },
+        { from: "bus", to: "bl", dashed: true }, { from: "bus", to: "n", dashed: true }, { from: "bus", to: "a", dashed: true },
+      ],
+      caption: "Enrollment announces what happened. Whoever cares listens. Neither side knows the other exists.",
+    },
+  ]}
+/>
+
+| Style | One-line idea | CampusHub example |
+| --- | --- | --- |
+| <Term id="layered-architecture">Layered</Term> | split by technical job: UI, logic, data | controller, service, repository |
+| <Term id="monolith">Monolith</Term> | one deployable unit holding every domain | today's CampusHub |
+| <Term id="microservices">Microservices</Term> | one small service per business capability, each with its own data | Enrollment, Billing, Catalog |
+| Event-driven | services react to announcements instead of calling each other | Billing listens for "StudentEnrolled" |
+
+These aren't exclusive. Each microservice is usually layered inside, and microservices often talk through events.
+
+### Where do you cut? Bounded contexts
+
+Splitting a monolith at random makes things worse: two services that have to call each other for every request are a monolith with a network in the middle. You cut along the business, and <Term id="domain-driven-design">Domain-Driven Design (DDD)</Term> is the method for finding where. It designs software around the business domain and the words the business people actually use, called the <Term id="ubiquitous-language">ubiquitous language</Term>.
+
+A <Term id="bounded-context">bounded context</Term> is a boundary inside which each word has exactly one meaning. "Course" is a good example. To the catalog team, a course is a title, a description and a price. To the enrollment team, it's a set of seats and a list of students. To billing, it's just a line item with an amount. Three models of "course", three contexts, three candidate services.
+
+<BoxDiagram
+  title="One word, three meanings"
+  width={640}
+  height={170}
+  nodes={[
+    { id: "c", label: "Catalog context\ncourse = title,\ndescription, price", x: 110, y: 85, w: 180, h: 80, tone: "sky" },
+    { id: "e", label: "Enrollment context\ncourse = seats +\nenrolled students", x: 320, y: 85, w: 180, h: 80, tone: "violet" },
+    { id: "b", label: "Billing context\ncourse = an invoice\nline with an amount", x: 530, y: 85, w: 180, h: 80, tone: "mint" },
+  ]}
+  edges={[]}
+  caption="When the same word needs different data in different places, you've found a boundary."
+/>
+
+## Part 1: read the monolith
+
+Create a project at start.spring.io with the Spring Web dependency, then replace the main class with this file.
+
+```java
+package com.example.campushub;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.stereotype.Service;
+import java.util.*;
+
+@SpringBootApplication
+public class CampusHubApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(CampusHubApplication.class, args);
+    }
+}
+
+@RestController
+@RequestMapping("/api")
+class CampusController {
+    private final CampusService campusService;
+    public CampusController(CampusService campusService) { this.campusService = campusService; }
+
+    @PostMapping("/enroll")
+    public String enrollStudent(@RequestParam String studentId, @RequestParam String courseId) {
+        return campusService.enrollAndBillStudent(studentId, courseId);
+    }
+}
+
+@Service
+class CampusService {
+    private final Map<String, String> studentProfiles = new HashMap<>(Map.of("S101", "Mona"));
+    private final Map<String, Double> courseCatalog   = new HashMap<>(Map.of("CS101", 500.0));
+    private final Map<String, List<String>> enrollments = new HashMap<>();
+
+    public String enrollAndBillStudent(String studentId, String courseId) {
+        if (!studentProfiles.containsKey(studentId)) return "Error: Student not found.";
+        if (!courseCatalog.containsKey(courseId))    return "Error: Course not found.";
+
+        enrollments.computeIfAbsent(studentId, k -> new ArrayList<>()).add(courseId);
+
+        // Synchronous coupling: enrollment waits for billing, and is already saved
+        processPayment(studentId, courseCatalog.get(courseId));
+        return "Successfully enrolled and billed!";
+    }
+
+    private void processPayment(String studentId, double amount) {
+        System.out.println("Charged $" + amount + " to " + studentId);
+    }
+}
+```
+
+Run it and send one request:
+
+```bash
+mvn spring-boot:run
+curl -X POST "http://localhost:8080/api/enroll?studentId=S101&courseId=CS101"
+```
+
+Answer these yourself, without AI, before reading on:
+
+<ModelAnswer title="Code review: five questions about the monolith">
+
+1. **Failure flaw.** Enrollment is saved before payment runs. What happens if `processPayment` throws, for example on a declined card?
+   The exception stops the method, but the enrollment line already ran. The student is enrolled and was never charged. In a real database you'd need a transaction around both steps, and once they're in separate services, even that isn't available.
+
+2. **Responsibilities.** How many business domains live inside `CampusService`?
+   At least three: student profiles, the course catalog with prices, and enrollment, plus a fourth (billing) in `processPayment`. That's an [SRP](/courses/advanced-software-engineering/design-principles-and-srp) violation at the architecture level: four teams' worth of reasons to change one class.
+
+3. **Shared data.** Which domains read `courseCatalog`?
+   The catalog itself, enrollment (to check the course exists) and billing (to read the price). If the catalog team renames a field while billing is mid-change, one of them breaks the other.
+
+4. **Scale.** In registration week, enrollment gets 50 times the traffic. What do you have to scale?
+   Everything. The monolith is one unit, so you run more copies of all of it, billing and catalog included, even though only enrollment is busy.
+
+5. **Find the words.** Group: student, profile, course, title, price, enroll, seat, charge, invoice, payment.
+   One reasonable grouping: **Catalog** (course, title, price), **Enrollment** (enroll, seat, student), **Billing** (charge, invoice, payment). Each group is a candidate bounded context.
+
+</ModelAnswer>
+
+## Monolith vs microservices: the real trade-off
+
+Microservices fix every problem in the list above and introduce new ones. The comparison:
+
+| | Monolith | Microservices |
+| --- | --- | --- |
+| Deployment | one unit, simple | many units, needs automation ([Docker](/courses/advanced-software-engineering/lab-3-docker), [CI/CD](/courses/advanced-software-engineering/lab-4-ci-cd)) |
+| Scaling | scale everything together | scale only the busy service |
+| Failure | one failure can crash all of it | failures can be isolated, but now the network can fail |
+| Data consistency | one database, easy transactions | one database per service, so keeping data consistent is hard |
+| Team fit | small team, early product | several teams, clear domains |
+
+The last row is often the deciding one. A team of four building a new product rarely benefits from microservices: they pay the cost of the network, the deployments and the consistency problems, and get no benefit from independent teams because there's only one team. "Start with a well-organized monolith, split when a boundary hurts" is common advice for that reason.
+
+<Callout tone="orange" label="Common mistake">
+Splitting the code into services but keeping one shared database. It looks like microservices on the diagram, but if Billing reads the Catalog's tables directly, the catalog team still can't change their schema without breaking billing, and you can't deploy them independently. Each service owns its data; other services ask for it through an API or keep their own copy updated by events.
+</Callout>
+
+## Part 2: ask an AI for a microservice design
+
+Give the monolith to an AI and chain three prompts, each building on the last.
+
+**Prompt 1: find the bounded contexts.**
+
+```text
+Act as a software architect experienced in Domain-Driven Design. Analyze the Java
+Spring Boot monolith below. Identify the bounded contexts. For each context, list: its
+responsibility, the data it owns, its ubiquitous-language terms, and which other
+contexts it depends on. Do not write code yet.
+```
+
+**Prompt 2: design the services and draw them.**
+
+```text
+Break CampusService into microservices based on these bounded contexts (Enrollment,
+Billing, Catalog). Each service must own its own database. Output a Mermaid.js
+flowchart showing the services, their databases, an API Gateway, and how the services
+communicate. Mark synchronous calls with solid arrows and asynchronous events with
+dotted arrows.
+```
+
+**Prompt 3: draw the enrollment over time.**
+
+```text
+Now output a Mermaid.js sequence diagram for a student enrolling in CS101, from the
+client request through the gateway to every service involved, including the event
+that triggers billing.
+```
+
+A good result for Prompt 3 looks something like this:
+
+<SequenceDiagram
+  title="Enrolling in CS101 across services"
+  participants={["Client", "API Gateway", "Enrollment", "Catalog", "Broker", "Billing"]}
+  steps={[
+    { from: 0, to: 1, label: "POST /enroll" },
+    { from: 1, to: 2, label: "enroll(S101, CS101)" },
+    { from: 2, to: 3, label: "course exists? price?" },
+    { from: 3, to: 2, label: "yes, 500", dashed: true },
+    { note: "save enrollment", at: 2 },
+    { from: 2, to: 4, label: "StudentEnrolled" },
+    { from: 2, to: 1, label: "202 Accepted", dashed: true },
+    { from: 1, to: 0, label: "202 Accepted", dashed: true },
+    { from: 4, to: 5, label: "StudentEnrolled", dashed: true },
+    { note: "charge 500 later", at: 5 },
+  ]}
+  caption="The client gets an answer before billing runs. Payment happens afterwards, on Billing's own schedule."
+/>
+
+Notice the response is **202 Accepted**, not 200 OK. 202 means "your request was accepted and will be finished later": the enrollment is saved, but payment hasn't happened yet. That's the honest answer when part of the work is asynchronous.
+
+**Check the AI's work.** Paste each diagram into mermaid.live and go through this list:
+
+- Does every service have its own database, or did the AI draw a shared one?
+- Does Enrollment call Catalog synchronously for the price, as above? That's acceptable for a small system, but if Catalog is down, nobody can enroll. The alternative is for Enrollment to keep a local copy of course prices, updated by "CoursePriceChanged" events.
+- Is every arrow backed by something real in the code or the requirements?
+- Did the AI invent services that aren't in the domain, such as a Notification service? For three domains and one team, that may be over-engineering.
+- Does the sequence diagram show what happens when Billing is down? (With a broker, the event waits in the queue until Billing comes back. That's the point.)
+
+## Part 3: from waiting to announcing
+
+[Lecture 5](/courses/advanced-software-engineering/pipe-and-filter-and-messaging) compared synchronous and asynchronous messaging. Here's the difference you can measure:
+
+| Synchronous | Asynchronous |
+| --- | --- |
+| The caller sends a request and **blocks** until the receiver finishes. | The caller sends a message and **moves on at once**. |
+| If the receiver is slow or down, so is the caller: a failure chain. | Faster and more resilient, but error handling gets harder. |
+
+Event-driven architecture is the [Observer pattern](/courses/advanced-software-engineering/observer-pattern) applied across a whole system. The thing being announced is a <Term id="domain-event">domain event</Term>: a fact, named in the past tense, about something that already happened in the business, like `StudentEnrolled` or `PaymentDeclined`. Adding a Notification or Analytics service needs zero changes to Enrollment; they just start listening.
+
+### The synchronous starting point
+
+```java
+@RestController
+@RequestMapping("/api/enroll")
+public class EnrollmentController {
+    @Autowired
+    private BillingService billingService;          // tightly coupled
+
+    @PostMapping("/{studentId}")
+    public String enroll(@PathVariable String studentId) {
+        System.out.println("Saving enrollment to database...");
+        billingService.chargeStudent(studentId, 1000.0);   // the request blocks here
+        return "Enrolled successfully";
+    }
+}
+
+@Service
+class BillingService {
+    public void chargeStudent(String studentId, double amount) {
+        System.out.println("Processing credit card for " + studentId);
+    }
+}
+```
+
+**Feel the blocking.** Add `Thread.sleep(3000);` inside `chargeStudent` (wrapped in try/catch) and time the request:
+
+```bash
+time curl -X POST http://localhost:8080/api/enroll/S101
+```
+
+The student waits three seconds for a payment they don't need to see right away.
+
+<ModelAnswer title="Review: four questions about the synchronous controller">
+
+1. **What does `EnrollmentController` need to know about Billing? Should it?** It knows the class exists, its method name, its parameters and the amount. It shouldn't need any of that: enrolling is the controller's job; charging is someone else's.
+2. **If we add a Notification service that emails the student, how many lines of the controller change?** At least two: a new field and a new call. Every new reaction means editing the controller again, which breaks the [Open-Closed Principle](/courses/advanced-software-engineering/open-closed-principle).
+3. **How would constructor injection help?** With `@Autowired` on a field, the dependency is hidden inside the class. A constructor parameter shows it in the class's public shape, so you can see it, and pass a fake one in a test without Spring.
+4. **What must you mock to unit-test `enroll`?** `BillingService`. The test of enrolling depends on billing, which is exactly the coupling we want to remove.
+
+</ModelAnswer>
+
+### Ask an AI for the event-driven refactor
+
+**Prompt 1: decouple with Spring events.**
+
+```text
+Refactor this Spring Boot code to use an Event-Driven Architecture. Remove the
+BillingService dependency from the EnrollmentController. Instead, have the controller
+publish a custom StudentEnrolledEvent using Spring's ApplicationEventPublisher. Create
+an @EventListener in the BillingService to listen for this event asynchronously. Use
+constructor injection.
+```
+
+The shape you're looking for:
+
+```java
+public record StudentEnrolledEvent(String studentId) {}
+
+@RestController
+@RequestMapping("/api/enroll")
+public class EnrollmentController {
+    private final ApplicationEventPublisher events;
+    public EnrollmentController(ApplicationEventPublisher events) { this.events = events; }
+
+    @PostMapping("/{studentId}")
+    @ResponseStatus(HttpStatus.ACCEPTED)                       // 202
+    public String enroll(@PathVariable String studentId) {
+        System.out.println("Saving enrollment to database...");
+        events.publishEvent(new StudentEnrolledEvent(studentId)); // announce, don't call
+        return "Enrollment accepted";
+    }
+}
+
+@Service
+class BillingService {
+    @Async                                                     // run on another thread
+    @EventListener
+    public void on(StudentEnrolledEvent e) {
+        System.out.println("Processing credit card for " + e.studentId());
+    }
+}
+```
+
+The controller no longer mentions Billing at all.
+
+<BoxDiagram
+  title="Before and after: who depends on whom"
+  width={640}
+  height={160}
+  nodes={[
+    { id: "c1", label: "EnrollmentController", x: 100, y: 45, w: 170, h: 36 },
+    { id: "b1", label: "BillingService", x: 100, y: 125, w: 150, h: 36, tone: "orange" },
+    { id: "c2", label: "EnrollmentController", x: 410, y: 45, w: 170, h: 36 },
+    { id: "ev", label: "StudentEnrolledEvent", x: 540, y: 125, w: 170, h: 36, tone: "mint" },
+    { id: "b2", label: "BillingService", x: 330, y: 125, w: 150, h: 36 },
+  ]}
+  edges={[
+    { from: "c1", to: "b1", label: "calls and waits" },
+    { from: "c2", to: "ev", label: "publishes" },
+    { from: "b2", to: "ev", label: "listens", dashed: true },
+  ]}
+  caption="After the refactor, both sides depend only on the event. Either can change or be replaced alone."
+/>
+
+**Prompt 2: write the tests.** A refactor is only an improvement if a test proves it.
+
+```text
+Write JUnit 5 tests for the EnrollmentController. Test 1: a plain unit test with
+Mockito that verifies a StudentEnrolledEvent with the right studentId is published.
+Test 2: a @WebMvcTest slice test using @RecordApplicationEvents that calls POST
+/api/enroll/S101, expects HTTP 202, and asserts exactly one StudentEnrolledEvent was
+published. The tests must not reference BillingService, to prove the controller is
+fully decoupled.
+```
+
+**Check the AI's work.** This is where AI output most often looks right and isn't:
+
+- Does `EnrollmentController` still import or reference `BillingService` anywhere? It must not.
+- Is the listener really asynchronous? A plain `@EventListener` runs on the **same thread** as the publisher, so the request still waits. True async needs `@Async` on the listener **and** `@EnableAsync` on a configuration class. Put the `Thread.sleep(3000)` back and time the request again: if it still takes three seconds, it isn't async.
+- Do the tests actually fail if you put the direct `billingService.chargeStudent(...)` call back? If not, they aren't testing the decoupling. (That's the [mutation test](/courses/advanced-software-engineering/lab-6-software-testing) idea from Lab 6.)
+
+## Quick check
+
+<Quiz
+  practice
+  courseSlug="advanced-software-engineering"
+  lessonSlug="lab-8-monolith-to-microservices"
+  questions={[
+    {
+      id: "m1",
+      prompt: "A team splits its app into five services that all read and write the same database tables. What have they built?",
+      options: [
+        { id: "a", text: "Proper microservices" },
+        { id: "b", text: "A distributed monolith: services can't change or deploy independently" },
+        { id: "c", text: "An event-driven system" },
+        { id: "d", text: "A layered architecture" },
+      ],
+      correctOptionId: "b",
+      explanation: "Shared tables couple the services as tightly as before, plus a network between them. Each service should own its data.",
+    },
+    {
+      id: "m2",
+      prompt: "After the refactor, the enroll endpoint returns 202 Accepted. What does 202 tell the client?",
+      options: [
+        { id: "a", text: "Everything, including payment, is done" },
+        { id: "b", text: "The request failed" },
+        { id: "c", text: "The request was accepted; some of the work will finish later" },
+        { id: "d", text: "The client should retry" },
+      ],
+      correctOptionId: "c",
+      explanation: "Enrollment is saved, but billing runs asynchronously after the response. 202 says exactly that.",
+    },
+    {
+      id: "m3",
+      prompt: "A @EventListener is added but the request still takes 3 seconds when billing sleeps. What is missing?",
+      options: [
+        { id: "a", text: "A second publisher" },
+        { id: "b", text: "@Async on the listener and @EnableAsync in configuration" },
+        { id: "c", text: "A shared database" },
+        { id: "d", text: "A synchronous call to billing" },
+      ],
+      correctOptionId: "b",
+      explanation: "Plain Spring event listeners run on the publisher's thread. @Async plus @EnableAsync moves them to another thread.",
+    },
+  ]}
+/>
+
+<KeyTerms ids={["layered-architecture", "monolith", "microservices", "domain-driven-design", "ubiquitous-language", "bounded-context", "domain-event"]} />

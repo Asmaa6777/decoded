@@ -27,11 +27,13 @@ describe("Advanced Software Engineering course", () => {
   it("is registered, available and organized by lecture", () => {
     expect(course).toBeDefined();
     expect(course.status).toBe("available");
-    expect(course.modules.map((m) => m.label)).toEqual(["Lecture 1", "Lecture 2", "Lecture 3", "Lecture 4", "Lecture 5", "Lecture 6"]);
+    expect(course.modules.map((m) => m.label)).toEqual(["Lecture 1", "Lecture 2", "Lecture 3", "Lecture 4", "Lecture 5", "Lecture 6", "Lecture 7", "Labs"]);
   });
 
+  const lectures = course.modules.filter((m) => m.label.startsWith("Lecture"));
+
   it("ends every lecture with a practice lesson that has a scored quiz and system/diagram questions", () => {
-    course.modules.forEach((m, i) => {
+    lectures.forEach((m, i) => {
       const last = m.lessons[m.lessons.length - 1];
       expect(last.kind).toBe("quiz");
       expect(last.slug).toBe(`lecture-${i + 1}-practice`);
@@ -98,7 +100,7 @@ describe("Advanced Software Engineering course", () => {
   });
 
   it("covers every content lesson in its lecture's scored quiz, and points each question back to its lesson", () => {
-    course.modules.forEach((m, i) => {
+    lectures.forEach((m, i) => {
       const quiz = `lecture-${i + 1}-practice`;
       const qs = bank.filter((q) => q.quiz === quiz);
       expect(qs.length, quiz).toBeGreaterThanOrEqual(10);
@@ -117,11 +119,11 @@ describe("Advanced Software Engineering course", () => {
 });
 
 describe("glossary popups", () => {
-  it("every entry is short and names a lecture from 1 to 6", () => {
+  it("every entry is short and names a lecture from 1 to 7, or 8 for the labs", () => {
     for (const [id, e] of Object.entries(glossary)) {
       expect(e.definition.length, id).toBeLessThan(260);
       expect(e.lecture, id).toBeGreaterThanOrEqual(1);
-      expect(e.lecture, id).toBeLessThanOrEqual(6);
+      expect(e.lecture, id).toBeLessThanOrEqual(8);
     }
   });
 
