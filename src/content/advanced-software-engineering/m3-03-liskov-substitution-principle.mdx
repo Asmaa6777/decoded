@@ -3,6 +3,8 @@ import { Term, KeyTerms, BoxDiagram, DiagramTabs, OccupancyGridLsp } from "@/com
 
 # The Liskov Substitution Principle
 
+A function that computes a rectangle's area works for every rectangle you give it. Then someone passes in a `Square` subclass. Setting its width quietly changes its height too, so the function returns the wrong area, and nobody touched the function. The subclass broke a promise its parent made. This lesson is about that promise, first in this small example and then in car software, where a broken promise can mean a missed obstacle. The rule is:
+
 > **Subtypes must be substitutable for their base types.**
 
 Barbara Liskov's 1987 version is more precise:
@@ -10,6 +12,30 @@ Barbara Liskov's 1987 version is more precise:
 > If S is a subtype of T, then objects of type T may be replaced with objects of type S without breaking the correctness of the program.
 
 In plain words: any code written for the base type must keep working, correctly, when you hand it a subtype. That's the <Term id="lsp">Liskov Substitution Principle</Term>.
+
+### The square that broke a rectangle
+
+```java
+class Rectangle {
+    protected int width, height;
+    void setWidth(int w)  { width = w; }
+    void setHeight(int h) { height = h; }
+    int area() { return width * height; }
+}
+
+class Square extends Rectangle {          // "a square is a rectangle", so inherit?
+    void setWidth(int w)  { width = w; height = w; }   // keep the sides equal
+    void setHeight(int h) { width = h; height = h; }
+}
+
+int stretch(Rectangle r) {
+    r.setWidth(5);
+    r.setHeight(4);
+    return r.area();                      // the caller expects 5 * 4 = 20
+}
+```
+
+`stretch(new Rectangle())` returns 20. `stretch(new Square())` returns 16: setting the height to 4 also set the width to 4. `Rectangle` promised that setting the height leaves the width alone, and `Square` broke that promise. The code compiles, the types match, and the answer is wrong. "Is a" in everyday speech isn't enough; the subtype must keep the base type's promises. The rest of this lesson names those promises (contracts) and shows the same bug in car software.
 
 ## Contracts
 
@@ -22,8 +48,8 @@ The "promises" form the type's <Term id="behavioral-contract">behavioral contrac
 
 **The contract rule:** <Term id="precondition">preconditions</Term> cannot be strengthened in a subtype, and <Term id="postcondition">postconditions</Term> cannot be weakened.
 
-- *Stronger precondition* = the subtype demands more from callers than the base did (e.g. "z must also be given").
-- *Weaker postcondition* = the subtype guarantees less than the base did (e.g. "`isFree` might mean anything now").
+- *Stronger precondition* = the subtype demands more from callers than the base did (for example, "z must also be given").
+- *Weaker postcondition* = the subtype guarantees less than the base did (for example, "`isFree` might mean anything now").
 
 ## The violation: OccupancyGrid → OccupancyGrid3D
 
@@ -210,7 +236,7 @@ Three relationships to tell apart:
 | --- | --- |
 | the subtype keeps the base type's *entire* contract (LSP) | you only need part of another class's behavior |
 | the relationship is fixed and never changes at runtime | behavior must be swapped at runtime |
-| e.g. `EmergencyBraking implements AdasFunction` | e.g. `OccupancyGrid3D` contains `OccupancyGrid` layers |
+| for example `EmergencyBraking implements AdasFunction` | for example `OccupancyGrid3D` contains `OccupancyGrid` layers |
 
 **Golden rule: prefer delegation to inheritance.** Before typing `extends`, ask: *"Can every caller of the base type safely use my subtype without knowing it?"* If not, delegate.
 
