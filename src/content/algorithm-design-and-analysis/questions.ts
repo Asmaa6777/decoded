@@ -91,7 +91,7 @@ export const questions: Question[] = [
       { id: "d", text: "O(n²), to store every subproblem combination" },
     ],
     correctOptionId: "a",
-    explanation: "Merging two sorted subarrays requires secondary memory to hold elements while comparing and copying them back into the main array, requiring O(n) auxiliary heap memory. Option B describes in-place algorithms like selection, bubble, and insertion sort. Option C describes the call-stack memory of quick sort. Option D is incorrect.",
+    explanation: "Merging two sorted subarrays requires secondary memory to hold elements while comparing and copying them back into the main array, requiring O(n) auxiliary heap memory. Option B describes in-place algorithms like selection, bubble, and insertion sort. Option C describes the call-stack memory of quick sort. Option D is incorrect because merge sort never builds a quadratic table of element combinations.",
   },
   {
     id: "algorithm-design-and-analysis/sorting-quiz/q7",
@@ -106,7 +106,7 @@ export const questions: Question[] = [
       { id: "d", text: "It doesn't; Quick sort runs in O(n log n) time on all inputs" },
     ],
     correctOptionId: "a",
-    explanation: "On a pre-sorted array, picking the first element selects the extreme minimum element every time. Each partition step peels off only 1 element, producing n recursive levels and n + (n − 1) + ... + 1 = n(n − 1)/2 = O(n²) comparisons. Option B is wrong because partitioning always takes linear O(n) time. Option C is absurd. Option D is false for naive first-element pivot quick sort.",
+    explanation: "On a pre-sorted array, picking the first element selects the extreme minimum element every time. Each partition step peels off only 1 element, producing n recursive levels and n + (n − 1) + ... + 1 = n(n − 1)/2 = O(n²) comparisons. Option B is wrong because partitioning always takes linear O(n) time. Option C is false because partitioning runs directly on any input order without un-sorting first. Option D is false for naive first-element pivot quick sort.",
   },
   {
     id: "algorithm-design-and-analysis/sorting-quiz/q8",
@@ -210,7 +210,7 @@ export const questions: Question[] = [
       { id: "d", text: "Recursive" },
     ],
     correctOptionId: "c",
-    explanation: "Once a greedy choice is made, it is irrevocable: it is never reconsidered or undone. This keeps greedy algorithms fast and simple, though it can cause them to miss the global optimum if an early decision was suboptimal. Option A (Reversible) is incorrect because greedy algorithms do not backtrack. Option B (Random) is incorrect because greedy choices follow deterministic local criteria. Option D (Recursive) is incorrect because greedy algorithms are typically implemented as iterative loops.",
+    explanation: "Once a greedy choice is made, it is irrevocable: it is never reconsidered or undone. This keeps greedy algorithms fast and simple, though it can cause them to miss the global optimum if an early decision was suboptimal. Option A (Reversible) is incorrect because greedy algorithms do not backtrack. Option B (Random) is incorrect because greedy choices follow deterministic local criteria. Option D (Recursive) is incorrect because greedy algorithms are usually implemented as iterative loops.",
   },
   {
     id: "algorithm-design-and-analysis/final-quiz/q7",

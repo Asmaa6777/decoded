@@ -18,7 +18,7 @@ static long fib(int n) {
 }
 ```
 
-This implementation is correct, but extraordinarily slow. Computing `fib(5)` calculates `fib(3)` twice, `fib(2)` three times, and `fib(1)` five times. The same subproblems are recalculated repeatedly. In fact, the number of recursive calls made to `fib(k)` is itself a Fibonacci number! The total number of recursive calls [grows exponentially](/courses/algorithm-design-and-analysis/counting-steps#getting-the-big-o-without-the-algebra), scaling by roughly 1.6 with each increase in $n$, making **$O(2^n)$** an upper bound. A call to `fib(50)` triggers billions of operations.
+This implementation is correct, but very slow. Computing `fib(5)` calculates `fib(3)` twice, `fib(2)` three times, and `fib(1)` five times. The same subproblems are recalculated repeatedly. The number of recursive calls made to `fib(k)` is itself a Fibonacci number. The total number of recursive calls [grows exponentially](/courses/algorithm-design-and-analysis/counting-steps#getting-the-big-o-without-the-algebra), scaling by roughly 1.6 with each increase in $n$, making **$O(2^n)$** an upper bound. A call to `fib(50)` triggers billions of operations.
 
 *(Recursion call-stack space):* While naive recursive Fibonacci takes $O(2^n)$ time, its maximum recursion call-stack depth is only $n$ active frames. Therefore, its auxiliary call-stack memory is $O(n)$, not $O(2^n)$.
 
@@ -67,7 +67,7 @@ This same concept of state compression will later allow us to compress the 2D kn
 
 ## The 0/1 knapsack problem
 
-Imagine you have a knapsack that can hold at most a total weight of $W$. You are given $n$ items, each having a weight $w_i$ and a value $v_i$. The objective is to select the most valuable [subset](/courses/discrete-mathematics/sets#subsets) of items that fits within the capacity limit. In textbooks, value is often called the **benefit** or **profit**, with arrays labeled `wt` and `val`. Each item is indivisible: you either take it (1) or leave it (0), giving the **0/1 knapsack problem** its name.
+Imagine you have a knapsack that can hold at most a total weight of $W$. You are given $n$ items, each having a weight $w_i$ and a value $v_i$. The objective is to select the highest-value [subset](/courses/discrete-mathematics/sets#subsets) of items that fits within the capacity limit. In textbooks, value is often called the **benefit** or **profit**, with arrays labeled `wt` and `val`. Each item is indivisible: you either take it (1) or leave it (0), giving the **0/1 knapsack problem** its name.
 
 *(Discrete capacity requirement):* Dynamic programming requires the item weights $w_i$ and the knapsack capacity $W$ to be non-negative integers so they can serve as discrete array indices $0, 1, 2, \ldots, W$. If weights are continuous real numbers (such as $w_1 = 3.75\text{ kg}$), table column indexing cannot be used; such continuous problems are solved using branch-and-bound or fractional approximations.
 
@@ -178,7 +178,7 @@ The table contains $(n + 1) \times (W + 1)$ cells, and each cell requires $O(1)$
 Compare this with exhaustive brute-force search at $O(2^n)$. For 100 items and a capacity of 1,000, dynamic programming evaluates 100,000 cell updates instead of $2^{100} \approx 10^{30}$ subset combinations.
 
 <Callout tone="violet" label="The fine print">
-While $O(nW)$ appears polynomial at first glance, $W$ is a numeric value rather than a count of distinct input items. Adding one digit to the representation of $W$ multiplies its numeric value by ten and widens the table tenfold. Because the size of the input is measured in the number of bits required to encode $W$, the running time is exponential with respect to input length, an efficiency known as **[pseudo-polynomial](/courses/advanced-algorithms/p-and-np#np-complete)** time. This is why 0/1 knapsack remains NP-complete: dynamic programming solves it efficiently when capacity $W$ is small, but does not provide a general polynomial-time solution for arbitrarily large numbers.
+While $O(nW)$ appears polynomial at first glance, $W$ is a numeric value, not a count of distinct input items. Adding one digit to the representation of $W$ multiplies its numeric value by ten and widens the table tenfold. Because the size of the input is measured in the number of bits required to encode $W$, the running time is exponential with respect to input length, an efficiency known as **[pseudo-polynomial](/courses/advanced-algorithms/p-and-np#np-complete)** time. This is why 0/1 knapsack remains NP-complete: dynamic programming solves it efficiently when capacity $W$ is small, but does not provide a general polynomial-time solution for arbitrarily large numbers.
 </Callout>
 
 ## DP vs. greedy vs. divide and conquer
@@ -282,7 +282,7 @@ Two indexing details to keep in mind:
 
 ### Part 1: Midterm and written exam questions
 
-**1.** *(0/1 Knapsack full table hand calculation)* Lecture 8 (Slides 4–25) presents the classic 0/1 knapsack example with four items and capacity $W = 5$:
+**1.** *(0/1 Knapsack full table hand calculation)* Trace the classic 0/1 knapsack example with four items and capacity $W = 5$:
 - Item 1: weight $w_1 = 3$, value $v_1 = 100$
 - Item 2: weight $w_2 = 2$, value $v_2 = 20$
 - Item 3: weight $w_3 = 4$, value $v_3 = 60$
@@ -428,8 +428,8 @@ Two indexing details to keep in mind:
    $$
    V_{\text{buggy}}[i, w] = \max\big(V[i - 1, w],\ \ v_i + V[i, w - w_i]\big)
    $$
-   Notice that the second term accesses row $i$ rather than row $i - 1$. Trace the values computed in Row 4 ($w_4 = 1, v_4 = 40$) for $w = 1, 2, 3, 4, 5$ using this formula, and compare the resulting corner value with the correct 0/1 value.
-2. What physical problem does this buggy recurrence actually solve?
+   Notice that the second term accesses row $i$ instead of row $i - 1$. Trace the values computed in Row 4 ($w_4 = 1, v_4 = 40$) for $w = 1, 2, 3, 4, 5$ using this formula, and compare the resulting corner value with the correct 0/1 value.
+2. What physical problem does this buggy recurrence solve?
 3. To reduce memory from $O(n \cdot W)$ to $O(W)$, the 2D table can be replaced by a single 1D array `int[] dp = new int[W + 1]`. Explain why the capacity loop must run backwards from $W$ down to $w_i$:
    ```java
    for (int i = 0; i < n; i++) {
@@ -448,7 +448,7 @@ Two indexing details to keep in mind:
 - $w = 3$: $\max(V[3, 3], 40 + V_{\text{buggy}}[4, 2]) = \max(100, 40 + 80) = \mathbf{120}$.
 - $w = 4$: $\max(V[3, 4], 40 + V_{\text{buggy}}[4, 3]) = \max(100, 40 + 120) = \mathbf{160}$.
 - $w = 5$: $\max(V[3, 5], 40 + V_{\text{buggy}}[4, 4]) = \max(120, 40 + 160) = \mathbf{200}$.
-- Instead of the correct 0/1 value **140**, the buggy code computes **200**!
+- Instead of the correct 0/1 value **140**, the buggy code computes **200**.
 
 **(b) What problem the bug solves:**
 - Reading from $V[i, w - w_i]$ on the **same row** solves the **Unbounded Knapsack problem** (or Complete Knapsack problem), where an unlimited supply of each item is available.
@@ -457,12 +457,12 @@ Two indexing details to keep in mind:
 **(c) Why 1D array space optimization requires backwards iteration:**
 - In the 1D array `dp[w]`, we want `dp[w - wt[i]]` to represent the value from the **previous item iteration** (equivalent to $V[i - 1, w - w_i]$).
 - When iterating **backwards** ($w = W \to wt[i]$), when updating `dp[w]`, the value at `dp[w - wt[i]]` has not been modified yet in the current outer loop iteration; it still holds the value from item $i - 1$. This strictly enforces the 0/1 constraint.
-- If the loop iterates **forwards** ($w = wt[i] \to W$), updating `dp[1] = 40` immediately overwrites the old value. When computing `dp[2]`, it reads the newly overwritten `dp[1] = 40`, yielding `dp[2] = 40 + 40 = 80`. Forward iteration accidentally transforms the 0/1 knapsack code into an unbounded knapsack solver!
+- If the loop iterates **forwards** ($w = wt[i] \to W$), updating `dp[1] = 40` immediately overwrites the old value. When computing `dp[2]`, it reads the newly overwritten `dp[1] = 40`, yielding `dp[2] = 40 + 40 = 80`. Forward iteration accidentally turns the 0/1 knapsack code into an unbounded knapsack solver.
 </ModelAnswer>
 
 **4.** *(Pseudo-polynomial time complexity and algorithmic paradigms)*
 
-1. The dynamic programming algorithm for 0/1 knapsack has time complexity $\Theta(n \cdot W)$ and space complexity $\Theta(n \cdot W)$ (or $O(W)$ space with 1D optimization). Explain why this is called **pseudo-polynomial** rather than truly polynomial time.
+1. The dynamic programming algorithm for 0/1 knapsack has time complexity $\Theta(n \cdot W)$ and space complexity $\Theta(n \cdot W)$ (or $O(W)$ space with 1D optimization). Explain why this is called **pseudo-polynomial** instead of truly polynomial time.
 2. Suppose a knapsack problem has $n = 40$ items and capacity $W = 2^{30} \approx 10^9$. Contrast the viability of the DP approach versus exhaustive brute-force search ($O(2^n)$).
 3. Compare Divide and Conquer, Greedy, and Dynamic Programming across three dimensions: subproblem overlap, decision commitment (reversibility), and optimality guarantee.
 
@@ -472,7 +472,7 @@ Two indexing details to keep in mind:
   $$
   k = \lceil \log_2(W + 1) \rceil\text{ bits}
   $$
-- Therefore, $W = 2^k$. The running time $\Theta(n \cdot W) = \Theta(n \cdot 2^k)$ is actually **exponential** in the length of the input $k$.
+- Therefore, $W = 2^k$. The running time $\Theta(n \cdot W) = \Theta(n \cdot 2^k)$ is **exponential** in the length of the input $k$.
 - An algorithm is called **pseudo-polynomial** if its running time is polynomial in the *numeric value* of the input numbers, but exponential in their *bit length*.
 - Because 0/1 knapsack is NP-complete, no truly polynomial algorithm ($O(n^c \cdot k^d)$) is known unless $P = NP$. When $W$ is a modest integer (e.g. $W \le 10{,}000$), DP is extremely fast; when $W$ is large, the table size explodes.
 
@@ -546,7 +546,7 @@ Two indexing details to keep in mind:
     },
     {
       id: "q5",
-      prompt: "Why is the Θ(n · W) running time of the 0/1 knapsack dynamic programming algorithm classified as pseudo-polynomial rather than polynomial?",
+      prompt: "Why is the Θ(n · W) running time of the 0/1 knapsack dynamic programming algorithm classified as pseudo-polynomial instead of polynomial?",
       options: [
         { id: "a", text: "Because W is a numerical value whose input size is measured in bits (k = log₂ W); the running time Θ(n · 2ᵏ) is exponential in the length of the input" },
         { id: "b", text: "Because dynamic programming uses an approximation ratio of 2 instead of exact arithmetic" },

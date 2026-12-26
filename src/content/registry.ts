@@ -468,7 +468,7 @@ export const courses: Course[] = [
       },
       {
         title: "Graphs",
-        blurb: "Maps, networks and friendships — and the two ways to walk through all of them.",
+        blurb: "Maps, networks, and friendships, and the two ways to walk through all of them.",
         lessons: [
           { slug: "bfs-and-dfs", title: "Graphs: BFS and DFS", duration: "14 min", Component: AdaBfsDfs },
         ],
