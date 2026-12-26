@@ -174,7 +174,7 @@ export const questions: Question[] = [
       { id: "d", text: "Θ(n² lg n)" },
     ],
     correctOptionId: "b",
-    explanation: "n^(log₂ 4) = n². f(n) = n is polynomially smaller (Case 1), so the leaves win: Θ(n²).",
+    explanation: "n^(log₂ 4) = n². f(n) = n is polynomially smaller (Case 1), so the leaves win: Θ(n²). Case 2's lg n factor only appears when f(n) ties n^(log_b a).",
   },
   {
     id: `${L}/solving-recurrences/master-case2`,
@@ -386,7 +386,7 @@ export const questions: Question[] = [
       { id: "d", text: "Θ(1)" },
     ],
     correctOptionId: "b",
-    explanation: "It scans the subarray once, comparing each element with the pivot.",
+    explanation: "It scans the subarray once, comparing each element with the pivot: Θ(n), not Θ(1), Θ(lg n), or Θ(n lg n).",
   },
   {
     id: `${L}/quicksort/almost-best`,
@@ -514,7 +514,7 @@ export const questions: Question[] = [
       { id: "d", text: "0" },
     ],
     correctOptionId: "b",
-    explanation: "h(k) = k mod 13 = 100 − 7 × 13 = 9.",
+    explanation: "h(k) = k mod 13 = 100 − 7 × 13 = 9 (7 is the quotient, 13 is the table size, and 0 would mean 13 divides 100).",
   },
   {
     id: `${L}/hashing/why-prime`,
@@ -738,13 +738,13 @@ export const questions: Question[] = [
       { id: "d", text: "5" },
     ],
     correctOptionId: "b",
-    explanation: "Everything in the left subtree is smaller, so x is number size[left[x]] + 1 = 7 in its subtree.",
+    explanation: "Everything in the left subtree is smaller, so x is number size[left[x]] + 1 = 7 in its subtree (6 counts only the left children, and size[x] also adds the right subtree).",
   },
   {
     id: `${L}/augmenting-data-structures/why-size`,
     lesson: "augmenting-data-structures",
     section: "data-structure-maintenance",
-    prompt: "Why store subtree sizes rather than each node's rank?",
+    prompt: "Why store subtree sizes instead of each node's rank?",
     options: [
       { id: "a", text: "Sizes take less memory" },
       { id: "b", text: "Ranks can't be computed at all" },
@@ -950,7 +950,7 @@ export const questions: Question[] = [
       { id: "d", text: "O(V + E)" },
     ],
     correctOptionId: "a",
-    explanation: "V extract-mins and up to E decrease-keys, each O(lg V) with a binary heap.",
+    explanation: "V extract-mins and up to E decrease-keys, each O(lg V), giving O(E lg V) for a connected graph (O(V) and O(V + E) miss the heap's lg V factor, and O(E²) is far too slow).",
   },
   {
     id: `${L}/huffman-and-activity-selection/huffman-cost`,
