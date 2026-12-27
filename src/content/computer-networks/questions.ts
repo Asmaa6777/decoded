@@ -53,7 +53,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "Transmission delay is L / R = 12,000 bits ÷ 1,000,000 bits/s = 0.012 s = 12 ms. 120 ms is off by a factor of 10, 1.2 µs mistakes 1 Mb/s for 10 Gb/s, and cable length controls propagation delay rather than transmission delay.",
+      "Transmission delay is L / R = 12,000 bits ÷ 1,000,000 bits/s = 0.012 s = 12 ms. 120 ms is off by a factor of 10, 1.2 µs mistakes 1 Mb/s for 10 Gb/s, and cable length controls propagation delay, not transmission delay.",
     difficulty: 1,
   },
   {
@@ -70,7 +70,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "A 50 KB page takes 4 ms to transmit at 100 Mb/s and 0.4 ms at 1 Gb/s, while one transatlantic round trip takes about 56 ms. Only shortening distance (such as via a CDN) or reducing round trips makes a large dent; the upgrade worked, routers are not artificially throttling it, and small transfers are latency-bound rather than bandwidth-bound.",
+      "A 50 KB page takes 4 ms to transmit at 100 Mb/s and 0.4 ms at 1 Gb/s, while one transatlantic round trip takes about 56 ms. Only shortening distance (such as via a CDN) or reducing round trips makes a large dent; the upgrade worked, routers are not artificially throttling it, and small transfers are latency-bound, not bandwidth-bound.",
     difficulty: 1,
   },
   {
@@ -87,7 +87,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "c",
     explanation:
-      "End-to-end throughput cannot exceed the bottleneck, the slowest link along the path (50 Mb/s). Sending faster from the 1 Gb/s link simply fills the router's queue before the 50 Mb/s link and drops packets; link speeds never add together across a single series path.",
+      "End-to-end throughput cannot exceed the bottleneck, the slowest link along the path (50 Mb/s). Both 1 Gb/s and 300 Mb/s exceed what the 50 Mb/s link can drain, so sending faster simply fills the router's queue before it and drops packets; link speeds never add together across a single series path.",
     difficulty: 1,
   },
   {
@@ -95,7 +95,7 @@ export const questions: Question[] = [
     quiz: "foundations-quiz",
     lesson: "delay-and-throughput",
     section: "latency-round-trips-and-throughput",
-    prompt: "Why must a fast sender on a long-distance link keep many bytes \"in flight\" rather than waiting for each reply?",
+    prompt: "Why must a fast sender on a long-distance link keep many bytes \"in flight\" instead of waiting for each reply?",
     options: [
       { id: "a", text: "To save memory" },
       { id: "b", text: "Because the bandwidth-delay product is large: waiting a round trip after each packet would leave the link mostly idle" },
@@ -104,7 +104,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "On a 1 Gb/s link with a 60 ms RTT, the bandwidth-delay product is 7.5 MB. Sending one 1,500-byte packet and waiting 60 ms for its reply leaves over 99.9% of the link idle. Keeping data in flight actually uses more sender memory and can increase loss if done without a limit.",
+      "On a 1 Gb/s link with a 60 ms RTT, the bandwidth-delay product is 7.5 MB. Sending one 1,500-byte packet and waiting 60 ms for its reply leaves over 99.9% of the link idle. Keeping data in flight uses more sender memory, routers do not require it, and sending without a limit can increase loss.",
     difficulty: 2,
   },
   {
@@ -121,7 +121,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "In OSI numbering, layer 2 is Data Link (Ethernet/Wi-Fi frames with MAC addresses) and layer 7 is Application (HTTP messages and URLs). IP addresses sit at layer 3 (Network) and TCP ports sit at layer 4 (Transport).",
+      "In OSI numbering, layer 2 is Data Link (Ethernet/Wi-Fi frames with MAC addresses) and layer 7 is Application (HTTP messages and URLs). IP addresses sit at layer 3 (Network), TCP ports sit at layer 4 (Transport), and physical voltage levels sit at layer 1 (Physical).",
     difficulty: 2,
   },
   {
@@ -191,7 +191,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "All three entries match 10.4.9.1, and longest-prefix match always selects the most specific prefix regardless of table row order. 16 matched bits beat 8 (A) and 0 (C).",
+      "All three entries match 10.4.9.1, and longest-prefix match always selects the most specific prefix regardless of table row order. 16 matched bits beat 8 (A) and 0 (C), and because the default route matches every address, the packet is not dropped.",
     difficulty: 1,
   },
   {
@@ -225,7 +225,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "In link-state protocols like OSPF, every router floods its link costs so all routers hold the same graph and run Dijkstra's algorithm independently. Using only neighbours' estimates describes distance-vector routing (RIP), while business policies govern BGP between autonomous systems.",
+      "In link-state protocols like OSPF, every router floods its link costs so all routers hold the same graph and run Dijkstra's algorithm deterministically. Using only neighbours' estimates describes distance-vector routing (RIP), business policies govern BGP between autonomous systems, and routers never pick next hops at random.",
     difficulty: 1,
   },
   {
@@ -242,7 +242,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "Every router decrements the IP header's TTL by 1 and drops the packet (sending an ICMP Time Exceeded error) if it reaches 0. The TCP checksum only detects bit errors inside the segment, and BGP cannot stop transient forwarding loops inside a network.",
+      "Every router decrements the IP header's TTL by 1 and drops the packet (sending an ICMP Time Exceeded error) if it reaches 0, so the packet cannot loop forever. The TCP checksum only detects bit errors inside the segment, and BGP cannot stop transient forwarding loops inside a network.",
     difficulty: 1,
   },
   {
@@ -259,7 +259,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "An IPv6 address has eight 16-bit groups total, so one `::` can be expanded unambiguously by counting how many groups are still present. If `::` appeared twice, say `2001::1::2`, there would be no way to split the missing zero groups between the two places. Subnet masks use `/prefix` notation instead.",
+      "An IPv6 address has eight 16-bit groups total, so one `::` can stand for any number of consecutive all-zero groups and still expand unambiguously by counting the remaining groups. Addresses can hold zeros in multiple separate places, and if `::` appeared twice, say `2001::1::2`, there would be no way to split the missing zeros between the two places. Subnet masks use `/prefix` notation instead.",
     difficulty: 2,
   },
   {
@@ -295,7 +295,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "A connection is identified by the 4-tuple (source IP, source port, destination IP, destination port). All 5,000 browsers connect to server port 443, so the server tells them apart by each client's IP address and ephemeral port. Packet order varies on the network and cannot identify a socket.",
+      "A connection is identified by the 4-tuple (source IP, source port, destination IP, destination port). All 5,000 browsers connect to server port 443, so the server handles them all concurrently and tells them apart by each client's IP address and ephemeral port. Packet order varies on the network and cannot identify a socket.",
     difficulty: 1,
   },
   {
@@ -312,7 +312,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "Live audio/video and multiplayer games prefer skipping a lost packet rather than stalling the stream to wait for a retransmission. Ordering every byte is TCP's job, UDP adds no encryption (QUIC or DTLS must add that above UDP), and UDP does not guarantee delivery.",
+      "Live audio/video and multiplayer games skip a lost packet instead of stalling the stream to wait for a retransmission. Ordering every byte is TCP's job, UDP adds no encryption (QUIC or DTLS must add that above UDP), and UDP does not guarantee delivery.",
     difficulty: 1,
   },
   {
@@ -346,7 +346,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "TCP ACKs are cumulative: they always state the next contiguous byte needed. Since 200..299 is still missing, the receiver buffers 300..499 and keeps sending ACK 200 for each out-of-order segment. Sending 500 would falsely claim 200..299 arrived.",
+      "TCP ACKs are cumulative: they always state the next contiguous byte needed. Since 200..299 is still missing, the receiver buffers 300..499 and sends duplicate ACK 200 for each out-of-order segment instead of staying silent. Sending 300 skips the missing gap, and 500 would falsely claim 200..299 arrived.",
     difficulty: 2,
   },
   {
@@ -363,7 +363,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "That is fast retransmit: duplicate ACKs prove packets behind the gap are getting through, so waiting for the long timeout timer would waste time. Closing uses FIN, and timeouts are typically much longer than an RTT, not too short.",
+      "That is fast retransmit: duplicate ACKs prove packets behind the gap are getting through, so waiting for the long timeout timer would waste time. Closing uses FIN, timeouts are typically much longer than an RTT (not too short), and slowing down is handled afterwards by congestion control.",
     difficulty: 2,
   },
   {
@@ -380,7 +380,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "On three duplicate ACKs, TCP Reno applies multiplicative decrease: it sets ssthresh and cwnd to half the current window (10) and stays in congestion avoidance. Dropping cwnd to 1 and restarting slow start happens on a timeout, while growing to 21 happens only when a round finishes with no loss.",
+      "On three duplicate ACKs, TCP Reno applies multiplicative decrease: it keeps the connection open, sets ssthresh and cwnd to half the current window (10), and stays in congestion avoidance. Dropping cwnd to 1 and restarting slow start happens on a timeout, while growing to 21 happens only when a round finishes with no loss.",
     difficulty: 2,
   },
   {
@@ -397,7 +397,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "Additive increase shifts both flows equally (+1), keeping the difference constant, while multiplicative decrease (/2) cuts the difference in half on every congestion event until both settle near equal shares. Standard routers drop packets without tracking per-flow fairness.",
+      "Additive increase shifts both flows equally (+1), keeping the difference constant, while multiplicative decrease (/2) cuts the difference in half on every congestion event so an early lead keeps shrinking toward equal shares. Standard routers drop packets on queue overflow without dividing bandwidth or targeting faster flows first.",
     difficulty: 2,
   },
   {
@@ -431,7 +431,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "c",
     explanation:
-      "The sender caps unacknowledged data at min(cwnd, rwnd) = min(32 KB, 12 KB) = 12 KB. Sending 32 KB or 44 KB would overflow the receiver's 12 KB buffer; flow control protects the receiver while congestion control protects the network.",
+      "The sender caps unacknowledged data at min(cwnd, rwnd) = min(32 KB, 12 KB) = 12 KB. Sending 32 KB or 44 KB would overflow the receiver's 12 KB buffer, and subtracting the two windows (20 KB) has no meaning; flow control protects the receiver while congestion control protects the network.",
     difficulty: 2,
   },
   {
@@ -448,7 +448,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "A timeout signals severe congestion (nothing got through), so TCP Reno sets ssthresh = cwnd / 2 = 12 and resets cwnd = 1 to restart slow start. Setting cwnd = 12 is what happens on three duplicate ACKs, not on a timeout.",
+      "A timeout signals severe congestion (nothing got through), so TCP Reno sets ssthresh = cwnd / 2 = 12 and resets cwnd = 1 to restart slow start. Setting cwnd = 12 is what happens on three duplicate ACKs, 24 leaves ssthresh unhalved, and (1, 12) swaps the two values.",
     difficulty: 2,
   },
 
@@ -467,7 +467,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "Routers forward by IP address rather than hostname, so the browser cannot even send a TCP SYN until DNS resolves the domain name to an IP address. TLS and HTTP can only run after the transport connection exists.",
+      "Routers forward by IP address, not by hostname, so the browser cannot even send a TCP SYN until DNS resolves the domain name to an IP address. TLS and HTTP can only run after the transport connection exists.",
     difficulty: 1,
   },
   {
@@ -484,7 +484,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "DNS is distributed across zones: the root points to the .com TLD servers, which point to decoded-demo.com's authoritative server. No single server knows every name, and broadcasting across the internet is impossible.",
+      "DNS is distributed across zones: the root points to the .com TLD servers, which point to decoded-demo.com's authoritative server. No single server knows every name, broadcasting across the internet is impossible, and domain names cannot be guessed into IP addresses.",
     difficulty: 1,
   },
   {
@@ -501,7 +501,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "Recursive resolvers cache answers for the duration of the old record's TTL (time to live) and do not know you edited the authoritative zone until that timer expires. Lowering the TTL ahead of a migration shortens this window.",
+      "Recursive resolvers cache answers for the duration of the old record's TTL (time to live) and do not know you edited the authoritative zone until that timer expires. No server restart is needed, the new record is valid, and browsers and resolvers do re-check DNS once the TTL runs out.",
     difficulty: 1,
   },
   {
@@ -518,7 +518,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "c",
     explanation:
-      "TCP's three-way handshake consumes 1 round trip (SYN, SYN-ACK, ACK, with the TLS ClientHello sent right after or piggybacked with ACK), and TLS 1.3 adds 1 round trip for key exchange and certificate verification. 1 round trip is only achieved when QUIC (HTTP/3) combines them.",
+      "TCP's three-way handshake consumes 1 round trip (SYN, SYN-ACK, ACK, with the TLS ClientHello sent right after or piggybacked with ACK), and TLS 1.3 adds 1 round trip for key exchange and certificate verification. 0 round trips only applies when reusing an open connection, 1 round trip happens when QUIC (HTTP/3) merges transport and TLS setup, and 4 double-counts the round trips.",
     difficulty: 2,
   },
   {
@@ -535,7 +535,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "Comparing the first 24 bits shows 203.0.113.10 is not inside 192.168.1.0/24, so the laptop wraps the packet in a Wi-Fi frame addressed to its default gateway (local router). DNS only maps names to IPs and does not forward data packets.",
+      "Comparing the first 24 bits shows 203.0.113.10 is not inside 192.168.1.0/24 (so it is unreachable directly on the local Wi-Fi link), so the laptop wraps the packet in a Wi-Fi frame addressed to its default gateway (one local router, not a broadcast to every device). DNS only maps names to IPs and does not forward data packets.",
     difficulty: 1,
   },
   {
@@ -569,7 +569,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "TCP detects the drop via duplicate ACKs or a timeout, retransmits the missing segment, and holds later segments until the gap is filled before handing bytes to HTTP. An HTTP 500 comes from a failing web server application, not packet loss.",
+      "TCP detects the drop via duplicate ACKs or a timeout, retransmits the missing segment, and holds later segments until the gap is filled, so HTTP never sees a gap. An HTTP 500 comes from a failing web server application, and DNS already finished before the connection started.",
     difficulty: 1,
   },
   {
@@ -603,7 +603,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "In HTTP/2, multiplexing many streams over one TCP connection means one lost TCP segment pauses delivery for all streams. HTTP/3 uses QUIC over UDP so each stream handles ordering independently, while keeping full TLS 1.3 encryption and reliability.",
+      "In HTTP/2, multiplexing many streams over one TCP connection means one lost TCP segment pauses delivery for all streams. HTTP/3 uses QUIC over UDP so each stream handles ordering independently while still retransmitting lost packets and keeping TLS 1.3 encryption on every stream. Opening six TCP connections was the older HTTP/1.1 workaround.",
     difficulty: 2,
   },
   {
@@ -620,7 +620,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "Any domain owner can get a valid TLS certificate (for example via Let's Encrypt) proving they control that exact domain name. HTTPS guarantees confidentiality, integrity, and domain identity, not good intentions.",
+      "Any domain owner can get a valid TLS certificate (for example via Let's Encrypt) proving they control that exact domain name, so the browser verified a real certificate without any broken AES encryption or forged root CA. HTTPS guarantees confidentiality, integrity, and domain identity, not good intentions.",
     difficulty: 1,
   },
 
@@ -638,7 +638,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "Going down the stack, TCP wraps HTTP, IP wraps the TCP segment, and the link layer wraps the IP packet in a frame. So on the wire the link frame is outermost and HTTP is innermost. Option (a) lists them inside out.",
+      "Going down the stack, TCP wraps HTTP, IP wraps the TCP segment, and the link layer wraps the IP packet in a frame. So on the wire the link frame is outermost and HTTP is innermost. Option (a) lists them inside out, while (c) and (d) place inner layers outside outer ones.",
     difficulty: 1,
   },
   {
@@ -670,7 +670,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "c",
     explanation:
-      "d / v = 2,000,000 m ÷ (2 × 10⁸ m/s) = 0.01 s = 10 ms. 1 ms and 100 ms are off by factors of 10, and bandwidth governs transmission delay rather than propagation delay.",
+      "d / v = 2,000,000 m ÷ (2 × 10⁸ m/s) = 0.01 s = 10 ms. 1 ms and 100 ms are off by factors of 10, and bandwidth governs transmission delay, not propagation delay.",
     difficulty: 1,
   },
   {
@@ -686,7 +686,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "Multiply bandwidth by RTT: 200 × 10⁶ bits/s × 0.04 s = 8,000,000 bits, then divide by 8 bits per byte to get 1,000,000 bytes (1 MB). 8,000,000 forgets to convert bits to bytes, and 5,000 divides instead of multiplying.",
+      "Multiply bandwidth by RTT: 200 × 10⁶ bits/s × 0.04 s = 8,000,000 bits, then divide by 8 bits per byte to get 1,000,000 bytes (1 MB). 8,000,000 forgets to convert bits to bytes, 500,000 divides by 16 instead of 8 (or uses half the RTT), and 5,000 divides instead of multiplying.",
     difficulty: 2,
   },
   {
@@ -702,7 +702,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "d",
     explanation:
-      "The private ranges are 10.0.0.0/8, 172.16.0.0/12, and 192.168.0.0/16. A /12 starting at 172.16 covers 172.16.0.0 through 172.31.255.255, so 172.20.1.1 is private while 172.32.1.1 sits just past the boundary and is public.",
+      "The private ranges are 10.0.0.0/8 (which includes 10.20.30.40), 172.16.0.0/12, and 192.168.0.0/16 (which includes 192.168.0.1). A /12 starting at 172.16 covers 172.16.0.0 through 172.31.255.255, so 172.20.1.1 is private while 172.32.1.1 sits just past the boundary and is public.",
     difficulty: 2,
   },
   {
@@ -718,7 +718,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "Splitting a block into 4 = 2² equal parts borrows 2 host bits, moving the prefix from /24 to /26. Each /26 has 6 host bits (2⁶ = 64 addresses), and subtracting network and broadcast leaves 62 usable hosts. /25 gives only 2 subnets, while /28 gives 16.",
+      "Splitting a block into 4 = 2² equal parts borrows 2 host bits, moving the prefix from /24 to /26. Each /26 has 6 host bits (2⁶ = 64 addresses), and subtracting network and broadcast leaves 62 usable hosts (64 forgets that subtraction). /25 gives only 2 subnets, while /28 gives 16.",
     difficulty: 2,
   },
   {
@@ -734,7 +734,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "Forwarding (the data plane) handles each packet in hardware via the forwarding table. Routing (the control plane) exchanges topology information in software to build and update those tables. Option (c) reverses the two roles.",
+      "Forwarding (the data plane) handles each packet in hardware via the forwarding table, while routing (the control plane) exchanges topology information in software to build and update those tables, so they are separate jobs running at different timescales. Option (c) reverses the two roles, and both apply to TCP and UDP packets alike.",
     difficulty: 1,
   },
   {
@@ -750,7 +750,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "Each TTL step is sent as a fresh probe from your machine. When hop 5 replies, probes with TTL = 5 crossed hop 4 successfully; hop 4 simply chose not to generate or return ICMP Time Exceeded errors for TTL = 4 probes.",
+      "Each TTL step is sent as a fresh probe from your machine. When hop 5 replies, probes with TTL = 5 crossed hop 4 successfully; hop 4 still has an IP address and forwarded traffic, and simply chose not to generate or return ICMP Time Exceeded errors for TTL = 4 probes.",
     difficulty: 2,
   },
   {
@@ -782,7 +782,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "The operating system uses the destination port on incoming replies (which equals the client's ephemeral source port) to demultiplex packets back to the right socket. Clients can open multiple tabs to the same server on port 443 because each gets its own ephemeral port.",
+      "The operating system uses the destination port on incoming replies (which equals the client's ephemeral source port) to demultiplex packets back to the right socket. Clients can open multiple tabs to the same server on port 443 because each gets its own ephemeral port. Port 443 handles both incoming and outgoing server traffic, TLS puts no >10,000 limit on client ports, and the server still sees the client's IP address.",
     difficulty: 1,
   },
   {
@@ -798,7 +798,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "The client sends SYN with its starting sequence number, the server replies SYN-ACK with its own sequence number and acknowledges the client's, and the client sends ACK to confirm the server's number. FIN closes a connection rather than opening one.",
+      "The client sends SYN with its starting sequence number, the server replies SYN-ACK with its own sequence number and acknowledges the client's, and the client sends ACK to confirm the server's number. FIN closes a connection (it does not open one), ACK cannot arrive before SYN, and TCP has no HELLO flag.",
     difficulty: 1,
   },
   {
@@ -814,7 +814,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "The client's final ACK proves to the server both that the client actually received the server's random starting sequence number and that the connection request is live, not a stale duplicate SYN. Both ports sit in every TCP header, and bandwidth probing happens later during slow start.",
+      "The client's final ACK proves to the server both that the client received the server's random starting sequence number and that the connection request is live, not a stale duplicate SYN. Both ports sit in every TCP header, and bandwidth probing happens later during slow start.",
     difficulty: 2,
   },
   {
@@ -830,7 +830,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "d",
     explanation:
-      "Slow start doubles cwnd every round trip: 1 → 2 → 4 → 8 → 16. Despite its name, slow start grows exponentially until it hits ssthresh. Growing by +1 per round trip (which gives 5) is congestion avoidance.",
+      "Slow start doubles cwnd every round trip: 1 → 2 → 4 → 8 → 16. Despite its name, slow start grows exponentially until it hits ssthresh. Growing by +1 per round trip gives 5 (congestion avoidance), while 4 and 8 stop after only 2 or 3 doublings.",
     difficulty: 1,
   },
   {
@@ -846,7 +846,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "In slow start, cwnd doubles for rounds 1 and 2: 1 → 2 → 4. At cwnd = 4 it hits ssthresh and switches to congestion avoidance (+1 per round), so rounds 3 and 4 take cwnd from 4 → 5 → 6. 16 ignores ssthresh, while 5 forgets slow start.",
+      "In slow start, cwnd doubles for rounds 1 and 2: 1 → 2 → 4. At cwnd = 4 it hits ssthresh and switches to congestion avoidance (+1 per round), so rounds 3 and 4 take cwnd from 4 → 5 → 6. 16 ignores ssthresh completely, 8 keeps doubling one round too far, and 5 forgets slow start.",
     difficulty: 3,
   },
   {
@@ -878,7 +878,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "Stub resolvers on laptops ask a recursive resolver to handle the whole lookup. That resolver walks the tree via iterative queries to root, TLD, and authoritative servers, following each referral itself so root servers are not overloaded chasing answers for billions of clients.",
+      "Stub resolvers on laptops ask a recursive resolver to handle the whole lookup. That resolver walks the tree via iterative queries to root, TLD, and authoritative servers, following each referral itself so root servers are not overloaded chasing answers for billions of clients. Both query types normally run over UDP port 53.",
     difficulty: 2,
   },
   {

@@ -43,7 +43,7 @@ export const generators: QuestionGenerator[] = [
       return {
         prompt: `How many usable host addresses does a /${prefix} subnet have?`,
         ...buildOptions(String(right), [String(2 ** h), String(2 ** h - 1), String(2 ** (h + 1) - 2)], random),
-        explanation: `A /${prefix} leaves 32 − ${prefix} = ${h} host bits, so the block has ${pow2(h)} = ${2 ** h} addresses. Two are set aside: all host bits 0 is the network address and all host bits 1 is the broadcast address. That leaves ${2 ** h} − 2 = ${right}. ${2 ** h} forgets those two; ${2 ** (h + 1) - 2} is the answer for a /${prefix - 1}.`,
+        explanation: `A /${prefix} leaves 32 − ${prefix} = ${h} host bits, so the block has ${pow2(h)} = ${2 ** h} addresses. Two are set aside: all host bits 0 is the network address and all host bits 1 is the broadcast address. That leaves ${2 ** h} − 2 = ${right}. ${2 ** h} forgets those two, ${2 ** h - 1} subtracts only one of them, and ${2 ** (h + 1) - 2} is the answer for a /${prefix - 1}.`,
         difficulty: 1,
       };
     },
@@ -63,7 +63,7 @@ export const generators: QuestionGenerator[] = [
       return {
         prompt: `What is the network address of ${ip}/${prefix}?`,
         ...buildOptions(right, [intToIp(s.network + 1), intToIp(s.broadcast), lastOctetZeroed, ip], random),
-        explanation: `A /${prefix} splits inside the ${name} octet, where blocks are ${block} wide (${pow2(8 - (prefix % 8))}). ${value} falls in the block starting at ${Math.floor(value / block) * block} (${value} ÷ ${block}, rounded down, × ${block}), and every octet after it becomes 0: ${right}. ${intToIp(s.network + 1)} is the first usable host, one past the network address, and ${intToIp(s.broadcast)} is the broadcast address at the other end of the block.`,
+        explanation: `A /${prefix} splits inside the ${name} octet, where blocks are ${block} wide (${pow2(8 - (prefix % 8))}). ${value} falls in the block starting at ${Math.floor(value / block) * block} (${value} ÷ ${block}, rounded down, × ${block}), and every octet after it becomes 0: ${right}. ${intToIp(s.network + 1)} is the first usable host, one past the network address, ${intToIp(s.broadcast)} is the broadcast address at the other end of the block, and ${lastOctetZeroed} zeroes only the last octet as if the prefix were /24.`,
         difficulty: 2,
       };
     },
@@ -84,7 +84,7 @@ export const generators: QuestionGenerator[] = [
       return {
         prompt: `What is the broadcast address of ${ip}/${prefix}?`,
         ...buildOptions(right, [intToIp(s.broadcast - 1), intToIp(s.network), lastOctet255, intToIp(s.broadcast + 1)], random),
-        explanation: `A /${prefix} splits inside the ${name} octet, where blocks are ${block} wide. ${value} is in the block ${start} to ${start + block - 1}, so the ${name} octet of the broadcast address is ${start + block - 1} and every octet after it is 255: ${right}. ${intToIp(s.broadcast - 1)} is the last usable host, one before it, and ${intToIp(s.network)} is the network address.`,
+        explanation: `A /${prefix} splits inside the ${name} octet, where blocks are ${block} wide. ${value} is in the block ${start} to ${start + block - 1}, so the ${name} octet of the broadcast address is ${start + block - 1} and every octet after it is 255: ${right}. ${intToIp(s.broadcast - 1)} is the last usable host, one before it, ${intToIp(s.network)} is the network address, and ${lastOctet255} sets only the last octet to 255 as if the prefix were /24.`,
         difficulty: 2,
       };
     },

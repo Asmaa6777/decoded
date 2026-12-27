@@ -20,7 +20,7 @@ The operating system identifies each conversation by its **5-tuple** `(protocol,
 
 ## UDP: just ports and a checksum
 
-**UDP** (User Datagram Protocol) adds only two features on top of IP: ports, and a **checksum** to spot corrupted bits. Its header is fixed at **8 bytes** (four 2-byte fields: source port, destination port, total datagram length, and checksum). To build the checksum, the sender splits the header and payload into 2-byte (**16-bit**) chunks, adds them together, and stores the inverted bits (the **bitwise complement**) in the checksum field (similar in spirit to [parity bits for error detection](/courses/logic-design/codes-and-floating-point#parity-bits-for-error-detection)). The receiver adds the incoming chunks and the checksum together: if no bits flipped on the wire, the result is all `1`s; otherwise the sum fails and the receiver silently discards the datagram.
+**UDP** (User Datagram Protocol) adds only two features on top of IP: ports, and a **checksum** to spot corrupted bits. Its header is fixed at **8 bytes** (four 2-byte fields: source port, destination port, total datagram length, and checksum). To build the checksum, the sender splits the header and payload into 2-byte (**16-bit**) chunks, adds them together with wraparound carry, and stores the inverted bits (the **bitwise complement**) in the checksum field (similar in spirit to [parity bits for error detection](/courses/logic-design/codes-and-floating-point#parity-bits-for-error-detection)). The receiver adds the incoming chunks and the checksum together: if no bits flipped on the wire, the result is all `1`s; otherwise the sum fails and the receiver silently discards the datagram.
 
 Each `send` or `sendto` call (where `sendto` gives the destination IP and port on each call) creates one self-contained **datagram**, delivered whole or not at all. Beyond that, UDP promises nothing:
 
@@ -65,7 +65,7 @@ Applications pick UDP whenever TCP's waiting would hurt more than occasional los
 
 - **One-round-trip queries:** A typical [DNS](/courses/computer-networks/dns) lookup fits inside a single datagram. With UDP, the query goes out and the answer comes back in one round trip, with zero handshake overhead.
 - **Real-time media where late data is useless:** In a live voice call or a fast-paced game, resending a dropped packet 200 ms later delivers stale audio or an old player position after the moment has passed. Skipping the lost packet keeps the stream live.
-- **Custom transport in user space:** **QUIC**, the protocol behind HTTP/3, runs on top of UDP and implements its own encryption, congestion control, and independent reliable streams inside the browser and server. Because QUIC lives in application code rather than inside the operating system [kernel](/courses/operating-systems/what-an-os-does#so-what-exactly-counts-as-the-os) (the OS core that manages hardware and sockets), browsers can ship transport improvements without waiting years for every phone and router OS to update.
+- **Custom transport in user space:** **QUIC**, the protocol behind HTTP/3, runs on top of UDP and implements its own encryption, congestion control, and independent reliable streams inside the browser and server. Because QUIC lives in application code instead of inside the operating system [kernel](/courses/operating-systems/what-an-os-does#so-what-exactly-counts-as-the-os) (the OS core that manages hardware and sockets), browsers can ship transport improvements without waiting years for every phone and router OS to update.
 
 Neither protocol is strictly better: TCP trades setup and retransmission stalls for an ordered byte stream, while UDP trades reliability for minimal delay and full control.
 
@@ -87,5 +87,5 @@ Running `ss -tulpn` on Linux lists all TCP (`-t`) and UDP (`-u`) listening (`-l`
 </ApplicationsGrid>
 
 <Callout tone="mint" label="What you now have">
-How ports and sockets route traffic to individual programs, why a 4-tuple keeps thousands of clients separate on one port, what UDP's 8-byte header provides, and when skipping reliability is the right choice. The [next lesson](/courses/computer-networks/tcp-reliable-delivery) builds full reliability on top of an unreliable network.
+Ports and sockets route traffic to individual programs, a 4-tuple separates thousands of clients on one port, UDP's 8-byte header adds only ports and a checksum, and skipping reliability helps when late data is useless. The [next lesson](/courses/computer-networks/tcp-reliable-delivery) builds full reliability on top of an unreliable network.
 </Callout>

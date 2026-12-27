@@ -11,7 +11,7 @@ Domain names are read from right to left, moving from general to specific. The n
 
 - **Root servers** sit at the top under 13 logical names (`a.root-servers.net` through `m.root-servers.net`, backed by well over a thousand physical machines worldwide via [anycast](/courses/computer-networks/routing#where-youll-meet-this)). They know which servers run each **top-level domain (TLD)** such as `.com`, `.org`, `.uk`, or `.ing`.
 - **TLD servers** for `.com` know which name servers are responsible for each `.com` domain.
-- **Authoritative servers** for a specific domain hold the actual DNS records mapping its hostnames (`www`, `mail`, or `@` for the bare root of the domain itself, such as `decoded-demo.com`) to addresses.
+- **Authoritative servers** for a specific domain hold the actual DNS records mapping its hostnames (`www`, `mail`, or `@` for the bare domain itself, such as `decoded-demo.com`) to addresses.
 
 No single server holds the whole tree; every level simply points one step closer to the owner of the record.
 
@@ -44,7 +44,7 @@ Do not confuse DNS TTL (how many seconds a cached record stays valid) with IP TT
 | **NS** | the authoritative name servers for a zone | `ns1.provider.net` |
 | **TXT** | arbitrary text, often for domain ownership or email rules | `v=spf1 ...` |
 
-A `CNAME` record returns another domain name instead of an IP address, so the resolver must follow that alias to find its `A` or `AAAA` record. Because a `CNAME` replaces all other record types for the same name, standard DNS rules disallow putting a `CNAME` on the bare root of a domain (`decoded-demo.com` itself) where `NS` records already live.
+A `CNAME` record returns another domain name instead of an IP address, so the resolver must follow that alias to find its `A` or `AAAA` record. Because a `CNAME` replaces all other record types for the same name, standard DNS rules disallow putting a `CNAME` on the bare domain (`decoded-demo.com` itself) where `NS` records already live.
 
 ## What a query looks like
 
@@ -72,7 +72,7 @@ print(q[:4].hex())  # 12340100
 Send those 38 bytes to a resolver on UDP port `53`, and the reply comes back in the same packet layout with answer records appended. When a response grows too large for a single UDP packet (classic DNS caps UDP at 512 bytes unless extended), or when secondary servers copy a whole domain's records from a primary (**zone transfers**), DNS automatically switches to TCP on port `53`.
 
 <Callout tone="orange" label="DNS is plain text by default">
-Standard DNS queries cross the network unencrypted, so your ISP or anyone on the same Wi-Fi can see which domain names you look up (and on some networks intercept or alter the reply). **DNS over HTTPS (DoH)** and **DNS over TLS (DoT)** wrap queries in encryption; most modern browsers enable DoH by default or offer it in settings.
+Standard DNS queries cross the network unencrypted, so your ISP or anyone on the same Wi-Fi can see which domain names you look up (and on some networks intercept or alter the reply). **DNS over HTTPS (DoH)** and **DNS over TLS (DoT)** wrap queries in encryption; most modern browsers turn DoH on by default or let you enable it in settings.
 </Callout>
 
 ## Where you'll meet this
@@ -93,5 +93,5 @@ An expired domain, missing `NS` record, or broken **DNSSEC** (DNS Security Exten
 </ApplicationsGrid>
 
 <Callout tone="mint" label="What you now have">
-The domain name tree and its zones, recursive vs iterative resolution, caching with TTLs, the main record types, and how a DNS query is packed onto UDP port 53. Once the browser has an IP address, it connects and speaks [HTTP](/courses/computer-networks/http-and-https).
+DNS splits names into a tree of zones, resolves uncached names iteratively from root to authoritative servers, caches replies by TTL, stores addresses and aliases in typed records, and packs queries onto UDP port 53. Once the browser has an IP address, it connects and speaks [HTTP](/courses/computer-networks/http-and-https).
 </Callout>

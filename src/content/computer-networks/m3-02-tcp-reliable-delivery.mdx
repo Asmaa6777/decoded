@@ -7,7 +7,7 @@ The IP network underneath drops packets, duplicates them, and delivers them out 
 
 ## A reliable byte stream
 
-TCP gives two programs a **full-duplex** **connection**: both sides can send bytes at the same time, and each direction acts as a continuous, ordered stream of bytes. TCP does **not** preserve boundaries between individual `send` calls. Two writes of 5 bytes and 6 bytes might arrive at the receiver in one 11-byte `recv`, or split across three smaller reads. Protocols layered on top of TCP, such as HTTP, must mark where one message stops and the next begins.
+TCP gives two programs a **full-duplex** connection: both sides can send bytes at the same time, and each direction acts as a continuous, ordered stream of bytes. TCP does **not** preserve boundaries between individual `send` calls. Two writes of 5 bytes and 6 bytes might arrive at the receiver in one 11-byte `recv`, or split across three smaller reads. Protocols layered on top of TCP, such as HTTP, must mark where one message stops and the next begins.
 
 ```python
 import socket
@@ -21,7 +21,7 @@ client.sendall(b" world")
 client.shutdown(socket.SHUT_WR)                          # close our write half (sends a FIN control flag)
 
 received = b""
-while chunk := conn.recv(4):                             # read in small pieces until EOF
+while chunk := conn.recv(4):                             # read in small pieces until end-of-file (EOF)
     received += chunk
 print(received)  # b'hello world'
 print(len(received))  # 11
@@ -57,8 +57,8 @@ Why three steps instead of two? Without the third ACK, the server would have no 
 
 When a segment vanishes in transit, its sequence numbers never get acknowledged. TCP detects loss in two ways:
 
-- **Timeout (RTO):** After sending data, the sender runs a retransmission timer tuned continuously to the measured round-trip time plus a safety margin for RTT swings. If the timer expires before an ACK moves past those bytes, TCP resends them.
-- **Fast retransmit:** Waiting for a timeout can stall a connection for hundreds of milliseconds. When later segments arrive behind a lost one, the receiver keeps repeating the same ACK number ("I still need byte 104"). Under standard TCP, receiving **three duplicate ACKs** (four ACKs in total for the missing byte) tells the sender that later packets are getting through while one specific segment went missing, so it resends the missing segment at once without waiting for the timer. Waiting for multiple duplicates instead of one avoids false alarms when packets simply arrive slightly out of order.
+- **Retransmission timeout (RTO):** After sending data, the sender runs a timer tuned continuously to the measured round-trip time plus a safety margin for RTT swings. If the timer expires before an ACK moves past those bytes, TCP resends them.
+- **Fast retransmit:** Waiting for a timeout can stall a connection for hundreds of milliseconds. When later segments arrive behind a lost one, the receiver keeps repeating the same ACK number ("I still need byte 104"). Under standard TCP, receiving **three duplicate ACKs** (four ACKs in total for the missing byte) tells the sender that later packets are getting through while one specific segment went missing, so it resends the missing segment at once without waiting for the timer. Waiting for multiple duplicates instead of one avoids false alarms when packets arrive slightly out of order.
 
 Step through a short connection below, first cleanly and then with segment `seq=104` dropped:
 
@@ -101,5 +101,5 @@ Clusters of `[TCP Dup ACK]` and `[TCP Retransmission]` lines in Wireshark point 
 </ApplicationsGrid>
 
 <Callout tone="mint" label="What you now have">
-TCP's byte stream, sequence numbers and cumulative ACKs, why the handshake takes three steps, timeouts versus fast retransmit, sliding windows for flow and congestion control, and clean vs reset closes. Next: how TCP decides how fast to send, [congestion control](/courses/computer-networks/congestion-control).
+TCP builds an ordered byte stream with sequence numbers and cumulative ACKs, opens with a three-step handshake, recovers drops via timeouts or fast retransmit, limits flight size with sliding windows, and closes cleanly with FIN or abruptly with RST. Next: how TCP decides how fast to send, [congestion control](/courses/computer-networks/congestion-control).
 </Callout>
