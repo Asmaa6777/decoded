@@ -857,7 +857,7 @@ export const questions: Question[] = [
       { id: "d", text: "43" },
     ],
     correctOptionId: "a",
-    explanation: "Modulo 61, the multiple of 61 vanishes: 17 * 18 + 61 * (-5) ≡ 17 * 18 ≡ 1 (mod 61). So 17⁻¹ ≡ 18 (mod 61). -5 is the coefficient of 61, not 17. 56 is -5 mod 61, the reduced coefficient of the other term. 43 is 61 - 18, which is the additive inverse of 18 rather than the multiplicative inverse.",
+    explanation: "Modulo 61, the multiple of 61 vanishes: 17 * 18 + 61 * (-5) ≡ 17 * 18 ≡ 1 (mod 61). So 17⁻¹ ≡ 18 (mod 61). -5 is the coefficient of 61, not 17. 56 is -5 mod 61, the reduced coefficient of the other term. 43 is 61 - 18, which is the additive inverse of 18 instead of the multiplicative inverse.",
   },
   {
     id: "computational-mathematics/number-theory-quiz/q17",
@@ -976,7 +976,7 @@ export const questions: Question[] = [
       { id: "d", text: "Privacy requires a private physical cable; authentication eliminates the need for secret keys" },
     ],
     correctOptionId: "a",
-    explanation: "Privacy guarantees confidentiality, ensuring unauthorized observers cannot read message contents over an insecure channel. Authentication guarantees legitimacy, ensuring the receiver can verify who sent the message and that it was not forged or altered. Option b reverses the two roles. Option c is incorrect because symmetric tools like message authentication codes (MACs) provide authentication too. Option d is false because cryptography secures public channels and authentication always requires keys or credentials.",
+    explanation: "Privacy guarantees confidentiality, so unauthorized observers cannot read message contents over an insecure channel. Authentication guarantees legitimacy, so the receiver can verify who sent the message and that it was not forged or altered. Option b reverses the two roles. Option c is incorrect because symmetric tools like message authentication codes (MACs) provide authentication too. Option d is false because cryptography secures public channels and authentication always requires keys or credentials.",
   },
   {
     id: "computational-mathematics/final-quiz/q3",
@@ -998,7 +998,7 @@ export const questions: Question[] = [
     quiz: "final-quiz",
     lesson: "what-is-cryptography",
     section: "secret-key-systems",
-    prompt: "According to Kerckhoffs's principle, why should a cipher's security depend solely on keeping the key secret, rather than the algorithm secret?",
+    prompt: "According to Kerckhoffs's principle, why should a cipher's security depend solely on keeping the key secret, instead of keeping the algorithm secret?",
     options: [
       { id: "a", text: "Algorithms are hard to replace once deployed in hardware and software, whereas compromised keys can be replaced immediately" },
       { id: "b", text: "Public algorithms are mathematically impossible to attack using brute force" },
@@ -1006,7 +1006,7 @@ export const questions: Question[] = [
       { id: "d", text: "Public algorithms automatically guarantee perfect secrecy without requiring key management" },
     ],
     correctOptionId: "a",
-    explanation: "Kerckhoffs's principle states that the security of a cryptosystem must reside entirely in the secrecy of the key, not in the secrecy of the algorithm. Deployed algorithms are standardized across millions of devices, reverse-engineered from binaries, or leaked by insiders, making an algorithm replacement costly and slow. A compromised key, in contrast, can be revoked and swapped immediately. Option b is false; public algorithms with small keys are easily brute-forced. Option c is absurd. Option d is false; public algorithms still require sound keys and management.",
+    explanation: "Kerckhoffs's principle states that the security of a cryptosystem must reside entirely in the secrecy of the key, not in the secrecy of the algorithm. Deployed algorithms are standardized across millions of devices, reverse-engineered from binaries, or leaked by insiders, making an algorithm replacement costly and slow. A compromised key, in contrast, can be revoked and swapped immediately. Option b is false; public algorithms with small keys are easily brute-forced. Option c is false; microprocessors run any valid arithmetic algorithm, public or secret. Option d is false; public algorithms still require sound keys and management.",
   },
   {
     id: "computational-mathematics/final-quiz/q5",
@@ -1051,7 +1051,7 @@ export const questions: Question[] = [
       { id: "d", text: "A double-encrypted stream that cannot be analyzed" },
     ],
     correctOptionId: "a",
-    explanation: "c1 ⊕ c2 = (m1 ⊕ k) ⊕ (m2 ⊕ k) = m1 ⊕ m2 ⊕ (k ⊕ k) = m1 ⊕ m2. The key stream cancels out completely, leaving the XOR sum of the two plaintexts. Because natural language is highly redundant, an attacker can separate the two messages using letter frequencies and crib dragging (the two-time pad attack). Option b is wrong because XOR-ing the ciphertexts cancels k rather than revealing it. Option c only occurs if m1 = m2. Option d is false because the ciphertexts are decrypted relative to each other.",
+    explanation: "c1 ⊕ c2 = (m1 ⊕ k) ⊕ (m2 ⊕ k) = m1 ⊕ m2 ⊕ (k ⊕ k) = m1 ⊕ m2. The key stream cancels out completely, leaving the XOR sum of the two plaintexts. Because natural language is highly redundant, an attacker can separate the two messages using letter frequencies and crib dragging (the two-time pad attack). Option b is wrong because XOR-ing the ciphertexts cancels k instead of revealing it. Option c only occurs if m1 = m2. Option d is false because the ciphertexts are decrypted relative to each other.",
   },
   {
     id: "computational-mathematics/final-quiz/q8",
@@ -1141,7 +1141,7 @@ export const questions: Question[] = [
       { id: "d", text: "AUTHENTICATED" },
     ],
     correctOptionId: "a",
-    explanation: "Subtracting 19 modulo 26 is equivalent to adding 26 - 19 = 7. Letter by letter: V (21) + 7 = 28 mod 26 = 2 (C), H (7) + 7 = 14 (O), F (5) + 7 = 12 (M), F (5) + 7 = 12 (M), N (13) + 7 = 20 (U), G (6) + 7 = 13 (N), B (1) + 7 = 8 (I), V (21) + 7 = 2 (C), T (19) + 7 = 0 (A), M (12) + 7 = 19 (T), B (1) + 7 = 8 (I), H (7) + 7 = 14 (O), G (6) + 7 = 13 (N). This spells COMMUNICATION. Options b, c, and d are unrelated words that do not match the shift.",
+    explanation: "Subtracting 19 modulo 26 is equivalent to adding 26 - 19 = 7. Letter by letter: V (21) + 7 = 28 mod 26 = 2 (C), H (7) + 7 = 14 (O), F (5) + 7 = 12 (M), F (5) + 7 = 12 (M), N (13) + 7 = 20 (U), G (6) + 7 = 13 (N), B (1) + 7 = 8 (I), V (21) + 7 = 2 (C), T (19) + 7 = 0 (A), M (12) + 7 = 19 (T), B (1) + 7 = 8 (I), H (7) + 7 = 14 (O), G (6) + 7 = 13 (N). This spells COMMUNICATION. Decrypting the first two letters V (21) and H (7) gives C and O, which rules out CRYPTOGRAPHIC and AUTHENTICATED, and the third letter F (5) gives M, which rules out CONFIDENTIALS.",
   },
   {
     id: "computational-mathematics/final-quiz/q14",
@@ -1262,7 +1262,7 @@ export const questions: Question[] = [
       { id: "d", text: "Always" },
     ],
     correctOptionId: "a",
-    explanation: "Addition is entry by entry, so every entry needs a partner. The columns-equals-rows condition is for multiplication.",
+    explanation: "Addition is entry by entry, so every entry needs a partner of the exact same dimensions. Having only the same number of rows leaves column counts mismatched (so it still fails unless one is a single column). The columns-equals-rows condition is for matrix multiplication, not addition. Always adding is impossible when dimensions do not match.",
   },
   {
     id: "computational-mathematics/matrices-and-matlab/scalar",
@@ -1276,7 +1276,7 @@ export const questions: Question[] = [
       { id: "d", text: "[3 −6; 0 4]" },
     ],
     correctOptionId: "b",
-    explanation: "A scalar multiplies every entry.",
+    explanation: "A scalar multiplies every entry: [3·1 3·(−2); 3·0 3·4] = [3 −6; 0 12]. [3 −2; 0 4] multiplies only the top-left entry. [4 1; 3 7] adds 3 to every entry instead of multiplying. [3 −6; 0 4] multiplies only the first row and leaves the second row unchanged.",
   },
   {
     id: "computational-mathematics/matrices-and-matlab/index",
@@ -1290,7 +1290,7 @@ export const questions: Question[] = [
       { id: "d", text: "The entry 2 × 3 = 6th" },
     ],
     correctOptionId: "c",
-    explanation: "The row comes first, then the column. MATLAB indexes from 1.",
+    explanation: "The row comes first, then the column, so A(2, 3) is row 2, column 3. Row 3, column 2 is A(3, 2), which swaps row and column. MATLAB does not join indices into a list of entries or multiply them into a 6th entry.",
   },
   {
     id: "computational-mathematics/transpose-and-products/dot",
@@ -1304,7 +1304,7 @@ export const questions: Question[] = [
       { id: "d", text: "8" },
     ],
     correctOptionId: "d",
-    explanation: "1·4 + 2·(−1) + 3·2 = 4 − 2 + 6 = 8: multiply the pairs and add.",
+    explanation: "1·4 + 2·(−1) + 3·2 = 4 − 2 + 6 = 8: multiply the pairs and add. 10 forgets the minus sign on 2·(−1) or mis-adds 4 + 6. (4, −2, 6) stops after multiplying each pair without summing them into a single number. 12 adds the magnitudes 4 + 2 + 6 instead of keeping the negative sign.",
   },
   {
     id: "computational-mathematics/transpose-and-products/outer",
@@ -1332,7 +1332,7 @@ export const questions: Question[] = [
       { id: "d", text: "The zero matrix" },
     ],
     correctOptionId: "b",
-    explanation: "Flipping rows and columns twice puts everything back.",
+    explanation: "Flipping rows and columns twice puts every entry (i, j) back where it started: ((Aᵀ)ᵀ)ᵢⱼ = (Aᵀ)ⱼᵢ = Aᵢⱼ. Aᵀ flips only once. Neither the identity nor the zero matrix preserves an arbitrary A.",
   },
   {
     id: "computational-mathematics/multiplying-matrices/not-commutative",
@@ -1360,7 +1360,7 @@ export const questions: Question[] = [
       { id: "d", text: "Leaves it unchanged: AI = IA = A" },
     ],
     correctOptionId: "d",
-    explanation: "I has 1s on the diagonal and 0s elsewhere; it plays the role of the number 1.",
+    explanation: "I has 1s on the diagonal and 0s elsewhere, so multiplying by I leaves A unchanged: AI = IA = A. Doubling every entry is 2A, transposing is A', and making a matrix diagonal drops its off-diagonal entries.",
   },
   {
     id: "computational-mathematics/multiplying-matrices/why-rule",
@@ -1374,7 +1374,7 @@ export const questions: Question[] = [
       { id: "d", text: "It's an arbitrary convention" },
     ],
     correctOptionId: "a",
-    explanation: "The rule is exactly what composing two linear maps produces, which is why it isn't entry by entry and why order matters.",
+    explanation: "The row-times-column rule is exactly what composing two linear transformations produces, which is why it is not entry by entry and why order matters. It does not make matrix multiplication commutative (AB ≠ BA in general), it takes more multiplications than entry-by-entry multiplication, and it follows from function composition instead of an arbitrary choice.",
   },
   {
     id: "computational-mathematics/kronecker-product/order",
@@ -1388,7 +1388,7 @@ export const questions: Question[] = [
       { id: "d", text: "Only if both are square" },
     ],
     correctOptionId: "b",
-    explanation: "Both contain every product aᵢⱼbₖₗ, but the block layout differs, so the matrices usually differ.",
+    explanation: "Both contain every product aᵢⱼbₖₗ, but the block layout differs, so kron(A, B) and kron(B, A) are usually different matrices. They are not always equal (for example, kron(X, I) ≠ kron(I, X)), they can be equal for 1-by-1 matrices or when A = B, and being square does not make the block layouts match.",
   },
   {
     id: "computational-mathematics/kronecker-product/definition",
@@ -1402,7 +1402,7 @@ export const questions: Question[] = [
       { id: "d", text: "Multiply A by Bᵀ" },
     ],
     correctOptionId: "c",
-    explanation: "Each entry of A scales a whole copy of B. A 2-by-3 with a 4-by-5 gives 8-by-15.",
+    explanation: "Each entry aᵢⱼ of A scales a whole copy of B: a 2-by-3 with a 4-by-5 gives an 8-by-15 block matrix. Stacking A on top of B needs matching column counts and doesn't multiply entries. Entry-by-entry multiplication requires identical sizes, and A·Bᵀ is the ordinary matrix product.",
   },
   {
     id: "computational-mathematics/norms-and-trace/one-norm",
@@ -1416,7 +1416,7 @@ export const questions: Question[] = [
       { id: "d", text: "11" },
     ],
     correctOptionId: "d",
-    explanation: "The 1-norm is the largest absolute column sum: 6, 7 and 11, so 11. 10 is the ∞-norm (largest row sum) and 9.80 the Frobenius norm.",
+    explanation: "The 1-norm is the largest absolute column sum: 6, 7 and 11, so 11. 10 is the ∞-norm (largest absolute row sum: 6, 10 and 8), 9.80 is the Frobenius norm, and 12 comes from adding a wrong row or column without checking all three columns.",
   },
   {
     id: "computational-mathematics/norms-and-trace/frobenius",
@@ -1430,7 +1430,7 @@ export const questions: Question[] = [
       { id: "d", text: "√11" },
     ],
     correctOptionId: "a",
-    explanation: "Square every entry, add (96), take the square root. In MATLAB it's norm(M, 'fro'); plain norm(M) is the 2-norm.",
+    explanation: "Square every entry, add them up (1 + 4 + 9 + 16 + 0 + 36 + 1 + 25 + 4 = 96), and take the square root to get √96 ≈ 9.80. 96 forgets to take the square root. 11 is the 1-norm (largest absolute column sum), and √11 takes the square root of the 1-norm instead of the sum of squares.",
   },
   {
     id: "computational-mathematics/norms-and-trace/trace",
@@ -1444,7 +1444,7 @@ export const questions: Question[] = [
       { id: "d", text: "0" },
     ],
     correctOptionId: "b",
-    explanation: "The trace sums the main diagonal: 1 + 0 + 2 = 3. It's only defined for square matrices.",
+    explanation: "The trace sums the main diagonal: 1 + 0 + 2 = 3. 5 sums the main diagonal without the first entry or mixes entries across rows. −6 and 0 pick a single entry off or on the diagonal instead of summing the whole main diagonal.",
   },
   {
     id: "computational-mathematics/norms-and-trace/norm-zero",
@@ -1458,7 +1458,7 @@ export const questions: Question[] = [
       { id: "d", text: "‖A + B‖ = ‖A‖ + ‖B‖ always" },
     ],
     correctOptionId: "c",
-    explanation: "Norms are non-negative, zero only for zero, scale with |c|, and satisfy the triangle inequality ‖A + B‖ ≤ ‖A‖ + ‖B‖, which is not an equality.",
+    explanation: "Norms are non-negative, zero only for the zero matrix, scale with |c|, and satisfy the triangle inequality ‖A + B‖ ≤ ‖A‖ + ‖B‖. ‖A‖ can be any non-negative number (not just 1), it can never be negative, and the triangle inequality is an upper bound instead of an equality.",
   },
   {
     id: "computational-mathematics/special-matrices/diag-two-jobs",
@@ -1472,7 +1472,7 @@ export const questions: Question[] = [
       { id: "d", text: "Given a vector it builds a diagonal matrix; given a matrix it extracts the diagonal" },
     ],
     correctOptionId: "d",
-    explanation: "One name, two directions, so diag(diag(A)) keeps only A's diagonal.",
+    explanation: "diag works in both directions: given a vector it builds a diagonal matrix, and given a matrix it extracts the diagonal (so diag(diag(A)) keeps only A's diagonal). It never computes the determinant, and neither direction is its only job.",
   },
   {
     id: "computational-mathematics/special-matrices/triangular-det",
@@ -1486,7 +1486,7 @@ export const questions: Question[] = [
       { id: "d", text: "Always 1" },
     ],
     correctOptionId: "a",
-    explanation: "Expanding down the first column leaves only diagonal products, which is why elimination to triangular form is how determinants are computed.",
+    explanation: "Expanding down the first column leaves only the diagonal product, so the determinant of an upper triangular matrix is the product of its diagonal entries. It is 0 only if a diagonal entry is 0 (not always 0 or 1), and it multiplies the diagonal entries instead of adding them (their sum is the trace).",
   },
   {
     id: "computational-mathematics/special-matrices/zeros-size",
@@ -1500,7 +1500,7 @@ export const questions: Question[] = [
       { id: "d", text: "A 3-by-3 matrix of zeros" },
     ],
     correctOptionId: "b",
-    explanation: "Rows first, then columns, as everywhere in MATLAB.",
+    explanation: "Rows come first and then columns, as everywhere in MATLAB, so zeros(3, 2) has 3 rows and 2 columns. A 2-by-3 matrix is zeros(2, 3), [3 2] is a row vector, and zeros(3) makes a 3-by-3 matrix.",
   },
   {
     id: "computational-mathematics/determinants-and-inverses/inverse-2x2",
@@ -1514,7 +1514,7 @@ export const questions: Question[] = [
       { id: "d", text: "It has no inverse" },
     ],
     correctOptionId: "c",
-    explanation: "The determinant is 3·2 − 1·5 = 1, so the inverse is (1/1)·[2 −1; −5 3]: swap the diagonal, negate the off-diagonal, divide by the determinant.",
+    explanation: "The determinant is 3·2 − 1·5 = 1, so the inverse is (1/1)·[2 −1; −5 3]: swap the diagonal entries, negate the off-diagonal entries, and divide by the determinant. [−2 1; 5 −3] flips the signs of the wrong diagonal. [2 1; 5 3] swaps the diagonal without negating the off-diagonal entries. Since det ≠ 0, the matrix is invertible.",
   },
   {
     id: "computational-mathematics/determinants-and-inverses/singular",
@@ -1528,7 +1528,7 @@ export const questions: Question[] = [
       { id: "d", text: "It has no inverse: it squashes space into a lower dimension" },
     ],
     correctOptionId: "d",
-    explanation: "Area (or volume) scales by the determinant; scaling by 0 flattens, and flattening can't be undone.",
+    explanation: "Area (or volume) scales by the determinant; scaling by 0 flattens space into a lower dimension, so the matrix has no inverse. The identity matrix has determinant 1, an involution (its own inverse) has determinant ±1, and a zero determinant says nothing about symmetry.",
   },
   {
     id: "computational-mathematics/determinants-and-inverses/scale",
@@ -1542,7 +1542,7 @@ export const questions: Question[] = [
       { id: "d", text: "15" },
     ],
     correctOptionId: "a",
-    explanation: "Each of the 3 rows is scaled by 2, so the determinant scales by 2³ = 8: 8 × 5 = 40.",
+    explanation: "Each of the 3 rows is scaled by 2, so the determinant scales by 2³ = 8: 8 × 5 = 40. 25 squares det(A) instead of scaling by 2³. 10 only multiplies by 2 once (as if A were 1-by-1), and 15 multiplies by 3 instead of 2³.",
   },
   {
     id: "computational-mathematics/polynomials-and-roots/roots",
@@ -1556,7 +1556,7 @@ export const questions: Question[] = [
       { id: "d", text: "6 and 1" },
     ],
     correctOptionId: "b",
-    explanation: "x² − x − 6 = (x − 3)(x + 2), so the roots are 3 and −2.",
+    explanation: "x² − x − 6 = (x − 3)(x + 2), so the roots are 3 and −2. −3 and 2 flip both signs (the roots of x² + x − 6). 1 and −6 are just coefficients from the vector. 6 and 1 multiply to +6 instead of −6.",
   },
   {
     id: "computational-mathematics/polynomials-and-roots/polyvalm",
@@ -1570,7 +1570,7 @@ export const questions: Question[] = [
       { id: "d", text: "[0 1; −1 3]" },
     ],
     correctOptionId: "c",
-    explanation: "polyvalm uses matrix powers: X² − I = [1 3; 0 4] − I = [0 3; 0 3]. polyval would square each entry instead.",
+    explanation: "polyvalm uses matrix powers: X² − I = [1 3; 0 4] − [1 0; 0 1] = [0 3; 0 3]. [0 0; 0 3] squares entries one by one instead of using matrix multiplication, [1 1; 0 4] forgets to subtract the identity I, and [0 1; −1 3] mixes up the off-diagonal entries of X².",
   },
   {
     id: "computational-mathematics/polynomials-and-roots/degree",
@@ -1584,7 +1584,7 @@ export const questions: Question[] = [
       { id: "d", text: "4" },
     ],
     correctOptionId: "d",
-    explanation: "n + 1 coefficients for degree n, from the highest power down to the constant.",
+    explanation: "A degree-n polynomial has n + 1 coefficients from xⁿ down to x⁰, so 5 entries give degree 4 (assuming the leading coefficient is non-zero). 5 confuses length with degree, 6 goes one in the wrong direction, and degree depends only on the highest non-zero power, not the other coefficient values.",
   },
   {
     id: "computational-mathematics/multiplying-and-dividing/conv",
@@ -1598,7 +1598,7 @@ export const questions: Question[] = [
       { id: "d", text: "[1 −1 6]" },
     ],
     correctOptionId: "a",
-    explanation: "(x + 2)(x − 3) = x² − x − 6. Multiplying polynomials is convolution of their coefficients.",
+    explanation: "(x + 2)(x − 3) = x² − x − 6, so conv returns [1 −1 −6]. [1 −6] multiplies entry by entry and drops the x term. [1 5 −6] adds 2 and 3 instead of 2 and −3. [1 −1 6] flips the sign of the constant term 2·(−3) = −6.",
   },
   {
     id: "computational-mathematics/multiplying-and-dividing/deconv",
@@ -1612,7 +1612,7 @@ export const questions: Question[] = [
       { id: "d", text: "q = [−6], r = [1 −1]" },
     ],
     correctOptionId: "b",
-    explanation: "x² − x − 6 = (x − 3)(x + 2), so the quotient is x + 2 and the division is exact.",
+    explanation: "x² − x − 6 = (x − 3)(x + 2), so the quotient is q = [1 2] and the remainder is all zeros. q = [1 −3] repeats the divisor instead of the quotient. [1 −2] with remainder [0 0 6] gets the sign of 2 wrong and invents a remainder. q = [−6] mixes up coefficients with quotient terms.",
   },
   {
     id: "computational-mathematics/derivatives-and-curve-fitting/polyder",
@@ -1626,7 +1626,7 @@ export const questions: Question[] = [
       { id: "d", text: "[1 0 −3]" },
     ],
     correctOptionId: "c",
-    explanation: "d/dx(4x³ − 3x + 7) = 12x² − 3. The constant 7 disappears.",
+    explanation: "d/dx(4x³ − 3x + 7) = 12x² − 3, so polyder returns [12 0 −3]. [12 0 −3 0] keeps the zero where the constant 7 sat, shifting powers up by one. [4 0 −3] drops the constant without multiplying by the powers. [1 0 −3] forgets to multiply 4 by 3.",
   },
   {
     id: "computational-mathematics/derivatives-and-curve-fitting/polyfit",
@@ -1640,7 +1640,7 @@ export const questions: Question[] = [
       { id: "d", text: "The straight line that minimises the sum of squared errors to all the points" },
     ],
     correctOptionId: "d",
-    explanation: "Degree 1 means a line; polyfit chooses it by least squares, the same idea behind linear regression.",
+    explanation: "Degree 1 means a straight line, and polyfit chooses it by least squares: minimizing the sum of squared errors across all the points. It does not just connect the first and last points, a degree-1 line is fixed at degree 1 instead of matching the point count, and polyfit fits a curve to data instead of taking a derivative.",
   },
   {
     id: "computational-mathematics/partial-fractions/going-back",
@@ -1654,7 +1654,7 @@ export const questions: Question[] = [
       { id: "d", text: "They can't be recovered" },
     ],
     correctOptionId: "a",
-    explanation: "residue runs in both directions: three inputs rebuild the numerator and denominator.",
+    explanation: "residue runs in both directions: three inputs residue(r, p, k) rebuild b and a. conv(r, p) multiplies residues by poles without forming partial fractions, roots(p) finds roots of a polynomial whose coefficients are p, and the conversion is completely reversible.",
   },
   {
     id: "computational-mathematics/partial-fractions/purpose",
@@ -1668,7 +1668,7 @@ export const questions: Question[] = [
       { id: "d", text: "A matrix" },
     ],
     correctOptionId: "b",
-    explanation: "Simple terms are easy to integrate or invert, which is why it's used in control theory and signals.",
+    explanation: "A partial-fraction expansion breaks b(x)/a(x) into a sum of simple fractions r/(x − p) plus any polynomial part, because simple terms are easy to integrate or invert. A single polynomial drops the denominator, roots(b) gives only zeros of the numerator, and partial fractions stay as rational functions instead of turning into a matrix.",
   },
   {
     id: "computational-mathematics/divisibility-and-euclid/negative",
@@ -1682,7 +1682,7 @@ export const questions: Question[] = [
       { id: "d", text: "q = 3, r = −2" },
     ],
     correctOptionId: "c",
-    explanation: "5 × (−4) + 3 = −17, and the remainder must be non-negative, so q rounds down to −4.",
+    explanation: "5 × (−4) + 3 = −17, and the remainder r must satisfy 0 ≤ r < 5, so q rounds down to −4 and r = 3. q = −3 with r = −2 leaves a negative remainder. q = −3 with r = 2 gives 5(−3) + 2 = −13, not −17. q = 3 with r = −2 gives +13 and a negative remainder.",
   },
   {
     id: "computational-mathematics/divisibility-and-euclid/gcd",
@@ -1696,7 +1696,7 @@ export const questions: Question[] = [
       { id: "d", text: "18" },
     ],
     correctOptionId: "d",
-    explanation: "252 = 1·198 + 54, 198 = 3·54 + 36, 54 = 1·36 + 18, 36 = 2·18 + 0, so the gcd is 18.",
+    explanation: "252 = 1·198 + 54, 198 = 3·54 + 36, 54 = 1·36 + 18, 36 = 2·18 + 0, so the last non-zero remainder is 18. 6 and 9 are common divisors of 252 and 198, but smaller than 18. 36 divides 252 (252 = 7·36), yet 198 = 5·36 + 18, so 36 does not divide 198.",
   },
   {
     id: "computational-mathematics/divisibility-and-euclid/divides",
@@ -1710,7 +1710,7 @@ export const questions: Question[] = [
       { id: "d", text: "c | a" },
     ],
     correctOptionId: "a",
-    explanation: "If b = ak and c = am, then b + c = a(k + m). Any combination xb + yc is divisible by a too.",
+    explanation: "If b = ak and c = am, then b + c = a(k + m), so a | (b + c). Having a common divisor a does not make b divide c (for instance, 2 | 4 and 2 | 6, yet 4 ∤ 6), make a = b, or make c divide a.",
   },
   {
     id: "computational-mathematics/modular-arithmetic/cancel",
@@ -1724,7 +1724,7 @@ export const questions: Question[] = [
       { id: "d", text: "No, because 6 isn't prime" },
     ],
     correctOptionId: "b",
-    explanation: "You may cancel a factor only when it's coprime to the modulus. 4·0 = 0 and 4·3 = 12 ≡ 0, but 0 ≢ 3.",
+    explanation: "You may cancel a factor only when it is coprime to the modulus. Here gcd(4, 6) = 2, so 4·0 = 0 and 4·3 = 12 ≡ 0 (mod 6), yet 0 ≢ 3 (mod 6), ruling out both 'Yes' options. Cancellation can still fail even when the modulus is composite or prime if the factor shares a divisor with the modulus; when gcd(a, n) = 1, cancellation works for composite moduli too.",
   },
   {
     id: "computational-mathematics/modular-arithmetic/reduce",
@@ -1738,7 +1738,7 @@ export const questions: Question[] = [
       { id: "d", text: "4" },
     ],
     correctOptionId: "c",
-    explanation: "Reduce first: 47 ≡ 2 and 53 ≡ 3, so 2 × 3 = 6 ≡ 1. No need to multiply the big numbers.",
+    explanation: "Reduce first: 47 ≡ 2 and 53 ≡ 3 (mod 5), so 2 × 3 = 6 ≡ 1 (mod 5). 3, 2, and 4 come from picking one factor's remainder or mis-reducing 6 mod 5.",
   },
   {
     id: "computational-mathematics/modular-arithmetic/congruence",
@@ -1752,7 +1752,7 @@ export const questions: Question[] = [
       { id: "d", text: "n divides a − b" },
     ],
     correctOptionId: "d",
-    explanation: "Same remainder when divided by n, which is the same as n dividing their difference.",
+    explanation: "a ≡ b (mod n) means a and b leave the same remainder when divided by n, which is the same as n dividing a − b. Congruent numbers can differ by multiples of n (so a ≠ b in general), their product does not have to equal n, and a does not have to divide b.",
   },
   {
     id: "computational-mathematics/primes-and-the-sieve/sqrt",
@@ -1766,7 +1766,7 @@ export const questions: Question[] = [
       { id: "d", text: "Only 2" },
     ],
     correctOptionId: "a",
-    explanation: "If 113 = ab with both factors above √113 ≈ 10.6, the product would exceed 113, so one factor would be ≤ 10.",
+    explanation: "If 113 = ab with both factors above √113 ≈ 10.6, then ab > 113, so any factor pair must include a prime at most 10 (2, 3, 5, 7). Testing up to 56 or 112 works but does far more work than needed, and checking only 2 misses odd factors like 3 or 7.",
   },
   {
     id: "computational-mathematics/primes-and-the-sieve/sieve",
@@ -1780,7 +1780,7 @@ export const questions: Question[] = [
       { id: "d", text: "The perfect squares" },
     ],
     correctOptionId: "b",
-    explanation: "Each prime crosses out its multiples; whatever is never crossed out had no smaller prime factor.",
+    explanation: "Each prime crosses out its multiples, so the unmarked numbers at the end are the primes. Composites get crossed out by their smallest prime factor, and neither even numbers (beyond 2) nor perfect squares survive unmarked.",
   },
   {
     id: "computational-mathematics/primality-and-the-totient/wilson",
@@ -1794,7 +1794,7 @@ export const questions: Question[] = [
       { id: "d", text: "Wilson's theorem doesn't apply to 7" },
     ],
     correctOptionId: "c",
-    explanation: "720 = 102 × 7 + 6. Wilson: n > 1 is prime exactly when (n − 1)! ≡ −1 (mod n). It's exact, but far too slow as a test.",
+    explanation: "720 = 102 × 7 + 6 ≡ 6 ≡ −1 (mod 7), matching Wilson's theorem (n > 1 is prime if and only if (n − 1)! ≡ −1 mod n). Being odd is neither necessary nor sufficient (2 is prime and 9 is composite), 720 is not divisible by 7 so it is not 0 mod 7, and Wilson's theorem applies to every integer > 1.",
   },
   {
     id: "computational-mathematics/primality-and-the-totient/fermat",
@@ -1808,7 +1808,7 @@ export const questions: Question[] = [
       { id: "d", text: "1" },
     ],
     correctOptionId: "d",
-    explanation: "Fermat: a^(p−1) ≡ 1 (mod p) when p doesn't divide a.",
+    explanation: "By Fermat's Little Theorem, a^(p−1) ≡ 1 (mod p) when p is prime and p does not divide a, so 2¹⁰ ≡ 1 (mod 11). 2 forgets the exponent, 0 only happens when 11 divides the base, and 10 is −1 mod 11.",
   },
   {
     id: "computational-mathematics/primality-and-the-totient/phi-prime",
@@ -1822,7 +1822,7 @@ export const questions: Question[] = [
       { id: "d", text: "6" },
     ],
     correctOptionId: "a",
-    explanation: "For a prime p, every number 1, …, p − 1 is coprime to it, so φ(p) = p − 1.",
+    explanation: "For a prime p, every number 1, …, p − 1 is coprime to p, so φ(13) = 13 − 1 = 12. 13 includes 13 itself (which shares factor 13 with 13), 1 only counts 1, and 6 is half of 12.",
   },
   {
     id: "computational-mathematics/primality-and-the-totient/phi-36",
@@ -1836,7 +1836,7 @@ export const questions: Question[] = [
       { id: "d", text: "35" },
     ],
     correctOptionId: "b",
-    explanation: "36 = 2² · 3², so φ = 36 × (1 − 1/2)(1 − 1/3) = 12.",
+    explanation: "36 = 2² · 3², so φ(36) = 36 × (1 − 1/2)(1 − 1/3) = 12. 18 drops the (1 − 1/3) factor, 24 drops the (1 − 1/2) factor, and 35 treats 36 as if it were prime (36 − 1).",
   },
   {
     id: "computational-mathematics/order-and-primitive-roots/primitive-root",
@@ -1850,7 +1850,7 @@ export const questions: Question[] = [
       { id: "d", text: "Only if 3 is prime" },
     ],
     correctOptionId: "c",
-    explanation: "A primitive root has the largest possible order, φ(n). 3¹, …, 3⁶ give 3, 2, 6, 4, 5, 1.",
+    explanation: "A primitive root has the largest possible order, φ(n). For 7, φ(7) = 6 and 3¹, …, 3⁶ give 3, 2, 6, 4, 5, 1, so 3 is a primitive root. Order 7 is impossible since 0 is not invertible, parity has nothing to do with being a primitive root, and primitive roots do not have to be prime (for example, 10 is a primitive root of 17).",
   },
   {
     id: "computational-mathematics/order-and-primitive-roots/order",
@@ -1864,7 +1864,7 @@ export const questions: Question[] = [
       { id: "d", text: "5" },
     ],
     correctOptionId: "d",
-    explanation: "3, 9, 5, 4, 1: 3⁵ ≡ 1, so the order is 5. It divides φ(11) = 10, as orders always do; 3 is therefore not a primitive root of 11.",
+    explanation: "3¹ = 3, 3² = 9, 3³ = 27 ≡ 5, 3⁴ ≡ 15 ≡ 4, and 3⁵ ≡ 12 ≡ 1 (mod 11), so the smallest positive exponent giving 1 is 5. 11 is the modulus, 10 is φ(11) (which 5 divides, showing 3 is not a primitive root), and 3 is the base itself.",
   },
   {
     id: "computational-mathematics/modular-inverses/inv-7-26",
@@ -1878,7 +1878,7 @@ export const questions: Question[] = [
       { id: "d", text: "7" },
     ],
     correctOptionId: "a",
-    explanation: "7 × 15 = 105 = 4 × 26 + 1. The extended Euclidean algorithm finds it from 26 = 3·7 + 5, 7 = 1·5 + 2, 5 = 2·2 + 1.",
+    explanation: "7 × 15 = 105 = 4 × 26 + 1 ≡ 1 (mod 26), found from 26 = 3·7 + 5, 7 = 1·5 + 2, 5 = 2·2 + 1. 4 is a back-substitution step (4·7 = 28 ≡ 2), 19 is the inverse of 11 mod 26, and 7·7 = 49 ≡ 23 ≢ 1 (mod 26).",
   },
   {
     id: "computational-mathematics/modular-inverses/no-inverse",
@@ -1892,7 +1892,7 @@ export const questions: Question[] = [
       { id: "d", text: "It does: the inverse is 4" },
     ],
     correctOptionId: "b",
-    explanation: "An inverse exists exactly when the number is coprime to the modulus.",
+    explanation: "An inverse modulo 6 exists only when gcd(a, 6) = 1. Here gcd(4, 6) = 2 ≠ 1, so 4x is always even and never ≡ 1 (mod 6). Being larger than 6/2 does not block an inverse (5 > 3 has inverse 5), having an even modulus still allows odd coprime numbers like 5 to have inverses, and 4·4 = 16 ≡ 4 ≢ 1 (mod 6).",
   },
   {
     id: "computational-mathematics/fast-exponentiation/fast",
@@ -1906,7 +1906,7 @@ export const questions: Question[] = [
       { id: "d", text: "6" },
     ],
     correctOptionId: "c",
-    explanation: "13 = 8 + 4 + 1. 3¹ = 3, 3² = 2, 3⁴ = 4, 3⁸ = 2 (mod 7), so 3¹³ = 2 · 4 · 3 = 24 ≡ 3.",
+    explanation: "13 = 8 + 4 + 1. Modulo 7, 3¹ = 3, 3² = 2, 3⁴ = 4, 3⁸ = 2, so 3¹³ = 2 · 4 · 3 = 24 ≡ 3 (mod 7). 1, 5, and 6 come from dropping one of the active binary powers or mis-reducing 24 mod 7.",
   },
   {
     id: "computational-mathematics/fast-exponentiation/naive",
@@ -1920,7 +1920,7 @@ export const questions: Question[] = [
       { id: "d", text: "a^e has astronomically many digits for cryptographic sizes; reducing after every step keeps numbers small" },
     ],
     correctOptionId: "d",
-    explanation: "A 1000-bit exponent makes a^e far too large to store. Reducing at every step, plus squaring, keeps it to about 2 × 1000 small multiplications.",
+    explanation: "A 1000-bit exponent makes a^e far too large to store, whereas reducing after every squaring and multiplication keeps every intermediate value smaller than n². Both methods give the same remainder mathematically, direct computation is vastly slower and overflows, and mod works on integers of any size.",
   },
   {
     id: "computational-mathematics/discrete-logarithms/dlog",
@@ -1934,7 +1934,7 @@ export const questions: Question[] = [
       { id: "d", text: "No solution" },
     ],
     correctOptionId: "a",
-    explanation: "2³ = 8. Small cases are easy by trial; for large primes no fast method is known.",
+    explanation: "2³ = 8 ≡ 8 (mod 11), so x = 3. Checking the other choices: 2⁴ = 16 ≡ 5, 2⁸ = 256 ≡ 3 (mod 11), and a solution exists because 2 is a primitive root of 11.",
   },
   {
     id: "computational-mathematics/discrete-logarithms/one-way",
@@ -1948,7 +1948,7 @@ export const questions: Question[] = [
       { id: "d", text: "It needs no modulus" },
     ],
     correctOptionId: "b",
-    explanation: "A one-way function: easy forward with fast exponentiation, infeasible backward. Diffie–Hellman relies on it.",
+    explanation: "A one-way function is easy forward with fast exponentiation and believed infeasible backward for large primes, which is what Diffie-Hellman relies on. If both directions were easy an attacker could find x, if forward computation were impossible keys could not be computed, and the modulus is essential to wrap powers onto a finite set.",
   },
   {
     id: "computational-mathematics/what-is-cryptography/vocab",
@@ -1962,7 +1962,7 @@ export const questions: Question[] = [
       { id: "d", text: "The algorithm used" },
     ],
     correctOptionId: "c",
-    explanation: "Plaintext goes in, the cipher uses the key, and ciphertext comes out.",
+    explanation: "Plaintext is the original readable message, the cipher uses the key to transform it, and ciphertext is the encrypted, unreadable output. The secret key chooses the rule, and the algorithm is the encryption/decryption procedure.",
   },
   {
     id: "computational-mathematics/what-is-cryptography/public-key",
@@ -1976,7 +1976,7 @@ export const questions: Question[] = [
       { id: "d", text: "The encryption key can be published; only the decryption key is secret" },
     ],
     correctOptionId: "d",
-    explanation: "Anyone can encrypt to you with your public key, but only your private key decrypts. Secret-key systems share one key.",
+    explanation: "In a public-key system, anyone can encrypt to you with your published encryption key, while only your private decryption key decrypts. Using the same secret key is a secret-key (symmetric) system, keeping the algorithm secret violates Kerckhoffs's principle, and encryption always depends on keys.",
   },
   {
     id: "computational-mathematics/stream-ciphers/xor",
@@ -1990,7 +1990,7 @@ export const questions: Question[] = [
       { id: "d", text: "1001" },
     ],
     correctOptionId: "a",
-    explanation: "XOR bit by bit: 1⊕0 = 1, 0⊕1 = 1, 1⊕1 = 0, 1⊕0 = 1. XOR with the key again gives 1011 back.",
+    explanation: "XOR bit by bit: 1⊕0 = 1, 0⊕1 = 1, 1⊕1 = 0, 1⊕0 = 1, giving 1101. 0010 is the bitwise complement of 1101, 1111 computes OR instead of XOR (since 1 OR 1 = 1), and 1001 flips the middle bits incorrectly.",
   },
   {
     id: "computational-mathematics/caesar-and-shift-ciphers/decrypt",
@@ -2004,7 +2004,7 @@ export const questions: Question[] = [
       { id: "d", text: "LIPPS" },
     ],
     correctOptionId: "b",
-    explanation: "Subtract 3 from each letter: K→H, H→E, O→L, R→O.",
+    explanation: "Subtract 3 from each letter: K (10)→H (7), H (7)→E (4), O (14)→L (11), R (17)→O (14), giving HELLO. NKRRU adds 3 instead of subtracting 3 (double-encrypting), JGNNQ shifts by −1, and LIPPS shifts by +1.",
   },
   {
     id: "computational-mathematics/caesar-and-shift-ciphers/break",
@@ -2018,7 +2018,7 @@ export const questions: Question[] = [
       { id: "d", text: "It can't be broken" },
     ],
     correctOptionId: "c",
-    explanation: "25 useful keys is a tiny key space (brute force), and letter frequencies give the shift away even faster.",
+    explanation: "25 non-trivial shifts is a tiny key space for brute force, and letter frequencies reveal the shift right away by matching the peak letter to E. A shift cipher has keys of size 26 (not 128 bits), does not rely on integer factoring, and is broken easily.",
   },
   {
     id: "computational-mathematics/affine-ciphers/encrypt",
@@ -2032,7 +2032,7 @@ export const questions: Question[] = [
       { id: "d", text: "RW" },
     ],
     correctOptionId: "d",
-    explanation: "H = 7: 5·7 + 8 = 43 ≡ 17 = R. I = 8: 5·8 + 8 = 48 ≡ 22 = W.",
+    explanation: "H = 7: 5·7 + 8 = 43 ≡ 17 = R. I = 8: 5·8 + 8 = 48 ≡ 22 = W, giving RW. MZ and NA use 1-based indexing or shift off by one, and HI leaves the text unencrypted.",
   },
   {
     id: "computational-mathematics/affine-ciphers/decrypt-rule",
@@ -2046,7 +2046,7 @@ export const questions: Question[] = [
       { id: "d", text: "Apply the same function again" },
     ],
     correctOptionId: "a",
-    explanation: "D(c) = k₁⁻¹(c − k₂) mod 26, which is why k₁ must be coprime to 26.",
+    explanation: "Encryption multiplies by k₁ then adds k₂, so decryption reverses those steps: D(c) = k₁⁻¹(c − k₂) mod 26, using the modular inverse k₁⁻¹ (not real-number division). Multiplying by k₂ then adding k₁ swaps the keys and order, and affine ciphers are not self-inverting in general.",
   },
   {
     id: "computational-mathematics/affine-ciphers/strength",
@@ -2060,7 +2060,7 @@ export const questions: Question[] = [
       { id: "d", text: "Yes, if you use lowercase letters" },
     ],
     correctOptionId: "b",
-    explanation: "312 keys can be tried by hand; any monoalphabetic substitution also falls to frequency analysis.",
+    explanation: "312 keys can be tested in milliseconds and monoalphabetic letter frequencies still leak, so the affine cipher is broken easily. The key space is tiny, picking prime k₁ still leaves 312 or fewer keys, and letter case does not add security.",
   },
   {
     id: "computational-mathematics/sound-and-sampling/nyquist",
@@ -2074,7 +2074,7 @@ export const questions: Question[] = [
       { id: "d", text: "It makes files smaller" },
     ],
     correctOptionId: "c",
-    explanation: "More than 2 × 20,000 = 40,000 samples per second are needed; 44,100 leaves a margin.",
+    explanation: "By the Nyquist rule, sampling must exceed twice the highest audible frequency (2 × 20,000 = 40,000 Hz) to avoid aliasing, and 44,100 Hz leaves a margin. It is unrelated to the speed of sound (~343 m/s), is not a power of 2, and higher sample rates make files larger, not smaller.",
   },
   {
     id: "computational-mathematics/noise-and-averaging/why-averaging",
@@ -2088,7 +2088,7 @@ export const questions: Question[] = [
       { id: "d", text: "Neighbouring voice samples are nearly equal, while random noise values partly cancel" },
     ],
     correctOptionId: "d",
-    explanation: "The slowly changing signal survives the average; the random ±errors pull against each other.",
+    explanation: "Neighbouring voice samples change slowly so their average stays near the true voice, while independent positive and negative noise bumps partly cancel. Averaging does not change the sample rate, does not selectively delete only high values, and works even when noise is present alongside quiet speech.",
   },
   {
     id: "computational-mathematics/averaging-is-convolution/convolution",
@@ -2102,7 +2102,7 @@ export const questions: Question[] = [
       { id: "d", text: "Sorting the samples" },
     ],
     correctOptionId: "a",
-    explanation: "A weighted sum on a sliding window is convolution, the same operation as multiplying polynomials.",
+    explanation: "A weighted sum on a sliding window is convolution, so a 3-sample average convolves the signal with [1/3 1/3 1/3]. Multiplying by 3 scales the signal up instead of averaging, taking the derivative measures differences instead of smoothing, and sorting destroys time order.",
   },
   {
     id: "computational-mathematics/measuring-the-trade-off/snr",
@@ -2116,7 +2116,7 @@ export const questions: Question[] = [
       { id: "d", text: "0 dB" },
     ],
     correctOptionId: "b",
-    explanation: "‖x‖² = 16 and ‖x − x̂‖² = 4, so SNR = 10 log₁₀(16/4) = 10 log₁₀ 4 ≈ 6.0 dB.",
+    explanation: "‖x‖² = 2² + 2² + 2² + 2² = 16 and ‖x − x̂‖² = 1² + (−1)² + 1² + (−1)² = 4, so SNR = 10 log₁₀(16/4) = 10 log₁₀ 4 ≈ 6.0 dB. 12 dB uses 20 log₁₀(16/4) or confuses amplitude with energy, 4 dB forgets the logarithm, and 0 dB happens only when signal energy equals noise energy.",
   },
   {
     id: "computational-mathematics/measuring-the-trade-off/trade-off",
@@ -2130,6 +2130,6 @@ export const questions: Question[] = [
       { id: "d", text: "The decibel scale wraps around" },
     ],
     correctOptionId: "c",
-    explanation: "Small M removes hiss; large M also removes the overtones that make the voice bright. The best M sits in between.",
+    explanation: "Small M removes hiss, while very large M averages across whole speech oscillations and blurs away fast voice details (overtones), lowering the SNR. Noise does not return, `'same'` convolution keeps the file length unchanged, and decibels do not wrap around.",
   },
 ];

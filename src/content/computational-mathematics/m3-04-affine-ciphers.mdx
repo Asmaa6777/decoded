@@ -16,7 +16,7 @@ f_{(k_1, k_2)} &= E_{(k_1, k_2)}(m) \\
 \end{aligned}
 $$
 
-If that shape looks familiar, it should. Every layer of a neural network computes $wx + b$, a multiplication followed by a shift. "Affine" is the name for that combination in both fields. Here $m$ is a single number rather than a vector of features, but the structure is identical: scale by $k_1$, then offset by $k_2$. That is why $b$ in a layer is called the **bias**. Without $b$, the layer can only scale its input, sending $0$ to $0$. A layer with no bias is linear; adding $b$ makes it affine.
+If that shape looks familiar, it should. Every layer of a neural network computes $wx + b$, a multiplication followed by a shift. "Affine" is the name for that combination in both fields. Here $m$ is a single number instead of a vector of features, but the structure is identical: scale by $k_1$, then offset by $k_2$. That is why $b$ in a layer is called the **bias**. Without $b$, the layer can only scale its input, sending $0$ to $0$. A layer with no bias is linear; adding $b$ makes it affine.
 
 To find the decryption formula, solve $c \equiv k_1 \cdot m + k_2 \pmod{26}$ for $m$. Encryption multiplies by $k_1$ first and adds $k_2$ second. Decryption undoes those steps in the [opposite order](/courses/discrete-mathematics/functions#composition). First, subtract $k_2$ from both sides to get $c - k_2 \equiv k_1 \cdot m \pmod{26}$. Next, multiply both sides by $k_1^{-1}$, the multiplicative inverse of $k_1$ modulo 26. That is the integer satisfying $k_1^{-1} \cdot k_1 \equiv 1 \pmod{26}$:
 
@@ -44,7 +44,7 @@ Three errors come up again and again when decrypting an affine cipher:
 3. **Picking an even $k_1$ or $k_1 = 13$.** Any $k_1$ sharing a factor of $2$ or $13$ with $26$ lacks an inverse modulo $26$. Messages encrypted with such keys cannot be uniquely decrypted.
 </Callout>
 
-The inverse $k_1^{-1}$ exists only when $\gcd(k_1, 26) = 1$, as [explained in modular inverses](/courses/computational-mathematics/modular-inverses#when-an-inverse-exists). This is a strict requirement. When $\gcd(k_1, 26) = g > 1$, adding $26 / g$ to letter $m$ changes $k_1 m + k_2$ by $k_1(26 / g) = 26(k_1 / g)$. Modulo 26, that change is $0$. That causes $m$ and $m + 26 / g$ to produce the same ciphertext letter. As a result, only $26 / g$ distinct outputs remain.
+The inverse $k_1^{-1}$ exists only when $\gcd(k_1, 26) = 1$, as [explained in modular inverses](/courses/computational-mathematics/modular-inverses#when-an-inverse-exists). This is a strict requirement. When $\gcd(k_1, 26) = g > 1$, adding $26 / g$ to letter $m$ changes $k_1 m + k_2$ by $k_1(26 / g) = 26(k_1 / g)$. Modulo 26, that change is $0$. That causes $m$ and $m + 26 / g$ to produce the same ciphertext letter, leaving only $26 / g$ distinct outputs.
 
 For example, take $k_1 = 13$ and $k_2 = 5$, where $\gcd(13, 26) = 13$. Every even letter $m = 2t$ gives $13(2t) + 5 = 26t + 5 \equiv 5\ (F)$. Every odd letter $m = 2t + 1$ gives $13(2t + 1) + 5 = 26t + 18 \equiv 18\ (S)$. All 26 letters collapse into just $F$ and $S$.
 
@@ -68,7 +68,7 @@ print(len(set((7 * np.arange(26) + 5) % 26)))  # 26
 
 </CodeTabs>
 
-This collapse is the same phenomenon as a [singular matrix](/courses/computational-mathematics/determinants-and-inverses#the-inverse). Both send different inputs to the same output, so information is lost and cannot be recovered. Most neural network layers can discard information. **Normalizing flows** are an exception. They generate images or audio by running their layers backward, so they require layers that are invertible. That requirement is the neural-network equivalent of requiring $\gcd(k_1, 26) = 1$.
+This collapse works just like a [singular matrix](/courses/computational-mathematics/determinants-and-inverses#the-inverse). Both send different inputs to the same output, so information is lost and cannot be recovered. Most neural network layers can discard information. **Normalizing flows** are an exception. They generate images or audio by running their layers backward, so they require layers that are invertible. That requirement is the neural-network equivalent of requiring $\gcd(k_1, 26) = 1$.
 
 ## Worked example: encrypting
 
