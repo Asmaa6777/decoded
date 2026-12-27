@@ -172,7 +172,7 @@ Used in early RISC architectures (like MIPS and SPARC): the instruction located 
 Real programs contain branches whose outcomes change dynamically. **Dynamic branch prediction** uses history tables in hardware to forecast branch directions:
 
 - **1-bit predictor**: Remembers a single bit (Taken or Not Taken) for each branch address. In a loop that executes 10 times, a 1-bit predictor mispredicts twice: once when exiting the loop, and once on the first iteration when the loop is entered again. Accuracy is only $80\%$.
-- **2-bit saturating counter**: Requires two consecutive mistakes to change its prediction. It operates as a 4-state [finite state machine](/courses/theory-of-computation/how-to-read-a-machine#what-dfa-means):
+- **2-bit saturating counter**: Requires two consecutive mistakes to change its prediction. It is a 4-state [finite state machine](/courses/theory-of-computation/how-to-read-a-machine#what-dfa-means):
 
 | State | Name | Prediction | Next State if Taken | Next State if Not Taken |
 |---|---|---|---|---|
@@ -311,8 +311,8 @@ Notice that $I_4$ (`OR R7, R1, R8`) depends only on $R_1$ (which is already read
 ```assembly
 I1: ADD R1, R2, R3     ; Writes R1
 I2: LW  R4, 0(R1)      ; Loads R4
-I4: OR  R7, R1, R8     ; Scheduled in load delay slot! Independent of R4
-I3: SUB R5, R4, R6     ; R4 is now available; forwarded with 0 stalls!
+I4: OR  R7, R1, R8     ; Scheduled in load delay slot; independent of R4
+I3: SUB R5, R4, R6     ; R4 is now available; forwarded with 0 stalls
 I5: BEQ R5, R7, loop   ; Evaluates branch
 ```
 
@@ -463,7 +463,7 @@ The processor contains 32 registers ($R_0$ through $R_{31}$), with $R_0$ hardwir
    I2: ADD R1, R1, R4    ; R1 = R1 + R4 (updates R1 with new value)
    I3: SUB R5, R1, R6    ; R5 = R1 - R6 (consumes R1)
    ```
-   Determine which stages $I_1$, $I_2$, and $I_3$ occupy when $I_3$ enters EX, and explain how the forwarding logic guarantees that $I_3$ receives the updated value from $I_2$ rather than the stale value from $I_1$.
+   Determine which stages $I_1$, $I_2$, and $I_3$ occupy when $I_3$ enters EX, and explain how the forwarding logic guarantees that $I_3$ receives the updated value from $I_2$ instead of the stale value from $I_1$.
 
 <ModelAnswer>
 **Part 1: Forwarding Unit Boolean equations:**
@@ -594,7 +594,7 @@ I4: MUL.D F6, F10, F8     ; F6 = F10 * F8 (Floating-point multiply: 4 cycles)
 In a strict in-order pipeline:
 - $I_1$ requires 10 clock cycles to compute `F0`.
 - $I_2$ depends directly on $I_1$ (RAW) and stalls in the decode/issue stage for 10 cycles.
-- Because issue is strictly in-order, $I_3$ and $I_4$ are blocked behind $I_2$, even though $I_3$ only depends on `F10` and `F14` (which are already available!).
+- Because issue is strictly in-order, $I_3$ and $I_4$ are blocked behind $I_2$, even though $I_3$ only depends on `F10` and `F14` (which are already available).
 - The in-order pipeline wastes approximately **10 clock cycles of complete processor stalling** before $I_3$ can even begin execution.
 
 ---
@@ -609,8 +609,8 @@ When instructions are decoded, the Register Alias Table (RAT) allocates a fresh,
 | :--- | :--- | :--- | :--- |
 | **$I_1$** | `DIV.D F0, F2, F4` | `DIV.D P20, P2, P4` | Destination `F0` mapped to fresh physical register $P_{20}$ |
 | **$I_2$** | `ADD.D F6, F0, F8` | `ADD.D P21, P20, P8` | Destination `F6` mapped to $P_{21}$; reads $P_{20}$ and $P_8$ |
-| **$I_3$** | `SUB.D F8, F10, F14` | `SUB.D P22, P10, P14` | Destination `F8` mapped to fresh physical register $P_{22}$! Reads $P_{10}$ and $P_{14}$ |
-| **$I_4$** | `MUL.D F6, F10, F8` | `MUL.D P23, P10, P22` | Destination `F6` mapped to fresh physical register $P_{23}$! Reads $P_{10}$ and $P_{22}$ |
+| **$I_3$** | `SUB.D F8, F10, F14` | `SUB.D P22, P10, P14` | Destination `F8` mapped to fresh physical register $P_{22}$; reads $P_{10}$ and $P_{14}$ |
+| **$I_4$** | `MUL.D F6, F10, F8` | `MUL.D P23, P10, P22` | Destination `F6` mapped to fresh physical register $P_{23}$; reads $P_{10}$ and $P_{22}$ |
 
 **Resulting execution flow:**
 1. **WAR eliminated**: $I_3$ writes to newly allocated physical register $P_{22}$, leaving physical register $P_8$ undisturbed. When $I_2$ eventually executes, it reads the original operand value from $P_8$ with zero conflict.
@@ -674,7 +674,7 @@ When instructions are decoded, the Register Alias Table (RAT) allocates a fresh,
         { id: "d", text: "It modifies the assembly code in the instruction cache" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: To stall for 1 cycle, the hardware holds the PC and the fetched instruction in IF/ID steady, while inserting 0s (NOP) into ID/EX. This passes a bubble into the execution stage while keeping the dependent instruction waiting in ID. Options (b), (c), and (d) are incorrect.",
+      explanation: "Option (a) is correct: To stall for 1 cycle, the hardware holds the PC and the fetched instruction in IF/ID steady, while inserting 0s (NOP) into ID/EX. This passes a bubble into the execution stage while keeping the dependent instruction waiting in ID. Option (b) is wrong because a load-use hazard is a normal 1-cycle stall, not a CPU reset. Option (c) is wrong because stalls happen in pipeline control registers without changing DRAM/SRAM type. Option (d) is wrong because hardware never rewrites instructions in the I-cache to resolve a hazard.",
     },
     {
       id: "haz-p5",

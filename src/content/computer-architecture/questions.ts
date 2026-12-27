@@ -77,7 +77,7 @@ export const questions: Question[] = [
       { id: "d", text: "It needs no clock" },
     ],
     correctOptionId: "b",
-    explanation: "Microprogrammed control provides flexibility because modifying or fixing control logic requires rewriting control ROM words rather than refabricating gates. Hardwired control is faster than microcode (disproving a). Microcode requires control memory (disproving c), and both designs require a clock (disproving d).",
+    explanation: "Microprogrammed control provides flexibility because modifying or fixing control logic requires rewriting control ROM words instead of refabricating gates. Hardwired control is faster than microcode (disproving a). Microcode requires control memory (disproving c), and both designs require a clock (disproving d).",
   },
   {
     id: "computer-architecture/final-quiz/q6",
@@ -107,7 +107,7 @@ export const questions: Question[] = [
       { id: "d", text: "Lowering the clock speed" },
     ],
     correctOptionId: "a",
-    explanation: "When two active blocks map to the same set in a direct-mapped cache, they repeatedly evict each other in a conflict miss (thrashing), even if other sets are empty. Increasing associativity gives each set multiple slots, allowing both blocks to reside in the cache simultaneously. Switching to write-through (b) affects memory writes rather than conflict misses. Replacing LRU with FIFO (c) does not help when only one block fits per slot, and changing clock speed (d) has no effect on cache hit rates.",
+    explanation: "When two active blocks map to the same set in a direct-mapped cache, they repeatedly evict each other in a conflict miss (thrashing), even if other sets are empty. Increasing associativity gives each set multiple slots, allowing both blocks to reside in the cache simultaneously. Switching to write-through (b) affects memory writes instead of conflict misses. Replacing LRU with FIFO (c) does not help when only one block fits per slot, and changing clock speed (d) has no effect on cache hit rates.",
   },
   {
     id: "computer-architecture/final-quiz/q8",

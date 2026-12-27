@@ -24,7 +24,7 @@ In an unpipelined single-cycle processor, each instruction must pass through the
 Three circuits handle the core operations in these stages:
 
 - **Sign extender**: A combinational circuit in the ID stage. It takes an immediate constant, like a 16-bit offset in MIPS, and copies the sign bit across the top 16 bits. This turns a 16-bit signed integer into a 32-bit two's complement value without changing its sign or value.
-- **Branch comparator**: A dedicated circuit that compares two register values directly to check if a branch is taken. Modern pipelines place a dedicated comparator in the ID stage rather than relying on the main ALU in EX so the branch decision resolves earlier.
+- **Branch comparator**: A dedicated circuit that compares two register values directly to check if a branch is taken. Modern pipelines place a dedicated comparator in the ID stage instead of relying on the main ALU in EX so the branch decision resolves earlier.
 - **Register file**: An on-chip array of processor registers with multiple read and write ports. A typical 32-bit RISC core provides two read ports, so it can read $rs_1$ and $rs_2$ at the same time, and one write port to update destination register $rd$.
 
 To overlap instructions, the processor places an edge-triggered **pipeline register** between each pair of stages: `IF/ID`, `ID/EX`, `EX/MEM`, and `MEM/WB`.
@@ -49,7 +49,7 @@ Processors solve this without pipeline stalls through **two-phase clocking**:
 1. **First half-cycle (falling edge or high phase)**: The write-back stage updates the destination register.
 2. **Second half-cycle (rising edge or low phase)**: The decode stage reads the source registers.
 
-Because writes happen before reads within the same clock period, the instruction in ID reads the freshly updated value rather than the old one. If two-phase clocking is not used, designers place bypass multiplexers inside the register file. When a read address matches the write address in the same cycle, the multiplexer routes the incoming write data straight to the read output.
+Because writes happen before reads within the same clock period, the instruction in ID reads the freshly updated value instead of the old one. If two-phase clocking is not used, designers place bypass multiplexers inside the register file. When a read address matches the write address in the same cycle, the multiplexer routes the incoming write data straight to the read output.
 
 Step through the pipeline execution below. Read horizontally along a row to follow the progress of one instruction across time, or read vertically down a column to inspect what all five pipeline stages are doing during a single clock cycle.
 
@@ -313,7 +313,7 @@ Control signal allocation:
 Calculate:
 1. The exact storage capacity (in bits/flip-flops) of each of the four pipeline registers (`IF/ID`, `ID/EX`, `EX/MEM`, and `MEM/WB`).
 2. The total storage overhead (in bits) introduced by pipelining the datapath.
-3. Why control signals must be pipelined forward alongside instruction data rather than routed directly from the ID control unit to downstream functional units.
+3. Why control signals must be pipelined forward alongside instruction data instead of routed directly from the ID control unit to downstream functional units.
 
 <ModelAnswer>
 **Part 1: Individual pipeline register bit allocations:**
@@ -445,7 +445,7 @@ A processor company evaluates upgrading a single-issue scalar core to a 4-way su
 
 Core parameters:
 - **Scalar core ($W = 1$)**: Runs at a clock frequency of $2.5\text{ GHz}$ ($T_{\text{clk}} = 400\text{ ps}$). On a representative $10,000$-instruction benchmark, it achieves an effective $\text{CPI} = 1.25$ ($\text{IPC} = 0.80$).
-- **4-way superscalar core ($W = 4$)**: Features multiple parallel ALUs, 4-issue decode/rename logic, and multiported register files. Due to larger bypass multiplexers and register routing delays, the clock period increases to $T_{\text{clk}} = 500\text{ ps}$ ($2.0\text{ GHz}$). On the same $10,000$-instruction benchmark, instruction-level parallelism limitations allow an average $\text{IPC} = 2.40$ ($\text{CPI} = 1 / 2.40 = 0.4167$).
+- **4-way superscalar core ($W = 4$)**: Has multiple parallel ALUs, 4-issue decode/rename logic, and multiported register files. Due to larger bypass multiplexers and register routing delays, the clock period increases to $T_{\text{clk}} = 500\text{ ps}$ ($2.0\text{ GHz}$). On the same $10,000$-instruction benchmark, instruction-level parallelism limitations allow an average $\text{IPC} = 2.40$ ($\text{CPI} = 1 / 2.40 = 0.4167$).
 
 Calculate:
 1. The instruction throughput in MIPS for both cores.
@@ -639,7 +639,7 @@ Loop unrolling delivers approximately a **$2.87\times$ to $3.00\times$ speedup**
         { id: "d", text: "Flushing the entire pipeline on every register access" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: Two-phase clocking divides the clock cycle into two halves: the WB stage writes its result on the first phase (e.g. falling edge or high level), and the ID stage reads on the second phase (e.g. rising edge or low level). This provides the updated value in the same clock cycle without stalls. Option (b) describes a slow software stall workaround. Options (c) and (d) would cripple performance.",
+      explanation: "Option (a) is correct: Two-phase clocking divides the clock cycle into two halves: the WB stage writes its result on the first phase (e.g. falling edge or high level), and the ID stage reads on the second phase (e.g. rising edge or low level). This provides the updated value in the same clock cycle without stalls. Option (b) describes a slow stall workaround instead of how two-phase clocking avoids stalls. Option (c) is wrong because external DRAM is far slower than on-chip registers. Option (d) is wrong because flushing discards active instructions and destroys pipeline throughput.",
     },
     {
       id: "pipe-p5",
@@ -651,7 +651,7 @@ Loop unrolling delivers approximately a **$2.87\times$ to $3.00\times$ speedup**
         { id: "d", text: "ALUs cannot execute addition operations in deeply pipelined machines" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: In superpipelined designs, the clock period becomes very short, so fixed flip-flop delays (setup and clock-to-Q) consume a large fraction of each cycle. Stage logic also cannot be divided completely evenly, and branch misprediction flushes discard dozens of in-flight instructions, causing substantial CPI loss. Options (b), (c), and (d) are incorrect.",
+      explanation: "Option (a) is correct: In superpipelined designs, the clock period becomes very short, so fixed flip-flop delays (setup and clock-to-Q) consume a large fraction of each cycle. Stage logic also cannot be divided completely evenly, and branch misprediction flushes discard dozens of in-flight instructions, causing substantial CPI loss. Option (b) is wrong because DRAM refresh runs in the memory controller independently of CPU pipeline depth. Option (c) is wrong because compilers target deep pipelines routinely (such as 14 to 19 stages on modern CPUs). Option (d) is wrong because integer addition still executes normally across pipeline stages.",
     },
   ]}
 />

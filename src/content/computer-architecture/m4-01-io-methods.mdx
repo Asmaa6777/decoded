@@ -57,7 +57,7 @@ Under **Memory-Mapped I/O** (**MMIO**), device registers occupy reserved regions
 
 This design gives programs the full range of CPU addressing modes, pointer arithmetic, and index registers when interacting with hardware. However, these physical address ranges must be explicitly marked uncacheable in the [page table](/courses/computer-architecture/virtual-memory#the-page-table-and-page-table-entries-pte). If an MMIO region were cached, repeated CPU reads from a status register would hit the L1 cache, returning the same stale byte repeatedly while the hardware status on the silicon changes underneath.
 
-Under **Port-Mapped I/O** (**PMIO**), also called **isolated I/O**, I/O registers live in a separate $64\text{ KB}$ address space. The CPU provides specialized assembly instructions, such as `IN AL, DX` and `OUT DX, AL` on x86 processors. During a PMIO instruction, the CPU asserts dedicated bus lines ($\overline{\text{IOR}}$ and $\overline{\text{IOW}}$) instead of the standard memory lines ($\overline{\text{MEMR}}$ and $\overline{\text{MEMW}}$), signaling that the address belongs to an I/O device rather than DRAM.
+Under **Port-Mapped I/O** (**PMIO**), also called **isolated I/O**, I/O registers live in a separate $64\text{ KB}$ address space. The CPU provides specialized assembly instructions, such as `IN AL, DX` and `OUT DX, AL` on x86 processors. During a PMIO instruction, the CPU asserts dedicated bus lines ($\overline{\text{IOR}}$ and $\overline{\text{IOW}}$) instead of the standard memory lines ($\overline{\text{MEMR}}$ and $\overline{\text{MEMW}}$), signaling that the address belongs to an I/O device instead of DRAM.
 
 <Callout tone="orange" label="Trap: Memory-mapped I/O is not virtual memory">
 Do not confuse memory-mapped I/O with virtual memory or memory-mapped files. Virtual memory uses the MMU to translate program addresses into physical DRAM pages. Memory-mapped I/O assigns physical hardware bus addresses directly to the silicon registers of network cards, GPUs, and storage controllers.
@@ -581,7 +581,7 @@ $$N_{\text{aliases}} = 2^{12} = 4,096\text{ distinct addresses}$$
 
 An **address alias** occurs when multiple distinct binary addresses activate the same physical hardware register because some address lines are omitted from decoding logic.
 
-**Software risk:** If an errant software routine, rogue pointer, or buffer overflow writes to any address in the $16\text{ KB}$ range $0xC000 \dots 0xFFFF$, it accidentally modifies an I/O device register rather than unmapped space. For example, a write to address $0xD840$ unexpectedly writes to the peripheral's Control Register, potentially resetting the device, dropping network links, or corrupting storage data without triggering a memory fault.
+**Software risk:** If an errant software routine, rogue pointer, or buffer overflow writes to any address in the $16\text{ KB}$ range $0xC000 \dots 0xFFFF$, it accidentally modifies an I/O device register instead of unmapped space. For example, a write to address $0xD840$ unexpectedly writes to the peripheral's Control Register, potentially resetting the device, dropping network links, or corrupting storage data without triggering a memory fault.
 
 **Part 4: Full address decoding modification:**
 
@@ -677,7 +677,7 @@ Any interrupt delay exceeding $260.4\ \mu\text{s}$ causes incoming data bytes to
       id: "io-p2",
       prompt: "In C or C++ driver programming, why must a pointer to a memory-mapped I/O status register be declared with the volatile type qualifier?",
       options: [
-        { id: "a", text: "To instruct the optimizing compiler not to cache the register value in a CPU register or optimize away polling loops, ensuring every access produces a real memory bus read" },
+        { id: "a", text: "To instruct the optimizing compiler not to cache the register value in a CPU register or optimize away polling loops, so every access produces a real memory bus read" },
         { id: "b", text: "To store the device pointer directly in the Level 1 instruction cache" },
         { id: "c", text: "To configure the processor memory management unit to enable write-back caching for that address" },
         { id: "d", text: "To trigger an automatic hardware interrupt whenever the memory location changes" },

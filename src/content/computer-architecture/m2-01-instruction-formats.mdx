@@ -38,8 +38,8 @@ Fewer addresses per instruction make each instruction shorter, but require more 
 
 1. **3-address machines**: Every instruction explicitly names two sources and a distinct destination. Source values remain intact.
 2. **2-address machines**: One address acts as both a source operand and the destination. The original value in the destination register is overwritten.
-3. **1-address machines (accumulator machines)**: The processor features a dedicated [accumulator](/courses/microprocessors/registers) register ($AC$). An **accumulator** is a working register that automatically supplies one input to the arithmetic logic unit and receives the output. All arithmetic operations implicitly read from and write to $AC$, so instructions only name a single memory operand.
-4. **0-address machines (stack machines)**: Operands sit on a Last-In, First-Out stack. The **Top of Stack** ($TOS$) is the memory location or register holding the most recently pushed value. Operations pop the top two entries, compute the result, and push it back. For non-commutative operations like subtraction and division, the first operand pushed is the left operand: the processor pops operand 2 (the top of stack) into a temporary register, pops operand 1, and computes $\text{operand 1} - \text{operand 2}$ before pushing the result back. Only `PUSH` and `POP` name memory locations.
+3. **1-address machines (accumulator machines)**: The processor has a dedicated [accumulator](/courses/microprocessors/registers) register ($AC$). An **accumulator** is a working register that automatically supplies one input to the arithmetic logic unit and receives the output. All arithmetic operations implicitly read from and write to $AC$, so instructions only name a single memory operand.
+4. **0-address machines (stack machines)**: Operands sit on a Last-In, First-Out [stack](/courses/data-structures/stacks#the-interface). The **Top of Stack** ($TOS$) is the memory location or register holding the most recently pushed value. Operations pop the top two entries, compute the result, and push it back. For non-commutative operations like subtraction and division, the first operand pushed is the left operand: the processor pops operand 2 (the top of stack) into a temporary register, pops operand 1, and computes $\text{operand 1} - \text{operand 2}$ before pushing the result back. Only `PUSH` and `POP` name memory locations.
 
 In register transfer notation, the left arrow ($R1 \leftarrow A + B$) denotes copying the computed result on the right into the storage location on the left.
 
@@ -306,9 +306,9 @@ POP Z              ; Pop result and store into Memory[Z]
 </ModelAnswer>
 
 <ModelAnswer title="Problem 4: PC-relative branch reach and target calculation">
-A 32-bit RISC processor uses fixed 32-bit instructions aligned on 4-byte word boundaries. Conditional branch instructions dedicate a 16-bit signed two's complement immediate field to encode the branch displacement.
+A 32-bit RISC processor uses fixed 32-bit instructions aligned on 4-byte word boundaries. Conditional branch instructions dedicate a 16-bit signed [two's complement](/courses/logic-design/binary-arithmetic#how-do-you-write-a-negative-number-with-only-0-and-1) immediate field to encode the branch displacement.
 
-1. Derive the maximum forward and backward branching reach in bytes when the offset field specifies words rather than bytes.
+1. Derive the maximum forward and backward branching reach in bytes when the offset field specifies words instead of bytes.
 2. If a conditional branch instruction is located at memory address `0x00401020`, calculate the lowest and highest target memory addresses reachable by this instruction, assuming the program counter updates to $PC = \text{Current Address} + 4$ before branch calculation.
 3. If the instruction at `0x00401020` has an immediate field value of `-12` (in words), compute the exact effective branch target address ($EA$).
 
@@ -432,7 +432,7 @@ Restricting $S$ to powers of two allows the multiplication to be implemented pur
         { id: "d", text: "256" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: Opcode expansion requires at least one unassigned primary bit pattern to serve as an escape prefix. If all 16 primary patterns are consumed by 3-register instructions, no escape code exists, making it impossible to decode any 2-register or 1-register instructions without ambiguity. Option (b), Option (c), and Option (d) incorrectly assume that additional instructions can be encoded without a reserved prefix.",
+      explanation: "Option (a) is correct: Opcode expansion requires at least one unassigned primary bit pattern to serve as an escape prefix. If all 16 primary patterns are consumed by 3-register instructions, no escape code exists, so 2-register or 1-register instructions cannot be decoded without ambiguity. Options (b), (c), and (d) are wrong because 1, 16, or 256 extra instructions would require at least one unallocated 4-bit prefix to signal the expanded opcode.",
     },
     {
       id: "fmt-p2",
@@ -444,11 +444,11 @@ Restricting $S$ to powers of two allows the multiplication to be implemented pur
         { id: "d", text: "3 memory reads for memory indirect, 0 for register indirect" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: In memory indirect addressing, the pointer itself resides in RAM, requiring a first memory read to fetch the pointer address and a second memory read to fetch the actual operand. In register indirect addressing, the pointer already resides inside a CPU register, so the processor makes only 1 memory read to retrieve the operand. Option (b) reverses the two modes. Option (c) misses the extra pointer dereference in memory indirect. Option (d) erroneously assumes register indirect requires no memory read.",
+      explanation: "Option (a) is correct: In memory indirect addressing, the pointer itself resides in RAM, requiring a first memory read to fetch the pointer address and a second memory read to fetch the actual operand. In register indirect addressing, the pointer already resides inside a CPU register, so the processor makes only 1 memory read to retrieve the operand. Option (b) reverses the two modes. Option (c) misses the extra pointer lookup in memory indirect. Option (d) adds a third read that memory indirect does not perform and skips the data read that register indirect must still make.",
     },
     {
       id: "fmt-p3",
-      prompt: "In a 32-bit RISC architecture where all instructions are 4-byte aligned, why does a 16-bit signed branch offset provide a reach of ±128 KB rather than ±32 KB?",
+      prompt: "In a 32-bit RISC architecture where all instructions are 4-byte aligned, why does a 16-bit signed branch offset provide a reach of ±128 KB instead of ±32 KB?",
       options: [
         { id: "a", text: "The 16-bit offset represents a word count and is shifted left by 2 bits, yielding an 18-bit effective byte displacement" },
         { id: "b", text: "Branch prediction hardware doubles the effective address space" },
@@ -456,7 +456,7 @@ Restricting $S$ to powers of two allows the multiplication to be implemented pur
         { id: "d", text: "The offset is added twice to the Program Counter" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: Because instructions must align on 4-byte boundaries, the two least significant bits of an instruction address are always 00. Rather than storing redundant zeros, the immediate field stores the displacement in units of 32-bit words (instructions). Shifting left by 2 bits scales the ±32 K word reach to ±128 KB of byte-addressable memory. Option (b), Option (c), and Option (d) are fabricated hardware mechanisms.",
+      explanation: "Option (a) is correct: Because instructions must align on 4-byte boundaries, the two least significant bits of an instruction address are always 00. Instead of storing redundant zeros, the immediate field stores the displacement in units of 32-bit words (instructions). Shifting left by 2 bits scales the ±32 K word reach to ±128 KB of byte-addressable memory. Option (b) is wrong because branch predictors guess branch outcomes, not address scaling. Option (c) is wrong because no cache offset table exists for instruction branches. Option (d) would only double the offset (to ±64 KB), not quadruple it.",
     },
     {
       id: "fmt-p4",
@@ -468,7 +468,7 @@ Restricting $S$ to powers of two allows the multiplication to be implemented pur
         { id: "d", text: "The stack contains three values: A, B, and (A + B)" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: In a stack architecture, an arithmetic operation pops its two operands from the top of the stack, computes the result, and pushes the single result back onto the stack. PUSH A and PUSH B create a two-element stack [A, B]. ADD pops both A and B, sums them, and pushes (A + B), leaving exactly one element on the stack. Option (b), Option (c), and Option (d) fail to account for how stack operands are consumed upon execution.",
+      explanation: "Option (a) is correct: In a stack architecture, an arithmetic operation pops its two operands from the top of the stack, computes the result, and pushes the single result back onto the stack. PUSH A and PUSH B create a two-element stack [A, B]. ADD pops both A and B, sums them, and pushes (A + B), leaving exactly one element on the stack. Option (b) forgets that ADD pops B, Option (c) forgets that ADD pushes the sum back, and Option (d) forgets that ADD consumes both A and B.",
     },
     {
       id: "fmt-p5",
@@ -480,7 +480,7 @@ Restricting $S$ to powers of two allows the multiplication to be implemented pur
         { id: "d", text: "Immediate addressing disables processor interrupts during execution" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: In immediate addressing, the operand is stored directly within the instruction word in the instruction register. Once the instruction is fetched, the data is already inside the CPU, eliminating the memory bus cycle required by direct addressing. Option (b) is false because the ALU still processes immediate values. Option (c) and Option (d) describe unrelated or incorrect hardware behaviors.",
+      explanation: "Option (a) is correct: In immediate addressing, the operand is stored directly within the instruction word in the instruction register. Once the instruction is fetched, the data is already inside the CPU, eliminating the memory bus cycle required by direct addressing. Option (b) is false because the ALU still processes immediate values. Option (c) is wrong because immediate constants sit in the instruction word, not preloaded in registers. Option (d) is wrong because addressing modes do not disable interrupts.",
     },
     {
       id: "fmt-p6",
@@ -492,7 +492,7 @@ Restricting $S$ to powers of two allows the multiplication to be implemented pur
         { id: "d", text: "It writes data into both memory and a register simultaneously" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: Auto-increment addressing uses the address in R2 to access memory and then automatically increments R2 by the operand size (e.g., 4 bytes for a word). This allows linear array traversal and stack popping without executing a separate increment instruction. Option (b), Option (c), and Option (d) mischaracterize the addressing mode.",
+      explanation: "Option (a) is correct: Auto-increment addressing uses the address in R2 to access memory and then automatically increments R2 by the operand size (e.g., 4 bytes for a word). This allows linear array traversal and stack popping without executing a separate increment instruction. Option (b) is wrong because addressing modes never change clock speed. Option (c) is wrong because auto-increment updates the pointer register, not the PC. Option (d) describes a dual write, whereas LOAD only writes to R1.",
     },
     {
       id: "fmt-p7",
@@ -504,7 +504,7 @@ Restricting $S$ to powers of two allows the multiplication to be implemented pur
         { id: "d", text: "Mandatory requirement for 64-bit instruction words" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: With only a single accumulator register, every intermediate calculation overwrites the accumulator. When computing expressions with multiple sub-terms (like (A*B) + (C*D)), partial products must be spilled to memory with STORE and reloaded later, increasing memory traffic and instruction count. Option (b) and Option (c) are false because accumulator machines readily perform arithmetic and branches. Option (d) is incorrect because accumulator instructions are typically very compact.",
+      explanation: "Option (a) is correct: With only a single accumulator register, every intermediate calculation overwrites the accumulator. When computing expressions with multiple sub-terms (like (A*B) + (C*D)), partial products must be spilled to memory with STORE and reloaded later, increasing memory traffic and instruction count. Option (b) and Option (c) are false because accumulator machines support conditional branches and integer arithmetic. Option (d) is incorrect because 1-address instructions are short, naming at most one operand.",
     },
     {
       id: "fmt-p8",
@@ -516,7 +516,7 @@ Restricting $S$ to powers of two allows the multiplication to be implemented pur
         { id: "d", text: "They require all instructions to be exactly 1 byte long" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: In a variable-length ISA (1 to 15 bytes in x86), the start of instruction N+1 cannot be located until the length and prefixes of instruction N have been parsed. Furthermore, operand register fields reside at variable bit positions, preventing parallel register file reads during the fetch cycle. Option (b), Option (c), and Option (d) are factually incorrect.",
+      explanation: "Option (a) is correct: In a variable-length ISA (1 to 15 bytes in x86), the start of instruction N+1 cannot be located until the length and prefixes of instruction N have been parsed. Also, operand register fields sit at different bit positions across formats, preventing parallel register file reads during fetch. Option (b) is wrong because all x86 binaries sit in standard RAM. Option (c) is wrong because ALU operations do not depend on instruction length. Option (d) contradicts variable-length encoding itself.",
     },
   ]}
 />
