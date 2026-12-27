@@ -50,7 +50,7 @@ export const questions: Question[] = [
       { id: "d", text: "O(n²)" },
     ],
     correctOptionId: "a",
-    explanation: "Doubling copies 1 + 2 + 4 + ... < 2n elements across n appends, plus n writes, for under 3n total steps or O(1) amortized per append. An individual resize is O(n), not the average over a sequence; O(n²) only happens with fixed-size growth.",
+    explanation: "Doubling copies 1 + 2 + 4 + ... < 2n elements across n appends, plus n writes, for under 3n total steps or O(1) amortized per append. Nothing halves the remaining work like O(log n), an individual resize is O(n) (not the sequence average), and O(n²) only happens with fixed-size growth.",
   },
   {
     id: "data-structures/lists-quiz/q4",
@@ -66,7 +66,7 @@ export const questions: Question[] = [
       { id: "d", text: "O(100n)" },
     ],
     correctOptionId: "c",
-    explanation: "Adding a constant 100 slots copies 100 + 200 + 300 + ... items, which sums to roughly n²/200, or O(n²) total (O(n) per append). Only multiplying capacity by a constant factor (like ×2 or ×1.5) gives O(n) total work.",
+    explanation: "Adding a constant 100 slots copies 100 + 200 + 300 + ... items, which sums to roughly n²/200, or O(n²) total (O(n) per append). Only multiplying capacity by a constant factor (like ×2 or ×1.5) gives O(n) total work, O(100n) is the same as O(n) and misses that each copy grows larger, and nothing produces an O(n log n) factor.",
   },
   {
     id: "data-structures/lists-quiz/q5",
@@ -98,7 +98,7 @@ export const questions: Question[] = [
       { id: "d", text: "The compiler can't add linked-list values" },
     ],
     correctOptionId: "b",
-    explanation: "Locality of reference: each 64-byte cache line pulled for an array brings in many neighboring items, while linked-list nodes sit at scattered addresses and frequently miss the cache. Both still take O(n) additions.",
+    explanation: "Locality of reference: each 64-byte cache line pulled for an array brings in many neighboring items, while linked-list nodes sit at scattered addresses and frequently miss the cache. The compiler adds values using the same addition instructions, and both still take O(n) additions (not O(n²)).",
   },
   {
     id: "data-structures/lists-quiz/q7",
@@ -226,7 +226,7 @@ export const questions: Question[] = [
       { id: "d", text: "It rejects the key" },
     ],
     correctOptionId: "b",
-    explanation: "12/16 = 0.75 does not exceed the 0.75 limit, while 13/16 = 0.8125 does, triggering a resize to 32 buckets and rehashing all 13 keys mod 32. Adding 1 bucket would make resizing O(n²), and hash maps grow rather than rejecting keys.",
+    explanation: "12/16 = 0.75 does not exceed the 0.75 limit, while 13/16 = 0.8125 does, triggering a resize to 32 buckets and rehashing all 13 keys mod 32. Adding 1 bucket would make resizing O(n²), and hash maps grow instead of rejecting keys.",
   },
   {
     id: "data-structures/stacks-queues-quiz/q6",
@@ -242,7 +242,7 @@ export const questions: Question[] = [
       { id: "d", text: "It depends on the dict's size" },
     ],
     correctOptionId: "b",
-    explanation: "Randomised hashing mixes a secret per-process seed into string hashes to block hash-flooding DoS attacks. Within a single process run, `hash(\"hello\")` stays constant, and string hashes depend on string contents, not memory address or dict size.",
+    explanation: "Randomized hashing mixes a secret per-process seed into string hashes to block hash-flooding DoS attacks. It is an intentional security feature (not a bug), string hashes depend on string contents instead of memory address or dict size, and `hash(\"hello\")` stays constant within one process run.",
   },
   {
     id: "data-structures/stacks-queues-quiz/q7",
@@ -274,7 +274,7 @@ export const questions: Question[] = [
       { id: "d", text: "`std::stack::pop()` takes O(n) without `top()`" },
     ],
     correctOptionId: "a",
-    explanation: "Unlike Python's `list.pop()` or Java's `Deque.pop()`, C++ `std::stack::pop()` returns nothing (`void`) so it does not copy the element if you just want to discard it. Calling `pop()` first discards the top item before you can read it.",
+    explanation: "Unlike Python's `list.pop()` or Java's `Deque.pop()`, C++ `std::stack::pop()` returns nothing (`void`) so it does not copy the element if you just want to discard it. `top()` requires a non-empty stack, `pop()` always removes from the top in O(1) time, and calling `pop()` first discards the top item before you can read it.",
   },
   {
     id: "data-structures/stacks-queues-quiz/q9",
@@ -338,7 +338,7 @@ export const questions: Question[] = [
       { id: "d", text: "5" },
     ],
     correctOptionId: "c",
-    explanation: "Each larger key goes to the right of the previous one, forming a chain of 5 nodes with 4 edges from root `10` to leaf `50`. Height 2 would be a balanced tree of 5 nodes, and 5 counts nodes instead of edges.",
+    explanation: "Each larger key goes to the right of the previous one, forming a chain of 5 nodes with 4 edges from root `10` to leaf `50`. Height 2 or 3 would require branching instead of a single chain, and 5 counts nodes instead of edges.",
   },
   {
     id: "data-structures/trees-quiz/q4",
@@ -354,7 +354,7 @@ export const questions: Question[] = [
       { id: "d", text: "The largest key in its right subtree" },
     ],
     correctOptionId: "c",
-    explanation: "The in-order successor is larger than everything in the left subtree and smaller than everything left in the right subtree, preserving the BST invariant. The largest key in the right subtree would be larger than other right-subtree nodes, and the left child may have right descendants larger than it.",
+    explanation: "The in-order successor is larger than everything in the left subtree and smaller than everything left in the right subtree, preserving the BST invariant. The largest key in the right subtree would be larger than other right-subtree nodes, the root's key could sit outside the deleted node's subtree bounds, and the left child may have right descendants larger than it.",
   },
   {
     id: "data-structures/trees-quiz/q5",
@@ -370,7 +370,7 @@ export const questions: Question[] = [
       { id: "d", text: "2 and 3" },
     ],
     correctOptionId: "c",
-    explanation: "In 0-indexed heaps, children of index i are at 2i + 1 and 2i + 2: 2(4) + 1 = 9 and 2(4) + 2 = 10. Indices 8 and 9 come from 1-indexed formulas (2i and 2i + 1); 2 and 3 forget to shift after doubling.",
+    explanation: "In 0-indexed heaps, children of index i are at 2i + 1 and 2i + 2: 2(4) + 1 = 9 and 2(4) + 2 = 10. Indices 5 and 6 just add 1 and 2 without doubling first, 8 and 9 come from 1-indexed formulas (2i and 2i + 1), and 2 and 3 divide instead of doubling.",
   },
   {
     id: "data-structures/trees-quiz/q6",
@@ -386,7 +386,7 @@ export const questions: Question[] = [
       { id: "d", text: "7" },
     ],
     correctOptionId: "c",
-    explanation: "C++'s `std::priority_queue` is a max-heap by default, so `top()` returns the largest value (`9`). Python's `heapq` and Java's `PriorityQueue` are min-heaps and would return `1`.",
+    explanation: "C++'s `std::priority_queue` is a max-heap by default, so `top()` returns the largest value (`9`). Python's `heapq` and Java's `PriorityQueue` are min-heaps and would return `1`; `4` and `7` are middle values, neither the smallest nor the largest.",
   },
   {
     id: "data-structures/trees-quiz/q7",
@@ -402,7 +402,7 @@ export const questions: Question[] = [
       { id: "d", text: "It depends on how many words start with \"pro\"" },
     ],
     correctOptionId: "a",
-    explanation: "Walking from the root along `p -> r -> o` takes one step per prefix character (3 steps), independent of the million stored words. `log₂(1,000,000) ≈ 20` is binary search or a balanced BST; scanning a million words is a hash set.",
+    explanation: "Walking from the root along `p -> r -> o` takes one step per prefix character (3 steps), independent of the million stored words or how many match \"pro\" (listing the matches afterward depends on match count, not reaching the prefix node). `log₂(1,000,000) ≈ 20` is binary search or a balanced BST; scanning a million words is a hash set.",
   },
   {
     id: "data-structures/trees-quiz/q8",
@@ -418,7 +418,7 @@ export const questions: Question[] = [
       { id: "d", text: "2" },
     ],
     correctOptionId: "b",
-    explanation: "Height counts edges on the longest root-to-leaf path. A single node has 0 edges below it (`1 + max(-1, -1) = 0`). -1 is the empty tree, and 1 comes from the node-counting convention.",
+    explanation: "Height counts edges on the longest root-to-leaf path. A single node has 0 edges below it (`1 + max(-1, -1) = 0`). `-1` is the empty tree, `1` comes from the node-counting convention, and `2` double-counts levels or counts null pointers.",
   },
   {
     id: "data-structures/trees-quiz/q9",
@@ -434,7 +434,7 @@ export const questions: Question[] = [
       { id: "d", text: "No, because 20 has two children" },
     ],
     correctOptionId: "b",
-    explanation: "The BST rule requires every key in a node's entire right subtree to be larger than that node. Even though `15 < 30` holds locally at node 30, `15 < 20` violates root 20's ordering rule, and searching for 15 from 20 would go left to 10 and miss it.",
+    explanation: "The BST rule requires every key in a node's entire right subtree to be larger than that node. Even though `15 < 30` holds locally at node 30, `15 < 20` violates root 20's ordering rule (being a leaf does not excuse breaking an ancestor's bound), and having two children at node 20 is normal.",
   },
   {
     id: "data-structures/trees-quiz/q10",
@@ -450,7 +450,7 @@ export const questions: Question[] = [
       { id: "d", text: "It returns `\"car\"`" },
     ],
     correctOptionId: "b",
-    explanation: "Walking `c -> a` reaches an existing node, yet `end` is false because `\"ca\"` was never inserted as a complete word. Confusing a valid prefix path with a stored word is the classic trie `end`-flag trap.",
+    explanation: "Walking `c -> a` reaches an existing node, yet `end` is false because `\"ca\"` was never inserted as a complete word. Confusing a valid prefix path with a stored word is the classic trie `end`-flag trap; `search` returns a boolean and never crashes on length 2 or returns `\"car\"`.",
   },
   {
     id: "data-structures/trees-quiz/q11",
@@ -466,7 +466,7 @@ export const questions: Question[] = [
       { id: "d", text: "Compressed tries turn every query into O(n)" },
     ],
     correctOptionId: "b",
-    explanation: "In a plain trie, every single-child step holds a mostly empty map or 26-pointer array. A compressed trie (radix tree) merges single-child chains into one edge labeled with a substring, slashing memory while keeping key-length lookup speed.",
+    explanation: "In a plain trie, every single-child step holds a mostly empty map or 26-pointer array. A compressed trie (radix tree) merges single-child chains into one edge labeled with a substring, slashing memory while keeping key-length lookup speed. Plain tries can store sorted strings, and radix trees still take time proportional to key length plus match output, not O(1) listing or O(n) queries.",
   },
   {
     id: "data-structures/final-quiz/q1",
@@ -482,7 +482,7 @@ export const questions: Question[] = [
       { id: "d", text: "O(n log n)" },
     ],
     correctOptionId: "c",
-    explanation: "The inverse Ackermann function α(n) grows so slowly that α(n) ≤ 4 for any input fitting in the observable universe. Union by rank alone gives O(log n), and naive trees without either trick degrade to O(n).",
+    explanation: "The inverse Ackermann function α(n) grows so slowly that α(n) ≤ 4 for any input fitting in the observable universe. Union by rank alone gives O(log n), naive trees without either trick degrade to O(n), and O(n log n) is slower than scanning the array once.",
   },
   {
     id: "data-structures/final-quiz/q2",
@@ -498,7 +498,7 @@ export const questions: Question[] = [
       { id: "d", text: "It has already been added" },
     ],
     correctOptionId: "b",
-    explanation: "If u and v already share a root, a path between them already exists in the growing forest, so adding edge (u, v) creates a cycle. Kruskal's scans edges cheapest-first, so cost is not why it skips; it skips to preserve a tree.",
+    explanation: "If u and v already share a root, a path between them already exists in the growing forest, so adding edge (u, v) creates a cycle. Kruskal's visits each distinct edge once in cheapest-first order, so cost is not why it skips, and skipping cycles still leaves other components disconnected until later edges join them.",
   },
   {
     id: "data-structures/final-quiz/q3",
@@ -530,7 +530,7 @@ export const questions: Question[] = [
       { id: "d", text: "Trie" },
     ],
     correctOptionId: "b",
-    explanation: "A balanced search tree keeps scores sorted so neighbors are O(log n) away, and subtree sizes give ranks in O(log n). A hash map has no score ordering, a queue only orders by arrival, and a trie splits strings rather than numeric order.",
+    explanation: "A balanced search tree keeps scores sorted so neighbors are O(log n) away, and subtree sizes give ranks in O(log n). A hash map has no score ordering, a queue only orders by arrival, and a trie splits strings instead of ordering numeric scores.",
   },
   {
     id: "data-structures/final-quiz/q5",
@@ -546,7 +546,7 @@ export const questions: Question[] = [
       { id: "d", text: "A sorted array" },
     ],
     correctOptionId: "c",
-    explanation: "The hash map locates the entry's node in O(1), and the doubly linked list unlinks it via `prev`/`next` and moves it to the front (or drops the tail) in O(1). A sorted array shifts in O(n), and stacks or heaps cannot unlink an arbitrary middle entry in O(1).",
+    explanation: "The hash map locates the entry's node in O(1), and the doubly linked list unlinks it via `prev`/`next` and moves it to the front (or drops the tail) in O(1). Two stacks only simulate a queue, a sorted array shifts in O(n), and a heap and array cannot unlink an arbitrary middle entry in O(1).",
   },
   {
     id: "data-structures/final-quiz/q6",
@@ -578,7 +578,7 @@ export const questions: Question[] = [
       { id: "d", text: "A binary search tree" },
     ],
     correctOptionId: "b",
-    explanation: "A ring-buffer deque moves `head` and `tail` indexes instead of shifting items, giving O(1) at both ends. `list.pop(0)` shifts in O(n), while heaps and BSTs order by priority or key rather than arrival order.",
+    explanation: "A ring-buffer deque moves `head` and `tail` indexes instead of shifting items, giving O(1) at both ends. `list.pop(0)` shifts in O(n), while heaps and BSTs order by priority or key instead of arrival order.",
   },
   {
     id: "data-structures/final-quiz/q8",
@@ -626,7 +626,7 @@ export const questions: Question[] = [
       { id: "d", text: "It increases by the size of the smaller tree" },
     ],
     correctOptionId: "a",
-    explanation: "Hanging a tree of rank 1 under a root of rank 2 produces a tree still of height at most 2, so `rank` only increases by 1 when two equal-rank roots merge. Path compression never lowers or raises `rank`, which keeps `rank` a clean upper bound on height.",
+    explanation: "Hanging a tree of rank 1 under a root of rank 2 produces a tree still of height at most 2, so `rank` only increases by 1 when two equal-rank roots merge. Path compression never changes `rank`, and `rank` is a height bound, not the subtree's node count.",
   },
   {
     id: "data-structures/final-quiz/q11",
@@ -642,7 +642,7 @@ export const questions: Question[] = [
       { id: "d", text: "Union-find requires O(n²) memory per edge" },
     ],
     correctOptionId: "a",
-    explanation: "Path compression and parent pointers discard which edges originally joined two sets, so deleting one edge cannot cheaply split a set back apart. Testing connectivity (`find(u) == find(v)`) is what union-find is built for, using O(n) memory for `parent` and `rank`.",
+    explanation: "Path compression and parent pointers discard which edges originally joined two sets, so deleting one edge cannot cheaply split a set back apart. Testing connectivity (`find(u) == find(v)`) is what union-find is built for, it works on general undirected graphs (not just directed trees), and it uses O(n) memory for `parent` and `rank`.",
   },
   {
     id: "data-structures/final-quiz/q12",
@@ -658,7 +658,7 @@ export const questions: Question[] = [
       { id: "d", text: "Hash maps take O(n²) memory" },
     ],
     correctOptionId: "a",
-    explanation: "Hash maps scatter timestamps across buckets with no order, turning range queries into full O(n) scans. Balanced trees jump to `t1` in O(log n) and walk sorted keys until `t2`. Hash maps handle numbers fine and take O(n) memory.",
+    explanation: "Hash maps scatter timestamps across buckets with no order, turning range queries into full O(n) scans. Balanced trees jump to `t1` in O(log n) and walk sorted keys until `t2` (so range scans cost O(log n + matches), not O(1)). Hash maps store numbers fine and take O(n) memory.",
   },
   {
     id: "data-structures/arrays-and-memory/grid-address",
@@ -673,7 +673,7 @@ export const questions: Question[] = [
       { id: "d", text: "1028" },
     ],
     correctOptionId: "a",
-    explanation: "Row-major order puts g[r][c] at index r × columns + c = 2 × 4 + 1 = 9, and 9 × 4 bytes = 36, so 1000 + 36 = 1036. 1009 forgets to multiply by the 4-byte size; 1028 uses r × rows instead of r × columns.",
+    explanation: "Row-major order puts g[r][c] at index r × columns + c = 2 × 4 + 1 = 9, and 9 × 4 bytes = 36, so 1000 + 36 = 1036. 1009 forgets to multiply by the 4-byte size, 1024 is g[1][2] (swapped row and column), and 1028 uses r × rows instead of r × columns.",
   },
   {
     id: "data-structures/arrays-and-memory/index-o1",
@@ -688,7 +688,7 @@ export const questions: Question[] = [
       { id: "d", text: "It can't: later elements take longer to reach" },
     ],
     correctOptionId: "b",
-    explanation: "Elements sit side by side, all the same size, so one multiply and one add give the address of any index: O(1). A linked list has no such formula and must walk from the head.",
+    explanation: "Elements sit side by side, all the same size, so one multiply and one add give the address of any index: O(1). The CPU does not search in parallel and arrays keep no separate index table; a linked list lacks direct indexing and must walk from the head.",
   },
   {
     id: "data-structures/dynamic-arrays/copies",
@@ -703,7 +703,7 @@ export const questions: Question[] = [
       { id: "d", text: "16" },
     ],
     correctOptionId: "c",
-    explanation: "It grows when it holds 1, 2, 4, 8 and 16 items, copying those each time: 1 + 2 + 4 + 8 + 16 = 31, under 2n. 136 is 1 + 2 + ... + 16, what growing by one slot each time would cost.",
+    explanation: "It grows when it holds 1, 2, 4, 8 and 16 items, copying those each time: 1 + 2 + 4 + 8 + 16 = 31, under 2n. 17 is the number of appends (not copies), 136 is 1 + 2 + ... + 16 (growing by one slot each time), and 16 only counts the final resize.",
   },
   {
     id: "data-structures/dynamic-arrays/shrink-quarter",
@@ -718,7 +718,7 @@ export const questions: Question[] = [
       { id: "d", text: "Halving at half full means one append then one removal at the boundary could trigger a full copy every time" },
     ],
     correctOptionId: "d",
-    explanation: "At exactly half full, a single append would grow the array and a single removal shrink it again, each an O(n) copy. Alternating them would make every operation O(n). The gap between the grow and shrink points prevents that thrashing.",
+    explanation: "At exactly half full, a single append would grow the array and a single removal shrink it again, each an O(n) copy. Alternating them would make every operation O(n). The gap between grow and shrink points prevents thrashing; halving works on any even capacity, and removing from the end is O(1).",
   },
   {
     id: "data-structures/linked-lists/doubly-remove",
@@ -748,7 +748,7 @@ export const questions: Question[] = [
       { id: "d", text: "A ring buffer" },
     ],
     correctOptionId: "a",
-    explanation: "The hash map finds an entry's node in O(1), and the doubly linked list moves it to the front or evicts the oldest from the back in O(1). That's an LRU (least recently used) cache, and Python's OrderedDict works the same way.",
+    explanation: "The hash map finds an entry's node in O(1), and the doubly linked list moves it to the front or evicts the oldest from the back in O(1). That is an LRU (least recently used) cache (Python's OrderedDict works the same way); tries, priority queues, and ring buffers do not pair hash lookups with O(1) arbitrary reordering.",
   },
   {
     id: "data-structures/stacks/stack-overflow",
@@ -763,7 +763,7 @@ export const questions: Question[] = [
       { id: "d", text: "The CPU's register stack" },
     ],
     correctOptionId: "b",
-    explanation: "Each call pushes a stack frame with its return address and local variables. With no base case the calls never return, so frames pile up until the call stack's fixed memory (a few megabytes) runs out. Python stops earlier, at a depth of 1,000.",
+    explanation: "Each call pushes a stack frame with its return address and local variables. With no base case the calls never return, so frames pile up until the call stack's fixed memory (a few megabytes, capped at depth 1,000 in Python) runs out. This is distinct from the dynamic-allocation heap, a user-created stack object, or CPU registers.",
   },
   {
     id: "data-structures/stacks/empty-pop-trap",
@@ -778,7 +778,7 @@ export const questions: Question[] = [
       { id: "d", text: "peek() returns None because the stack is empty" },
     ],
     correctOptionId: "a",
-    explanation: "The first pop() removes 20, leaving [10]. peek() reads 10 without removing it, and the second pop() removes 10, leaving 0 items. Confusing peek() with pop() or forgetting that pop() mutates the stack leads to options b or c.",
+    explanation: "The first pop() removes 20, leaving [10]. peek() reads 10 without removing it (so the stack is not empty), and the second pop() removes 10, leaving 0 items. Option b forgets the first pop() removed 20; option c forgets the second pop() removed 10.",
   },
   {
     id: "data-structures/queues-and-deques/ring-back",
@@ -793,7 +793,7 @@ export const questions: Question[] = [
       { id: "d", text: "0" },
     ],
     correctOptionId: "c",
-    explanation: "The back is at (head + size) mod capacity = (6 + 3) mod 8 = 1. The items sit at 6, 7 and 0, so the queue has wrapped round the end of the array. 9 forgets the mod and runs off the end.",
+    explanation: "The back is at (head + size) mod capacity = (6 + 3) mod 8 = 1. The items sit at 6, 7 and 0, so the queue has wrapped around the end of the array. 9 forgets the mod, 3 is the size (not an index), and 0 is already occupied by the third item.",
   },
   {
     id: "data-structures/queues-and-deques/bfs",
@@ -808,7 +808,7 @@ export const questions: Question[] = [
       { id: "d", text: "A queue" },
     ],
     correctOptionId: "d",
-    explanation: "BFS visits nodes in the order it discovers them, first in first out, so it needs a queue (a deque works as one). Swapping in a stack turns it into depth-first search.",
+    explanation: "BFS visits nodes in the order it discovers them, first in first out, so it needs a queue (a deque works as one). Swapping in a stack turns it into depth-first search, a heap orders by priority, and a hash map has no FIFO order.",
   },
   {
     id: "data-structures/hash-maps/worst-case",
@@ -823,7 +823,7 @@ export const questions: Question[] = [
       { id: "d", text: "Nothing: the keys are rejected" },
     ],
     correctOptionId: "a",
-    explanation: "O(1) is the average with a decent hash. If all keys collide, one bucket holds them all and a lookup scans them. That's why Python seeds string hashes randomly per process and Java turns crowded buckets into balanced trees (O(log n)).",
+    explanation: "O(1) is the average with a decent hash. If all keys collide, one bucket holds them all and a lookup scans them in O(n) (unless the implementation falls back to tree buckets like Java's O(log n)), and colliding keys are still stored instead of rejected. That is why Python seeds string hashes randomly per process.",
   },
   {
     id: "data-structures/hash-maps/resize",
@@ -838,7 +838,7 @@ export const questions: Question[] = [
       { id: "d", text: "1,000 buckets, about 1 key" },
     ],
     correctOptionId: "c",
-    explanation: "α = n / m, so m = 1000 / 0.5 = 2,000 buckets. A lookup inspects about 1 + α = 1.5 keys on average. 500 buckets would be a load factor of 2.",
+    explanation: "α = n / m, so m = 1000 / 0.5 = 2,000 buckets. A lookup inspects about 1 + α = 1.5 keys on average (not 500). 500 buckets would give α = 2 (about 3 keys inspected), and 1,000 buckets would give α = 1.",
   },
   {
     id: "data-structures/hash-maps/mutable-key-trap",
@@ -853,7 +853,7 @@ export const questions: Question[] = [
       { id: "d", text: "Because hashing a list takes O(n²)" },
     ],
     correctOptionId: "a",
-    explanation: "A key is placed into a bucket using its hash at insertion time. Mutating a list key afterward changes its hash, stranding the entry in the old bucket. Immutable tuples (`(1, 2)`) cannot change, so Python allows them as keys.",
+    explanation: "A key is placed into a bucket using its hash at insertion time. Mutating a list key afterward changes its hash, stranding the entry in the old bucket. Lists can store integers, dicts accept any hashable key (including immutable tuples like `(1, 2)`), and hashing does not fail for O(n²) cost.",
   },
   {
     id: "data-structures/binary-trees/preorder",
@@ -883,7 +883,7 @@ export const questions: Question[] = [
       { id: "d", text: "Level order, because it's shortest" },
     ],
     correctOptionId: "c",
-    explanation: "To rebuild a tree you need the parent before you can attach its children, so preorder writes it out in the order it's rebuilt. Postorder suits deleting a tree or summing folder sizes, where children must be finished first.",
+    explanation: "To rebuild a tree you need the parent before you can attach its children, so preorder writes it out in the order it is rebuilt. Postorder visits leaves first (suited to deleting a tree or summing folder sizes), inorder only sorts a BST and cannot uniquely capture shape by itself, and level order visits the exact same number of nodes.",
   },
   {
     id: "data-structures/binary-search-trees/tree-map",
@@ -898,7 +898,7 @@ export const questions: Question[] = [
       { id: "d", text: "Neither: you need a heap" },
     ],
     correctOptionId: "b",
-    explanation: "A hash map is fastest for an exact key but scatters keys with no order, so a range means checking every key. A tree map finds 10:00 in O(log n) and walks forward until 10:15.",
+    explanation: "A hash map is fastest for an exact key yet scatters keys with no order, so a range means checking every key. A tree map keeps keys sorted, finds 10:00 in O(log n), and walks forward until 10:15, whereas a heap only exposes the minimum or maximum.",
   },
   {
     id: "data-structures/binary-search-trees/balanced",
@@ -913,7 +913,7 @@ export const questions: Question[] = [
       { id: "d", text: "They're simpler to write" },
     ],
     correctOptionId: "c",
-    explanation: "Every BST operation costs O(height). Timestamps and auto-incrementing IDs arrive sorted, and a plain BST fed sorted keys becomes a linked list. Self-balancing trees restructure with small rotations to stay O(log n) tall.",
+    explanation: "Every BST operation costs O(height). Timestamps and auto-incrementing IDs arrive sorted, and a plain BST fed sorted keys becomes a linked list. Self-balancing trees take more code and extra metadata memory than a plain BST (and neither allows duplicate keys without extra handling), yet rotations keep height O(log n).",
   },
   {
     id: "data-structures/heaps/parent-index",
@@ -928,7 +928,7 @@ export const questions: Question[] = [
       { id: "d", text: "8" },
     ],
     correctOptionId: "a",
-    explanation: "The parent of index i is ⌊(i - 1) / 2⌋ = ⌊8 / 2⌋ = 4. Check: 4's children are 2 × 4 + 1 = 9 and 10. 18 and 19 are 9's children, not its parent, and array indexes must be integers.",
+    explanation: "The parent of index i is ⌊(i - 1) / 2⌋ = ⌊8 / 2⌋ = 4. Check: 4's children are 2 × 4 + 1 = 9 and 10. 18 is 9's left child (minus 1), 8 is just i - 1, and 4.5 is not a valid integer array index.",
   },
   {
     id: "data-structures/heaps/heapify",
@@ -958,7 +958,7 @@ export const questions: Question[] = [
       { id: "d", text: "A hash set can't tell if a word is stored" },
     ],
     correctOptionId: "c",
-    explanation: "Hashing scatters words, so prefixes share nothing and a prefix query means testing every stored word. In a trie, all words with a prefix sit under one node. Tries usually use more memory, not less.",
+    explanation: "Hashing scatters words, so prefixes share nothing and a prefix query means testing every stored word. In a trie, all words with a prefix sit under one node. Tries usually use more memory, and hash sets store strings and check exact membership in O(1) average.",
   },
   {
     id: "data-structures/union-find/path-compression",
@@ -973,7 +973,7 @@ export const questions: Question[] = [
       { id: "d", text: "Sorts the parent array" },
     ],
     correctOptionId: "b",
-    explanation: "After walking up to the root, find points each node it passed directly at that root, so the next find from any of them takes one step. Hanging the shorter tree under the taller is union by rank, the other trick.",
+    explanation: "After walking up to the root, find points each node it passed directly at that root, so the next find from any of them takes one step. Hanging the shorter tree under the taller is union by rank, and path compression neither deletes nodes nor sorts the parent array.",
   },
   {
     id: "data-structures/choosing-a-data-structure/small-n",
@@ -988,6 +988,6 @@ export const questions: Question[] = [
       { id: "d", text: "A plain array, because a short contiguous scan is cache-friendly" },
     ],
     correctOptionId: "d",
-    explanation: "Big-O describes growth, and at 20 items constant factors dominate. Scanning 20 contiguous values is a handful of cache hits, often faster than hashing or chasing tree pointers. Big-O starts to matter in the thousands.",
+    explanation: "Big-O describes growth, and at 20 items constant factors dominate. Scanning 20 contiguous values is a handful of cache hits, often faster than hashing or chasing pointers in a tree or trie. Big-O starts to matter in the thousands.",
   },
 ];

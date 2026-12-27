@@ -20,11 +20,11 @@ The rule is **FIFO**: first in, first out. Every operation should take O(1) time
 
 The tempting implementation uses a regular dynamic array: append at the end, remove from index `0`. Removing index `0` of an [array](/courses/data-structures/arrays-and-memory#what-arrays-are-good-and-bad-at) shifts every remaining item down one slot, costing O(n) per dequeue. A queue of a million waiting requests would do a million moves just to serve one request.
 
-You could use a [linked list](/courses/data-structures/linked-lists) with head and tail pointers for O(1) at both ends. There is a way to keep the cache-friendly array and still remove the shifting.
+A [linked list](/courses/data-structures/linked-lists) with head and tail pointers gives O(1) at both ends without shifting, yet scatters nodes across memory. A ring buffer keeps the cache-friendly array and still avoids shifting.
 
 ## The ring buffer
 
-Instead of moving the items, move the **front** index. Keep an array of fixed `capacity` alongside two integers: **head** (the index of the front item) and **size** (how many items are currently stored). The next free slot at the back is always:
+A **ring buffer** (also called a circular buffer) avoids shifting by moving the **front** index instead of the items. Keep an array of fixed `capacity` alongside two integers: **head** (the index of the front item) and **size** (how many items are currently stored). The next free slot at the back is always:
 
 $$
 \text{tail} = (\text{head} + \text{size}) \bmod \text{capacity}
@@ -44,7 +44,7 @@ Enqueue and dequeue a few items below, and keep going until the tail wraps:
 Nothing shifts, so both enqueue and dequeue run in O(1) time. When the ring fills up, a growable ring allocates a larger array and copies items in order starting from `head`, the same doubling rule as the [dynamic array](/courses/data-structures/dynamic-arrays#why-doubling-is-o1-per-append), keeping enqueue O(1) amortized. Operating systems use the same fixed ring to solve the [producer-consumer problem](/courses/operating-systems/interprocess-communication#the-producer-consumer-problem), passing bytes between processes through a shared buffer.
 
 <Callout tone="orange" label="Watch out for list.pop(0) and full vs. empty">
-Two mistakes show up often with queues. First, calling `list.pop(0)` in Python or `ArrayList.remove(0)` in Java looks innocent in small tests, yet dequeuing $n$ items shifts remaining elements on every call ($n \times O(n)$), turning into O(n²) work. Second, in a ring buffer that tracks `head` and `tail` indexes without `size`, `head == tail` happens both when the buffer is empty and when it is completely full; tracking `size` (or leaving one slot unused so `(tail + 1) mod capacity == head` means full) avoids overwriting unread items.
+Two mistakes show up often with queues. First, calling `list.pop(0)` in Python or `ArrayList.remove(0)` in Java looks innocent in small tests, yet dequeuing $n$ items shifts the remaining elements on every call, turning $n$ dequeues into O(n²) total work. Second, in a ring buffer that tracks `head` and `tail` indexes without `size`, `head == tail` happens both when the buffer is empty and when it is completely full; tracking `size` (or leaving one slot unused so `(tail + 1) mod capacity == head` means full) avoids overwriting unread items.
 </Callout>
 
 ## Deques
@@ -114,7 +114,7 @@ int main() {
 </CodeTabs>
 
 <Callout tone="sky" label="Queues are how BFS spreads out">
-[Breadth-first search](/courses/algorithm-design-and-analysis/bfs-and-dfs#breadth-first-search-ripples-in-a-pond) keeps a queue of places to visit next. Swap the queue for a stack and the same loop becomes depth-first search instead. The data structure dictates the traversal order.
+[Breadth-first search](/courses/algorithm-design-and-analysis/bfs-and-dfs#breadth-first-search-ripples-in-a-pond) keeps a queue of places to visit next. Swapping the queue for a stack turns the same loop into depth-first search because the container decides which node comes out next.
 </Callout>
 
 ## Practice
