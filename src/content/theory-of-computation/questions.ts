@@ -603,7 +603,7 @@ export const questions: Question[] = [
     lesson: "regex-playground",
     section: "from-textbook-notation-to-tool-syntax",
     difficulty: 1,
-    prompt: "How do you translate the textbook regular expression (a + b)*bbb into tool regex syntax for whole-word matching?",
+    prompt: "How do you translate the textbook regular expression (a + b)*bbb into tool regex syntax for whole-string matching?",
     options: [
       { id: "a", text: "(a+b)*bbb" },
       { id: "b", text: "^(a|b)*bbb$" },
