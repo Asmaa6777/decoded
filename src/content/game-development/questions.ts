@@ -36,7 +36,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "A Prefab is a reusable GameObject template saved as a project file (asset) so you can place identical copies across a level. A Scene is an entire level, a Sprite is a 2D image, and a Canvas holds UI elements.",
+      "A Prefab is a reusable GameObject template saved as a project file (asset) so you can place identical copies across a level. A Scene is an entire level, a Material defines surface shading and color, and a Canvas holds UI elements.",
   },
   {
     id: "game-development/foundations-quiz/q3",
@@ -266,7 +266,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "A negative X scale mirrors the sprite horizontally across its vertical axis without changing height or position. Disappearing would need Scale (0, 0, 0), shrinking height changes Y to 0.5, and moving left changes Position X rather than Scale.",
+      "A negative X scale mirrors the sprite horizontally across its vertical axis without changing height or position. Disappearing would need Scale (0, 0, 0), shrinking height changes Y to 0.5, and moving left changes Position X, not Scale.",
   },
 
   // --- MODULE 1 & 2: FINAL QUIZ (20 questions) ---
@@ -398,7 +398,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "c",
     explanation:
-      "OnTriggerEnter2D(Collider2D other) handles 2D trigger overlaps. OnCollisionEnter2D is for solid non-trigger collisions, OnTriggerEnter(Collider) is for 3D colliders only, and FixedUpdate() runs every physics step rather than on overlap events.",
+      "OnTriggerEnter2D(Collider2D other) handles 2D trigger overlaps. OnCollisionEnter2D is for solid non-trigger collisions, OnTriggerEnter(Collider) is for 3D colliders only, and FixedUpdate() runs every physics step, not when colliders overlap.",
   },
   {
     id: "game-development/final-quiz/q9",
@@ -515,7 +515,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "Perspective cameras simulate real-world foreshortening (farther objects look smaller), which conveys 3D depth, while Orthographic cameras keep apparent size constant. Orthographic is actually standard in 2D games too, shadows depend on lights rather than excluding perspective cameras, and the two projections look visibly different.",
+      "Perspective cameras simulate real-world foreshortening (farther objects look smaller), which conveys 3D depth, while Orthographic cameras keep apparent size constant. Orthographic is standard in 2D games too, shadows depend on lights instead of camera projection, and the two projections look visibly different.",
   },
   {
     id: "game-development/final-quiz/q16",

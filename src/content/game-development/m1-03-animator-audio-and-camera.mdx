@@ -20,7 +20,7 @@ Keep the two windows straight: **Animation** creates one clip, while **Animator*
 
 An **Animator Controller** connects four building blocks:
 
-1. **Animation Clip:** the actual frame sequence (`RabbitIdle`, `RabbitRun`, `RabbitJump`).
+1. **Animation Clip:** the frame sequence (`RabbitIdle`, `RabbitRun`, `RabbitJump`).
 2. **State:** a node box in the Animator graph that plays one clip.
 3. **Transition:** a directed arrow telling Unity when to move from one state to another. Turn **Has Exit Time = OFF** on gameplay transitions so switching from Idle to Run happens immediately instead of waiting for the current clip to finish.
 4. **Parameter:** a typed variable that your C# script updates to drive transitions.
@@ -56,7 +56,7 @@ Parameter names in C# must match the Animator Controller character for character
 Unity separates the sound file from the speaker that plays it:
 
 - **AudioClip** is the imported audio asset file (such as `jump.wav` or `coin.wav`).
-- **AudioSource** is the component attached to a GameObject that actually plays audio.
+- **AudioSource** is the component attached to a GameObject that plays the audio.
 
 In C#, declare `public AudioSource audioSource;` and `public AudioClip jumpSound;`. For short sound effects (jumps and coin pickups), turn **Play On Awake = OFF** (otherwise every sound plays the instant the scene starts) and call `audioSource.PlayOneShot(jumpSound)` so the effect plays once without overwriting `audioSource.clip`. For looping background music, attach an `AudioSource` to the `Main Camera`, assign the music to `audioSource.clip`, enable **Loop**, and let `audioSource.Play()` run.
 
@@ -66,9 +66,9 @@ Two common audio slips: leaving **Play On Awake** checked on a coin or jump effe
 
 ## Smooth camera follow in LateUpdate
 
-Keep camera movement in its own script (`CameraFollow.cs`) attached to the **Main Camera**, never parented under the rabbit itself (parenting locks the camera rigidly with no smoothing and flips the view whenever the rabbit flips its scale). Running it inside [LateUpdate](/courses/game-development/csharp-lifecycle-and-movement#the-unity-script-lifecycle) means the rabbit has already finished moving for the frame, avoiding camera jitter.
+Keep camera movement in its own script (`CameraFollow.cs`) attached to the **Main Camera**, never parented under the rabbit itself (parenting locks the camera rigidly with no smoothing and flips the view whenever the rabbit flips its scale). Running it inside [LateUpdate](/courses/game-development/csharp-lifecycle-and-movement#the-unity-script-lifecycle) moves the camera after the rabbit has already moved for the frame, which stops camera jitter.
 
-Declare `public Transform target;`, `public float smoothSpeed = 5f;`, and `public Vector3 offset = new Vector3(0f, 1f, -10f);` (keeping `z = -10` so a 2D camera sits in front of sprites at `z = 0`). Inside `LateUpdate()`, `null` means an unassigned empty reference, `return;` exits the method early so it never crashes if `target` is missing, and `Vector3.Lerp(from, to, t)` (**linear interpolation**) glides part of the way from `from` toward `to` each frame:
+Declare `public Transform target;`, `public float smoothSpeed = 5f;`, and `public Vector3 offset = new Vector3(0f, 1f, -10f);` (keeping `z = -10` places a 2D camera in front of sprites at `z = 0`). Inside `LateUpdate()`, `null` means an unassigned empty reference, and `return;` exits the method early so it never crashes if `target` is missing. `Vector3.Lerp(from, to, t)` (**linear interpolation**) moves part of the way from `from` toward `to` each frame:
 
 ```csharp
 void LateUpdate()
