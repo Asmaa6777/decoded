@@ -47,7 +47,7 @@ export const questions: Question[] = [
       { id: "d", text: "(7D.2)₁₆" },
     ],
     correctOptionId: "a",
-    explanation: "Convert each octal digit to 3 bits: 3₈ = 011₂, 7₈ = 111₂, 5₈ = 101₂, .4₈ = .100₂ → 011111101.100₂. Regroup into 4-bit nibbles outward from the radix point: Integer: 0000 1111 1101₂ = 0FD₁₆; Fractional: 1000₂ (padded with one trailing zero on the right) = .8₁₆. Result = (FD.8)₁₆. Option b is wrong because it forgot to pad the fractional part on the right and left .4 unchanged; option c makes a bit conversion error on the high nibble; option d groups the bits into 3-bit clusters rather than 4-bit hexadecimal nibbles.",
+    explanation: "Convert each octal digit to 3 bits: 3₈ = 011₂, 7₈ = 111₂, 5₈ = 101₂, .4₈ = .100₂ → 011111101.100₂. Regroup into 4-bit nibbles outward from the radix point: Integer: 0000 1111 1101₂ = 0FD₁₆; Fractional: 1000₂ (padded with one trailing zero on the right) = .8₁₆. Result = (FD.8)₁₆. Option b is wrong because it forgot to pad the fractional part on the right and left .4 unchanged; option c makes a bit conversion error on the high nibble; option d groups the bits into 3-bit clusters instead of 4-bit hexadecimal nibbles.",
   },
   {
     id: "logic-design/numbers-quiz/q4",
@@ -137,7 +137,7 @@ export const questions: Question[] = [
       { id: "d", text: "ASCII code" },
     ],
     correctOptionId: "a",
-    explanation: "In Excess-3, bit inversion flips (d + 3) to 15 - (d + 3) = (9 - d) + 3, which is the Excess-3 code for 9 - d. In 2421, weights sum to 9, so bit inversion gives 9 - d. Standard 8421 BCD is not self-complementing (inverting 0000 gives 1111, which is invalid). Option b fails because 8421 weights sum to 15 rather than 9; option c is false because Gray code is non-weighted and not self-complementing; option d is a character encoding standard.",
+    explanation: "In Excess-3, bit inversion flips (d + 3) to 15 - (d + 3) = (9 - d) + 3, which is the Excess-3 code for 9 - d. In 2421, weights sum to 9, so bit inversion gives 9 - d. Standard 8421 BCD is not self-complementing (inverting 0000 gives 1111, which is invalid). Option b fails because 8421 weights sum to 15 instead of 9; option c is false because Gray code is non-weighted and not self-complementing; option d is a character encoding standard.",
   },
   {
     id: "logic-design/numbers-quiz/q10",
@@ -347,7 +347,7 @@ export const questions: Question[] = [
       { id: "d", text: "The circuit disconnects the carry chain and routes the inputs into an internal array of half subtractors" },
     ],
     correctOptionId: "a",
-    explanation: "By mathematical identity, A - B = A + (-B) = A + B' + 1. An XOR gate acts as a controlled inverter: when M = 1, Bi ⊕ 1 = Bi', complementing every bit of B. Feeding M = 1 into the least-significant carry-in (C0 = 1) adds the required +1, executing exact two's complement subtraction with the same adder hardware. Option b describes an incorrect inversion of sums rather than operands; option c inverts the wrong operand; option d is false because a single unified parallel adder performs both operations without auxiliary subtractors.",
+    explanation: "By mathematical identity, A - B = A + (-B) = A + B' + 1. An XOR gate acts as a controlled inverter: when M = 1, Bi ⊕ 1 = Bi', complementing every bit of B. Feeding M = 1 into the least-significant carry-in (C0 = 1) adds the required +1, executing exact two's complement subtraction with the same adder hardware. Option b describes an incorrect inversion of sums instead of operands; option c inverts the wrong operand; option d is false because a single unified parallel adder performs both operations without auxiliary subtractors.",
   },
   {
     id: "logic-design/building-blocks-quiz/q4",
@@ -496,7 +496,7 @@ export const questions: Question[] = [
       { id: "d", text: "The setup time constraint is violated because the clock frequency is too low" },
     ],
     correctOptionId: "b",
-    explanation: "Option (b) is correct: A gated D latch is transparent throughout the entire high duration of C (t_H). Because gate loop delay t_loop is typically much shorter than t_H (t_H >> t_loop), a change on Q' feeds back to D and causes Q to toggle repeatedly, oscillating uncontrollably until C drops to 0, which latches an arbitrary random value. Option (a) is incorrect because latches have actively driven push-pull outputs, not high impedance. Option (c) is incorrect because CMOS gates safely handle switching oscillations without thermal destruction. Option (d) is incorrect because low clock frequency exacerbates the race-around window rather than causing a setup failure.",
+    explanation: "Option (b) is correct: A gated D latch is transparent throughout the entire high duration of C (t_H). Because gate loop delay t_loop is typically much shorter than t_H (t_H >> t_loop), a change on Q' feeds back to D and causes Q to toggle repeatedly, oscillating until C drops to 0, which latches an arbitrary random value. Option (a) is incorrect because latches have actively driven push-pull outputs, not high impedance. Option (c) is incorrect because CMOS gates safely handle switching oscillations without thermal destruction. Option (d) is incorrect because low clock frequency widens the race-around window instead of causing a setup failure.",
   },
   {
     id: "logic-design/sequential-quiz/q4",

@@ -199,7 +199,7 @@ $$
 D = J Q' + K' Q
 $$
 
-A standard D flip-flop combined with two AND gates, one OR gate, and one inverter functions as a full-featured JK flip-flop!
+A standard D flip-flop combined with two AND gates, one OR gate, and one inverter functions as a full-featured JK flip-flop.
 
 <FlipFlopConversionLab />
 
@@ -207,7 +207,7 @@ A standard D flip-flop combined with two AND gates, one OR gate, and one inverte
 
 ## Asynchronous Inputs: Preset and Clear
 
-In addition to synchronous inputs ($D, J, K, T$) that are sampled strictly on clock edges, real-world flip-flops include **asynchronous direct inputs**:
+Alongside synchronous inputs ($D, J, K, T$) that are sampled strictly on clock edges, real-world flip-flops include **asynchronous direct inputs**:
 - **Preset (PRE, active-LOW):** Asynchronously forces $Q \to 1$ immediately.
 - **Clear (CLR, active-LOW):** Asynchronously forces $Q \to 0$ immediately.
 
@@ -261,7 +261,7 @@ When the clock edge arrives:
 - FF 2 captures its current input.
 - Simultaneously, FF 1 begins changing its output to the new value.
 - That new value races through combinational logic toward FF 2.
-- If that new value arrives at FF 2 *before* FF 2's hold time has expired, FF 2 will mistakenly capture the new value instead of the old one!
+- If that new value arrives at FF 2 *before* FF 2's hold time has expired, FF 2 will mistakenly capture the new value instead of the old one.
 
 To prevent this contamination race, the minimum propagation delay along the path must exceed the hold time:
 
@@ -269,9 +269,9 @@ $$
 t_{c-q(min)} + t_{comb(min)} \ge t_h
 $$
 
-> [!WARNING]
-> Notice that the clock period $T_c$ does **not** appear anywhere in the hold time equation!
-> If a circuit violates hold time, **slowing down the clock will not fix it**. Hold violations represent fatal structural race conditions that can only be resolved by inserting physical delay buffers into the data path.
+<Callout tone="orange" label="Slowing the clock does not fix hold violations">
+Notice that the clock period $T_c$ does **not** appear anywhere in the hold time equation. If a circuit violates hold time, **slowing down the clock will not fix it**. Hold violations are structural race conditions that can only be resolved by inserting physical delay buffers into the data path.
+</Callout>
 
 ### 3. The Impact of Clock Skew ($\delta$)
 
@@ -281,7 +281,7 @@ $$
 \delta = t_{\text{CLK2}} - t_{\text{CLK1}}
 $$
 
-- **Positive Skew ($\delta > 0$):** The clock arrives at FF 2 *later* than FF 1. This gives data more time to propagate, relaxing the setup constraint ($T_{c(min)} \ge t_{c-q} + t_{comb(max)} + t_{su} - \delta$). However, it makes the hold condition harder to satisfy: $t_{c-q(min)} + t_{comb(min)} \ge t_h + \delta$, increasing susceptibility to race-through errors.
+- **Positive Skew ($\delta > 0$):** The clock arrives at FF 2 *later* than FF 1. This gives data more time to propagate, relaxing the setup constraint ($T_{c(min)} \ge t_{c-q} + t_{comb(max)} + t_{su} - \delta$), while making the hold condition harder to satisfy ($t_{c-q(min)} + t_{comb(min)} \ge t_h + \delta$) and increasing susceptibility to race-through errors.
 - **Negative Skew ($\delta < 0$):** The clock arrives at FF 2 *earlier* than FF 1. This improves hold margins but directly steals time from the available clock period, reducing $f_{max}$.
 
 <SystemTimingLab />
@@ -368,7 +368,7 @@ A digital processor datapath has two D flip-flops connected through an arithmeti
    $$t_{path(min)} = 0.9\text{ ns} + 0.3\text{ ns} = 1.2\text{ ns}$$
    Compare against hold time requirement:
    $$1.2\text{ ns} \ge 1.0\text{ ns}$$
-   The hold time constraint is satisfied!
+   The hold time constraint is satisfied.
    $$\text{Slack} = (t_{c-q(min)} + t_{comb(min)}) - t_h = 1.2\text{ ns} - 1.0\text{ ns} = +0.2\text{ ns}$$
    Because slack is positive, no hold time violation occurs. If the slack had been negative, physical delay buffers (pairs of inverters) would need to be inserted into the data line to artificially increase $t_{comb(min)}$.
 </ModelAnswer>
@@ -390,7 +390,7 @@ Trace output $Q$ across the following sequential events:
    - The rising clock edge arrives with $D = 1$. Both asynchronous inputs are inactive (/PRE = 1, /CLR = 1).
    - The flip-flop samples $D=1$ and sets $Q \to 1$.
 3. **At $t = 15\text{ ns}$:**
-   - /CLR drops to 0. Asynchronous clear overrides the clock and data inputs immediately!
+   - /CLR drops to 0. Asynchronous clear overrides the clock and data inputs immediately.
    - Output $Q$ is forced to 0 within nanoseconds, despite $D = 1$ and clock remaining high.
 4. **At $t = 20\text{ ns}$:**
    - /CLR returns to 1 (inactive). The flip-flop does not revert to 1; it remains in its cleared state ($Q = 0$) until the next active clock edge.
@@ -474,8 +474,8 @@ The datasheet specifications are:
    - Required hold boundary: $t_{h} + \Delta t_{skew} = 0.7\text{ ns} + 0.6\text{ ns} = 1.3\text{ ns}$.
    - Hold slack:
      $$\text{Slack}_{hold} = t_{data(min)} - (t_h + \Delta t_{skew}) = 1.0\text{ ns} - 1.3\text{ ns} = -0.3\text{ ns}$$
-   - **Hold Time Violation!** Because slack is negative, the fast path changes before $R_2$ finishes holding its data.
-   - **Hardware Remedy:** Hold time violations cannot be fixed by lowering clock frequency! An engineer must insert physical delay buffers (pairs of non-inverting buffers) into the data path to increase $t_{comb(min)}$ by at least $0.3\text{ ns} + \text{margin}$ (e.g. adding $+0.5\text{ ns}$ delay buffer).
+   - **Hold Time Violation:** Because slack is negative, the fast path changes before $R_2$ finishes holding its data.
+   - **Hardware Remedy:** Hold time violations cannot be fixed by lowering clock frequency. An engineer must insert physical delay buffers (pairs of non-inverting buffers) into the data path to increase $t_{comb(min)}$ by at least $0.3\text{ ns} + \text{margin}$ (e.g. adding $+0.5\text{ ns}$ delay buffer).
 
 3. **Negative Skew ($\Delta t_{skew} = -0.8\text{ ns}$):**
    - Minimum clock period:
@@ -484,7 +484,7 @@ The datasheet specifications are:
      Maximum frequency drops significantly from $172.41\text{ MHz}$ to $138.89\text{ MHz}$.
    - Hold time check:
      $$\text{Slack}_{hold} = 1.0\text{ ns} - (0.7\text{ ns} - 0.8\text{ ns}) = 1.0 - (-0.1) = +1.1\text{ ns}$$
-     Hold margin is exceptionally robust ($+1.1\text{ ns}$). Negative skew means the clock reaches $R_2$ before $R_1$, so $R_2$ has already closed its capture window before new data from $R_1$ can arrive. Negative skew hurts maximum operating frequency but eliminates hold hazards.
+     Hold margin has a healthy $+1.1\text{ ns}$ cushion. Negative skew means the clock reaches $R_2$ before $R_1$, so $R_2$ has already closed its capture window before new data from $R_1$ can arrive. Negative skew hurts maximum operating frequency but eliminates hold hazards.
 </ModelAnswer>
 
 ### Problem 6: CMOS Master-Slave Transmission Gate D Flip-Flop Architecture

@@ -63,15 +63,15 @@ $$
 C_{i+1} = G_i + P_i C_i
 $$
 
-> [!NOTE]
-> **Why $A_i \oplus B_i$ is used for Propagate instead of $A_i + B_i$:**
-> In pure Boolean algebra, either $P_i = A_i + B_i$ or $P_i = A_i \oplus B_i$ produces identical carry equations because when $A_i = B_i = 1$, the generate term $G_i = 1$ dominates ($1 + 1\cdot C_i = 1$).
-> 
-> However, hardware designers prefer $P_i = A_i \oplus B_i$ because the XOR output is already needed to compute the sum bit:
-> $$
-> S_i = A_i \oplus B_i \oplus C_i = P_i \oplus C_i
-> $$
-> Reusing $P_i = A_i \oplus B_i$ for both carry and sum eliminates duplicate XOR gates, saving silicon area and routing congestion.
+<Callout tone="sky" label="Why $A_i \oplus B_i$ is used for Propagate instead of $A_i + B_i$">
+In pure Boolean algebra, either $P_i = A_i + B_i$ or $P_i = A_i \oplus B_i$ produces identical carry equations because when $A_i = B_i = 1$, the generate term $G_i = 1$ dominates ($1 + 1\cdot C_i = 1$).
+
+Hardware designers prefer $P_i = A_i \oplus B_i$ because the XOR output is already needed to compute the sum bit:
+$$
+S_i = A_i \oplus B_i \oplus C_i = P_i \oplus C_i
+$$
+Reusing $P_i = A_i \oplus B_i$ for both carry and sum eliminates duplicate XOR gates, saving silicon area and routing congestion.
+</Callout>
 
 ## Unrolling the Recursive Carry Equations
 
@@ -114,7 +114,7 @@ $$
 Examine the equation for $C_4$:
 - $C_4$ does **not** depend on intermediate carries $C_1$, $C_2$, or $C_3$.
 - $C_4$ is expressed entirely in terms of the initial carry $C_0$ and the bit generate and propagate terms ($G_0\dots G_3$ and $P_0\dots P_3$).
-- Because all $P_i$ and $G_i$ terms are computed simultaneously from primary inputs $A$ and $B$, every carry signal is a standard **two-level AND-OR circuit**!
+- Because all $P_i$ and $G_i$ terms are computed simultaneously from primary inputs $A$ and $B$, every carry signal is a standard **two-level AND-OR circuit**.
 
 Each product term in $C_4$ corresponds to a distinct physical origin:
 - **$G_3$:** A carry generated directly in stage 3 ($A_3 = B_3 = 1$).
@@ -223,7 +223,7 @@ For a 64-bit adder, delay drops from 128 gate delays in ripple carry to approxim
 Hardware designers use several other fast adder architectures depending on trade-offs between area, power, and speed:
 
 ### 1. Carry-Skip Adder (Carry-Bypass Adder)
-A carry-skip adder divides an $n$-bit adder into blocks of $k$ bits. Inside each block, standard ripple carry is used. However, an AND gate computes $P_{\text{block}} = P_0 P_1 \cdots P_{k-1}$.
+A carry-skip adder divides an $n$-bit adder into blocks of $k$ bits. Inside each block, standard ripple carry is used, while an AND gate computes $P_{\text{block}} = P_0 P_1 \cdots P_{k-1}$ in parallel.
 - If $P_{\text{block}} = 1$, a 2-to-1 multiplexer skips the carry directly around the block to the next stage, bypassing the $k$ ripple stages.
 - Delay scales with $O(\sqrt{n})$ while requiring very little additional hardware.
 
@@ -250,10 +250,10 @@ When working with fast arithmetic circuits, students often make these six mistak
 
 1. **Confusing Generate ($G_i$) and Propagate ($P_i$):** Mistaking $G_i = A_i B_i$ with $P_i = A_i \oplus B_i$. Generate is an unconditional AND: if $A_i = B_i = 1$, a carry is produced regardless of incoming carries. Propagate is an XOR (or OR): if $A_i \oplus B_i = 1$, an incoming carry will pass through to the next stage.
 2. **Dropping the Initial Carry ($C_0$) from the Carry-Lookahead Equations:** Forgetting the trailing product term ($P_3 P_2 P_1 P_0 C_0$) in $C_4$. Students often mistakenly assume $C_0 = 0$ is fixed, which causes the lookahead equations to fail completely when adders are cascaded or used in subtraction mode where $C_0 = 1$.
-3. **Underestimating Ripple-Carry Propagation Delay:** Calculating the delay of an $n$-bit ripple-carry adder as $n\tau$ instead of $2n\tau$. In each standard full adder, the carry-out passes through an AND gate and an OR gate (2 gate levels: $2\tau$ per stage). In addition, the final sum bit $S_{n-1}$ requires an extra XOR delay after carry $C_{n-1}$ arrives.
+3. **Underestimating Ripple-Carry Propagation Delay:** Calculating the delay of an $n$-bit ripple-carry adder as $n\tau$ instead of $2n\tau$. In each standard full adder, the carry-out passes through an AND gate and an OR gate (2 gate levels: $2\tau$ per stage). The final sum bit $S_{n-1}$ also requires an extra XOR delay after carry $C_{n-1}$ arrives.
 4. **Assuming CLA Sum Bits Appear Simultaneously with Carry Bits:** While the lookahead generator produces carries $C_1, C_2, C_3, C_4$ in parallel in 2 gate delays ($t_{\text{CLAG}} = 2\tau$), the sum bits require an additional XOR operation ($S_i = P_i \oplus C_i$). The sum outputs stabilize one XOR delay ($2\tau$) *after* the carries are valid.
 5. **Group Generate ($G_G$) Notation and Indexing Errors:** Forgetting that the most significant stage's generate signal ($G_3$) in a 4-bit block has no propagate signal multiplying it. The block generate is $G_G = G_3 + P_3 G_2 + P_3 P_2 G_1 + P_3 P_2 P_1 G_0$. A frequent exam mistake is writing $P_3 G_3$ or omitting the standalone $G_3$.
-6. **The "Infinite Single-Level CLA" Fallacy:** Believing that carry-lookahead adders can be built to arbitrary word lengths (e.g. 64 bits) in two gate levels. In real silicon, gate fan-in is physically bounded to 4 or 5 inputs due to quadratic RC delay degradation ($\tau \propto N^2$). Wide adders must use hierarchical multilevel lookahead trees or tree adders, which scale as $O(\log n)$ rather than $O(1)$.
+6. **The "Infinite Single-Level CLA" Fallacy:** Believing that carry-lookahead adders can be built to arbitrary word lengths (e.g. 64 bits) in two gate levels. In real silicon, gate fan-in is physically bounded to 4 or 5 inputs due to quadratic RC delay degradation ($\tau \propto N^2$). Wide adders must use hierarchical multilevel lookahead trees or tree adders, which scale as $O(\log n)$ instead of $O(1)$.
 
 ## Practice problems
 
@@ -321,7 +321,7 @@ Given the 4-bit inputs $A = 1011_2$ ($A_3=1, A_2=0, A_1=1, A_0=1$), $B = 0111_2$
    - $S_2 = P_2 \oplus C_2 = 1 \oplus 1 = 0$.
    - $S_3 = P_3 \oplus C_3 = 1 \oplus 1 = 0$.
    - Result: $S = 0011_2$ with $C_4 = 1 \implies 10011_2 = 19_{10}$.
-   - Verification: $A = 11_{10}, B = 7_{10}, C_0 = 1 \implies 11 + 7 + 1 = 19_{10}$. Exact match!
+   - Verification: $A = 11_{10}, B = 7_{10}, C_0 = 1 \implies 11 + 7 + 1 = 19_{10}$ (exact match).
 </ModelAnswer>
 
 ### Problem 3: Group Generate and Group Propagate Derivations
@@ -583,7 +583,7 @@ Students often claim that Brent-Kung is faster because it uses fewer cells. Fewe
         { id: "d", text: "Kogge-Stone does not require propagate signals" },
       ],
       correctOptionId: "a",
-      explanation: "The Kogge-Stone prefix tree has the lowest possible logic depth (⌈log₂ n⌉ = 5 levels for 32 bits), making it the fastest parallel adder design. However, it generates lateral interconnects at every level, creating high wiring congestion and high power. Brent-Kung builds a forward reduction tree followed by an inverse distribution tree (2 log₂ n - 2 = 8 levels for 32 bits), halving the cell count and simplifying wiring at the expense of extra delay. Option b is false because both compute standard binary carries; option c is false because Kogge-Stone is faster; option d is false because both rely on prefix G and P signals.",
+      explanation: "The Kogge-Stone prefix tree has the lowest possible logic depth (⌈log₂ n⌉ = 5 levels for 32 bits), making it the fastest parallel adder design. The trade-off is that lateral interconnects at every level create high wiring congestion and high power. Brent-Kung builds a forward reduction tree followed by an inverse distribution tree (2 log₂ n - 2 = 8 levels for 32 bits), halving the cell count and simplifying wiring at the expense of extra delay. Option b is false because both compute standard binary carries; option c is false because Kogge-Stone is faster; option d is false because both rely on prefix G and P signals.",
     },
   ]}
 />

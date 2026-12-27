@@ -17,10 +17,11 @@ A beginner might attempt to control loading by placing an AND gate directly on t
 
 $$\text{GatedClock} = \text{CLK} \cdot \text{Load}$$
 
-> [!WARNING]
-> In synchronous design, **clock gating using simple logic gates causes serious timing problems**.
-> 1. **Clock Skew:** The AND gate inserts propagation delay into the clock path. The flip-flop receives its clock edge picoseconds or nanoseconds later than ungated flip-flops, causing fatal setup and hold time violations across the chip.
-> 2. **Glitch Hazards:** If `Load` transitions while the system clock is high, the output of the AND gate will transition mid-cycle, creating a narrow runt pulse (a glitch) that falsely clocks the flip-flop and corrupts data.
+<Callout tone="orange" label="Why clock gating with AND gates breaks synchronous timing">
+In synchronous design, **clock gating using simple logic gates causes serious timing problems**:
+1. **Clock Skew:** The AND gate inserts propagation delay into the clock path. The flip-flop receives its clock edge picoseconds or nanoseconds later than ungated flip-flops, causing setup and hold time violations across the chip.
+2. **Glitch Hazards:** If `Load` transitions while the system clock is high, the output of the AND gate will transition mid-cycle, creating a narrow runt pulse (a glitch) that falsely clocks the flip-flop and corrupts data.
+</Callout>
 
 ### The Safe Solution: Recirculating Multiplexer Load
 
@@ -133,7 +134,7 @@ Starting from an initial cleared state (`0000`), the sequence of states for a 4-
 | (Returns to 0) | 0 | 0 | 0 | 0 | 1 |
 
 - **Double Capacity:** An $n$-bit Johnson counter yields **$2n$ distinct states** using only $n$ flip-flops (4 flip-flops provide 8 states, whereas a ring counter would provide only 4).
-- **Glitch-Free Decoding:** Notice that between any two consecutive states, **exactly one bit changes** (a [Gray code property](/courses/logic-design/codes-and-floating-point#gray-code-one-bit-at-a-time)). This guarantees that combinational decoders connected to the outputs will never produce transient decoding glitches!
+- **Glitch-Free Decoding:** Notice that between any two consecutive states, **exactly one bit changes** (a [Gray code property](/courses/logic-design/codes-and-floating-point#gray-code-one-bit-at-a-time)). This guarantees that combinational decoders connected to the outputs will never produce transient decoding glitches.
 - **Minimal Decoding Logic:** Any of the $2n$ states can be decoded using a simple 2-input AND gate:
   - State 0: $Q_0' Q_3'$
   - State 1: $Q_0 Q_1'$
@@ -228,7 +229,7 @@ A 4-bit Johnson counter uses four D flip-flops with $D_0 = Q_3'$.
 2. **Decoding Logic:**
    - Look at State 2 ($Q_0 Q_1 Q_2 Q_3 = 1100_2$):
      Notice the boundary between 1s and 0s: $Q_1 = 1$ and $Q_2 = 0$.
-     In the entire 8-state sequence, the condition $(Q_1 = 1 \text{ and } Q_2 = 0)$ occurs **only** in State 2!
+     In the entire 8-state sequence, the condition $(Q_1 = 1 \text{ and } Q_2 = 0)$ occurs **only** in State 2.
      In all other valid states:
      - State 0: $Q_1=0, Q_2=0$
      - State 1: $Q_1=0, Q_2=0$
@@ -248,7 +249,7 @@ A 4-bit Johnson counter uses four D flip-flops with $D_0 = Q_3'$.
    - If the counter enters $0101$:
      $D_0 = Q_3' = 1' = 0$.
      Next state: $0010 \to 1001 \to 0100 \to 1010 \to 0101 \dots$
-     The counter enters a trapped secondary cycle of 6 states that never returns to the valid 8-state sequence!
+     The counter enters a trapped secondary cycle of 6 states that never returns to the valid 8-state sequence.
    - **Self-Correcting Logic:**
      To force self-correction, we modify the feedback equation for $D_0$:
      $$D_0 = Q_3' \cdot (Q_1' + Q_2)$$
@@ -302,7 +303,7 @@ Compare the architectural properties of an $n$-bit **Ring Counter** and an $n$-b
      - State 1: $Q_2 = 1$ (all others 0) $\implies \text{Decode}_1 = Q_2$
      - State 2: $Q_1 = 1$ (all others 0) $\implies \text{Decode}_2 = Q_1$
      - State 3: $Q_0 = 1$ (all others 0) $\implies \text{Decode}_3 = Q_0$
-   - Each state is read directly from its corresponding flip-flop output pin without requiring any external AND gates!
+   - Each state is read directly from its corresponding flip-flop output pin without requiring any external AND gates.
 
 3. **Why the Johnson Counter is Preferred in Clock Generation:**
    - In a ring counter, stepping from $1000 \to 0100$ requires $Q_3$ to fall to 0 while $Q_2$ rises to 1. Because individual flip-flops have slightly different propagation delays, transient states like $0000$ (no active phase) or $1100$ (two active phases) momentarily appear, generating spurious glitches on decoded clocks.
@@ -341,7 +342,7 @@ The feedback equation driving stage 0 is $D_0 = Q_3 \oplus Q_2$. The register sh
    The sequence cycles pseudo-randomly through all 15 non-zero binary combinations before returning to $1000_2$.
 
 3. **Lock-Up State and Self-Correction:**
-   - **The All-Zeros State ($0000_2$):** If $Q_3 Q_2 Q_1 Q_0 = 0000_2$, the feedback XOR evaluates to $0 \oplus 0 = 0$. On the next clock pulse, a 0 is shifted in: the next state is again $0000_2$! The register remains trapped permanently in $0000$.
+   - **The All-Zeros State ($0000_2$):** If $Q_3 Q_2 Q_1 Q_0 = 0000_2$, the feedback XOR evaluates to $0 \oplus 0 = 0$. On the next clock pulse, a 0 is shifted in, so the next state is again $0000_2$ and the register remains trapped permanently in $0000$.
    - **Self-Correcting Modification:** To escape the all-zeros trap automatically, we modify the feedback equation using a NOR gate to inject a 1 whenever the first $n-1$ stages are 0:
      $$D_0 = (Q_3 \oplus Q_2) \oplus (Q_3' \cdot Q_2' \cdot Q_1')$$
      If the register lands in $0000$, $(Q_3 \oplus Q_2) = 0$, but $Q_3' Q_2' Q_1' = 1$. The feedback injects $D_0 = 1$, instantly returning the LFSR into the valid 15-state sequence.
@@ -352,7 +353,7 @@ The feedback equation driving stage 0 is $D_0 = Q_3 \oplus Q_2$. The register sh
 An arithmetic logic unit (ALU) register performs both Logical Shift Right (LSR) and Arithmetic Shift Right (ASR) on a 4-bit two's complement operand $Q_3 Q_2 Q_1 Q_0$.
 1. Formulate the multiplexer steering logic for the MSB ($D_3$) using control line $ASR/\overline{LSR}$ ($1 = \text{ASR}, 0 = \text{LSR}$).
 2. Trace an ASR operation on signed negative operand $1010_2$ (decimal $-6$). Verify that the resulting binary pattern equals $\lfloor -6 / 2 \rfloor$.
-3. Trace an ASR operation on odd negative operand $1001_2$ (decimal $-7$). Determine the resulting 4-bit word and its decimal value. Explain why integer ASR truncates toward $-\infty$ rather than toward 0.
+3. Trace an ASR operation on odd negative operand $1001_2$ (decimal $-7$). Determine the resulting 4-bit word and its decimal value. Explain why integer ASR truncates toward $-\infty$ instead of toward 0.
 
 <ModelAnswer>
 1. **MSB Multiplexer Steering Logic:**
@@ -372,7 +373,7 @@ An arithmetic logic unit (ALU) register performs both Logical Shift Right (LSR) 
    - New state: $1101_2$.
    - Convert $1101_2$ to decimal two's complement:
      $$-1 \cdot 2^3 + 1 \cdot 2^2 + 0 \cdot 2^1 + 1 \cdot 2^0 = -8 + 4 + 0 + 1 = -3_{10}$$
-   - Notice: $\lfloor -6 / 2 \rfloor = -3_{10}$. Exact division by 2 is achieved!
+   - Notice: $\lfloor -6 / 2 \rfloor = -3_{10}$ (exact division by 2).
 
 3. **ASR on Odd Negative Operand ($1001_2 = -7_{10}$):**
    - Initial state: $Q_3=1, Q_2=0, Q_1=0, Q_0=1$.
@@ -408,7 +409,7 @@ An arithmetic logic unit (ALU) register performs both Logical Shift Right (LSR) 
         { id: "d", text: "AND gates cannot be fabricated in standard CMOS silicon" },
       ],
       correctOptionId: "b",
-      explanation: "Option (b) is correct: Inserting an AND gate in the clock tree adds propagation delay relative to ungated registers across the chip (clock skew). Furthermore, any transition on Load while CLK = 1 produces runt clock pulses that cause timing violations. Recirculating multiplexers keep the pure clock line wired directly to all flip-flops, implementing control safely in the data path (D_i = Load · I_i + Load' · Q_i). Option (a) is incorrect because area and power differences are modest. Option (c) is false because multiplexers preserve data polarity. Option (d) is false as AND/NAND gates are fundamental CMOS elements.",
+      explanation: "Option (b) is correct: Inserting an AND gate in the clock tree adds propagation delay relative to ungated registers across the chip (clock skew), and any transition on Load while CLK = 1 produces runt clock pulses that cause timing violations. Recirculating multiplexers keep the pure clock line wired directly to all flip-flops, implementing control safely in the data path (D_i = Load · I_i + Load' · Q_i). Option (a) is incorrect because area and power differences are modest. Option (c) is false because multiplexers preserve data polarity. Option (d) is false as AND/NAND gates are fundamental CMOS elements.",
     },
     {
       id: "reg-p2",

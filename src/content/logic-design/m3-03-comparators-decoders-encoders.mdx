@@ -135,18 +135,18 @@ $$
 \overline{Y_i} = (E \cdot m_i)'
 $$
 
-> [!NOTE]
-> **Why active-LOW is standard in hardware:**
-> Active-LOW signals ($\overline{\text{CS}}$, $\overline{\text{CE}}$, $\overline{\text{OE}}$) dominate digital systems for three reasons:
-> 1. NAND gates are physically faster and smaller than AND gates in CMOS and TTL silicon.
-> 2. Bipolar TTL and NMOS transistors sink far more current to ground ($I_{OL}$) than they can source from $V_{CC}$ ($I_{OH}$), making low-driven signals less vulnerable to noise.
-> 3. Active-LOW outputs allow multiple devices to connect in a "wired-OR" configuration with pull-up resistors for shared bus arbitration.
+<Callout tone="sky" label="Why active-LOW is standard in hardware">
+Active-LOW signals ($\overline{\text{CS}}$, $\overline{\text{CE}}$, $\overline{\text{OE}}$) dominate digital systems for three reasons:
+1. NAND gates are physically faster and smaller than AND gates in CMOS and TTL silicon.
+2. Bipolar TTL and NMOS transistors sink far more current to ground ($I_{OL}$) than they can source from $V_{CC}$ ($I_{OH}$), making low-driven signals less vulnerable to noise.
+3. Active-LOW outputs allow multiple devices to connect in a "wired-OR" configuration with pull-up resistors for shared bus arbitration.
+</Callout>
 
 ### Commercial IC 74LS138 (3-to-8 line decoder)
 
 The **74LS138** is the industry-standard 3-to-8 line decoder. It takes three binary address inputs ($A, B, C$, where $C$ is MSB) and drives eight active-LOW outputs ($\overline{Y_0}$ through $\overline{Y_7}$).
 
-It features three dedicated enable inputs to make cascading effortless:
+It includes three dedicated enable inputs so multiple chips can be cascaded without extra gates:
 - One active-HIGH enable: $G_1$
 - Two active-LOW enables: $\overline{G_{2A}}$ and $\overline{G_{2B}}$
 
@@ -181,7 +181,7 @@ $$
 F(A, B, C) = \sum m(1, 4, 7) \implies \text{connect decoder outputs } D_1, D_4, D_7 \text{ to an OR gate}
 $$
 
-When using standard active-LOW decoders, we combine outputs with a **NAND gate** instead of an OR gate! By [De Morgan's laws](/courses/logic-design/boolean-algebra#de-morgans-theorems-and-function-complementation):
+When using standard active-LOW decoders, we combine outputs with a **NAND gate** instead of an OR gate. By [De Morgan's laws](/courses/logic-design/boolean-algebra#de-morgans-theorems-and-function-complementation):
 $$
 F = \sum m_i = \Big(\prod m_i'\Big)' = \Big(\prod \overline{Y_i}\Big)' = \text{NAND}(\overline{Y_i})
 $$
@@ -230,7 +230,7 @@ $$
 ### The two fatal flaws of standard encoders
 
 Standard encoders suffer from two severe operational ambiguities:
-1. **Multiple Active Inputs:** If two or more inputs go high simultaneously (for example, if a user presses keys 2 and 3 at once), the OR equations produce $A_1 = 1 + 1 = 1$ and $A_0 = 0 + 1 = 1$, outputting code $11_2 = 3$. If keys 1 and 2 are pressed, the output is $A_1 = 1, A_0 = 1$, falsely signaling key 3! Standard encoders produce corrupted data when inputs conflict.
+1. **Multiple Active Inputs:** If two or more inputs go high simultaneously (for example, if a user presses keys 2 and 3 at once), the OR equations produce $A_1 = 1 + 1 = 1$ and $A_0 = 0 + 1 = 1$, outputting code $11_2 = 3$. If keys 1 and 2 are pressed, the output is $A_1 = 1, A_0 = 1$, falsely signaling key 3. Standard encoders produce corrupted data when inputs conflict.
 2. **All-Zeros Ambiguity:** If all inputs are 0 ($D_3 D_2 D_1 D_0 = 0000$), the output is $A_1 = 0, A_0 = 0$. This is identical to the valid code for input $D_0 = 1$. The circuit cannot distinguish between "input 0 active" and "no inputs active."
 
 ### Priority Encoders
@@ -430,7 +430,7 @@ The 74LS148 has active-LOW inputs $\overline{I_7}\dots\overline{I_0}$, active-LO
      $\overline{A_3}$ must be LOW (active) if the winning active input came from Chip High ($\overline{I_{15}}\dots\overline{I_8}$), and HIGH if from Chip Low.
      Chip High asserts $\overline{GS}_H = 0$ when it has an active input. Therefore:
      $$\overline{A_3} = \overline{GS}_H$$
-     (No external gate needed! Connect $\overline{GS}$ of Chip High directly to $\overline{A_3}$).
+     (No external gate is needed; connect $\overline{GS}$ of Chip High directly to $\overline{A_3}$.)
    - **Lower Bits $\overline{A_2}, \overline{A_1}, \overline{A_0}$:**
      When Chip High is active, Chip Low is disabled (all its outputs are HIGH). When Chip Low is active, Chip High's outputs are all HIGH (because inputs are idle).
      Because inactive outputs are HIGH ($1$), active-LOW outputs from the two chips can be combined using 2-input AND gates:
@@ -459,7 +459,7 @@ The 74LS148 has active-LOW inputs $\overline{I_7}\dots\overline{I_0}$, active-LO
    - In active-HIGH interpretation, $A_3 A_2 A_1 A_0 = 1100_2 = 12_{10}$, accurately identifying input 12 and completely ignoring lower-priority input 5.
 
 <Callout tone="orange" label="Common exam pitfall">
-A frequent error is connecting $\overline{GS}_H$ (Group Select) to the downstream chip's $\overline{EI}$ instead of $\overline{EO}_H$. $\overline{GS}$ asserts when inputs *are* present; $\overline{EO}$ asserts when inputs *are absent*. Wiring $\overline{GS}$ into downstream enable inverts priority: the low-order chip would only turn ON when the high-order chip had active inputs!
+A frequent error is connecting $\overline{GS}_H$ (Group Select) to the downstream chip's $\overline{EI}$ instead of $\overline{EO}_H$. $\overline{GS}$ asserts when inputs *are* present; $\overline{EO}$ asserts when inputs *are absent*. Wiring $\overline{GS}$ into downstream enable inverts priority: the low-order chip would only turn ON when the high-order chip had active inputs.
 </Callout>
 </ModelAnswer>
 
@@ -542,7 +542,7 @@ Do not calculate memory block boundaries by dividing by 1000 decimal. An 8 KB bl
         { id: "d", text: "Because decoders only support minterms with odd indices" },
       ],
       correctOptionId: "a",
-      explanation: "Active-LOW decoder outputs produce complemented minterms Y_i' = m_i'. Feeding them to an OR gate yields the sum of complements, which by De Morgan's laws equals the complement of the product: (m2 · m4 · m6)'. Since minterms are mutually exclusive, their product is always 0, so the OR gate outputs a static 1 for nearly all inputs! A NAND gate computes (Y2' · Y4' · Y6')' = m2 + m4 + m6 = F. Option b, c, and d are physically and mathematically false.",
+      explanation: "Active-LOW decoder outputs produce complemented minterms Y_i' = m_i'. Feeding them to an OR gate yields the sum of complements, which by De Morgan's laws equals the complement of the product: (m2 · m4 · m6)'. Since minterms are mutually exclusive, their product is always 0, so the OR gate outputs a static 1 for nearly all inputs. A NAND gate computes (Y2' · Y4' · Y6')' = m2 + m4 + m6 = F. Options b, c, and d invert the polarity or combine minterms incorrectly.",
     },
     {
       id: "cde-p3",
@@ -582,7 +582,7 @@ Do not calculate memory block boundaries by dividing by 1000 decimal. An 8 KB bl
     },
     {
       id: "cde-p6",
-      prompt: "When driving a 7-segment LED display, why must an active-LOW decoder/driver (such as the 74LS47) be paired specifically with a common-anode display rather than a common-cathode display?",
+      prompt: "When driving a 7-segment LED display, why must an active-LOW decoder/driver (such as the 74LS47) be paired specifically with a common-anode display instead of a common-cathode display?",
       options: [
         { id: "a", text: "In a common-anode display, all LED anodes connect to V_CC, so an individual segment illuminates only when its cathode is pulled LOW to ground by an active-LOW driver" },
         { id: "b", text: "Common-cathode displays require AC sinusoidal voltage drive" },

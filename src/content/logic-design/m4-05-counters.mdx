@@ -175,8 +175,9 @@ When using a 4-bit synchronous counter IC:
 - **Synchronous Clear Approach (Recommended):** Detect state $N-1$ with an AND gate and assert the active-LOW synchronous clear pin /CLR. On the next clock pulse, the counter cleanly resets to 0. For BCD ($N = 10$), detect state 9 ($1001_2$) using $Q_3 \cdot Q_0$.
 - **Parallel Load Approach:** Connect the parallel inputs to $0000_2$. Detect state $N-1$ and assert the active-LOW /LOAD pin to load 0 on the next pulse. Alternatively, load offset value $16 - N$ and allow the counter to count up to 15, resetting via natural roll-over.
 
-> [!WARNING]
-> Never use an asynchronous reset to truncate a counter by decoding state $N$ (e.g. decoding state 10 with a NAND gate driving asynchronous /CLR). The instant the first internal flip-flop clears, the NAND output returns to 1, causing an infinitesimal runt pulse that can leave other flip-flops unreset!
+<Callout tone="orange" label="Avoid asynchronous reset truncation">
+Never use an asynchronous reset to truncate a counter by decoding state $N$ (e.g. decoding state 10 with a NAND gate driving asynchronous /CLR). The instant the first internal flip-flop clears, the NAND output returns to 1, causing an infinitesimal runt pulse that can leave other flip-flops unreset.
+</Callout>
 
 <ModCounterLab />
 
@@ -185,7 +186,7 @@ To design a counter for an arbitrary sequence (e.g. $0 \to 2 \to 5 \to 1 \to 0$)
 1. Construct the state transition table listing present state $Q$ and desired next state $Q_{next}$.
 2. Use the flip-flop excitation table (e.g. for JK or D flip-flops) to find required inputs.
 3. Plot Karnaugh maps for each flip-flop input, treating unreachable states as don't-cares ($\text{X}$).
-4. Verify **self-starting behavior**: check every unused state to confirm that if noise enters an unused state, the circuit transitions back into the valid sequence rather than locking up in an infinite illegal loop.
+4. Verify **self-starting behavior**: check every unused state to confirm that if noise enters an unused state, the circuit transitions back into the valid sequence instead of locking up in an infinite illegal loop.
 
 ## Common exam pitfalls and student mistakes
 
@@ -260,7 +261,7 @@ Use three edge-triggered **JK flip-flops** ($Q_2, Q_1, Q_0$).
      - $Q_2 = 1, Q_1 = 1, Q_0 = 1$.
      - Inputs: $J_2 = 1$, $K_2 = 1$; $J_1 = 0$, $K_1 = 1$; $J_0 = 1, K_0 = 1$.
      - Next state: $Q_2$ toggles ($0$), $Q_1$ resets ($0$), $Q_0$ toggles ($0$).
-     - Next state is $000_2$!
+     - Next state is $000_2$.
    - From state 6, the counter moves to state 7, and from state 7 it enters state 0 (valid sequence). The counter is fully **self-starting**.
 </ModelAnswer>
 
@@ -288,7 +289,7 @@ A designer needs a Mod-12 counter (counting $0_{10}$ to $11_{10}$ and repeating)
 3. **Why Decoding State 12 Would Fail:**
    - If we decoded state 12 ($1100_2$), the counter would count:
      $$0, 1, 2, \dots, 11, 12 \longrightarrow 0$$
-     This would create 13 distinct states ($0$ through $12$), forming a Mod-13 counter!
+     This would create 13 distinct states ($0$ through $12$), forming a Mod-13 counter.
    - With synchronous clear, the clear action occurs on the clock transition *after* detection. Therefore, one must detect state $N-1$ ($11$), not state $N$.
 </ModelAnswer>
 
@@ -403,10 +404,10 @@ A 4-bit asynchronous ripple counter ($Q_3 Q_2 Q_1 Q_0$) is constructed from four
 
 2. **Spurious Decoder Glitch:**
    - During the interval from $t = 9\text{ ns}$ to $t = 12\text{ ns}$, the counter outputs present $0000_2$.
-   - The 4-to-16 decoder sees address 0 and momentarily asserts decoder output line **$Y_0$**!
+   - The 4-to-16 decoder sees address 0 and momentarily asserts decoder output line **$Y_0$**.
    - Glitch duration:
      $$\Delta t_{glitch} = 12\text{ ns} - 9\text{ ns} = 3\text{ ns} = 1 \times t_{pd}$$
-   - Output $Y_0$ fires a $3\text{ ns}$ high voltage spike even though the counter was stepping from 7 to 8 and should never have visited 0!
+   - Output $Y_0$ fires a $3\text{ ns}$ high voltage spike even though the counter was stepping from 7 to 8 and should never have visited 0.
 
 3. **Glitch Elimination Methods:**
    - **Method 1: Strobed Enable Gating:** Connect a delayed strobe signal to the decoder's active-HIGH Enable pin ($EN$). The strobe is held LOW during the transition window ($0 \le t \le 12\text{ ns}$) and pulsed HIGH only after all 4 stages have fully settled ($t \ge 15\text{ ns}$).
@@ -439,7 +440,7 @@ A 4-bit asynchronous ripple counter ($Q_3 Q_2 Q_1 Q_0$) is constructed from four
       prompt: "Why does connecting a combinational decoder directly to an asynchronous ripple counter produce spurious glitch spikes?",
       options: [
         { id: "a", text: "Because ripple counters use three-phase clocks" },
-        { id: "b", text: "Because flip-flops switch sequentially rather than simultaneously, passing through temporary false intermediate states" },
+        { id: "b", text: "Because flip-flops switch sequentially instead of simultaneously, passing through temporary false intermediate states" },
         { id: "c", text: "Because decoders cannot operate at digital voltage levels" },
         { id: "d", text: "Because two's complement numbers cannot be counted" },
       ],
@@ -504,7 +505,7 @@ A 4-bit asynchronous ripple counter ($Q_3 Q_2 Q_1 Q_0$) is constructed from four
         { id: "d", text: "Parallel carry can only count down" },
       ],
       correctOptionId: "b",
-      explanation: "Option (b) is correct: In series carry, each stage's carry cascades into the next AND gate, accumulating delay t = (n-2) t_AND. In parallel carry, all carry terms are computed directly from all lower bits using wide multi-input AND gates in parallel, running at the speed of a single gate delay but requiring gates with higher fan-in. Option (a) is false because both use the same flip-flops. Option (c) is false because parallel carry is strictly faster. Option (d) is false.",
+      explanation: "Option (b) is correct: In series carry, each stage's carry cascades into the next AND gate, accumulating delay t = (n-2) t_AND. In parallel carry, all carry terms are computed directly from all lower bits using wide multi-input AND gates in parallel, running at the speed of a single gate delay but requiring gates with higher fan-in. Option (a) is false because both designs use the same flip-flops. Option (c) is false because parallel carry is faster at wider bit widths, not slower. Option (d) is false because carry-lookahead polarity works equally well for up-counters and down-counters.",
     },
     {
       id: "cnt-p8",
@@ -516,7 +517,7 @@ A 4-bit asynchronous ripple counter ($Q_3 Q_2 Q_1 Q_0$) is constructed from four
         { id: "d", text: "Because unused states cause an immediate hardware short circuit to GND" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: A 3-bit register has 2³ = 8 physical states. A Mod-6 counter uses only 6 states (0–5), leaving states 6 and 7 unused and often designed with don't-cares (X). If a power-on glitch lands the counter in state 6, and state 6 transitions to 7, and 7 loops back to 6, the system will remain trapped in an illegal lockout cycle forever. Verifying self-starting ensures that all unused states transition into the valid sequence. Option (b), Option (c), and Option (d) are absurd.",
+      explanation: "Option (a) is correct: A 3-bit register has 2³ = 8 physical states. A Mod-6 counter uses only 6 states (0–5), leaving states 6 and 7 unused and often designed with don't-cares (X). If a power-on glitch lands the counter in state 6, and state 6 transitions to 7, and 7 loops back to 6, the system will remain trapped in an illegal lockout cycle forever. Verifying self-starting ensures that all unused states transition into the valid sequence. Option (b) is false because electronic counters start from power rails and clock edges, not a manual kick; option (c) is false because synchronous counters still require a clock to advance states; option (d) is false because unused states hold valid logic 0/1 voltage levels instead of shorting power to ground.",
     },
   ]}
 />

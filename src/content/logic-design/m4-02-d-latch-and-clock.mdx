@@ -132,7 +132,7 @@ Suppose the clock rises to $C = 1$:
 2. Because $C = 1$, the latch is transparent. After propagation delay $t_{pd}$, $Q$ switches from $0 \to 1$.
 3. The new $Q = 1$ causes $Q'$ to switch from $1 \to 0$ after the inverter delay $t_{inv}$.
 4. The new $D = 0$ arrives at the latch input.
-5. **Because $C$ is still high ($C = 1$), the latch is still open!** The latch accepts $D = 0$ and drives $Q$ back to $0$.
+5. **Because $C$ is still high ($C = 1$), the latch is still open.** The latch accepts $D = 0$ and drives $Q$ back to $0$.
 6. This cycle repeats continuously throughout the duration of $t_H$:
 
 $$0 \longrightarrow 1 \longrightarrow 0 \longrightarrow 1 \longrightarrow 0 \dots$$
@@ -215,7 +215,7 @@ We evaluate the state of $Q$ interval-by-interval taking the $1\text{ ns}$ propa
 
 3. **Interval $8\text{ ns} \le t \lt 14\text{ ns}$ ($C = 0$, Latch Closed):**
    - At $t = 10\text{ ns}$, $D$ rises to 1.
-   - However, because $C = 0$, the latch is opaque. This data transition is completely ignored!
+   - Because $C = 0$, the latch is opaque, and this data transition is ignored.
    - $Q$ remains clamped at 0.
 
 4. **Interval $14\text{ ns} \le t \lt 20\text{ ns}$ ($C = 1$, Second Enable Pulse):**
@@ -312,7 +312,7 @@ Analyze the behavior of a 4-NAND gated SR latch under invalid input conditions:
    - The bottom storage NAND gate (producing $Q'$) now sees inputs $\bar{R} = 1$ and $Q = 1$. It immediately pulls its output down:
      $$Q' = (1 \cdot 1)' = 0$$
    - At $t = 1.6\text{ ns}$: Gate 1 output $\bar{S}$ rises to 1.
-   - However, the top storage NAND gate (producing $Q$) now receives inputs $\bar{S} = 1$ and $Q' = 0$.
+   - The top storage NAND gate (producing $Q$) now receives inputs $\bar{S} = 1$ and $Q' = 0$.
    - Because $Q' = 0$, the top gate's output is forced to stay at 1:
      $$Q = (1 \cdot 0)' = 1$$
    - Output $Q$ never leaves 1, while $Q'$ has settled solidly to 0.
@@ -326,7 +326,7 @@ Analyze the behavior of a 4-NAND gated SR latch under invalid input conditions:
 
 ### Problem 5: CMOS Transmission-Gate D Latch Implementation
 
-Modern ASIC standard-cell libraries construct gated D latches using CMOS transmission gates (TGs) and inverters rather than 4 cross-coupled NAND gates.
+Modern ASIC standard-cell libraries construct gated D latches using CMOS transmission gates (TGs) and inverters instead of 4 cross-coupled NAND gates.
 1. Describe the circuit topology of a transmission-gate D latch.
 2. Determine the total transistor count (NMOS and PMOS) of this TG latch, including the local clock inverter. Compare this count against a standard 4-NAND + 1-NOT gate-level D latch implementation.
 3. Identify which physical components establish the setup time ($t_{su}$) and hold time ($t_h$) constraints in this architecture.
@@ -373,24 +373,13 @@ An engineer attempts to reduce dynamic power in a digital block by gating the cl
 
 2. **Spurious Assertion while $CLK = 1$ (False Clock Edge):**
    - If $EN$ rises from 0 to 1 while $CLK = 1$, the AND gate output immediately transitions from 0 to 1.
-   - Downstream positive-edge-triggered flip-flops interpret this sudden rising edge as an active clock transition!
+   - Downstream positive-edge-triggered flip-flops interpret this sudden rising edge as an active clock transition.
    - The downstream registers clock prematurely, sampling data mid-cycle before combinational logic has settled, corrupting the pipeline.
 
 3. **Integrated Clock Gating (ICG) Solution:**
-   - An ICG cell inserts a **negative-level-sensitive latch** (transparent when $CLK = 0$, opaque hold when $CLK = 1$) between $EN$ and the AND gate:
-     ```
-                 +-------------+
-        EN ----->| D   Latch   |
-                 |      Q      |--------+
-        CLK -+-->| C (Active-L)|        |
-             |   +-------------+        |
-             |                       +----+
-             |                       | AND|-----> CLK_gated
-             +---------------------->+    |
-                                     +----+
-     ```
+   - An ICG cell inserts a **negative-level-sensitive latch** (transparent when $CLK = 0$, opaque hold when $CLK = 1$) between $EN$ and the AND gate: `EN` feeds the latch's `D` input, `CLK` feeds the latch's active-LOW control pin `C` and one input of the final AND gate, and the latch output `Q` ($EN_{latched}$) feeds the second input of the AND gate to produce `CLK_gated`.
    - **When $CLK = 0$:** The latch is transparent. Any changes on $EN$ propagate to the latch output $EN_{latched}$. Because $CLK = 0$, the AND gate output remains 0 regardless of $EN$.
-   - **When $CLK = 1$:** The latch is in **Hold** mode! The latch output $EN_{latched}$ is frozen and cannot change, even if external $EN$ switches wildly.
+   - **When $CLK = 1$:** The latch is in **Hold** mode. The latch output $EN_{latched}$ is frozen and cannot change, even if external $EN$ switches wildly.
    - Because $EN_{latched}$ is stable throughout the entire interval when $CLK = 1$, the AND gate passes a clean, full-width clock pulse without truncation or glitches.
 </ModelAnswer>
 
@@ -417,7 +406,7 @@ An engineer attempts to reduce dynamic power in a digital block by gating the cl
     },
     {
       id: "dl-p2",
-      prompt: "Why is a transparent gated D latch classified as 'level-sensitive' rather than 'edge-triggered'?",
+      prompt: "Why is a transparent gated D latch classified as 'level-sensitive' instead of 'edge-triggered'?",
       options: [
         { id: "a", text: "It samples data only during the instantaneous 0-to-1 voltage threshold crossing of the clock" },
         { id: "b", text: "Output Q continuously follows input D throughout the entire duration that enable C is held HIGH (C = 1)" },
@@ -425,7 +414,7 @@ An engineer attempts to reduce dynamic power in a digital block by gating the cl
         { id: "d", text: "Its internal storage relies on dynamic charge stored on gate oxide capacitance" },
       ],
       correctOptionId: "b",
-      explanation: "Option (b) is correct: A gated D latch is transparent whenever the control signal sits at its active voltage level (C = 1). During this time window, any changes on D pass directly through the combinational gates to Q after propagation delay. Edge-triggered flip-flops, by contrast, isolate input from output and capture data only during a clock transition. Option (a) describes edge triggering. Option (c) describes multi-level ternary logic. Option (d) describes dynamic RAM rather than static gate latches.",
+      explanation: "Option (b) is correct: A gated D latch is transparent whenever the control signal sits at its active voltage level (C = 1). During this time window, any changes on D pass directly through the combinational gates to Q after propagation delay. Edge-triggered flip-flops, by contrast, isolate input from output and capture data only during a clock transition. Option (a) describes edge triggering. Option (c) describes multi-level ternary logic. Option (d) describes dynamic RAM instead of static gate latches.",
     },
     {
       id: "dl-p3",
@@ -449,7 +438,7 @@ An engineer attempts to reduce dynamic power in a digital block by gating the cl
         { id: "d", text: "The pull-up resistor has an excessively high resistance value" },
       ],
       correctOptionId: "b",
-      explanation: "Option (b) is correct: In a transparent latch with inverted feedback, when C = 1 the output changes in t_loop nanoseconds. If the clock stays high longer than this delay (t_H > t_loop), the newly produced value feeds back into D while the latch is still open, causing Q to toggle again (and again), oscillating uncontrollably until C drops to 0. Option (a) prevents toggling rather than causing oscillation. Option (c) causes power failure rather than race-around. Option (d) affects switch pull-up time, not feedback loop oscillation.",
+      explanation: "Option (b) is correct: In a transparent latch with inverted feedback, when C = 1 the output changes in t_loop nanoseconds. If the clock stays high longer than this delay (t_H > t_loop), the newly produced value feeds back into D while the latch is still open, causing Q to toggle repeatedly, oscillating until C drops to 0. Option (a) prevents toggling instead of causing oscillation. Option (c) describes power failure, not race-around. Option (d) affects switch pull-up time, not feedback loop oscillation.",
     },
     {
       id: "dl-p5",
@@ -504,4 +493,4 @@ An engineer attempts to reduce dynamic power in a digital block by gating the cl
 
 ---
 
-To protect circuits against transparency hazards, we sample inputs at an edge rather than across a whole clock level. The [next lesson](/courses/logic-design/flip-flops) explores how edge-triggered flip-flops achieve this timing isolation.
+To protect circuits against transparency hazards, we sample inputs at an edge instead of across a whole clock level. The [next lesson](/courses/logic-design/flip-flops) explores how edge-triggered flip-flops achieve this timing isolation.

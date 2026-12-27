@@ -165,15 +165,15 @@ C_{out} &= AB + (A'B + AB')C_{in} \\
 \end{aligned}
 $$
 
-> [!NOTE]
-> **Why an OR gate combines the carries without error:**
-> Notice that $C_{out} = C_1 + C_2$. Could $C_1$ and $C_2$ both be 1 at the same time, requiring an XOR gate instead of an OR gate?
-> 
-> No. The logical product of $C_1$ and $C_2$ is always zero:
-> $$
-> C_1 \cdot C_2 = (AB) \cdot ((A \oplus B)C_{in}) = AB(A'B + AB')C_{in} = (ABA'B + ABAB')C_{in} = (0 + 0)C_{in} = 0
-> $$
-> The two intermediate carries are **mutually exclusive**: $C_1 = 1$ requires $A = B = 1$, which forces $A \oplus B = 0$, making $C_2 = 0$. Because $C_1$ and $C_2$ can never both be 1, an OR gate produces the exact same output as an XOR gate ($C_1 + C_2 = C_1 \oplus C_2$) while saving silicon area and propagation delay.
+<Callout tone="sky" label="Why an OR gate combines the carries without error">
+Notice that $C_{out} = C_1 + C_2$. Could $C_1$ and $C_2$ both be 1 at the same time, requiring an XOR gate instead of an OR gate?
+
+No. The logical product of $C_1$ and $C_2$ is always zero:
+$$
+C_1 \cdot C_2 = (AB) \cdot ((A \oplus B)C_{in}) = AB(A'B + AB')C_{in} = (ABA'B + ABAB')C_{in} = (0 + 0)C_{in} = 0
+$$
+The two intermediate carries are **mutually exclusive**: $C_1 = 1$ requires $A = B = 1$, which forces $A \oplus B = 0$, making $C_2 = 0$. Because $C_1$ and $C_2$ can never both be 1, an OR gate produces the exact same output as an XOR gate ($C_1 + C_2 = C_1 \oplus C_2$) while saving silicon area and propagation delay.
+</Callout>
 
 ## The Full Subtractor
 
@@ -266,7 +266,7 @@ In subtraction mode, the carry-out $C_n$ of the MSB stage directly reports borro
 This combined adder-subtractor circuit forms the arithmetic core of microprocessors.
 
 <Callout tone="neon" label="ALU Flag Generation">
-In addition to the sum output, real ALUs generate condition flags from this circuit:
+Alongside the sum output, real ALUs generate condition flags from this circuit:
 - **Zero Flag ($Z$):** NOR of all sum bits ($Z = 1$ if all $S_i = 0$).
 - **Sign Flag ($S$ or $N$):** the MSB of the sum ($S_{n-1} = 1$ denotes a negative two's complement value).
 - **Carry Flag ($C$):** $C_{out}$ of the MSB stage ($C_n$, signaling unsigned overflow or borrow).
@@ -299,21 +299,21 @@ If the carry into the sign bit differs from the carry out of the sign bit, an ov
    Add $+7$ ($0111_2$) and $+2$ ($0010_2$):
    - At bit 2: $1 + 0 + C_2 = 1 + 0 + 1 = 2 \implies C_3 = 1$ (carry into sign bit is 1).
    - At sign bit 3: $A_3 = 0, B_3 = 0, C_3 = 1 \implies S_3 = 1, C_4 = 0$ (carry out is 0).
-   - Result: $1001_2 = -7_{10}$ (incorrect!).
+   - Result: $1001_2 = -7_{10}$ (incorrect).
    - Overflow check: $V = C_4 \oplus C_3 = 0 \oplus 1 = 1$ (overflow correctly asserted).
 
 2. **Negative Overflow Case:**
    Add $-6$ ($1010_2$) and $-5$ ($1011_2$):
    - At bit 2: $0 + 0 + C_2 = 0 + 0 + 0 = 0 \implies C_3 = 0$ (carry into sign bit is 0).
    - At sign bit 3: $A_3 = 1, B_3 = 1, C_3 = 0 \implies S_3 = 0, C_4 = 1$ (carry out is 1).
-   - Result: $0101_2 = +5_{10}$ (incorrect!).
+   - Result: $0101_2 = +5_{10}$ (incorrect).
    - Overflow check: $V = C_4 \oplus C_3 = 1 \oplus 0 = 1$ (overflow correctly asserted).
 
 3. **Valid Addition Case:**
    Add $+4$ ($0100_2$) and $+3$ ($0011_2$):
    - At bit 2: $1 + 0 + C_2 = 1 + 0 + 0 = 1 \implies C_3 = 0$.
    - At sign bit 3: $A_3 = 0, B_3 = 0, C_3 = 0 \implies S_3 = 0, C_4 = 0$.
-   - Result: $0111_2 = +7_{10}$ (correct!).
+   - Result: $0111_2 = +7_{10}$ (correct).
    - Overflow check: $V = C_4 \oplus C_3 = 0 \oplus 0 = 0$ (no overflow).
 
 ### Carry flag vs Overflow flag: The key difference
@@ -344,7 +344,7 @@ These ICs provide pins for $A_3\dots A_0$, $B_3\dots B_0$, $C_0$, sum outputs $S
 When working with arithmetic circuits, students often make these six mistakes on exams:
 
 1. **Confusing Unsigned Carry ($C_n$) with Signed Overflow ($V$):** Assuming that a non-zero carry-out ($C_n = 1$) always indicates overflow in signed arithmetic. For example, adding $-1$ and $-1$ in 4 bits ($1111_2 + 1111_2 = 11110_2$) produces $C_4 = 1$, but $C_3 = 1$ as well. The overflow flag evaluates to $V = C_4 \oplus C_3 = 1 \oplus 1 = 0$, correctly showing that $-2$ is valid and no signed overflow occurred.
-2. **Forgetting $C_0 = M$ in the Controlled Adder-Subtractor:** Connecting mode control $M = 1$ to the XOR inverters on operand $B$ but failing to connect $M$ to initial carry-in $C_0$. If $C_0$ is left grounded, the circuit computes $A + B' = A - B - 1$ (one's complement subtraction) rather than true two's complement subtraction ($A + B' + 1$).
+2. **Forgetting $C_0 = M$ in the Controlled Adder-Subtractor:** Connecting mode control $M = 1$ to the XOR inverters on operand $B$ but failing to connect $M$ to initial carry-in $C_0$. If $C_0$ is left grounded, the circuit computes $A + B' = A - B - 1$ (one's complement subtraction) instead of true two's complement subtraction ($A + B' + 1$).
 3. **Attempting to Build Parallel Adders Exclusively from Half Adders:** Believing that an $n$-bit parallel adder can be formed by cascading $n$ half adders. A half adder has only two inputs ($A$ and $B$) and cannot accept an incoming carry bit from a lower-order stage. While stage 0 can use a half adder (if $C_0 = 0$ is guaranteed), all stages $1$ through $n-1$ require full adders.
 4. **Minuend and Subtrahend Polarity Inversion:** Confusing the roles of $A$ and $B$ in subtractor logic. The borrow-out for $A - B$ is $B_{out} = A'B$ (requiring a borrow when $A=0$ and $B=1$). Inverting the wrong input ($AB'$) computes $B - A$, completely corrupting the carry/borrow chain.
 5. **Assuming All Sum and Carry Bits Stabilize Simultaneously:** Overlooking propagation delays in ripple-carry adders. Stage 0 stabilizes first ($S_0$ in $t_{XOR}$, $C_1$ in $2t_{gate}$), while stage $n-1$ cannot stabilize its final sum $S_{n-1}$ until time $2(n-1)t_{gate} + t_{XOR}$. Testing outputs before this propagation window elapses samples transient glitch states.
@@ -411,7 +411,7 @@ For each case, state input vectors $A, B$, mode control $M$, internal carries $C
      - Stage 1: $A_1=0, B_1'=1, C_1=1 \implies S_1 = 0 \oplus 1 \oplus 1 = 0$, $C_2 = 0\cdot 1 + (0\oplus 1)\cdot 1 = 1$.
      - Stage 2: $A_2=1, B_2'=0, C_2=1 \implies S_2 = 1 \oplus 0 \oplus 1 = 0$, $C_3 = 1\cdot 0 + (1\oplus 0)\cdot 1 = 1$.
      - Stage 3: $A_3=0, B_3'=0, C_3=1 \implies S_3 = 0 \oplus 0 \oplus 1 = 1$, $C_4 = 0\cdot 0 + (0\oplus 0)\cdot 1 = 0$.
-   - Sum output: $S = 1001_2 = -7_{10}$ (incorrect!).
+   - Sum output: $S = 1001_2 = -7_{10}$ (incorrect).
    - Overflow detection: $V = C_4 \oplus C_3 = 0 \oplus 1 = 1$.
    - Conclusion: Subtracting a negative number from a positive number is equivalent to adding two positive numbers ($5 - (-4) = +9$). Because $+9$ exceeds the maximum positive 4-bit two's complement value ($+7$), signed overflow occurs, flagged by $V = 1$.
 </ModelAnswer>
@@ -467,21 +467,21 @@ Prove that the condition $V = C_n \oplus C_{n-1}$ accurately flags signed two's 
      - $C_n = 0 + (0)C_{n-1} = 0$.
      - $S_{n-1} = 0 \oplus 0 \oplus C_{n-1} = C_{n-1}$.
      - Overflow occurs if $S_{n-1} = 1$, which requires $C_{n-1} = 1$.
-     - Checking the XOR formula: $V = C_n \oplus C_{n-1} = 0 \oplus 1 = 1$. Matches!
-     - If $C_{n-1} = 0$, $S_{n-1} = 0$ (no overflow): $V = 0 \oplus 0 = 0$. Matches!
+     - Checking the XOR formula: $V = C_n \oplus C_{n-1} = 0 \oplus 1 = 1$ (matches).
+     - If $C_{n-1} = 0$, $S_{n-1} = 0$ (no overflow): $V = 0 \oplus 0 = 0$ (matches).
 
    - **Case 2: $A_{n-1} = 1, B_{n-1} = 1$ (both negative):**
      - $C_n = 1\cdot 1 + (0)C_{n-1} = 1$.
      - $S_{n-1} = 1 \oplus 1 \oplus C_{n-1} = C_{n-1}$.
      - Overflow occurs if $S_{n-1} = 0$, which requires $C_{n-1} = 0$.
-     - Checking the XOR formula: $V = C_n \oplus C_{n-1} = 1 \oplus 0 = 1$. Matches!
-     - If $C_{n-1} = 1$, $S_{n-1} = 1$ (no overflow): $V = 1 \oplus 1 = 0$. Matches!
+     - Checking the XOR formula: $V = C_n \oplus C_{n-1} = 1 \oplus 0 = 1$ (matches).
+     - If $C_{n-1} = 1$, $S_{n-1} = 1$ (no overflow): $V = 1 \oplus 1 = 0$ (matches).
 
    - **Case 3: $A_{n-1} \ne B_{n-1}$ (opposite signs):**
      - Since $A_{n-1} \oplus B_{n-1} = 1$ and $A_{n-1} B_{n-1} = 0$:
      - $C_n = 0 + (1)C_{n-1} = C_{n-1}$.
      - Therefore $C_n \oplus C_{n-1} = C_{n-1} \oplus C_{n-1} = 0$.
-     - Overflow is impossible with opposite signs, and $V = 0$ in all instances. Matches!
+     - Overflow is impossible with opposite signs, and $V = 0$ in all instances (matches).
 
 Across all possible input combinations, $C_n \oplus C_{n-1}$ produces 1 only when signed arithmetic overflow occurs.
 </ModelAnswer>
@@ -574,7 +574,7 @@ When two BCD digits ($A, B$) and an incoming carry ($K_{in}$) are added using a 
      $$Z = A + B = 1000_2 + 0111_2 = 1111_2 \quad (15_{10}), \qquad K_4 = 0$$
    - Evaluate correction equation:
      $$C_{\text{BCD}} = K_4 + Z_3 Z_2 + Z_3 Z_1 = 0 + (1 \cdot 1) + (1 \cdot 1) = 1$$
-     Correction is required!
+     Correction is required.
    - Second adder adds $+6$ ($0110_2$) to $Z$:
      $$\text{Final Sum} = 1111_2 + 0110_2 = 1\,0101_2$$
    - The lower 4 bits are $0101_2 = 5_{\text{BCD}}$.
@@ -617,7 +617,7 @@ Students often connect the primary binary carry $K_4$ directly as the decimal ca
         { id: "d", text: "Because full adders operate exclusively on positive two's complement numbers" },
       ],
       correctOptionId: "a",
-      explanation: "Evaluating C1 · C2 = (AB) · ((A'B + AB')Cin) = (ABA'B + ABAB')Cin = 0. Because C1 = 1 requires A = B = 1, which forces A ⊕ B = 0, C2 is guaranteed to be 0 whenever C1 = 1. Since C1 and C2 are mutually exclusive, C1 + C2 and C1 ⊕ C2 produce identical truth tables. Option b discusses physical power rather than logical equivalence; option c is false because either carry can be 1; option d is irrelevant to bit-level full adder truth tables.",
+      explanation: "Evaluating C1 · C2 = (AB) · ((A'B + AB')Cin) = (ABA'B + ABAB')Cin = 0. Because C1 = 1 requires A = B = 1, which forces A ⊕ B = 0, C2 is guaranteed to be 0 whenever C1 = 1. Since C1 and C2 are mutually exclusive, C1 + C2 and C1 ⊕ C2 produce identical truth tables. Option b discusses physical power instead of logical equivalence; option c is false because either carry can be 1; option d is irrelevant to bit-level full adder truth tables.",
     },
     {
       id: "add-p3",
