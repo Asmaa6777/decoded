@@ -34,7 +34,7 @@ export const questions: Question[] = [
       { id: "d", text: "Slower, smaller and more expensive per byte" },
     ],
     correctOptionId: "c",
-    explanation: "Each level down trades speed for capacity and price: registers are tiny and fast, disks are huge, slow and cheap per byte.",
+    explanation: "Each level down trades speed for capacity and price: registers are tiny and fast, while disks are huge, slow, and cheap per byte. Option (a) describes moving up the hierarchy toward the CPU, not down.",
   },
   {
     id: `${L}/what-an-os-does/dma`,
@@ -166,7 +166,7 @@ export const questions: Question[] = [
     id: `${L}/services-and-system-calls/libc`,
     lesson: "services-and-system-calls",
     section: "the-standard-c-library",
-    prompt: "A C program calls printf(). What actually reaches the kernel?",
+    prompt: "A C program calls printf(). What reaches the kernel?",
     options: [
       { id: "a", text: "printf itself runs in kernel mode" },
       { id: "b", text: "Nothing: printing never involves the OS" },
@@ -174,7 +174,7 @@ export const questions: Question[] = [
       { id: "d", text: "The C library formats the text, then makes the write() system call" },
     ],
     correctOptionId: "d",
-    explanation: "printf is a library function in user mode. It eventually calls write(), the system call that crosses into the kernel.",
+    explanation: "printf is a library function in user mode, so it does not run in kernel mode and cannot drive the screen directly. Instead, it formats your text and calls write(), the system call that crosses into the kernel.",
   },
   {
     id: `${L}/os-design-and-structure/policy-mechanism`,
@@ -258,7 +258,7 @@ export const questions: Question[] = [
       { id: "d", text: "Runs more only if ls fails" },
     ],
     correctOptionId: "c",
-    explanation: "A pipe connects one command's output to the next command's input, so a long listing can be read a page at a time. Saving output to a file uses `>` rather than `|`, and running a second command only on failure uses `||` in bash.",
+    explanation: "A pipe connects one command's output to the next command's input, so a long listing can be read a page at a time. Saving output to a file uses `>` instead of `|`, and running a second command only on failure uses `||` in bash.",
   },
   {
     id: `${L}/lab-linux-commands/rmdir-vs-rm`,
@@ -302,7 +302,7 @@ export const questions: Question[] = [
       { id: "d", text: "New; no" },
     ],
     correctOptionId: "b",
-    explanation: "A waiting process couldn't use the CPU even if offered it. A ready process could run right now if only the CPU were free.",
+    explanation: "A waiting process couldn't use the CPU even if offered it because its disk read isn't done yet. A ready process could run right now if only the CPU were free, and a running process already holds the CPU.",
   },
   {
     id: `${L}/processes/pcb`,
@@ -330,7 +330,7 @@ export const questions: Question[] = [
       { id: "d", text: "Because it uses the disk" },
     ],
     correctOptionId: "a",
-    explanation: "Saving the old process's PCB and loading the new one is necessary bookkeeping, but no user program makes progress during it.",
+    explanation: "Saving the old process's PCB and loading the new one is necessary bookkeeping, so no user program makes progress during it. A context switch does not mean a crash, lose data, or write to disk (swapping is separate).",
   },
   {
     id: `${L}/processes/fork-count`,
@@ -372,7 +372,7 @@ export const questions: Question[] = [
       { id: "d", text: "Interrupts and polling" },
     ],
     correctOptionId: "c",
-    explanation: "Cooperating processes either share a region of memory they both read and write, or exchange messages through the OS.",
+    explanation: "Cooperating processes either share a region of memory they both read and write, or exchange messages through the OS. Threads and processes are execution units, pipes are one specific kernel-buffered tool, and interrupts/polling belong to I/O.",
   },
   {
     id: `${L}/interprocess-communication/bounded-buffer`,
@@ -386,7 +386,7 @@ export const questions: Question[] = [
       { id: "d", text: "Unlimited" },
     ],
     correctOptionId: "a",
-    explanation: "The buffer is full when (in + 1) % BUFFER_SIZE == out, so one slot always stays empty to tell \"full\" apart from \"empty\" (in == out).",
+    explanation: "The buffer is full when (in + 1) % BUFFER_SIZE == out, so one slot stays empty to tell \"full\" apart from \"empty\" (in == out). Storing BUFFER_SIZE items would wrap `in` back onto `out` and look empty.",
   },
   {
     id: `${L}/interprocess-communication/blocking`,
@@ -400,7 +400,7 @@ export const questions: Question[] = [
       { id: "d", text: "Both drop the message if the other isn't ready" },
     ],
     correctOptionId: "b",
-    explanation: "Blocking is synchronous. When both send and receive block, the two meet at each message, which is called a rendezvous.",
+    explanation: "Blocking is synchronous: both sender and receiver wait until the message is handed over, which is called a rendezvous. Non-blocking operations return immediately without waiting.",
   },
   {
     id: `${L}/interprocess-communication/rpc-stub`,
@@ -486,7 +486,7 @@ export const questions: Question[] = [
       { id: "d", text: "It can't; counter++ is a single instruction" },
     ],
     correctOptionId: "b",
-    explanation: "counter++ is three machine steps. An unlucky interleaving makes the outcome depend on timing: a race condition.",
+    explanation: "counter++ is three machine steps (load, add, store), not a single indivisible instruction, and the hardware doesn't drop writes arbitrarily. When two threads load 5 before either stores, both write 6 back: a race condition.",
   },
   {
     id: `${L}/critical-section-problem/three-requirements`,
@@ -514,7 +514,7 @@ export const questions: Question[] = [
       { id: "d", text: "One is a lock and the other a semaphore" },
     ],
     correctOptionId: "a",
-    explanation: "Each process raises its flag, then politely gives the turn to the other. It waits only while the other wants in and has the turn.",
+    explanation: "Each process raises its flag to signal intent and politely gives the turn to the other, waiting only while the other wants in and holds the turn. Neither variable stores computed results, counts entries, or acts as a kernel semaphore.",
   },
   {
     id: `${L}/critical-section-problem/busy-waiting`,
@@ -528,7 +528,7 @@ export const questions: Question[] = [
       { id: "d", text: "A waiting process loops on the CPU, wasting cycles another process could use" },
     ],
     correctOptionId: "d",
-    explanation: "Busy waiting burns CPU time. It's acceptable only when locks are held very briefly, where it avoids the cost of a context switch.",
+    explanation: "Busy waiting burns CPU time in a loop. Spinlocks still enforce mutual exclusion, work on multiprocessors, and don't make syscalls per check, so spinning is acceptable when locks are held very briefly to avoid a context switch.",
   },
   {
     id: `${L}/semaphores-and-classic-problems/wait-signal`,
@@ -542,7 +542,7 @@ export const questions: Question[] = [
       { id: "d", text: "0" },
     ],
     correctOptionId: "a",
-    explanation: "wait() decrements S and blocks when no units are left. A semaphore initialised to 3 lets three processes hold a resource at once.",
+    explanation: "wait() decrements S and blocks when no units are left. A semaphore initialized to 3 lets the first three callers pass (S becomes 2, 1, 0), while the 4th and 5th see S <= 0 and block.",
   },
   {
     id: `${L}/semaphores-and-classic-problems/deadlock`,
@@ -570,7 +570,7 @@ export const questions: Question[] = [
       { id: "d", text: "mutex = n, empty = 1, full = 1" },
     ],
     correctOptionId: "b",
-    explanation: "mutex guards the buffer (1 = free). empty counts free slots (all n at the start) and full counts filled ones (none yet).",
+    explanation: "mutex guards the buffer (1 = free; 0 would block the first caller forever). empty counts free slots (all n at the start) and full counts filled ones (0 at the start, not n).",
   },
   {
     id: `${L}/semaphores-and-classic-problems/philosophers`,
@@ -612,7 +612,7 @@ export const questions: Question[] = [
       { id: "d", text: "join() and interrupt()" },
     ],
     correctOptionId: "b",
-    explanation: "wait() releases the lock and sleeps until another thread calls notify() (or notifyAll()) on the same object. sleep() keeps any locks held, and join() waits for a thread to terminate rather than a condition signal.",
+    explanation: "wait() releases the lock and sleeps until another thread calls notify() (or notifyAll()) on the same object. sleep() keeps any locks held, and join() waits for a thread to terminate instead of a condition signal.",
   },
   {
     id: `${L}/lab-java-synchronization/fine-grained-locks`,
@@ -670,7 +670,7 @@ export const questions: Question[] = [
       { id: "d", text: "5.33" },
     ],
     correctOptionId: "a",
-    explanation: "Order P2, P1, P3: waits 0, 3 and 3 + 5 = 8, so (0 + 3 + 8) / 3 = 3.67. SJF gives the minimum average waiting time.",
+    explanation: "Order P2, P1, P3: waits are 0, 3, and 3 + 5 = 8, so (0 + 3 + 8) / 3 = 3.67, the minimum average waiting time. 4.33 is FCFS in the original arrival order.",
   },
   {
     id: `${L}/cpu-scheduling-basics/exponential-average`,
@@ -684,7 +684,7 @@ export const questions: Question[] = [
       { id: "d", text: "8" },
     ],
     correctOptionId: "d",
-    explanation: "τₙ₊₁ = α tₙ + (1 − α) τₙ = 0.5 × 6 + 0.5 × 10 = 8. The new guess moves halfway towards what actually happened.",
+    explanation: "τₙ₊₁ = α tₙ + (1 − α) τₙ = 0.5 × 6 + 0.5 × 10 = 8. 6 is just the latest burst tₙ, 10 is the old prediction τₙ, and 16 adds them without weighting.",
   },
   {
     id: `${L}/cpu-scheduling-basics/aging`,
@@ -698,7 +698,7 @@ export const questions: Question[] = [
       { id: "d", text: "Convoy effect; Round Robin" },
     ],
     correctOptionId: "b",
-    explanation: "Higher-priority work can keep arriving forever. Aging gradually raises a waiting process's priority until it runs.",
+    explanation: "Higher-priority work can keep arriving forever, starving low-priority jobs; aging raises a waiting process's priority over time until it runs. Deadlock is circular waiting for locks, thrashing is excessive paging, and the convoy effect belongs to FCFS.",
   },
   {
     id: `${L}/cpu-scheduling-basics/convoy`,
@@ -712,7 +712,7 @@ export const questions: Question[] = [
       { id: "d", text: "Thrashing" },
     ],
     correctOptionId: "a",
-    explanation: "Like cars behind a slow truck. It's why FCFS can give a poor average waiting time even though it's fair in arrival order.",
+    explanation: "Short jobs sit behind one long job like cars behind a slow truck, hurting average waiting time even though FCFS is fair in arrival order. Starvation is indefinite blocking, Belady's anomaly is a FIFO paging quirk, and thrashing is excessive paging.",
   },
   {
     id: `${L}/round-robin-and-beyond/rr-trace`,
@@ -768,7 +768,7 @@ export const questions: Question[] = [
       { id: "d", text: "To save electricity on the other CPUs" },
     ],
     correctOptionId: "c",
-    explanation: "Migrating a process invalidates the warm cache it built up. Load balancing pulls the other way, so schedulers trade the two off.",
+    explanation: "Processes can migrate between CPUs, and doing so doesn't save power; the cost is invalidating the warm cache built on the old CPU. Load balancing pulls the other way, so schedulers trade the two off.",
   },
 
   /* ---------------- Memory Management ---------------- */
@@ -784,7 +784,7 @@ export const questions: Question[] = [
       { id: "d", text: "420939" },
     ],
     correctOptionId: "d",
-    explanation: "Legal addresses run from base up to base + limit − 1 = 300040 + 120900 − 1 = 420939. Address 420940 would trap to the OS.",
+    explanation: "Legal addresses run from base up to base + limit − 1 = 300040 + 120900 − 1 = 420939. Address 420940 (base + limit) is the first byte outside the region and traps to the OS, and 120900 is only the region's length.",
   },
   {
     id: `${L}/memory-allocation/logical-physical`,
@@ -798,7 +798,7 @@ export const questions: Question[] = [
       { id: "d", text: "The loader, once, when the program starts" },
     ],
     correctOptionId: "a",
-    explanation: "The program only ever sees logical addresses; the MMU adds the relocation value (or looks up the page table) on every access.",
+    explanation: "The program only ever sees logical addresses; the MMU adds the relocation value (or looks up the page table) on every access. The compiler and loader cannot relocate a running process dynamically, and the DMA controller transfers I/O blocks.",
   },
   {
     id: `${L}/memory-allocation/fits`,
@@ -840,7 +840,7 @@ export const questions: Question[] = [
       { id: "d", text: "6-bit page number, 10-bit offset" },
     ],
     correctOptionId: "d",
-    explanation: "The offset needs n = 10 bits to address every byte in a page; the page number takes the remaining m − n = 16 − 10 = 6 bits.",
+    explanation: "The offset needs n = 10 bits to address every byte in a 2¹⁰-byte page; the page number takes the remaining m − n = 16 − 10 = 6 bits. Option (a) swaps those two field widths.",
   },
   {
     id: `${L}/paging/translate`,
@@ -868,7 +868,7 @@ export const questions: Question[] = [
       { id: "d", text: "4,096 bytes" },
     ],
     correctOptionId: "c",
-    explanation: "10,000 = 2 full pages (8,192) + 1,808 bytes, so it needs 3 frames. The last frame wastes 4,096 − 1,808 = 2,288 bytes.",
+    explanation: "10,000 = 2 full pages (8,192) + 1,808 bytes, so it needs 3 frames. The last frame wastes 4,096 − 1,808 = 2,288 bytes (1,808 is the used part of the third frame, not the wasted part).",
   },
   {
     id: `${L}/paging/eat`,
@@ -882,7 +882,7 @@ export const questions: Question[] = [
       { id: "d", text: "210 ns" },
     ],
     correctOptionId: "b",
-    explanation: "Hit: 10 + 100 = 110 ns. Miss: 10 + 100 + 100 = 210 ns (page table, then the data). EAT = 0.9 × 110 + 0.1 × 210 = 120 ns.",
+    explanation: "Hit: 10 + 100 = 110 ns (100% hit rate). Miss: 10 + 100 + 100 = 210 ns (0% hit rate: page table then data). At 90% hits, EAT = 0.9 × 110 + 0.1 × 210 = 120 ns.",
   },
   {
     id: `${L}/paging/inverted`,
@@ -910,7 +910,7 @@ export const questions: Question[] = [
       { id: "d", text: "The OS grows the process's address space" },
     ],
     correctOptionId: "b",
-    explanation: "Invalid here means \"not in memory\", so the OS pages it in. Only an illegal address (outside the process's space) is an error that ends the process.",
+    explanation: "Invalid here means \"not in memory\", so the OS pages it in from disk and restarts the instruction. Only an illegal address (outside the process's logical address space) terminates the process.",
   },
   {
     id: `${L}/virtual-memory/eat`,
@@ -994,7 +994,7 @@ export const questions: Question[] = [
       { id: "d", text: "It needs to know the future: which page won't be used for the longest time" },
     ],
     correctOptionId: "d",
-    explanation: "OPT gives the fewest possible faults but needs future knowledge, so it's only a yardstick for comparing real algorithms.",
+    explanation: "OPT gives the fewest possible faults and never suffers from Belady's anomaly, yet it needs future knowledge of memory references, so real hardware cannot implement it; it serves as a benchmark.",
   },
   {
     id: `${L}/page-replacement-and-thrashing/second-chance`,
@@ -1008,7 +1008,7 @@ export const questions: Question[] = [
       { id: "d", text: "Its bit is set to 2" },
     ],
     correctOptionId: "a",
-    explanation: "A set bit means \"used recently\", so the page gets a second chance. Only a page whose bit is already 0 is replaced.",
+    explanation: "A set bit means \"used recently\", so the page gets a second chance instead of being evicted immediately (which would be plain FIFO). Only a page whose bit is already 0 is replaced.",
   },
   {
     id: `${L}/page-replacement-and-thrashing/thrashing`,

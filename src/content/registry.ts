@@ -978,7 +978,7 @@ export const courses: Course[] = [
     title: "Operating Systems",
     tagline: "The invisible layer that makes everything work.",
     description:
-      "What really happens between your click and the hardware. Interrupts and system calls, processes and threads, synchronization, CPU scheduling, main memory and virtual memory, plus hands-on Linux and threads labs. Every lesson follows the lectures and labs, in plain language, with animations you can step through.",
+      "What happens between your click and the hardware. Step through interrupts and system calls, fork processes and Java threads, trace race conditions, run CPU schedulers, translate page tables and simulate page replacement, plus a live Linux terminal in your browser.",
     accent: "mint",
     status: "available",
     rounds: 8,

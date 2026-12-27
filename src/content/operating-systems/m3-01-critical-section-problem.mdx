@@ -3,7 +3,7 @@ import { RaceCondition, PetersonDemo, SpinlockDemo, BoundedWaitingDemo } from "@
 
 # Race Conditions and the Critical-Section Problem
 
-Two threads add 1 to the same number at the same time. You'd expect it to go up by 2. Sometimes it only goes up by 1. Bugs like this appear once in a million runs, vanish when you look for them, and have crashed real systems. This lesson shows exactly how they happen, and the first tools for preventing them.
+Two threads add 1 to the same number at the same time. You'd expect it to go up by 2. Sometimes it only goes up by 1. Bugs like this appear once in a million runs, vanish when you look for them, and have crashed real systems. Tracing how machine instructions interleave exposes the problem and leads to the first tools for preventing it.
 
 ## Background
 
@@ -49,7 +49,7 @@ Each piece looks correct on its own. Together, they're broken.
 
 ## Race condition
 
-`counter++` looks like one step, but the CPU actually does it in **three [machine instructions](/courses/computer-organization/inside-the-cpu#the-registers-that-matter-most)**:
+`counter++` looks like one step, but the CPU executes it as **three [machine instructions](/courses/computer-organization/inside-the-cpu#the-registers-that-matter-most)**:
 
 ```text
 register1 = counter
@@ -79,7 +79,7 @@ If the CPU switches between the producer and consumer **in the middle** of these
 One item was produced and one consumed, so `counter` should still be **5**. It ends at **4**. Swap S4 and S5 and it ends at **6**. This is a **race condition**: the result depends on the exact order the instructions happen to run in.
 
 <Callout tone="orange" label="Common mistake: treating counter++ as one step">
-In C or Java, `counter++` is a single line of source code, so it is easy to assume the CPU finishes it in one indivisible step. Instead, the CPU splits it into a load, an add, and a store, and an interrupt can land right between any two of them.
+In C or Java, `counter++` is a single line of source code, so it is easy to assume the CPU finishes it in one indivisible step. In hardware, the CPU splits it into a load, an add, and a store, and an interrupt can land right between any two of them.
 </Callout>
 
 You be the CPU scheduler:
@@ -166,7 +166,7 @@ Many systems give **hardware support** for critical-section code. All the soluti
 
 - **Uniprocessors** could simply **disable interrupts**: the running code then can't be preempted.
   - This is generally **too inefficient on [multiprocessors](/courses/computer-architecture/parallel-processing#shared-memory-vs-distributed-memory)**: the message to disable interrupts has to go to every CPU.
-  - OSs that use it are **not broadly scalable**.
+  - OSs that use it **do not scale well** to many cores.
 - Modern machines provide special **atomic** (non-interruptible) hardware instructions that either:
   - **test** a memory word and **set** its value, or
   - **swap** the contents of two memory words.

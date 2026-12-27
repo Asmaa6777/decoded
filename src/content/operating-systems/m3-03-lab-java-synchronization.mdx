@@ -3,7 +3,7 @@ import { SynchronizedRace, JavaMonitor, SemaphoreBuffer } from "@/components/mdx
 
 # Lab: Synchronization in Java
 
-The last two lessons were theory: [race conditions](/courses/operating-systems/critical-section-problem#race-condition), [critical sections](/courses/operating-systems/critical-section-problem#the-critical-section-problem), [semaphores](/courses/operating-systems/semaphores-and-classic-problems). This lab makes them real in Java. You'll fix a race with `synchronized`, coordinate threads with `wait()` and `notify()`, build your own counting semaphore, and use it to solve the [producer-consumer](/courses/operating-systems/interprocess-communication#the-producer-consumer-problem) problem.
+The theory covers [race conditions](/courses/operating-systems/critical-section-problem#race-condition), [critical sections](/courses/operating-systems/critical-section-problem#the-critical-section-problem), and [semaphores](/courses/operating-systems/semaphores-and-classic-problems). Now put them to work in Java: fix a race with `synchronized`, coordinate threads with `wait()` and `notify()`, build your own counting semaphore, and use it to solve the [producer-consumer](/courses/operating-systems/interprocess-communication#the-producer-consumer-problem) problem.
 
 ## Theory recap
 
@@ -181,7 +181,7 @@ Class `java.lang.Object` has five methods for thread cooperation. They can **onl
 Every object works like a little room with one key. Threads queue at the door for the key (the **entry set**). The key holder can step aside to a waiting area by calling `wait()` (the **wait set**), handing the key on. `notify()` sends a sleeper back to the door queue, where it must get the key again before continuing.
 
 <Callout tone="orange" label="Common mistakes: calling wait() unlocked and using if instead of while">
-Calling `wait()`, `notify()`, or `notifyAll()` outside a `synchronized` method or block on that object throws `IllegalMonitorStateException` immediately, because the thread does not own the lock yet. Also, in production Java, always check your wait condition in a `while` loop rather than an `if` statement, so a thread that wakes up early (a spurious wake-up) re-checks whether the condition is actually true.
+Calling `wait()`, `notify()`, or `notifyAll()` outside a `synchronized` method or block on that object throws `IllegalMonitorStateException` immediately, because the thread does not own the lock yet. Also, in production Java, always check your wait condition in a `while` loop instead of an `if` statement, so a thread that wakes up early (a spurious wake-up) re-checks whether the condition is still true.
 </Callout>
 
 <JavaMonitor />
@@ -241,6 +241,13 @@ class semaphore {
     public synchronized void V() {
         value++;
         if (value <= 0) notify();
+    }
+
+    public static void main(String[] args) {
+        semaphore mutex = new semaphore(1);
+        mutex.P();
+        System.out.println("acquired");  // acquired
+        mutex.V();
     }
 }
 ```

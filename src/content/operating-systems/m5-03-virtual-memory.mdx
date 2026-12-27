@@ -3,7 +3,7 @@ import { PageFaultSteps, DemandPagingCost, CopyOnWrite } from "@/components/mdx/
 
 # Virtual Memory and Demand Paging
 
-Your laptop has maybe 16 GB of RAM, yet it happily runs programs that, added together, want far more. The trick is that programs never need **all** of themselves at once. Virtual memory loads only the pieces that are actually used, the moment they're used. This lesson shows how, and what it costs when it goes wrong.
+Your laptop has maybe 16 GB of RAM, yet it happily runs programs that, added together, want far more. Programs never need **all** of themselves at once. Virtual memory loads only the pages a program uses, the moment it touches them, and handles the page fault whenever a reference misses RAM.
 
 Computer Architecture covers the hardware side of this, including how addresses get translated quickly, in its [virtual memory](/courses/computer-architecture/virtual-memory#making-it-fast-the-tlb) lesson.
 
@@ -47,17 +47,17 @@ We **could** bring the entire process into memory at load time. Or we could brin
 - **faster response**,
 - **more users**.
 
-It's similar to a paging system with [swapping](/courses/operating-systems/memory-allocation#swapping), except that a **pager** moves **individual pages** rather than whole processes. When a page is **needed**, there's a reference to it:
+It's similar to a paging system with [swapping](/courses/operating-systems/memory-allocation#swapping), except that a **pager** moves **individual pages** instead of whole processes. When a page is **needed**, there's a reference to it:
 
-- **invalid** reference → **abort**,
-- **not in memory** → **bring it into memory**.
+- **invalid** reference: **abort**,
+- **not in memory**: **bring it into memory**.
 
 A **lazy swapper** never swaps a page into memory unless that page **will be needed**. A swapper that deals with pages is called a **pager**.
 
 ### Basic concepts
 
 - A plain swapper moves whole processes in and out of memory, guessing what will run next.
-- Instead, a **demand pager** brings **only the needed pages** into memory as they are referenced.
+- A **demand pager** brings **only the needed pages** into memory as they are referenced.
 - How do we know which pages are needed? We need **new MMU functionality**:
   - if the needed pages are **already in memory**, nothing is different from ordinary paging,
   - if a needed page is **not in memory**, the system must **detect** that and **load** it from storage, **without changing program behavior** and **without the programmer changing any code**.
@@ -80,8 +80,8 @@ An **invalid (`i`)** bit in a demand-paged table does *not* automatically mean t
 The **first** reference to a page that isn't in memory **traps** to the OS: a **page fault**. The OS then:
 
 1. **looks at the process's internal table** to decide:
-   - **invalid** reference → **abort** the process,
-   - just **not in memory** → continue,
+   - **invalid** reference: **abort** the process,
+   - just **not in memory**: continue,
 2. **finds a free frame**,
 3. **swaps the page into the frame** with a scheduled disk operation,
 4. **resets the tables** to show the page is now in memory (sets the bit to **v**),
@@ -177,7 +177,7 @@ That means **fewer than one page fault in every 400,000 memory accesses** ($1 / 
 **Copy-on-write (COW)** lets the parent and child processes **initially share the same pages** in memory after `fork()`.
 
 - If **either** process **writes** to a shared page, **only then** is a copy of that page created.
-- That makes process creation **more efficient**: only the pages that are actually **modified** get copied. (Remember: many children call `exec()` right away and throw their copy away anyway.)
+- That makes process creation **more efficient**: only the pages that are **modified** get copied. (Remember: many children call `exec()` right away and throw their copy away anyway.)
 - The `vfork()` variation of `fork()` goes further: it suspends the parent while the child uses the parent's address space directly until `exec()` or `exit()`, with no copying at all.
 
 <CopyOnWrite />
@@ -196,7 +196,7 @@ Free frames are usually given out from a **pool of zero-fill-on-demand pages**:
   - **Performance**: we want an algorithm that gives the **minimum number of page faults**.
 - The **same page** may be brought into memory **several times** over a program's life.
 
-That's the topic of the next lesson.
+Choosing which frame to evict is the job of [page replacement](/courses/operating-systems/page-replacement-and-thrashing).
 
 ## Where you meet this every day
 
@@ -306,7 +306,7 @@ These questions are copied from the exam papers. The wording is unchanged. Answe
       prompt: "(Final 2023, MCQ item 54) What is the difference between a valid bit and a dirty bit in a page table entry?",
       options: [{ id: "a", text: "Valid bit indicates whether the page is writable or not, dirty bit indicates whether the page is accessible or not" }, { id: "b", text: "Valid bit indicates whether the page is accessible or not, dirty bit indicates whether the page is writable or not" }, { id: "c", text: "Valid bit indicates whether the page has been modified or not, dirty bit indicates whether the page is in memory or not" }, { id: "d", text: "Valid bit indicates whether the page is in memory or not, dirty bit indicates whether the page has been modified or not" }],
       correctOptionId: "d",
-      explanation: "The valid bit says whether the page is in memory; the dirty bit (covered next lesson in Page Replacement) says whether it has been changed. (Our answer.)",
+      explanation: "The valid bit says whether the page is in memory; the dirty bit (covered in [Page Replacement](/courses/operating-systems/page-replacement-and-thrashing#page-replacement)) says whether it has been changed. (Our answer.)",
     },
     {
       id: "f2023-mcq-55",

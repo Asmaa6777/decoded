@@ -3,11 +3,11 @@ import { SemaphoreQueue, SemaphoreDeadlock, SemaphoreBuffer, ReadersWriters, Din
 
 # Semaphores and the Classic Synchronization Problems
 
-A mutex lets one process in at a time. Often you need more: "let up to 3 in", "don't start step 2 until step 1 is done", "wait until there's something to consume". The **semaphore** handles all of these. This lesson builds semaphores, shows how they can go wrong, and uses them on three classic problems that every new synchronization tool is tested against.
+A mutex lets one process in at a time. Often you need more: "let up to 3 in", "don't start step 2 until step 1 is done", "wait until there's something to consume". The **semaphore** handles all of these, exposes new failure modes like deadlock and priority inversion, and powers the solutions to three classic synchronization problems.
 
 ## Semaphores
 
-A **semaphore** is a synchronization tool that, in its standard OS form, avoids [busy waiting](/courses/operating-systems/critical-section-problem#mutex-locks) (the blocking implementation comes just below, after the basic idea).
+A **semaphore** is a synchronization tool that, in its blocking OS form, avoids [busy waiting](/courses/operating-systems/critical-section-problem#mutex-locks).
 
 - A semaphore **S** is an **integer variable**.
 - It's changed by two standard operations, **`wait()`** and **`signal()`**. They were originally called **P()** and **V()** (from the Dutch words *proberen*, "to test", and *verhogen*, "to increment").
@@ -231,7 +231,7 @@ On some systems the **[kernel](/courses/operating-systems/what-an-os-does#so-wha
 ### 3. The dining-philosophers problem
 
 - Philosophers spend their lives **thinking** and **eating**.
-- They don't talk to their neighbours. Now and then a philosopher tries to pick up **2 chopsticks** (one at a time) to eat from the bowl.
+- They don't talk to their neighbors. Now and then a philosopher tries to pick up **2 chopsticks** (one at a time) to eat from the bowl.
 - They need **both** to eat, and put both down when finished.
 
 **Shared data** (for 5 philosophers): the bowl of rice (the data set), and semaphores **`chopstick[5]`**, each initialized to **1**.
@@ -252,7 +252,7 @@ do {
 } while (true);
 ```
 
-**What's the problem with this algorithm?** No two neighbours eat at once, so it's safe. But if **all five** get hungry at the same time and each picks up their **left** chopstick, every `chopstick` semaphore is now 0, and everyone waits forever for their right one. **Deadlock.**
+**What's the problem with this algorithm?** No two neighbors eat at once, so it's safe. But if **all five** get hungry at the same time and each picks up their **left** chopstick, every `chopstick` semaphore is now 0, and everyone waits forever for their right one. **Deadlock.**
 
 <DiningPhilosophers />
 
@@ -282,7 +282,7 @@ All of these lead to **deadlock** and **starvation**, and they're hard to find, 
     Caches and config stores are read constantly and changed rarely. Reader-writer locks (like Java's ReentrantReadWriteLock) let all the reads run in parallel.
   </PracticalApplication>
   <PracticalApplication title="Two bank transfers in opposite directions" tool="DEADLOCK">
-    Transfer A→B locks A then B; transfer B→A locks B then A. That's the S and Q example. Real systems fix it by always locking accounts in the same order, the same trick as the asymmetric philosophers.
+    Transfer A to B locks A then B; transfer B to A locks B then A. That's the S and Q example. Real systems fix it by always locking accounts in the same order, the same trick as the asymmetric philosophers.
   </PracticalApplication>
   <PracticalApplication title="The Mars Pathfinder reset bug" tool="PRIORITY INVERSION">
     In 1997 the Pathfinder lander kept rebooting because a low-priority task held a lock a high-priority task needed. Engineers fixed it from Earth by enabling priority inheritance.
