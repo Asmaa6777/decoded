@@ -84,7 +84,7 @@ export const questions: Question[] = [
     quiz: "final-quiz",
     lesson: "buses",
     section: "buses-the-computers-roads",
-    prompt: "Which bus carries values in both directions?",
+    prompt: "Which bus carries data values in both directions between the CPU and memory?",
     options: [
       { id: "a", text: "The address bus" },
       { id: "b", text: "The data bus" },
@@ -92,7 +92,7 @@ export const questions: Question[] = [
       { id: "d", text: "All of them equally" },
     ],
     correctOptionId: "b",
-    explanation: "The CPU reads values from memory and writes values back to memory over the data bus, making it bidirectional. In normal CPU-to-memory transfers, only the CPU drives addresses onto the address bus, and the control bus carries coordination signals like READ and WRITE.",
+    explanation: "The CPU reads values from memory and writes values back to memory over the data bus, making it bidirectional. In normal CPU-to-memory transfers, only the CPU drives addresses onto the address bus (one way), so neither \"All of them equally\" nor \"Neither\" is true. The control bus carries coordination signals like READ and WRITE.",
   },
   {
     id: "computer-organization/final-quiz/q7",
@@ -122,7 +122,7 @@ export const questions: Question[] = [
       { id: "d", text: "Parallelism" },
     ],
     correctOptionId: "b",
-    explanation: "Locality of reference makes cache work: the loop counter and instructions are reused soon (temporal locality), and neighboring array elements sit together in the same cache line (spatial locality). Volatility means losing data at power-off, and random access means equal access time to any address.",
+    explanation: "Locality of reference makes cache work: the loop counter and instructions are reused soon (temporal locality), and neighboring array elements sit together in the same cache line (spatial locality). Volatility means losing data at power-off, random access means equal access time to any address, and parallelism means running multiple tasks at once.",
   },
   {
     id: "computer-organization/final-quiz/q9",
@@ -266,7 +266,7 @@ export const questions: Question[] = [
       { id: "d", text: "Its clock runs at 64 MHz" },
     ],
     correctOptionId: "c",
-    explanation: "A word is the amount of data a CPU handles at once, and \"64-bit\" is that word size: 64 bits = 8 bytes. It says nothing directly about memory size, parallelism or clock speed.",
+    explanation: "A word is the amount of data a CPU handles at once, and \"64-bit\" is that word size: 64 bits = 8 bytes. It describes the CPU's register and operation width, not 64 GB of memory, 64 instructions running at once, or a 64 MHz clock speed.",
   },
   {
     id: "computer-organization/inside-the-cpu/ir",
@@ -322,7 +322,7 @@ export const questions: Question[] = [
       { id: "d", text: "Fetches the next instruction" },
     ],
     correctOptionId: "c",
-    explanation: "The cycle is fetch, decode, execute, store, then back to fetch. The CPU can't execute an instruction before decoding it, because until then it doesn't know what the instruction wants.",
+    explanation: "The cycle is fetch, decode, execute, store, then back to fetch. The CPU cannot execute or store a result before decoding what the instruction asks for, and it only fetches the next instruction after the current one finishes.",
   },
   {
     id: "computer-organization/machine-cycle/pc-moves-first",
@@ -378,7 +378,7 @@ export const questions: Question[] = [
       { id: "d", text: "The 8-bit bus is faster, because it has fewer wires" },
     ],
     correctOptionId: "a",
-    explanation: "Data bus width sets how much moves per trip: 32 bits against 8 is 4 times as much. How much memory can be reached is set by the address bus, not the data bus.",
+    explanation: "Data bus width sets how much moves per trip: 32 bits against 8 is 4 times as much. How much memory can be reached is set by the address bus, not the data bus. Running at the same clock speed means the same trips per second, and having fewer wires carries fewer bits per trip without speeding up the clock.",
   },
   {
     id: "computer-organization/buses/arbitration",
@@ -392,7 +392,7 @@ export const questions: Question[] = [
       { id: "d", text: "Two senders on the same wires would make their signals collide" },
     ],
     correctOptionId: "d",
-    explanation: "A bus is one set of shared wires, so two senders at once would mix their signals into nonsense. Deciding whose turn it is to send is called arbitration. The data bus carries values both ways, and it carries both instructions and data.",
+    explanation: "A bus is one set of shared wires, so two senders at once would mix their signals into nonsense; deciding whose turn it is to send is called arbitration. Speed is not the reason, the data bus carries values both ways, and buses carry both instructions and data.",
   },
   {
     id: "computer-organization/ram-and-rom/words",
@@ -406,7 +406,7 @@ export const questions: Question[] = [
       { id: "d", text: "144" },
     ],
     correctOptionId: "b",
-    explanation: "A k-bit address reaches 2ᵏ words: 2¹² = 4,096. 1,024 is 2¹⁰, for a 10-bit address, and 144 is 12².",
+    explanation: "A k-bit address reaches 2ᵏ words: 2¹² = 4,096. 12 is only the number of address lines, 1,024 is 2¹⁰ (for a 10-bit address), and 144 is 12².",
   },
   {
     id: "computer-organization/ram-and-rom/volatile",
@@ -434,7 +434,7 @@ export const questions: Question[] = [
       { id: "d", text: "It's made of SRAM instead of DRAM" },
     ],
     correctOptionId: "b",
-    explanation: "DDR (double data rate) SDRAM moves data on the rising and the falling edge of every tick, so two transfers per clock cycle. It's still DRAM, and it still needs refreshing.",
+    explanation: "DDR (double data rate) SDRAM moves data on both the rising and falling edge of every tick, giving two transfers per clock cycle without needing two separate memory chips. It is still DRAM, not SRAM, and still needs refreshing.",
   },
   {
     id: "computer-organization/memory-hierarchy/search-order",
@@ -448,7 +448,7 @@ export const questions: Question[] = [
       { id: "d", text: "L1, L2, RAM, disk" },
     ],
     correctOptionId: "d",
-    explanation: "It searches from the fastest, smallest level down: L1, L2, RAM, then disk. A miss sends it one level down, and whatever it finds is copied upward in case it's wanted again soon.",
+    explanation: "It searches from the fastest, smallest level down: L1, L2, RAM, then disk. Checking L1 first lets most lookups finish in about 1 ns without waiting for RAM or disk, whereas searching slower layers first or checking all levels at once would waste time and power.",
   },
   {
     id: "computer-organization/memory-hierarchy/spatial",
@@ -462,7 +462,7 @@ export const questions: Question[] = [
       { id: "d", text: "None: a counter isn't cached" },
     ],
     correctOptionId: "b",
-    explanation: "Temporal locality is reusing the same thing again soon, like the counter. Spatial locality is using what's next to what you just used, like walking through an array.",
+    explanation: "Temporal locality is reusing the same address again soon, like the loop counter. Spatial locality is using addresses next to what you just used, like walking an array. There is no \"virtual locality\", and loop counters are cached like other variables.",
   },
   {
     id: "computer-organization/memory-hierarchy/virtual-memory",
@@ -476,7 +476,7 @@ export const questions: Question[] = [
       { id: "d", text: "Virtual memory is using the disk as extra RAM, and the disk is far slower" },
     ],
     correctOptionId: "d",
-    explanation: "Virtual memory treats part of the disk as an extension of RAM. It lets more run than fits, but the disk is the slowest level of the hierarchy, so heavy use makes everything crawl.",
+    explanation: "Virtual memory treats part of the disk as an extension of RAM. It lets more run than fits, but the disk is the slowest level of the hierarchy, so heavy use makes everything crawl. A full cache just replaces old lines, ROM is not rewritten at runtime, and CPU registers always hold only a few active values.",
   },
   {
     id: "computer-organization/hard-disks/capacity",
@@ -504,12 +504,12 @@ export const questions: Question[] = [
       { id: "d", text: "About 120 ms" },
     ],
     correctOptionId: "c",
-    explanation: "7,200 turns a minute is 120 a second, so one turn takes 1 ÷ 120 s ≈ 8.3 ms. On average the sector is half a turn away: about 4.2 ms. 8.3 ms is a whole turn, the worst case.",
+    explanation: "7,200 turns a minute is 120 a second, so one full turn takes 1 ÷ 120 s ≈ 8.3 ms. On average the sector is half a turn away: about 4.2 ms. 8.3 ms is a whole turn (worst case), 120 ms confuses revolutions per second (120) with milliseconds, and 0.14 ms forgets to convert minutes to milliseconds (1 ÷ 7,200 ≈ 0.00014 minutes).",
   },
   {
     id: "computer-organization/hard-disks/fragmentation",
     lesson: "hard-disks",
-    section: "how-the-surface-is-organised",
+    section: "how-the-surface-is-organized",
     prompt: "Why does a heavily fragmented file load slowly from a hard disk?",
     options: [
       { id: "a", text: "Fragmented files take more space" },
@@ -518,13 +518,13 @@ export const questions: Question[] = [
       { id: "d", text: "Fragmentation damages the magnetic surface" },
     ],
     correctOptionId: "b",
-    explanation: "Each seek and rotational wait costs milliseconds, and scattered clusters need many of them. Defragmenting puts the pieces back together. On an SSD, with no head to move, this matters far less.",
+    explanation: "Each seek and rotational wait costs milliseconds, and scattered clusters need many of them. Fragmentation does not add extra data, compress the file, or damage the magnetic platter. On an SSD, with no head to move, scattered blocks matter far less.",
   },
   {
     id: "computer-organization/ssds-and-optical/wear-levelling",
     lesson: "ssds-and-optical",
     section: "the-controller",
-    prompt: "What does an SSD controller's wear levelling do?",
+    prompt: "What does an SSD controller's wear leveling do?",
     options: [
       { id: "a", text: "Spreads writes evenly so no block wears out early" },
       { id: "b", text: "Fixes bad bits with error correction" },
