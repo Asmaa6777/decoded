@@ -5,41 +5,106 @@ import { CipherWheel, ShiftBruteForce, FrequencyAnalysisVisualizer } from "@/com
 
 A cipher that swaps every letter for another letter looks unreadable. How long does it take an attacker to read it anyway? For the simplest one, about a minute by hand.
 
-## The shift cipher
+## Monoalphabetic substitution
 
-Number the letters A = 0 to Z = 25. The shift cipher adds a fixed key $K$ to every letter:
+A **monoalphabetic substitution cipher** replaces each plaintext letter with one fixed ciphertext letter, using a single cipher alphabet for the whole message ("mono" means one). There are two kinds.
 
-$$C_i = (P_i + K) \bmod 26, \qquad P_i = (C_i - K) \bmod 26.$$
+### The simple shift cipher
 
-With $K = 3$ this is the Caesar cipher: "this" becomes WKLV.
+The cipher alphabet is the plain alphabet shifted by a fixed amount. With a shift of 3, the Caesar cipher, the table is:
+
+| Plain | a | b | c | d | e | f | g | h | i | j | k | l | m | n | o | p | q | r | s | t | u | v | w | x | y | z |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Cipher | D | E | F | G | H | I | J | K | L | M | N | O | P | Q | R | S | T | U | V | W | X | Y | Z | A | B | C |
+
+"This is an introductory lecture to cryptography" becomes WKLV LV DQ LQWURGXFWRUB OHFWXUH WR FUBSWRJUDSKB. (The convention is lower case for plaintext, upper case for ciphertext.)
 
 <CipherWheel start="THIS IS AN INTRODUCTORY LECTURE" k={3} />
 
-## The random-alphabet cipher
+### The mathematical model
 
-Instead of shifting, the cipher alphabet can be any rearrangement of A to Z. There are $26!$ of them.
+Number the letters a = 0, b = 1, ..., z = 25. The lecture draws the cipher as an adder: each plain letter $P_i$ goes into an "adder mod 26" with the constant key $K$, and the cipher letter $C_i$ comes out.
+
+$$C_i = (P_i + K) \bmod 26, \qquad P_i = (C_i - K) \bmod 26,$$
+
+where $i = 0, 1, \ldots, L - 1$ is the position of the letter in a message of $L$ letters, and $K$ is the same for every letter.
+
+| a | b | c | d | e | f | g | h | i | j | k | l | m | n | o | p | q | r | s | t | u | v | w | x | y | z |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 |
+
+**Example 1:** "this" with $K = 3$.
+
+| Letter | $P_i$ | $P_i + 3$ | $C_i$ |
+| --- | --- | --- | --- |
+| t | 19 | 22 | W |
+| h | 7 | 10 | K |
+| i | 8 | 11 | L |
+| s | 18 | 21 | V |
+
+Ciphertext: WKLV.
+
+**Example 2:** "sun" with $K = 15$. Now the sums pass 25, and mod 26 wraps them round.
+
+| Letter | $P_i$ | $P_i + 15$ | mod 26 | $C_i$ |
+| --- | --- | --- | --- | --- |
+| s | 18 | 33 | 7 | H |
+| u | 20 | 35 | 9 | J |
+| n | 13 | 28 | 2 | C |
+
+Ciphertext: HJC.
+
+### The random-alphabet cipher
+
+Instead of shifting, the cipher alphabet can be any rearrangement (permutation) of A to Z. For example:
+
+| Plain | a | b | c | d | e | f | g | h | i | j | k | l | m | n | o | p | q | r | s | t | u | v | w | x | y | z |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Cipher | G | M | P | S | V | Y | B | E | H | K | N | T | W | C | F | I | L | O | R | U | X | A | Q | D | Z | J |
+
+There is no formula any more: the table itself is the key.
 
 ## Key diversity
 
-The **key diversity** of a cipher is the number of keys it can use. The shift cipher has 25; the random-alphabet cipher has $26! \approx 4 \times 10^{26}$.
+The **key diversity** of a cipher system is the total number of keys it can properly use.
+
+- **Simple shift cipher:** 25. Shifts 1 to 25 are the only proper ones (a shift of 0 or 26 leaves the message unchanged).
+- **Random-alphabet cipher:** $26!$, the number of ways to order 26 letters, about $4 \times 10^{26}$.
 
 ## Breaking a shift cipher
 
-### Known plaintext
+The lecture gives three methods.
 
-If you can guess what one ciphertext letter stands for, the key follows.
+### Method 1: known plaintext
 
-### Exhaustive key search
+Use letters you can guess. In English, a letter standing alone is almost always "I" or "a".
 
-With 25 keys, try them all:
+You intercept WKLV LV D ERRN and assume a shift cipher. The lone letter is D (= 3).
+
+- **First guess, D stands for i (= 8):** $3 = (8 + K) \bmod 26$, so $K = -5 \bmod 26 = 21$. Decrypting gives "bpqa qa i jwws". That isn't English, so reject it.
+- **Second guess, D stands for a (= 0):** $3 = (0 + K) \bmod 26$, so $K = 3$. Decrypting gives "this is a book". Accept it.
+
+### Method 2: exhaustive key search
+
+There are only 25 keys, so try every one and keep the line that reads as English:
 
 <ShiftBruteForce cipher="WKLV LV D ERRN" />
 
-### Frequency analysis
+### Method 3: statistical cryptanalysis
 
-In English, E is the most common letter. The most common ciphertext letter probably stands for E.
+In written English some letters are far more common than others. E is the most common (about 12.7% of letters), then T, A and O.
 
 <FrequencyAnalysisVisualizer />
+
+The lecture's example ciphertext:
+
+KVEHY EXMSR TVSNI GXWLS YPHVI JPIGX XLITV EGXMG EPWOM PPWSJ IRKMR IIVWB
+
+Count every letter. The most common is I (7 times). Map it to e: I = 8 and e = 4, so the shift is $K = 8 - 4 = 4$. Decrypting with $K = 4$ gives:
+
+"graduation project should reflect the practical skills of engineers"
+
+The last ciphertext letter, B, decrypts to an x: a padding letter that fills the last group of five.
 
 <Callout tone="orange" label="Common mistake">
 Thinking a huge key diversity makes a cipher safe. The random-alphabet cipher has $26!$ keys, but frequency analysis breaks it without trying any of them.

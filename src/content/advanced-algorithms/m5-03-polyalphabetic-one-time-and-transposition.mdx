@@ -7,19 +7,70 @@ Frequency analysis breaks any cipher that always turns E into the same letter. T
 
 ## Polyalphabetic substitution
 
-A **polyalphabetic cipher** uses several cipher alphabets in turn. With the key SURE, the first letter is shifted by S, the second by U, the third by R, the fourth by E, then the key repeats. The number of alphabets is the cipher's **period**.
+A **polyalphabetic cipher** uses several cipher alphabets in turn. Take the secret key "sure". It gives four shifted alphabets, one starting at each key letter:
+
+| Plain | a | b | c | d | e | ... | x | y | z |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Cipher 1 (s) | S | T | U | V | W | ... | P | Q | R |
+| Cipher 2 (u) | U | V | W | X | Y | ... | R | S | T |
+| Cipher 3 (r) | R | S | T | U | V | ... | O | P | Q |
+| Cipher 4 (e) | E | F | G | H | I | ... | B | C | D |
+
+The first letter of the message uses cipher 1, the second cipher 2, the third cipher 3, the fourth cipher 4, then back to cipher 1. The number of alphabets in use is the cipher's **period**, here $P = 4$. In numbers, letter $i$ is shifted by key letter $i \bmod P$:
+
+$$C_i = (P_i + K_{i \bmod P}) \bmod 26.$$
+
+**Worked example:** "This is an introductory lecture to cryptography".
+
+1. Split the plaintext into groups of $P = 4$ letters, and pad the last group with x: this isan intr oduc tory lect uret ocry ptog raph yxxx.
+2. Encrypt each group with the four alphabets: t + s = 19 + 18 = 37, and 37 mod 26 = 11 = L; h + u = 7 + 20 = 27 → 1 = B; i + r = 8 + 17 = 25 = Z; s + e = 18 + 4 = 22 = W. So "this" becomes LBZW.
+3. The groups give LBZW AMRR AHKV GXLG LIIC DYTX MLVX GWIC HNFK JUGL QROB.
+4. Write the result in groups of five, the usual convention for ciphertext, padding the last group: LBZWA MRRAH KVGXL GLIIC DYTXM LVXGW ICHNF KJUGL QROBX.
+
+The two i's in "this is" became Z and A: the same plain letter no longer gives the same cipher letter.
 
 <PolyalphabeticVisualizer />
 
 ## The one-time key cipher
 
-Make the key as long as the message and completely random, and use it once: $C_i = (P_i + K_i) \bmod 26$. The ciphertext is then truly random, and the cipher can't be broken.
+Push the idea to its limit. Give every letter its own key letter, from a random key stream as long as the message:
+
+$$C_i = (P_i + K_i) \bmod 26,$$
+
+with plain letters $L_0, L_1, L_2, \ldots$ and key letters $k_0, k_1, k_2, \ldots$ from a random stream such as YAXGTQZYNADXFWZQRSVHIGN...
+
+The sender and receiver both need the key. A random number generator makes it, it travels to the receiver over a **secure channel**, and the ciphertext travels over the insecure one. The receiver subtracts the same key letters to decrypt.
+
+| Advantages | Disadvantages |
+| --- | --- |
+| the largest possible key diversity | $N$ users need $N(N-1)/2$ key pairs |
+| the ciphertext is truly random | the key stream is as long as all the traffic |
+| it can't be broken: an absolutely secure system | the keys need a secure channel to be shared |
+
+With many users and large amounts of data, the one-time key became impractical. Replace the truly random key with a **pseudo-random number generator**, started from the same short seed at both ends, and you get the modern **stream cipher**. The one-time key cipher is its root.
+
+The lecture leaves two related topics as reading: **rotor machines**, the electro-mechanical polyalphabetic ciphers of the 1920s to 1940s such as Enigma, and **steganography**, which hides that a message exists at all (in an image, say) rather than making it unreadable.
 
 ## Transposition
 
-A **transposition cipher** keeps every letter and only changes their order, using a permutation of the positions in each block as the key.
+A **transposition cipher** keeps every letter and only changes their order (transposes, shuffles or reorders them). The key is a **permutation** of the positions in a block.
+
+**Worked example:** "Crypto talk will be introduced in one part soon" with the 7-element key 4 3 1 2 7 6 5.
+
+1. Split the letters into blocks of 7: cryptot alkwill beintro ducedin onepart soonxxx (the last block is padded).
+2. In each block, output position 1 takes letter 4, position 2 takes letter 3, position 3 takes letter 1, and so on through the key. "cryptot" becomes PYCRTOT.
+3. All blocks: PYCRTOT WKALLLI NIBEORT ECDUNID PEONTRA NOSOXXX.
+4. In groups of five: PYCRT OTWKA LLLIN IBEOR TECDU NIDPE ONTRA NOSOX XX.
+
+The padding gives itself away: NOSOXXX ends in three X's. Random padding letters such as "fvh" (soonfvh → NOSOHVF) hide it.
+
+**Decryption** uses the **inverse permutation**. Letter 1 of the block went to position 3, letter 2 to position 4, letter 3 to position 2, letter 4 to position 1, letter 5 to 7, letter 6 to 6 and letter 7 to 5, so the decryption key is 3 4 2 1 7 6 5.
+
+The **key diversity** of a transposition cipher with an $N$-element permutation key is $N!$.
 
 <TranspositionVisualizer />
+
+The lecture draws encryption as a **P-box** (permuter): a block of plaintext goes in, the key permutes it, a block of ciphertext comes out, and a second P-box with the inverse key undoes it. Reordering fixed-size blocks under a key is the root of the modern **block cipher**.
 
 <Callout tone="orange" label="Common mistake">
 Reusing a one-time key. Its security comes from using each key letter once; used twice, it can be broken.

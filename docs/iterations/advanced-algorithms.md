@@ -5,13 +5,13 @@ Tracked on GitHub as [STACK-42/decoded#65](https://github.com/STACK-42/decoded/i
 Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** Hashing and Search Trees · **M3** Design Strategies · **M4** P and NP · **M5** Cryptography (added 2026-12-28, from lecture 21)
 
 - [x] 1. Skeleton (whole course; M5 added later, see its report)
-- [ ] 2. Source fidelity
+- [x] 2. Source fidelity
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
-  - [ ] M5
+  - [x] M5
 - [ ] 3. Depth
   - [x] M0
   - [x] M1
@@ -538,6 +538,46 @@ Lecture 21 (Cryptography, conventional cipher systems) wasn't in the course. Lec
 - the inverse key 3 4 2 1 7 6 5.
 
 **Thin on purpose:** each lesson has the core idea of each section only. Round 2 fills in the slides' details: the six attack examples, the services-and-tools table, the classification tree, the terms list and every worked example.
+
+**Not checked:** no browser check.
+
+### Round 2, source fidelity: M5 Cryptography
+
+Checked lecture 21's 32 slides against m5-01 to m5-03.
+
+**Added:**
+- **m5-01:**
+  - computer, network and internet security;
+  - the passive and active attack lists, and all six Alice-to-Bob examples: interception, modification, fabrication or replay, interruption, and the two kinds of denial;
+  - the services-and-tools table, with each service tied to the threat it answers;
+  - the full basic-terms table, giving both names (encryption and enciphering, cryptanalysis and codebreaking);
+  - the classification table: conventional (substitution, mono- and polyalphabetic; transposition) and modern (private key, stream and block; public key).
+- **m5-02:**
+  - the Caesar table and sentence;
+  - the "adder mod 26" model with $i$ and $L$;
+  - the letter-number table and both worked encryptions;
+  - a random-alphabet table, key diversity (25 and $26!$, and why shift 0 doesn't count);
+  - the known-plaintext attack with both guesses worked out;
+  - exhaustive search, and the statistical attack on the lecture's ciphertext with its count, shift and plaintext.
+- **m5-03:**
+  - the four SURE alphabets and the period, with the grouping, padding and five-letter convention;
+  - the full ciphertext, and the first group worked out by hand;
+  - the one-time key: the formula, the key-stream example, the secure-channel diagram as text, and the advantages and disadvantages;
+  - the pseudo-random generator as the root of stream ciphers;
+  - the transposition example worked block by block, the padding warning and the better random padding;
+  - the inverse key, the key diversity $N!$, the P-box, and transposition as the root of block ciphers;
+  - the lecture's assignment topics (rotor machines and steganography) in one line each.
+
+**Source errors:**
+- The basic-terms slide defines decryption as "recovering ciphertext from plaintext". It's the other way round; the lesson gives the correct direction.
+- The frequency slide's letter counts are wrong for B, G, K, L, M, N, W and X (for example, X appears 5 times, not 4). The count that matters, I = 7 as the most common letter, is right, so the attack still works. Checked in Python.
+- The transposition slide's five-letter ciphertext stops at NOSOX and drops the final XX.
+- The sections are numbered 1, 2, 4 and 5; there is no 3. Rotor machines, the assignment topic, probably filled that gap.
+
+**Changed from the slides:**
+- The second shift example encrypts an institution's initials, so the lesson uses "sun" (HJC with K = 15).
+- The passive-attack example names a building, so it was dropped.
+- The random-alphabet slide's table is garbled in the PDF, so the lesson uses a permutation that was checked to contain all 26 letters.
 
 **Not checked:** no browser check.
 
