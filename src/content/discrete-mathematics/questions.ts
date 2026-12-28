@@ -178,7 +178,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "If 2a₁ = 2a₂ then a₁ = a₂, so different inputs always give different outputs (injective, ruling out b and d). Every output 2x is even, so odd integers like 1 in the codomain ℤ are never hit (not surjective, ruling out c). It would become bijective only if the codomain were restricted to the even integers or expanded with domain/codomain ℝ.",
+      "If 2a₁ = 2a₂ then a₁ = a₂, so different inputs always give different outputs (injective, ruling out b and d). Every output 2x is even, so odd integers like 1 in the codomain ℤ are never hit (not surjective, ruling out c). It would become bijective if the codomain were restricted to the even integers, or if both domain and codomain were ℝ.",
   },
   {
     id: "discrete-mathematics/sets-quiz/q5",
@@ -854,7 +854,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "d",
     explanation:
-      "The inductive step is algebraically valid (ruling out a), because assuming a false statement allows deriving another false statement. Without a true base case (P(1): \"1 = 2\" is false), no domino ever falls, preventing conclusion c. Induction works on equations just as well as inequalities (ruling out b).",
+      "The inductive step is algebraically valid (ruling out a), because assuming a false statement allows deriving another false statement. Without a true base case (P(1): \"1 = 2\" is false), no domino ever falls, preventing conclusion c. Induction works on equations and inequalities alike (ruling out b).",
   },
   {
     id: "discrete-mathematics/induction/strong",
@@ -1223,7 +1223,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "A spanning tree on 9 vertices needs 9 − 1 = 8 edges, so you must remove 14 − 8 = 6 edges (ruling out c and d). Removing arbitrary edges (a) could remove a bridge or isolate a vertex, disconnecting the graph; removing only edges on cycles guarantees the graph stays connected.",
+      "A spanning tree on 9 vertices needs 9 − 1 = 8 edges, so you must remove 14 − 8 = 6 edges (ruling out c and d). Removing edges without checking cycles (a) could remove a bridge or isolate a vertex, disconnecting the graph; removing only edges on cycles guarantees the graph stays connected.",
   },
   {
     id: "discrete-mathematics/graphs-quiz/dag-unique-order",
