@@ -37,7 +37,7 @@ export const questions: Question[] = [
       { id: "d", text: "They memorize twenty keyboard shortcuts before practicing the home row" },
     ],
     correctOptionId: "a",
-    explanation: "Correct: composing new ideas while your fingers write without looking down shows the keyboard no longer breaks your working memory. Option B is wrong because peeking for punctuation still interrupts coding flow. Option C is wrong because memorized strings do not test composing new thoughts. Option D is wrong because shortcuts and touch typing address different parts of the physical layer.",
+    explanation: "Correct: composing new ideas while your fingers write without looking down shows the keyboard no longer breaks your working memory. Option B is wrong because peeking for punctuation still interrupts coding flow. Option C is wrong because memorized strings do not test composing new thoughts. Option D is wrong because memorizing shortcuts does not train your fingers to type new prose without looking down.",
   },
   {
     id: `${L}/physical-layer/wpm-calculation`,
@@ -118,7 +118,7 @@ export const questions: Question[] = [
       { id: "d", text: "Quotation marks tell the search engine to skip official documentation pages" },
     ],
     correctOptionId: "a",
-    explanation: "Correct: search indexes map words and exact phrases to pages, so quoting the exact error text matches pages containing that literal message instead of noisy beginner posts. Option B is wrong because unquoted keywords like python still match normally. Option C is wrong because conversational queries still return results, just noisy ones mixed with common words. Option D is wrong because quotes require an exact phrase match; restricting to docs uses 'site:docs.python.org'.",
+    explanation: "Correct: search indexes map words and exact phrases to pages, so quoting the exact error text matches pages containing that literal message instead of noisy beginner posts. Option B is wrong because unquoted keywords like python still match normally. Option C is wrong because conversational queries still return results, though noisy ones mixed with common words. Option D is wrong because quotes require an exact phrase match; restricting to docs uses 'site:docs.python.org'.",
   },
   {
     id: `${L}/language-layer/error-search-query`,
@@ -247,7 +247,7 @@ export const questions: Question[] = [
       { id: "d", text: "Search 'my python code crashed' in a browser without copying the error name" },
     ],
     correctOptionId: "c",
-    explanation: "Correct: in Python, the error type and path sit on the last line, and reading up past library code to your own file ('export.py', line 19) shows which line tried to open 'output/log.txt'. Option A ignores the actual clue. Option B wastes time inside built-in library code instead of checking what your script asked for. Option D throws away the exact searchable error text.",
+    explanation: "Correct: in Python, the error type and path sit on the last line, and reading up past library code to your own file ('export.py', line 19) shows which line tried to open 'output/log.txt'. Option A is wrong because the header line only announces a traceback and names neither the error nor your file. Option B wastes time inside built-in library code instead of checking what your script asked for. Option D throws away the exact searchable error text.",
   },
   {
     id: `${L}/systems-layer/where-it-runs`,
@@ -263,7 +263,7 @@ export const questions: Question[] = [
       { id: "d", text: "Native desktop apps store files on servers, while web apps store them on disk" },
     ],
     correctOptionId: "a",
-    explanation: "Correct: browsers isolate web apps in a sandbox so websites cannot scan your disk unless you explicitly pick or upload a file; native apps installed on the OS can access local directories you approve. Option B is wrong because the limit comes from browser sandboxing, not login status. Option C is wrong because it is a security boundary, not a wired-network rule. Option D reverses how web and native local storage work.",
+    explanation: "Correct: browsers isolate web apps in a sandbox so websites cannot scan your disk unless you explicitly pick or upload a file; native apps installed on the OS can access local directories you approve. Option B is wrong because browser sandboxing blocks automatic disk scans even after you sign in. Option C is wrong because the restriction is a security boundary in the browser, unrelated to whether your connection is wired or wireless. Option D reverses how web and native local storage work.",
   },
   {
     id: `${L}/systems-layer/saved-vs-synced`,
@@ -278,7 +278,7 @@ export const questions: Question[] = [
       { id: "d", text: "Desktop apps cannot write changes to disk unless opened inside a browser" },
     ],
     correctOptionId: "c",
-    explanation: "Correct: saving writes changes to the device in front of you; syncing uploads those saved changes to a remote server and pulls them to other devices. Without internet, the save succeeded locally while sync waited. Option A confuses saving with syncing. Option B is false because the edits are still on the laptop. Option D reverses the rule: native local software writes directly to disk offline.",
+    explanation: "Correct: saving writes changes to the device in front of you; syncing uploads those saved changes to a remote server and pulls them to other devices. Without internet, the save succeeded locally while sync waited. Option A is wrong because clicking Save writes directly to your laptop's disk even with Wi-Fi off. Option B is false because the edits are still on the laptop. Option D reverses the rule: native local software writes directly to disk offline.",
   },
   {
     id: `${L}/systems-layer/interface-grammar`,
