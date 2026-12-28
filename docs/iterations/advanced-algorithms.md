@@ -40,7 +40,7 @@ Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** H
   - [x] M3
   - [x] M4
   - [x] M5
-- [ ] 7. Connections (whole course)
+- [x] 7. Connections (whole course)
 - [ ] 8. Student read-through
   - [x] M0
   - [x] M1
@@ -677,4 +677,29 @@ No past midterm or final asks about cryptography, so the lessons can't have past
 **Checked in Python:** every hand calculation and every MCQ with a computed answer.
 
 **Not checked:** no browser check.
+
+### Round 7, connections: M5 Cryptography
+
+Computational Mathematics already teaches cryptography from the number-theory side, so the links run both ways. Each one is placed at the first mention of the shared idea.
+
+**From M5:**
+- **m5-01:** private-key systems → [secret-key systems](/courses/computational-mathematics/what-is-cryptography#secret-key-systems), the same model written in symbols.
+- **m5-02:**
+  - the Caesar cipher → [the Caesar cipher](/courses/computational-mathematics/caesar-and-shift-ciphers#the-caesar-cipher);
+  - a new short paragraph under key diversity: the affine cipher sits between the shift and random-alphabet ciphers, with 311 useful keys. It links to [the cipher](/courses/computational-mathematics/affine-ciphers#the-cipher) and [how strong is it](/courses/computational-mathematics/affine-ciphers#how-strong-is-it).
+- **m5-03:** the one-time key → the [one-time pad](/courses/computational-mathematics/stream-ciphers#how-it-works), the bit version with XOR in place of mod 26.
+
+**Back to M5:**
+- **what-is-cryptography:** → the cipher system model, with the attacker added.
+- **stream-ciphers:** one-time pad → the one-time key cipher, and its key-pair count.
+- **caesar-and-shift-ciphers:** the frequency count → method 3, statistical cryptanalysis, on a full sentence and on the random alphabet.
+
+**Kept as they are:**
+- **The modular arithmetic link** in m5-02 was already there from round 2.
+- **Paths:** `paths.ts` already lists the course, and its prerequisites still fit.
+- **Tools:** the Encryption entry in `tools.ts` is about number theory (RSA, Diffie-Hellman, TLS), and M5's classical ciphers don't claim any of it. So no tool entry was added.
+
+**Checked:**
+- lesson-links passes, and so do the course and computational-math tests;
+- the lesson-preview test that every link has a preview passes. The 8 failures in that file are the fixture tests that fail on a clean tree too.
 
