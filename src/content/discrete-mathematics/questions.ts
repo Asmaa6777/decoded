@@ -194,7 +194,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "An injective function from A to B needs |A| ≤ |B|. There are infinitely many strings and only 2⁶⁴ 64-bit outputs, so by the pigeonhole principle some distinct strings must collide on the same output. It is still a valid function (one output per input), surjectivity does not forbid injectivity, and no hash design can fit infinite inputs uniquely into 64 bits.",
+      "An injective function from A to B needs |A| ≤ |B|. There are infinitely many strings and only 2⁶⁴ 64-bit outputs, so by the pigeonhole principle some distinct strings must collide on the same output. It is still a valid function (one output per input, ruling out a), surjectivity does not forbid injectivity (ruling out c), and no hash design can fit infinite inputs uniquely into 64 bits (ruling out d).",
   },
   {
     id: "discrete-mathematics/sets-quiz/q6",
@@ -226,7 +226,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "c",
     explanation:
-      "Divides is reflexive (a divides a), antisymmetric on positive integers (if a divides b and b divides a then a = b), and transitive, so it is a partial order. Because 2 does not divide 3 and 3 does not divide 2, they are incomparable, ruling out a total order (option b). It is not symmetric (2 divides 4, but 4 does not divide 2), ruling out option a.",
+      "Divides is reflexive (a divides a), antisymmetric on positive integers (if a divides b and b divides a then a = b), and transitive, so it is a partial order (ruling out option d). Because 2 does not divide 3 and 3 does not divide 2, they are incomparable, ruling out a total order (option b). It is not symmetric (2 divides 4, but 4 does not divide 2), ruling out option a.",
   },
   {
     id: "discrete-mathematics/proof-quiz/q1",
@@ -274,7 +274,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "N leaves remainder 1 when divided by any listed prime pᵢ, so no pᵢ divides N; therefore any prime factor q of N must lie outside the list. N itself does not have to be prime (option a: 2·3·5·7·11·13 + 1 = 30031 = 59 × 509 is composite). N is odd when 2 is in the list (ruling out c), and N isn't compared against unlisted primes (ruling out d).",
+      "N leaves remainder 1 when divided by any listed prime pᵢ, so no pᵢ divides N; any prime factor q of N must lie outside the list. N itself does not have to be prime (option a: 2·3·5·7·11·13 + 1 = 30031 = 59 × 509 is composite). N is odd when 2 is in the list (ruling out c), and N isn't compared against unlisted primes (ruling out d).",
   },
   {
     id: "discrete-mathematics/proof-quiz/q4",
@@ -312,7 +312,7 @@ export const questions: Question[] = [
     id: "discrete-mathematics/proof-quiz/q6",
     quiz: "proof-quiz",
     lesson: "loop-invariants",
-    section: "binary-search-with-its-invariant",
+    section: "what-the-invariant-catches",
     prompt: "A binary search loops while lo <= hi, but moves right with lo = mid instead of lo = mid + 1. What goes wrong?",
     options: [
       { id: "a", text: "The window starts in the wrong place" },
@@ -402,7 +402,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "By symmetry C(n, k) = C(n, n − k): choosing 7 items to include is the same as choosing 3 items to leave out, so C(10, 7) = C(10, 3) = 120. Option b (C(7, 3) = 35) drops the total from 10 to 7; option c (P(10, 7)) counts ordered arrangements; option d (10!/7! = 720) is P(10, 3), missing the division by 3!.",
+      "By symmetry C(n, k) = C(n, n − k): choosing 7 items to include is the same as choosing 3 items to leave out, so C(10, 7) = C(10, 3) = 120. Option b (C(7, 3) = 35) drops the total from 10 to 7; option c (P(10, 7)) counts ordered arrangements; option d (10!/7! = 720) is P(10, 3), missing the division by 3! = 6.",
   },
   {
     id: "discrete-mathematics/counting-quiz/q6",
@@ -530,7 +530,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "Every tree with n vertices has exactly n − 1 = 49 edges regardless of shape (a chain, a star, and a balanced tree all have 49 edges, ruling out d). Having 50 edges (b) or 51 edges (c) on 50 connected vertices creates at least one or two cycles, so the graph is no longer a tree.",
+      "Every tree with n vertices has exactly n − 1 = 49 edges regardless of shape (a chain, a star, and a balanced tree all have 49 edges, ruling out d). Having 50 edges (b) or 51 edges (c) on 50 connected vertices creates cycles, so the graph is no longer a tree.",
   },
   {
     id: "discrete-mathematics/graphs-quiz/q7",
@@ -862,14 +862,14 @@ export const questions: Question[] = [
     section: "strong-induction",
     prompt: "Proving every integer n ≥ 2 is a product of primes, why is strong induction used instead of ordinary induction?",
     options: [
-      { id: "a", text: "If k + 1 = a · b, the factors can be any numbers below k + 1, not just k" },
+      { id: "a", text: "If k + 1 = a · b, the factors can be any numbers below k + 1, instead of only k" },
       { id: "b", text: "Because the base case is 2, not 1" },
       { id: "c", text: "Because strong induction proves more things than ordinary induction" },
       { id: "d", text: "Because primes can't be handled by ordinary induction" },
     ],
     correctOptionId: "a",
     explanation:
-      "Factoring k + 1 = a · b produces factors between 2 and k (e.g., 12 = 3 × 4 uses 3 and 4, not 11), so the inductive hypothesis must cover all j from 2 up to k. Ordinary induction handles any starting value (not just 1, ruling out b), and both forms of induction prove the exact same statements (ruling out c and d).",
+      "Factoring k + 1 = a · b produces factors between 2 and k (e.g., 12 = 3 × 4 uses 3 and 4, far below 11), so the inductive hypothesis must cover all j from 2 up to k instead of only j = k. Ordinary induction handles any starting value (1 is not required, ruling out b), and both forms of induction prove the exact same statements (ruling out c and d).",
   },
   {
     id: "discrete-mathematics/loop-invariants/termination",
@@ -929,7 +929,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "c",
     explanation:
-      "By the binomial theorem, the coefficient of x³y² is C(5, 2) = (5 × 4) / 2 = 10 (picking y from 2 of the 5 factors). Option a (5 = C(5, 1)) is for x⁴y; option b (6 = C(4, 2)) uses n = 4 instead of 5; option d (20 = P(5, 2)) forgets to divide by 2!.",
+      "By the binomial theorem, the coefficient of x³y² is C(5, 2) = (5 × 4) / 2 = 10 (picking y from 2 of the 5 factors). Option a (5 = C(5, 1)) is for x⁴y; option b (6 = C(4, 2)) uses n = 4 instead of 5; option d (20 = P(5, 2)) forgets to divide by 2! = 2.",
   },
   {
     id: "discrete-mathematics/permutations-and-combinations/pascal",
@@ -974,7 +974,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "c",
     explanation:
-      "Dividing by 5 gives 5 possible remainders (0, 1, 2, 3, 4), which act as 5 boxes. Five integers (option a) can hit all 5 distinct remainders (0, 1, 2, 3, 4), so 6 is the smallest count that forces a repeat. Options b (10) and d (25) guarantee repeats too, but are larger than the smallest needed.",
+      "Dividing by 5 gives 5 possible remainders (0, 1, 2, 3, 4), which are 5 boxes. Five integers (option a) can hit all 5 distinct remainders (0, 1, 2, 3, 4), so 6 is the smallest count that forces a repeat. Options b (10) and d (25) guarantee repeats too, but are larger than the smallest needed.",
   },
   {
     id: "discrete-mathematics/graphs/complete-graph",
@@ -1086,7 +1086,7 @@ export const questions: Question[] = [
     id: "discrete-mathematics/logic-quiz/quantifier-filter",
     quiz: "logic-quiz",
     lesson: "predicates-and-quantifiers",
-    section: "the-existential-quantifier",
+    section: "pairing-quantifiers-with-connectives",
     prompt: "Over all users, let A(x) mean \"x is active\" and V(x) mean \"x has a verified email.\" How do you write \"every active user has a verified email\"?",
     options: [
       { id: "a", text: "∀x (A(x) ∧ V(x))" },
@@ -1197,7 +1197,7 @@ export const questions: Question[] = [
     id: "discrete-mathematics/counting-quiz/stars-and-bars",
     quiz: "counting-quiz",
     lesson: "permutations-and-combinations",
-    section: "combinations",
+    section: "choosing-the-formula",
     prompt: "A load balancer distributes 5 identical requests across 3 servers (a server may get 0). How many ways can it split the load?",
     options: [
       { id: "a", text: "21" },
