@@ -12,7 +12,7 @@ $$
 
 In the bracket grammar, the inner $S$ inside `(S)` creates nested brackets like `(())`, while the trailing $S$ puts pairs side by side like `()()`. Using $S \rightarrow (S) \mid \Lambda$ alone could never generate `()()`.
 
-These are **context-free grammars** (CFGs). Formally, a CFG is a four-tuple $G = (V, T, P, S)$ where every rule in $P$ has the shape $A \rightarrow \beta$: a single variable $A \in V$ on its left-hand side, and any string $\beta \in (V \cup T)^*$ of variables and terminals (including $\Lambda$) on its right-hand side. Because the left-hand side is always one lone variable, $A$ can be replaced wherever it appears, regardless of its neighbors (unlike a context-sensitive rule such as $aAb \rightarrow aab$, which checks the letters around $A$).
+A **context-free grammar** (**CFG**) is a grammar where every rule replaces a single variable regardless of its neighbors. Formally, it is a four-tuple $G = (V, T, P, S)$ where every rule in $P$ has the shape $A \rightarrow \beta$: a single variable $A \in V$ on its left-hand side, and any string $\beta \in (V \cup T)^*$ of variables and terminals (including $\Lambda$) on its right-hand side. Because the left-hand side is always one lone variable, $A$ can be replaced wherever it appears, unlike a context-sensitive rule such as $aAb \rightarrow aab$, which checks the letters around $A$.
 
 The languages CFGs generate are the **context-free languages**, one level up from the [regular languages](/courses/theory-of-computation/kleenes-theorem) in the [Chomsky hierarchy](/courses/theory-of-computation/grammars#the-chomsky-hierarchy). Exams test four skills with CFGs: reading the language a grammar generates, writing leftmost and rightmost derivations, drawing parse trees, and spotting ambiguity.
 
@@ -26,15 +26,15 @@ $$
 
 $X$ generates any word at all over $\{a, b\}$, including $\Lambda$, because at each step it can emit $a$ or $b$ in any order and stop with $X \rightarrow \Lambda$. Walk through two derivations:
 - Shortest word: pick $X \rightarrow \Lambda$ for all three $X$'s: $S \Rightarrow XaXaX \Rightarrow aXaX \Rightarrow aaX \Rightarrow aa$.
-- Mixed word `baab`: $S \Rightarrow XaXaX \Rightarrow bXaXaX \Rightarrow baXaX$ (erasing the first $X$ via $X \rightarrow \Lambda$) $\Rightarrow baaX$ (erasing the second $X$ via $X \rightarrow \Lambda$) $\Rightarrow baabX \Rightarrow baab$.
+- Mixed word `baab`: $S \Rightarrow XaXaX \Rightarrow bXaXaX \Rightarrow baXaX$ (erasing the leftmost remaining $X$ via $X \rightarrow \Lambda$) $\Rightarrow baaX$ (erasing the middle $X$ via $X \rightarrow \Lambda$) $\Rightarrow baabX \Rightarrow baab$.
 
-Every derivation must start with $S \rightarrow XaXaX$, which locks in two $a$'s that no rule can delete, while the three $X$'s fill the gaps with anything (including more $a$'s). So $S$ generates "anything, $a$, anything, $a$, anything": the words with **at least two** $a$'s. As a [regular expression](/courses/theory-of-computation/regular-expressions#the-notation-and-what-binds-tighter), $(a + b)^*a(a + b)^*a(a + b)^*$.
+Every derivation must start with $S \rightarrow XaXaX$, which locks in two $a$'s that no rule can delete, while the three $X$'s fill the gaps with anything (including more $a$'s). So $S$ generates "anything, $a$, anything, $a$, anything": the words with *at least two* $a$'s. As a [regular expression](/courses/theory-of-computation/regular-expressions#the-notation-and-what-binds-tighter), $(a + b)^*a(a + b)^*a(a + b)^*$.
 
 $$
 S \rightarrow AbA \mid BaB \qquad A \rightarrow aA \mid a \qquad B \rightarrow bB \mid b
 $$
 
-Here $A$ has no $\Lambda$-rule: its base rule is $A \rightarrow a$, so $A$ generates **one or more** $a$'s ($a^+$), and $B$ generates **one or more** $b$'s ($b^+$). For example, $S \Rightarrow AbA \Rightarrow aAbA \Rightarrow aabA \Rightarrow aaba$. Neither the first nor the last letter can be the odd one out, because $A$ forces at least one $a$ on both sides of $b$ (so `ab` and `ba` are impossible). So the language is the words made of $a$'s with one $b$ strictly inside, or $b$'s with one $a$ strictly inside: $aba$, $bab$, $aaba$, $abaa$, and so on.
+Here $A$ has no $\Lambda$-rule: its base rule is $A \rightarrow a$, so $A$ generates *one or more* $a$'s ($a^+$), and $B$ generates *one or more* $b$'s ($b^+$). For example, $S \Rightarrow AbA \Rightarrow aAbA \Rightarrow aabA \Rightarrow aaba$. Neither the first nor the last letter can be the odd one out, because $A$ forces at least one $a$ on both sides of $b$ (so `ab` and `ba` are impossible). So the language is the words made of $a$'s with one $b$ strictly inside, or $b$'s with one $a$ strictly inside: $aba$, $bab$, $aaba$, $abaa$, and so on.
 
 Both of these happen to be regular. A CFG can describe regular languages too; it's languages like $a^nb^n$ that need one.
 
@@ -63,9 +63,9 @@ Both derivations apply the same rules to the same variables. Only the order diff
 
 ## Parse trees
 
-A **parse tree** is a [rooted tree](/courses/discrete-mathematics/trees#rooted-trees) that records which rule rewrote each variable, without recording the order. The root is the [start variable](/courses/theory-of-computation/grammars#the-four-parts-of-a-grammar), every internal node is a variable whose children (left to right) are the right-hand side of the rule used on it, and the **leaves** (nodes with no children) hold terminals or $\Lambda$ (when a variable uses a rule $X \rightarrow \Lambda$, its single child leaf is $\Lambda$, which adds no character to the word). Reading the leaves from left to right gives the **yield** of the tree, which spells the derived word.
+A **parse tree** is a [rooted tree](/courses/discrete-mathematics/trees#rooted-trees) that records which rule rewrote each variable, without recording the order. Its root is the [start variable](/courses/theory-of-computation/grammars#the-four-parts-of-a-grammar). Every internal node is a variable whose children (left to right) are the right-hand side of the rule used on it, and the **leaves** (nodes with no children) hold terminals or $\Lambda$ (when a rule $X \rightarrow \Lambda$ fires, its child leaf is $\Lambda$, adding no character). Reading the leaves from left to right gives the **yield** of the tree, which spells the derived word.
 
-Every parse tree corresponds to exactly one leftmost derivation and one rightmost derivation, because the tree already fixes which rule rewrites each variable: walking those choices top-down while expanding the leftmost remaining variable gives a unique leftmost derivation (and picking the rightmost gives a unique rightmost one). That is why exams can ask for "the leftmost derivation, the rightmost derivation and the tree" for the same word: all three describe the same structure.
+Every parse tree corresponds to one leftmost derivation and one rightmost derivation, because the tree already fixes which rule rewrites each variable. Walking those choices top-down while expanding the leftmost remaining variable gives a unique leftmost derivation (and expanding the rightmost gives a unique rightmost one). That is why exams ask for "the leftmost derivation, the rightmost derivation, and the tree" for the same word: all three describe the same structure.
 
 <ParseTreeExplorer grammar={"S -> AbA | BaB\nA -> aA | a\nB -> bB | b"} target="aaaabaaa" />
 
@@ -94,7 +94,7 @@ $$
 E \rightarrow E + T \mid T \qquad T \rightarrow T * F \mid F \qquad F \rightarrow (E) \mid a
 $$
 
-Read $E$ as **expression** (a sum), $T$ as **term** (a product), and $F$ as **factor** (an atom $a$ or a bracketed expression). The ambiguity disappears because $T$ can never generate an unparenthesized $+$, and $F$ can never generate an unparenthesized $+$ or $*$. So for $a + a * a$, the top rule *must* be $E \rightarrow E + T$ (because $T$ alone cannot produce the $+$), leaving only one leftmost derivation:
+Read $E$ as *expression* (a sum), $T$ as *term* (a product), and $F$ as *factor* (an atom $a$ or a bracketed expression). The ambiguity disappears because $T$ can never generate an unparenthesized $+$, and $F$ can never generate an unparenthesized $+$ or $*$. So for $a + a * a$, the top rule *must* be $E \rightarrow E + T$ (because $T$ alone cannot produce the $+$), leaving only one leftmost derivation:
 
 $$
 E \Rightarrow E + T \Rightarrow T + T \Rightarrow F + T \Rightarrow a + T \Rightarrow a + T * F \Rightarrow a + F * F \Rightarrow a + a * F \Rightarrow a + a * a
@@ -117,8 +117,8 @@ There is now only one tree for $a + a * a$, and it groups $a * a$ first, the way
 
 <ModelAnswer>
 Both leftmost derivations produce `aa`, starting with a different first rule at step 1:
-- **Derivation 1 (right-recursive rule $S \rightarrow aS$):** $S \Rightarrow aS \Rightarrow aa$ (root $S$ has children $a$ and $S$, where the child $S$ rewrites to $a$).
-- **Derivation 2 (left-recursive rule $S \rightarrow Sa$):** $S \Rightarrow Sa \Rightarrow aa$ (root $S$ has children $S$ and $a$, where the child $S$ rewrites to $a$).
+1. Using the right-recursive rule $S \rightarrow aS$: $S \Rightarrow aS \Rightarrow aa$ (root $S$ has children $a$ and $S$, where the child $S$ rewrites to $a$).
+2. Using the left-recursive rule $S \rightarrow Sa$: $S \Rightarrow Sa \Rightarrow aa$ (root $S$ has children $S$ and $a$, where the child $S$ rewrites to $a$).
 
 Two distinct leftmost derivations correspond to two distinct parse trees for the same word `aa`, so the grammar is ambiguous.
 </ModelAnswer>
@@ -133,7 +133,7 @@ Two distinct leftmost derivations correspond to two distinct parse trees for the
     In `if (a) if (b) x(); else y();`, the grammar allows the `else` to belong to either `if`. The grammar is ambiguous, and C and Java settle it with a rule: the `else` goes with the nearest `if`.
   </PracticalApplication>
   <PracticalApplication title="Parsers build the tree" tool="COMPILERS">
-    A compiler's parser turns source text into a parse tree (usually simplified into an abstract syntax tree). Type checking, optimization and code generation all work on that tree, not on the text.
+    A compiler's parser turns source text into a parse tree (usually simplified into an abstract syntax tree). Type checking, optimization, and code generation all work on that tree instead of the raw text.
   </PracticalApplication>
 </ApplicationsGrid>
 

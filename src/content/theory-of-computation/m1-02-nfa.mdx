@@ -2,29 +2,29 @@ import { Callout, ApplicationsGrid, AutomatonDiagram, ModelAnswer, PracticalAppl
 
 # NFA: Nondeterministic Automata
 
-In a DFA, every state has one outgoing arrow per symbol. An **NFA** (nondeterministic finite automaton) relaxes three rules at once: a state can have multiple arrows for the same symbol, it can have arrows that move without reading any symbol, or it can leave some symbols out altogether.
+Try designing a DFA from scratch for strings over $\{a, b\}$ that end in $ab$: you have to map out every fallback arrow for every prefix and every symbol. A **nondeterministic finite automaton** (**NFA**) drops that bookkeeping by relaxing three rules at once: a state can have multiple arrows for the same symbol, arrows that move without reading any symbol, or no arrow at all for a symbol.
 
-Even with that extra freedom, Rabin and Scott proved in 1959 that NFAs recognize the exact same class of languages as DFAs.
+Even with that extra freedom, Michael Rabin and Dana Scott proved in 1959 that NFAs recognize the exact same class of languages as DFAs.
 
-## What Changes
+## What changes
 
-An NFA is still a five-tuple $(Q, \Sigma, \delta, q_0, F)$. Only the transition function $\delta$ changes:
+An NFA is still a five-tuple $(Q, \Sigma, \delta, q_0, F)$, and $Q$, $\Sigma$, $q_0$, and $F$ keep their exact DFA meanings. Only the transition function $\delta$ changes, in two ways:
 
-**DFA:** $\delta : Q \times \Sigma \rightarrow Q$
+1. **Free moves ($\Sigma_\varepsilon = \Sigma \cup \{\varepsilon\}$):** an NFA can also transition on the [empty string](/courses/theory-of-computation/language-of-languages#string-word), moving to a new state without consuming any input symbol.
+2. **Sets of next states ($\mathcal{P}(Q)$):** instead of returning a single state, $\delta$ returns a subset of $Q$ from the **[power set](/courses/discrete-mathematics/sets#power-sets)** $\mathcal{P}(Q)$ (the set of all subsets of $Q$, including $\emptyset$ and $Q$ itself). For example, if $Q = \{q_0, q_1\}$, then $\mathcal{P}(Q) = \{\emptyset, \{q_0\}, \{q_1\}, \{q_0, q_1\}\}$, which has $2^2 = 4$ subsets. When a state has no arrow for a symbol, $\delta$ returns $\emptyset$.
 
-**An NFA:** $\delta : Q \times \Sigma_\varepsilon \rightarrow \mathcal{P}(Q)$
+Compare the two function types side by side:
 
-The signature has two differences. First, $\Sigma_\varepsilon = \Sigma \cup \{\varepsilon\}$: the machine can also transition on the [empty string](/courses/theory-of-computation/language-of-languages#string-word), moving to a new state without consuming any symbol.
+$$
+\begin{aligned}
+\text{DFA:} \quad &\delta : Q \times \Sigma \rightarrow Q \\
+\text{NFA:} \quad &\delta : Q \times \Sigma_\varepsilon \rightarrow \mathcal{P}(Q)
+\end{aligned}
+$$
 
-Second, $\mathcal{P}(Q)$ is the **[power set](/courses/discrete-mathematics/sets#power-sets)** of $Q$, the set of all subsets of states (including the empty set $\emptyset$ and $Q$ itself). For example, if $Q = \{q_0, q_1\}$, then $\mathcal{P}(Q) = \{\emptyset, \{q_0\}, \{q_1\}, \{q_0, q_1\}\}$, which has $2^2 = 4$ subsets. So $\delta$ returns a *set* of possible next states, which may be $\emptyset$ when there is no transition.
+Returning a set of states instead of a single state is the whole definition of nondeterminism.
 
-Everything else ($Q$, $\Sigma$, $q_0$, $F$) means exactly what it meant for a DFA.
-
-<Callout tone="violet" label="The one change summarized">
-  A DFA's $\delta$ returns one state, and an NFA's $\delta$ returns a set of states. Returning a set instead of a single value is the whole definition of nondeterminism.
-</Callout>
-
-## How to Read an NFA
+## How to read an NFA
 
 When an NFA is in state $q$ and reads symbol $a$, it does not pick one next state. It **splits into copies**, one per state in $\delta(q, a)$, and all the copies run simultaneously. If *at least one* copy ends in an [accept state](/courses/theory-of-computation/how-to-read-a-machine#the-anatomy-of-a-state-diagram) when the input runs out, the string is accepted.
 
@@ -47,7 +47,7 @@ Here is a small NFA over $\Sigma = \{a, b\}$ that accepts strings ending in $ab$
 
 From a DFA's point of view, something is wrong here: $q_0$ has *two* arrows labeled $a$, one looping back and one going to $q_1$. A DFA can't have that. An NFA handles it by splitting: when you read $a$ from $q_0$, the machine simultaneously stays at $q_0$ and moves to $q_1$.
 
-Also, $q_1$ has no $a$-arrow and $q_2$ has no arrows at all. Both are illegal in a DFA. In an NFA, a missing transition returns $\emptyset$, meaning that copy dies while the others keep going. (If you test a word where *every* copy dies before the end, like `aba`, the diagram above displays `REJECTED` because zero surviving copies remain.)
+Also, $q_1$ has no $a$-arrow and $q_2$ has no arrows at all. Both are illegal in a DFA. In an NFA, a missing transition returns $\emptyset$, meaning that copy dies while the others keep going. (If you test `aba` in the diagram above, `q2` dies on the trailing `a` while `q0` splits into `{q0, q1}`, and the diagram displays `REJECTED` because no surviving copy sits in `q2`.)
 
 Trace the string $aab$:
 
@@ -84,7 +84,7 @@ Try building the equivalent DFA in your head. You'd need states for "I just saw 
 
 NFAs have one more feature: the **ε-transition** (epsilon-transition). An arrow labeled $\varepsilon$ is a transition that happens without consuming any symbol, and the machine can take a copy along it freely at any point.
 
-To keep track of free moves, define the **$\varepsilon$-closure** of a state $q$, written $E(q)$: the set of all states reachable from $q$ by following zero or more $\varepsilon$-arrows (so $q$ itself is always in $E(q)$). For a set of states $S$, $E(S)$ is the union of $E(q)$ for every $q \in S$.
+To keep track of free moves, define the **$\varepsilon$-closure** of a state $q$, written $E(q)$: the set of all states reachable from $q$ by following zero or more $\varepsilon$-arrows (so $q$ itself is always in $E(q)$). For a set of states $S$, $E(S)$ is the [union](/courses/discrete-mathematics/sets#set-operations) of $E(q)$ for every $q \in S$.
 
 Here is a concrete example for $a^*b^*$ (any number of $a$'s followed by any number of $b$'s) over $\Sigma = \{a, b\}$, with $Q = \{q_0, q_1\}$, start $q_0$, and $F = \{q_1\}$:
 
@@ -101,7 +101,7 @@ State $q_0$ accepts $a$'s, state $q_1$ accepts $b$'s, and the $\varepsilon$-arro
 
 To trace a word through an $\varepsilon$-NFA systematically, start with the active set $S_0 = E(q_0)$. For each symbol $c$ in the word, follow every $c$-arrow from every state in the current active set, take the union, and then apply $E(\cdot)$ to that union (including any free $\varepsilon$-moves reachable *after* reading $c$).
 
-Watch how three strings trace through this machine:
+Trace three strings through this machine:
 - **$\varepsilon$ (accepted):** Start in $q_0$ and immediately take the $\varepsilon$-closure to $\{q_0, q_1\}$. No symbols are left, and $q_1 \in F$, so $\varepsilon$ is accepted.
 - **$ab$ (accepted):** Start in $E(q_0) = \{q_0, q_1\}$. Read $a$: $q_0 \xrightarrow{a} q_0$, while $q_1$ has no $a$-arrow and dies, leaving $\{q_0\}$; take its $\varepsilon$-closure to get $\{q_0, q_1\}$. Read $b$: $q_0$ has no $b$-arrow and dies, while $q_1 \xrightarrow{b} q_1$, leaving $E(\{q_1\}) = \{q_1\}$. Since $q_1 \in F$, $ab$ is accepted.
 - **$ba$ (rejected):** Start in $\{q_0, q_1\}$. Read $b$: $q_0$ dies and $q_1 \xrightarrow{b} q_1$, leaving $\{q_1\}$. Read $a$: $q_1$ has no $a$-arrow, so the active set becomes $\emptyset$. With no surviving copies in $F$, $ba$ is rejected.
@@ -110,7 +110,7 @@ Watch how three strings trace through this machine:
   Every NFA with $\varepsilon$-transitions can be converted to an equivalent DFA (and an NFA without $\varepsilon$-transitions). They're a convenience for the designer and give the machine no new capabilities. The subset construction below shows why.
 </Callout>
 
-## The Theorem: NFA = DFA
+## The theorem: NFA = DFA
 
 Here is what Rabin and Scott proved in 1959:
 
@@ -142,11 +142,11 @@ Every transition out of $\{q_0\}$, $\{q_0, q_1\}$, and $\{q_0, q_2\}$ lands back
 
 $$
 \begin{array}{c|cc}
-\delta_{DFA} & a & b \\
+\delta_{\text{DFA}} & a & b \\
 \hline
-\{q_0\} & \{q_0, q_1\} & \{q_0\} \\
+\{q_0\} \text{ (start)} & \{q_0, q_1\} & \{q_0\} \\
 \{q_0, q_1\} & \{q_0, q_1\} & \{q_0, q_2\} \\
-\{q_0, q_2\} & \{q_0, q_1\} & \{q_0\} \\
+\{q_0, q_2\} \text{ (final)} & \{q_0, q_1\} & \{q_0\} \\
 \end{array}
 $$
 
@@ -176,7 +176,7 @@ $$
   Regex engines convert your pattern into an NFA first, because NFAs map onto regex syntax one piece at a time. Then they either simulate the NFA by tracking the set of active states, or convert it to a DFA for faster repeated matching. Both approaches are direct applications of Rabin and Scott's theorem.
 </Callout>
 
-## NFA vs DFA: Which One to Use When
+## NFA vs DFA: which one to use when
 
 Because of the equivalence theorem, you can use whichever representation is more convenient. In practice it depends on the task:
 
@@ -226,7 +226,7 @@ $$
 \begin{array}{c|cc}
 \delta_{\text{DFA}} & a & b \\
 \hline
-\{q_0\} & \{q_1, q_2\} & \emptyset \\
+\{q_0\} \text{ (start)} & \{q_1, q_2\} & \emptyset \\
 \{q_1, q_2\} \text{ (final)} & \{q_1\} & \{q_2\} \\
 \{q_1\} & \{q_1\} & \{q_2\} \\
 \{q_2\} \text{ (final)} & \emptyset & \{q_2\} \\
@@ -239,7 +239,7 @@ $$
   NFAs and DFAs recognize the exact same languages, but each fits a different job. An NFA is compact and easy to write from a regex. A DFA runs in one pass using a lookup table, and the subset construction converts any NFA into a DFA mechanically. Next, you'll practice [reading and writing regular expressions](/courses/theory-of-computation/regular-expressions) directly before proving in [Kleene's Theorem](/courses/theory-of-computation/kleenes-theorem) that expressions and automata define the exact same languages.
 </Callout>
 
-## Optional Further Reading
+## Optional further reading
 
 <ApplicationsGrid>
   <PracticalApplication title="Rabin-Scott 1959 original paper" tool="PAPER">

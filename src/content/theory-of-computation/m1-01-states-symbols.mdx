@@ -6,9 +6,9 @@ In Module 0 you traced strings through diagrams to tell whether a machine accept
 
 The formal definition gives you that notation, letting you reason about machines the way you reason about equations.
 
-## Deterministic Finite Automaton Definition
+## Deterministic finite automaton definition
 
-A **Deterministic Finite Automaton** is defined as a **five-tuple** (an ordered list of five components, where position matters):
+You write a deterministic finite automaton as a **five-tuple** (an ordered list of five components, where position matters):
 
 $$
 M = (Q,\ \Sigma,\ \delta,\ q_0,\ F)
@@ -44,7 +44,7 @@ Given any state in $Q$ and any symbol in $\Sigma$, $\delta$ returns one next sta
   Five components are the minimum needed to fully specify a [DFA](/courses/theory-of-computation/how-to-read-a-machine#what-dfa-means). Give someone these five and they can reconstruct the diagram exactly, and they can also reason about the machine mathematically without drawing it.
 </Callout>
 
-## Mapping Diagram to Tuple
+## Mapping diagram to tuple
 
 Here is the ends-in-$ab$ machine you traced by hand in [How to Read a Machine](/courses/theory-of-computation/how-to-read-a-machine#a-machine-read-by-hand), written down with the new vocabulary.
 
@@ -97,9 +97,9 @@ Each row is a state, each column a symbol, and each cell is where $\delta$ sends
   Every cell in the table must be filled, because every state needs a transition for every symbol in $\Sigma$. With $3$ states and $2$ symbols, the table has $3 \times 2 = 6$ cells and none can be left blank. A machine with a missing transition is no longer a DFA. This is one of the differences between a DFA and an [NFA](/courses/theory-of-computation/nfa), which you'll meet in the next lesson.
 </Callout>
 
-## The Extended Transition Function: $\hat{\delta}$
+## The extended transition function: $\hat{\delta}$
 
-$\delta$ handles one symbol at a time, but what you care about is what happens after reading a whole string. For that, mathematicians define $\hat{\delta}$ (delta-hat), the **extended transition function**, which works on strings from $\Sigma^*$ instead of single symbols:
+$\delta$ handles one symbol at a time, but what you care about is what happens after reading a whole string. For that, mathematicians define $\hat{\delta}$ (delta-hat), the **extended transition function**, which works on strings from $\Sigma^*$ (the [Kleene star](/courses/theory-of-computation/language-of-languages#kleene-star-sigma) of $\Sigma$) instead of single symbols:
 
 $$
 \hat{\delta} : Q \times \Sigma^* \rightarrow Q
@@ -155,7 +155,7 @@ $$
 
 That's all strings that, fed to the machine from $q_0$, end in an accept state. For $ab$, the trace ends at $q_2 \in F$, so $ab \in L(M)$. For $ba$, the trace ends at $q_1 \notin F$, so $ba \notin L(M)$. You reached the same conclusions by hand earlier; this time they come straight from the definition, with no diagram involved.
 
-## What "Deterministic" Buys You
+## What "deterministic" buys you
 
 Earlier we unpacked the word informally: at every state, every symbol has exactly one transition arrow. Formally, that rule lives in the type of $\delta$ itself:
 
@@ -165,17 +165,17 @@ $$
 
 The return type is $Q$, not the [power set](/courses/discrete-mathematics/sets#power-sets) of $Q$ (the set of all subsets of $Q$, defined in the next lesson), so one input pair always gives one state, which is the entire rule of determinism.
 
-Two consequences follow. First, a DFA simulator is a simple loop: read one character, look up the next state in a table, and never backtrack (never rewind to try an alternative path). That's why regex engines built on DFAs run in [time linear in the length of the input](/courses/algorithm-design-and-analysis/counting-steps#the-three-notations). Second, this single-arrow rule is exactly what the next lesson relaxes. An NFA's transition function returns a *set* of states, and the machine explores all of them at once. The diagrams look the same, but the signature differs and the runtime behaves very differently.
+Two consequences follow. First, a DFA simulator is a simple loop: read one character, look up the next state in a table, and never backtrack (never rewind to try an alternative path). That's why regex engines built on DFAs run in [time linear in the length of the input](/courses/algorithm-design-and-analysis/counting-steps#getting-the-big-o-without-the-algebra). Second, this single-arrow rule is exactly what the next lesson relaxes. An NFA's transition function returns a *set* of states, and the machine explores all of them at once. The diagrams look the same, but the signature differs and the runtime behaves very differently.
 
 The DFA was formally defined by Warren McCulloch and Walter Pitts in 1943 as a mathematical model of how neurons fire, before it was used to describe computation, and Kleene connected it to [regular expressions](/courses/theory-of-computation/regular-expressions#the-notation-and-what-binds-tighter) in 1951. The [parking meter](/courses/theory-of-computation/how-to-read-a-machine#a-first-example-a-parking-meter), the regex engine, and the original neuron model are all instances of the same five-tuple.
 
-## Building Your First DFA
+## Building your first DFA
 
 To build a DFA from a language description, follow four steps:
 
 **Step 1: Identify the conditions.** What does the machine need to remember to make the right decision at the end? Each distinct condition becomes a state. Track only the conditions that affect the final answer, not the full history of what it has seen.
 
-**Step 2: Name the states.** One state per condition. Add a [trap state](/courses/theory-of-computation/how-to-read-a-machine#two-important-notes) (also called a **dead state** or **sink state**, one with self-loops on every symbol) if the machine can reach a point where acceptance is impossible regardless of what follows. For example, a machine for "starts with $a$" over $\{a, b\}$ needs three states: start $q_0$, accept state $q_1$ (once an $a$ starts the string, every $a$ or $b$ stays in $q_1$), and `dead` (if the first letter is $b$, stay in `dead` forever: $\delta(q_0, b) = \text{dead}$ and $\delta(\text{dead}, a) = \delta(\text{dead}, b) = \text{dead}$). By contrast, "at least one $a$" below needs no dead state because an $a$ can still show up later.
+**Step 2: Name the states.** One state per condition. Add a [trap state](/courses/theory-of-computation/how-to-read-a-machine#two-important-notes) (also called a **dead state** or **sink state**, one with self-loops on every symbol) if the machine can reach a point where acceptance is impossible regardless of what follows. For example, a machine for "starts with $a$" over $\{a, b\}$ needs three states: start $q_0$, accept state $q_1$ (once an $a$ starts the string, every $a$ or $b$ stays in $q_1$), and $\text{dead}$ (if the first letter is $b$, stay in $\text{dead}$ forever: $\delta(q_0, b) = \text{dead}$ and $\delta(\text{dead}, a) = \delta(\text{dead}, b) = \text{dead}$). By contrast, "at least one $a$" below needs no dead state because an $a$ can still show up later.
 
 **Step 3: Fill the transition table.** For every state, for every symbol, decide: if I am in this condition and I read this symbol, what condition am I in now?
 
@@ -218,10 +218,10 @@ $q_0$ is initial. $q_1$ is the only accept state (and $\varepsilon$ is rejected 
 />
 
 Check two traces by hand:
-- `ba` (accepted): $q_0 \xrightarrow{b} q_0 \xrightarrow{a} q_1 \in F$.
-- `bbb` (rejected): $q_0 \xrightarrow{b} q_0 \xrightarrow{b} q_0 \xrightarrow{b} q_0 \notin F$.
+- $ba$ (accepted): $q_0 \xrightarrow{b} q_0 \xrightarrow{a} q_1 \in F$.
+- $bbb$ (rejected): $q_0 \xrightarrow{b} q_0 \xrightarrow{b} q_0 \xrightarrow{b} q_0 \notin F$.
 
-Try `a`, `ba`, `bbb`, `bab` in the diagram above too. The machine should accept exactly the strings where at least one `a` appears anywhere.
+Try $a$, $ba$, $bbb$, and $bab$ in the diagram above too. The machine should accept exactly the strings where at least one $a$ appears anywhere.
 
 <Callout tone="orange" label="Common DFA design mistakes">
   Three slips account for most wrong DFAs on exams:
