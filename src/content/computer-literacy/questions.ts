@@ -100,7 +100,7 @@ export const questions: Question[] = [
       { id: "d", text: "Stick with the mouse for multi-step edits so you never press the wrong shortcut" },
     ],
     correctOptionId: "c",
-    explanation: "Correct: learning one repeated shortcut at a time (after reaching for the mouse three times in a day) sticks because you immediately use it in real work instead of forgetting a long list. Option A is wrong because memorizing 40 shortcuts at once rarely holds under real work. Option B is wrong because copy, paste, and window switching are the exact frequent actions that break focus. Option D keeps the hand-off-keyboard friction you are trying to remove.",
+    explanation: "Correct: learning one repeated shortcut at a time (after reaching for the mouse three times in a day) sticks because you immediately use it in real work instead of forgetting a long list. Option A is wrong because memorizing 40 shortcuts at once rarely holds under real work. Option B is wrong because copy, paste, and window switching are the exact frequent actions that break focus. Option D is wrong because it keeps the hand-off-keyboard friction you are trying to remove.",
   },
 
   /* ---------------- Lesson 2: The Language Layer ---------------- */
@@ -181,7 +181,7 @@ export const questions: Question[] = [
       { id: "d", text: "A four-digit year followed by a colon, such as '2026:'" },
     ],
     correctOptionId: "b",
-    explanation: "Correct: '[0-9]' matches any single digit from 0 through 9, and '{2}' repeats that match twice, so '[0-9]{2}:[0-9]{2}' matches two digits, a colon, and two digits (like 14:30). Option A is wrong because brackets define a character range and braces specify repetition. Option C is wrong because '[0-9]' matches digits, not letters. Option D is wrong because '{2}' sits on both sides of the colon rather than '{4}' before it.",
+    explanation: "Correct: '[0-9]' matches any single digit from 0 through 9, and '{2}' repeats that match twice, so '[0-9]{2}:[0-9]{2}' matches two digits, a colon, and two digits (like 14:30). Option A is wrong because brackets define a character range and braces specify repetition. Option C is wrong because '[0-9]' matches digits, not letters. Option D is wrong because '{4}' matches four digits in a row, whereas '{2}' on each side of the colon matches two digits before and two after.",
   },
   {
     id: `${L}/language-layer/prompts`,
