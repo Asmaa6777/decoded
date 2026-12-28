@@ -130,3 +130,56 @@ export function crackShiftByFrequency(ciphertext: string, targetLetter = "E"): {
   const key = mod(peak.index - (targetIdx >= 0 ? targetIdx : 4), 26);
   return { peak: peak.letter, key, decrypted: shiftDecrypt(ciphertext, key) };
 }
+
+/* ------------------------- polyalphabetic and transposition ------------------------ */
+
+/** Letters only, upper case: the form polyalphabetic and transposition ciphers work on. */
+export const lettersOnly = (text: string) => text.toUpperCase().replace(/[^A-Z]/g, "");
+
+/**
+ * Polyalphabetic shift with a repeating key: c_i = (p_i + k_(i mod P)) mod 26, where P is the
+ * key's length (the cipher's period). decrypt subtracts instead.
+ */
+export function polyShift(text: string, key: string, decrypt = false): string {
+  const p = lettersOnly(text);
+  const k = lettersOnly(key) || "A";
+  return p
+    .split("")
+    .map((ch, i) => ALPHABET[mod(ch.charCodeAt(0) - 65 + (decrypt ? -1 : 1) * (k.charCodeAt(i % k.length) - 65), 26)])
+    .join("");
+}
+
+/** True when perm is 1..N in some order. */
+export function isPermutation(perm: number[]): boolean {
+  const n = perm.length;
+  return n > 0 && [...perm].sort((a, b) => a - b).every((v, i) => v === i + 1);
+}
+
+/** The permutation that undoes perm: if perm sends position p to slot j, inverse sends j back to p. */
+export function inversePermutation(perm: number[]): number[] {
+  const inv = Array(perm.length).fill(0);
+  perm.forEach((p, j) => { inv[p - 1] = j + 1; });
+  return inv;
+}
+
+/**
+ * Block transposition: split the letters into blocks of N = perm.length, pad the last block
+ * with pad letters, then output slot j of each block takes the block's letter at position perm[j].
+ */
+export function transposeBlocks(text: string, perm: number[], pad = "X"): { blocks: string[]; out: string[] } {
+  const p = lettersOnly(text);
+  const n = perm.length;
+  const blocks: string[] = [];
+  for (let i = 0; i < p.length; i += n) blocks.push(p.slice(i, i + n));
+  if (blocks.length && blocks[blocks.length - 1].length < n) {
+    const last = blocks.length - 1;
+    const fill = lettersOnly(pad) || "X";
+    let b = blocks[last];
+    for (let j = 0; b.length < n; j++) b += fill[j % fill.length];
+    blocks[last] = b;
+  }
+  return { blocks, out: blocks.map((b) => perm.map((q) => b[q - 1]).join("")) };
+}
+
+/** Groups letters in fives, the usual way ciphertext is written down. */
+export const groupsOfFive = (text: string) => lettersOnly(text).replace(/(.{5})/g, "$1 ").trim();

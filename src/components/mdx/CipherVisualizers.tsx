@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Panel, Stepper, Toggle, btn, inputCls, useTween } from "@/components/mdx/vizKit";
-import { affineDecrypt, affineEncrypt, affineTable, ALPHABET, bitsToText, findPeakLetter, FLOW_CODE, flowFrames, keystream, letterCounts, letterFrequencies, MATLAB_XOR, shiftDecrypt, shiftEncrypt, textToBits, validAffineKey, xorBits, xorFrames } from "@/lib/ciphers";
+import { affineDecrypt, affineEncrypt, affineTable, ALPHABET, groupsOfFive, inversePermutation, isPermutation, lettersOnly, polyShift, transposeBlocks, bitsToText, findPeakLetter, FLOW_CODE, flowFrames, keystream, letterCounts, letterFrequencies, MATLAB_XOR, shiftDecrypt, shiftEncrypt, textToBits, validAffineKey, xorBits, xorFrames } from "@/lib/ciphers";
 import { gcd, inverseMod } from "@/lib/numberTheory";
 
 /* ------------------------------ secret-key flow ----------------------------- */
@@ -489,6 +489,119 @@ export function AffineMapVisualizer({ start = "SECURITY" }: { start?: string }) 
         <button type="button" className={btn} onClick={() => { setK1(13); setK2(5); }}>Bad key: k₁ = 13</button>
         <button type="button" className={btn} onClick={() => { setK1(2); setK2(0); }}>Bad key: k₁ = 2</button>
       </div>
+    </Panel>
+  );
+}
+
+/* ---------------------------- polyalphabetic cipher ---------------------------- */
+
+/** Each letter gets its own shift from a repeating key, so one plaintext letter can become many ciphertext letters. */
+export function PolyalphabeticVisualizer({ start = "THIS IS AN INTRODUCTORY", keyword = "SURE" }: { start?: string; keyword?: string }) {
+  const [text, setText] = useState(start);
+  const [key, setKey] = useState(keyword);
+  const [at, setAt] = useState(0);
+  const plain = lettersOnly(text).slice(0, 32);
+  const k = lettersOnly(key).slice(0, 8) || "A";
+  const out = polyShift(plain, k);
+  const i = Math.min(at, Math.max(0, plain.length - 1));
+  const p = plain.charCodeAt(i) - 65;
+  const kk = k.charCodeAt(i % k.length) - 65;
+  const cell = "w-6 h-7 shrink-0 flex items-center justify-center rounded-[2px] border text-[12px] transition-colors motion-reduce:transition-none";
+  return (
+    <Panel title="Polyalphabetic cipher" legend={[["bg-mint", "plaintext"], ["bg-violet", "key letter"], ["bg-orange", "ciphertext"], ["bg-neon", "this letter"]]}>
+      <div className="flex flex-wrap gap-2 font-mono text-sm">
+        <input aria-label="Message" className={`${inputCls} flex-1 min-w-[200px]`} value={text} onChange={(e) => { setText(e.target.value.slice(0, 40)); setAt(0); }} />
+        <input aria-label="Key" className={`${inputCls} w-28`} value={key} onChange={(e) => { setKey(e.target.value.slice(0, 8)); setAt(0); }} />
+      </div>
+      <div className="font-mono text-[11px] text-muted-foreground">period P = {k.length} (the key has {k.length} letters, so every {k.length}th letter uses the same shift)</div>
+      <div className="flex flex-wrap gap-x-3 gap-y-3">
+        {Array.from({ length: Math.ceil(plain.length / k.length) }, (_, g) => (
+          <div key={g} className="flex flex-col gap-1 font-mono">
+            {(["p", "k", "c"] as const).map((row) => (
+              <div key={row} className="flex gap-0.5">
+                {plain.slice(g * k.length, g * k.length + k.length).split("").map((ch, j) => {
+                  const idx = g * k.length + j;
+                  const hot = idx === i;
+                  const tone = row === "p" ? "text-mint" : row === "k" ? "text-violet" : "text-orange";
+                  const letter = row === "p" ? ch : row === "k" ? k[idx % k.length] : out[idx];
+                  return (
+                    <button type="button" key={j} aria-label={`Show letter ${idx + 1}`} onClick={() => setAt(idx)} className={`${cell} ${tone} ${hot ? "border-neon bg-neon/20" : "border-border bg-background/50"}`}>{letter}</button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      {plain.length > 0 && (
+        <div className="font-mono text-[12px] text-muted-foreground">
+          letter {i + 1}: {plain[i]} = {p}, key {k[i % k.length]} = {kk}, ({p} + {kk}) mod 26 = {(p + kk) % 26}, which is <span className="text-orange">{out[i]}</span>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={btn} onClick={() => setAt((a) => (a + 1) % Math.max(1, plain.length))}>Next letter →</button>
+        <span className="font-mono text-[11px] text-muted-foreground break-all">ciphertext: <span className="text-orange">{groupsOfFive(out)}</span></span>
+      </div>
+    </Panel>
+  );
+}
+
+/* ---------------------------- transposition cipher ---------------------------- */
+
+const parsePerm = (s: string) => s.replace(/[^0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean).map(Number);
+
+/** Letters keep their identity and only change places, block by block. */
+export function TranspositionVisualizer({ start = "CRYPTO TALK WILL BE INTRODUCED IN ONE PART SOON", keyText = "4 3 1 2 7 6 5" }: { start?: string; keyText?: string }) {
+  const [text, setText] = useState(start);
+  const [permText, setPermText] = useState(keyText);
+  const [pad, setPad] = useState("X");
+  const [decrypt, setDecrypt] = useState(false);
+  const [block, setBlock] = useState(0);
+  const perm = parsePerm(permText);
+  const ok = isPermutation(perm) && perm.length <= 9;
+  const used = ok ? (decrypt ? inversePermutation(perm) : perm) : [];
+  const cipherOfText = ok ? transposeBlocks(text, perm, pad).out.join("") : "";
+  const source = decrypt ? cipherOfText : lettersOnly(text);
+  const { blocks, out } = ok ? transposeBlocks(source, used, pad) : { blocks: [], out: [] };
+  const b = Math.min(block, Math.max(0, blocks.length - 1));
+  const W = 40 * Math.max(used.length, 1) + 20;
+  return (
+    <Panel title="Transposition cipher" legend={[["bg-mint", "input block"], ["bg-orange", "output block"], ["bg-violet", "key"]]}>
+      <div className="flex flex-wrap gap-2 font-mono text-sm">
+        <input aria-label="Message" className={`${inputCls} flex-1 min-w-[200px]`} value={text} onChange={(e) => { setText(e.target.value.slice(0, 60)); setBlock(0); }} />
+        <input aria-label="Key, a permutation such as 4 3 1 2" className={`${inputCls} w-36`} value={permText} onChange={(e) => { setPermText(e.target.value.slice(0, 30)); setBlock(0); }} />
+        <input aria-label="Padding letters" className={`${inputCls} w-20`} value={pad} onChange={(e) => setPad(e.target.value.slice(0, 6))} />
+        <Toggle<string> value={decrypt ? "d" : "e"} onChange={(v) => { setDecrypt(v === "d"); setBlock(0); }} options={[["e", "Encrypt"], ["d", "Decrypt"]]} />
+      </div>
+      {!ok ? (
+        <div className="font-mono text-[12px] text-orange">The key must use each number from 1 to N once (N up to 9), for example 4 3 1 2.</div>
+      ) : (
+        <>
+          <div className="font-mono text-[11px] text-muted-foreground">
+            {decrypt ? <>decryption key = the inverse permutation {used.join(" ")}</> : <>key {used.join(" ")}: output slot j takes input position key[j]</>}
+          </div>
+          <svg viewBox={`0 0 ${W} 150`} className="w-full h-auto max-w-[420px]" role="img" aria-label={`Block ${b + 1}: ${blocks[b]} becomes ${out[b]}`}>
+            {used.map((q, j) => (
+              <g key={j}>
+                <path d={`M${30 + (q - 1) * 40},48 L${30 + j * 40},102`} className="stroke-violet/70" strokeWidth={1.4} fill="none" />
+                <rect x={16 + j * 40} y={14} width={28} height={30} rx={3} className="fill-mint/15 stroke-mint" />
+                <text x={30 + j * 40} y={34} textAnchor="middle" fontSize={14} className="fill-mint font-mono">{blocks[b]?.[j]}</text>
+                <text x={30 + j * 40} y={10} textAnchor="middle" fontSize={9} className="fill-muted-foreground font-mono">{j + 1}</text>
+                <rect x={16 + j * 40} y={106} width={28} height={30} rx={3} className="fill-orange/15 stroke-orange" />
+                <text x={30 + j * 40} y={126} textAnchor="middle" fontSize={14} className="fill-orange font-mono">{out[b]?.[j]}</text>
+                <text x={30 + j * 40} y={148} textAnchor="middle" fontSize={9} className="fill-violet font-mono">{q}</text>
+              </g>
+            ))}
+          </svg>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className={btn} disabled={blocks.length < 2} onClick={() => setBlock((x) => (x + 1) % Math.max(1, blocks.length))}>Next block →</button>
+            <span className="font-mono text-[11px] text-muted-foreground">block {b + 1} of {blocks.length}</span>
+          </div>
+          <div className="font-mono text-[12px] break-all">
+            {decrypt ? "plaintext" : "ciphertext"}: <span className={decrypt ? "text-mint" : "text-orange"}>{decrypt ? out.join("") : groupsOfFive(out.join(""))}</span>
+          </div>
+        </>
+      )}
     </Panel>
   );
 }

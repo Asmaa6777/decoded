@@ -2,46 +2,52 @@
 
 Tracked on GitHub as [STACK-42/decoded#65](https://github.com/STACK-42/decoded/issues/65). Tracks the Advanced Algorithms & Analysis course through the rounds in [Build in iterations](../building-a-course.md#build-in-iterations). Each round is committed on its own, ticks its box here, and adds its report below.
 
-Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** Hashing and Search Trees · **M3** Design Strategies · **M4** P and NP
+Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** Hashing and Search Trees · **M3** Design Strategies · **M4** P and NP · **M5** Cryptography (added 2026-12-28, from lecture 21)
 
-- [x] 1. Skeleton (whole course)
-- [x] 2. Source fidelity
+- [x] 1. Skeleton (whole course; M5 added later, see its report)
+- [ ] 2. Source fidelity
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
-- [x] 3. Depth
+  - [ ] M5
+- [ ] 3. Depth
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
-- [x] 4. Plain language
+  - [ ] M5
+- [ ] 4. Plain language
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
-- [x] 5. Visualizations
+  - [ ] M5
+- [ ] 5. Visualizations
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
-- [x] 6. Practice
+  - [ ] M5
+- [ ] 6. Practice
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
-- [x] 7. Connections (whole course)
-- [x] 8. Student read-through
+  - [ ] M5
+- [ ] 7. Connections (whole course)
+- [ ] 8. Student read-through
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
+  - [ ] M5
 - [ ] 9. Real readers (whole course)
 
 **Done before this checklist, informally (not to the round's full bar):** the course was linked to Algorithm Design and Analysis, Discrete Mathematics and Logic Design (round 7, partly).
@@ -509,3 +515,29 @@ Fresh read-through subagents reviewed every lesson in order across **M0** Founda
 - **M4 (`m4-01`, `questions.ts`):** Rewrote the opening around polynomial vs exponential algorithms instead of bare definitions; fixed the **Search space** definition, removed the **Class NP contradiction** (defining NP via polynomial-time verification of decision problems), clarified TSP optimization (NP-hard) vs decision (NP-complete), defined *tractable*, *intractable*, *literal*, *undecidable*, *approximation*, and $R \le_p Q$, removed duplicate clauses and slide leaks, and verified the polynomial-time graph size check in `3-CNF SAT → CLIQUE`.
 
 Updated `rounds: 8` (**Refined**) in `src/content/registry.ts`. Round 5 visualizations were previously completed; Round 9 awaits real student feedback.
+
+### Round 1, skeleton: M5 Cryptography
+
+Lecture 21 (Cryptography, conventional cipher systems) wasn't in the course. Lecture 19's file is only a worked Dijkstra table, already covered in m3-05. No past midterm or final asks about cryptography.
+
+**Added:**
+- **A new module, M5 Cryptography**, with three lessons: m5-01 security threats and the cipher model, m5-02 substitution ciphers and how to break them, and m5-03 polyalphabetic, one-time key and transposition ciphers.
+- **The course description now mentions classical ciphers.**
+- **Two new visualizers in `CipherVisualizers.tsx`:**
+  - `PolyalphabeticVisualizer` steps through the repeating-key shift letter by letter.
+  - `TranspositionVisualizer` draws each block's permutation, with encrypt and decrypt modes and a padding field.
+- **Their helpers in `src/lib/ciphers.ts`:** `polyShift`, `transposeBlocks`, `inversePermutation`, `isPermutation`, `lettersOnly` and `groupsOfFive`.
+- **Reused from Computational Mathematics:** `SecretKeyFlow`, `CipherWheel`, `ShiftBruteForce` and `FrequencyAnalysisVisualizer`.
+
+**Checked in Python against the slides:**
+- the Caesar sentence;
+- both guesses of the known-plaintext attack (k = 21 gives nonsense, k = 3 gives THIS IS A BOOK);
+- the frequency-attack ciphertext: I is the most common letter (7 times), which gives a shift of 4 and the plaintext "graduation project should reflect the practical skills of engineers", plus one padding letter;
+- the SURE polyalphabetic ciphertext, including its XXX padding;
+- all six transposition blocks;
+- the inverse key 3 4 2 1 7 6 5.
+
+**Thin on purpose:** each lesson has the core idea of each section only. Round 2 fills in the slides' details: the six attack examples, the services-and-tools table, the classification tree, the terms list and every worked example.
+
+**Not checked:** no browser check.
+
