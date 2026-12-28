@@ -30,7 +30,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "a",
-    explanation: "Architecture is defined by the cost of change, not by level of abstraction or job title. Diagrams are only a picture of those decisions, choosing a language or framework is one example of a hard-to-change decision rather than the definition, and who makes the choice does not define architecture."
+    explanation: "Architecture is defined by the cost of change, not by level of abstraction or job title. Diagrams are only a picture of those decisions, choosing a language or framework is one example of a hard-to-change decision (not the definition itself), and who makes the choice does not define architecture."
   },
   {
     id: "advanced-software-engineering/lecture-1-practice/q2",
@@ -84,7 +84,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "c",
-    explanation: "Hard verification gates prevent premature victory because only passing automated tests and strict exit codes can mark work complete, not the model's opinion. Progressive tooling fights overwhelmed execution, a larger context window reflects the 'wait for GPT-N' idea rather than checking correctness, and feature_list.json tracks tasks without verifying whether the code works."
+    explanation: "Hard verification gates prevent premature victory because only passing automated tests and strict exit codes can mark work complete, not the model's opinion. Progressive tooling fights overwhelmed execution, a larger context window reflects the 'wait for GPT-N' idea without checking correctness, and feature_list.json tracks tasks without verifying whether the code works."
   },
   {
     id: "advanced-software-engineering/lecture-1-practice/q4",
@@ -111,7 +111,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "d",
-    explanation: "Each worker starts in a fresh context window to keep context rot away, so state is handed over externally through git commits and progress files like NOTES.md. Workers do not share one long context window, the initializer maps the repo and writes the task list once rather than chatting with workers, and workers pick up from saved progress instead of redoing everything."
+    explanation: "Each worker starts in a fresh context window to keep context rot away, so state is handed over externally through git commits and progress files like NOTES.md. Workers do not share one long context window, the initializer maps the repo and writes the task list once without chatting with workers, and workers pick up from saved progress instead of redoing everything."
   },
   {
     id: "advanced-software-engineering/lecture-1-practice/q5",
@@ -192,7 +192,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "c",
-    explanation: "The bug appears only after hours of operation when the running sum grows large enough to absorb tiny corrections, and short tests written by the same model shared its blind spot. Both controller and tests were in Python, Python can represent 0.0000001 on its own (it is lost only when added to a huge float32 sum), and the hardware-in-the-loop simulator is what exposed the altitude loss rather than causing it."
+    explanation: "The bug appears only after hours of operation when the running sum grows large enough to absorb tiny corrections, and short tests written by the same model shared its blind spot. Both controller and tests were in Python, Python can represent 0.0000001 on its own (it is lost only when added to a huge float32 sum), and the hardware-in-the-loop simulator exposed the altitude loss and did not cause it."
   },
   {
     id: "advanced-software-engineering/lecture-1-practice/q8",
@@ -246,7 +246,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "a",
-    explanation: "Copying the same discount rule into five places is self-inflicted, which is accidental complexity that good engineering removes. Essential complexity is the inherent difficulty of the business rule itself (which cannot be removed), while conformity and invisibility are Brooks' general properties of software rather than complexity created by code duplication."
+    explanation: "Copying the same discount rule into five places is self-inflicted, which is accidental complexity that good engineering removes. Essential complexity is the inherent difficulty of the business rule itself (which cannot be removed), while conformity and invisibility are Brooks' general properties of software, not complexity created by code duplication."
   },
   {
     id: "advanced-software-engineering/lecture-2-practice/q2",
@@ -280,7 +280,7 @@ export const questions: Question[] = [
     quiz: "lecture-2-practice",
     lesson: "complexity-architecture-and-design",
     section: "architecture-is-design-but-not-all-design-is-architecture",
-    prompt: "According to the lecture's definition, which detail belongs in the architecture rather than only in the design?",
+    prompt: "According to the lecture's definition, which detail belongs in the architecture instead of only in the design?",
     options: [
       {
         id: "a",
@@ -327,7 +327,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "d",
-    explanation: "By the cost-friction principle, a healthy system keeps change cost proportional only to logical size (scope). When shape (how a request cuts across the current structure) drives cost, the architecture is decaying; treating scope and shape as equal ignores that healthy systems keep shape friction near zero, and urgency affects scheduling priority rather than the structural cost of editing code."
+    explanation: "By the cost-friction principle, a healthy system keeps change cost proportional only to logical size (scope). When shape (how a request cuts across the current structure) drives cost, the architecture is decaying; treating scope and shape as equal ignores that healthy systems keep shape friction near zero, and urgency affects scheduling priority, not the structural cost of editing code."
   },
   {
     id: "advanced-software-engineering/lecture-2-practice/q5",
@@ -381,7 +381,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "b",
-    explanation: "Architecture sits in Quadrant 2 (important, not urgent), and the failure mode that destroys companies is letting urgent-but-trivial Quadrant 3 features repeatedly beat it. Quadrant 1 is urgent and important work (such as production fires), Quadrant 3 is urgent but unimportant work rather than architecture, and Quadrant 4 is neither urgent nor important, whereas architecture is essential for survival."
+    explanation: "Architecture sits in Quadrant 2 (important, not urgent), and the failure mode that destroys companies is letting urgent-but-trivial Quadrant 3 features repeatedly beat it. Quadrant 1 is urgent and important work (such as production fires), Quadrant 3 is urgent but unimportant work (not architecture), and Quadrant 4 is neither urgent nor important, whereas architecture is necessary for survival."
   },
   {
     id: "advanced-software-engineering/lecture-2-practice/q7",
@@ -516,7 +516,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "a",
-    explanation: "In SRP, a responsibility means a reason to change tied to an actor (a person or team asking for changes), so three distinct teams mean three responsibilities regardless of class size. Being small does not satisfy SRP when multiple actors edit the same class, mixing actors is an SRP violation rather than an Open-Closed issue, and making the class abstract does not separate those three reasons to change."
+    explanation: "In SRP, a responsibility means a reason to change tied to an actor (a person or team asking for changes), so three distinct teams mean three responsibilities regardless of class size. Being small does not satisfy SRP when multiple actors edit the same class, mixing actors is an SRP violation (not an Open-Closed issue), and making the class abstract does not separate those three reasons to change."
   },
   {
     id: "advanced-software-engineering/lecture-3-practice/q2",
@@ -570,7 +570,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "c",
-    explanation: "Reaching into another object's attributes more than your own is feature envy, and Information Expert says the class owning the filter criteria (TrackFilter) should own matches(). Creating a SearchManager would not fix feature envy if it still inspects TrackFilter's fields, TrackMetadata is a data object rather than a fat interface with dummy methods, and keeping the loop in MediaLibrary couples track indexing to filter rules."
+    explanation: "Reaching into another object's attributes more than your own is feature envy, and Information Expert says the class owning the filter criteria (TrackFilter) should own matches(). Creating a SearchManager would not fix feature envy if it still inspects TrackFilter's fields, TrackMetadata is a data object (not a fat interface with dummy methods), and keeping the loop in MediaLibrary couples track indexing to filter rules."
   },
   {
     id: "advanced-software-engineering/lecture-3-practice/q4",
@@ -624,7 +624,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "a",
-    explanation: "Delegation with Strategy lets NavigationService swap its RoutingStrategy object while the car is moving (runtime binding). Subclassing NavigationService relies on inheritance bound at build or configuration time rather than runtime swapping, while both a switch statement and an if/else branch on a mode string inside NavigationService violate OCP whenever a new route mode is added."
+    explanation: "Delegation with Strategy lets NavigationService swap its RoutingStrategy object while the car is moving (runtime binding). Subclassing NavigationService relies on inheritance bound at build or configuration time instead of runtime swapping, while both a switch statement and an if/else branch on a mode string inside NavigationService violate OCP whenever a new route mode is added."
   },
   {
     id: "advanced-software-engineering/lecture-3-practice/q6",
@@ -651,7 +651,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "b",
-    explanation: "LSP is about behavioral contracts rather than compiler signatures: OccupancyGrid3D leaves the inherited 2D isFree(x, y) ambiguous (ground layer, all layers, or exception), breaking callers like PathPlanner. Java does allow overloading (x, y) and (x, y, z), higher memory use is not a contract violation, and turning OccupancyGrid into an interface would not fix the ambiguous 2D contract on a 3D map."
+    explanation: "LSP is about behavioral contracts, not compiler signatures: OccupancyGrid3D leaves the inherited 2D isFree(x, y) ambiguous (ground layer, all layers, or exception), breaking callers like PathPlanner. Java does allow overloading (x, y) and (x, y, z), higher memory use is not a contract violation, and turning OccupancyGrid into an interface would not fix the ambiguous 2D contract on a 3D map."
   },
   {
     id: "advanced-software-engineering/lecture-3-practice/q7",
@@ -678,7 +678,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "c",
-    explanation: "LSP's contract rule says preconditions cannot be strengthened in a subtype and postconditions cannot be weakened. Requiring an extra condition from callers strengthens a precondition (demanding more than the base type), which breaks existing base-type callers. Accepting a wider range of inputs weakens a precondition rather than strengthening it, guaranteeing more precise results strengthens a postcondition rather than weakening it, and adding a separate new method leaves the base contract intact."
+    explanation: "LSP's contract rule says preconditions cannot be strengthened in a subtype and postconditions cannot be weakened. Requiring an extra condition from callers strengthens a precondition (demanding more than the base type), which breaks existing base-type callers. Accepting a wider range of inputs weakens a precondition instead of strengthening it, guaranteeing more precise results strengthens a postcondition instead of weakening it, and adding a separate new method leaves the base contract intact."
   },
   {
     id: "advanced-software-engineering/lecture-3-practice/q8",
@@ -705,7 +705,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "d",
-    explanation: "A bloated interface forces AutomatedDrivingStack to implement dummy methods like areHandsOnWheel() that it does not support, which is a direct violation of ISP. SRP is about a class having one actor, OCP is about extending behavior without modifying existing code, and DIP is about high-level policy owning abstractions rather than depending on low-level drivers."
+    explanation: "A bloated interface forces AutomatedDrivingStack to implement dummy methods like areHandsOnWheel() that it does not support, which is a direct violation of ISP. SRP is about a class having one actor, OCP is about extending behavior without modifying existing code, and DIP is about high-level policy owning abstractions instead of depending on low-level drivers."
   },
   {
     id: "advanced-software-engineering/lecture-3-practice/q9",
@@ -867,7 +867,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "d",
-    explanation: "The mapping between static modules and runtime components is many-to-many: a single Client module can run as ten client processes, while dozens of code packages can compile into one running server component. Therefore it is not always one-to-one, and the many-to-many relationship is not limited to client-server systems or executables."
+    explanation: "The mapping between static modules and runtime components is many-to-many: a single Client module can run as ten client processes, while dozens of code packages can compile into one running server component. So it is not always one-to-one, and the many-to-many relationship is not limited to client-server systems or executables."
   },
   {
     id: "advanced-software-engineering/lecture-4-practice/q5",
@@ -894,7 +894,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "a",
-    explanation: "Forbidding loops and giving each module except the root at most one parent turns the decomposition (is-part-of) graph into a strict tree. Having every module use every other describes total coupling rather than decomposition, modules can be subsystems or packages with any number of children rather than binary trees of classes, and allowing loops and multiple parents breaks the tree rule."
+    explanation: "Forbidding loops and giving each module except the root at most one parent turns the decomposition (is-part-of) graph into a strict tree. Having every module use every other describes total coupling instead of decomposition, modules can be subsystems or packages with any number of children (not binary trees of classes), and allowing loops and multiple parents breaks the tree rule."
   },
   {
     id: "advanced-software-engineering/lecture-4-practice/q6",
@@ -1029,7 +1029,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "b",
-    explanation: "The work assignment style maps static modules to the teams and people who write and maintain them, because teams own code rather than runtime instances. Mapping components to hardware is the deployment style, mapping components to files and folders is the install style, and mapping modules to runtime processes is the module-to-component relationship rather than an allocation style."
+    explanation: "The work assignment style maps static modules to the teams and people who write and maintain them, because teams own code, not runtime instances. Mapping components to hardware is the deployment style, mapping components to files and folders is the install style, and mapping modules to runtime processes is the module-to-component relationship, not an allocation style."
   },
   {
     id: "advanced-software-engineering/lecture-5-practice/q1",
@@ -1056,14 +1056,14 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "a",
-    explanation: "Every architectural style defines a vocabulary of elements, topological rules for connecting them, and a semantic interpretation of those compositions. A language, framework, and database are implementation choices rather than style properties, requirements/design/validation are the three steps of the architecture process, and modules/components/allocations are the three kinds of structures."
+    explanation: "Every architectural style defines a vocabulary of elements, topological rules for connecting them, and a semantic interpretation of those compositions. A language, framework, and database are implementation choices (not style properties), requirements/design/validation are the three steps of the architecture process, and modules/components/allocations are the three kinds of structures."
   },
   {
     id: "advanced-software-engineering/lecture-5-practice/q2",
     quiz: "lecture-5-practice",
     lesson: "architecture-process-and-styles",
     section: "step-1-determine-architectural-requirements",
-    prompt: "Architecturally significant requirements are essentially…",
+    prompt: "Architecturally significant requirements are mainly…",
     options: [
       {
         id: "a",
@@ -1083,7 +1083,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "b",
-    explanation: "Architecturally significant requirements (ASRs) come from functional and stakeholder needs and are mainly the quality and non-functional requirements (such as latency or availability) that drive structural choices. A list of screens is UI scope, a project budget is a project-management constraint rather than the definition of ASRs, and a database schema is an implementation detail chosen later."
+    explanation: "Architecturally significant requirements (ASRs) come from functional and stakeholder needs and are mainly the quality and non-functional requirements (such as latency or availability) that drive structural choices. A list of screens is UI scope, a project budget is a project-management constraint (not the definition of ASRs), and a database schema is an implementation detail chosen later."
   },
   {
     id: "advanced-software-engineering/lecture-5-practice/q3",
@@ -1110,7 +1110,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "c",
-    explanation: "Step 2a selects the overall architectural framework from proven styles, and Step 2b specifies individual components and assigns their responsibilities inside that framework. Writing and testing code happen after architecture design, validating and gathering requirements are Steps 3 and 1 rather than sub-steps of Step 2, and the two sub-steps perform distinct jobs."
+    explanation: "Step 2a selects the overall architectural framework from proven styles, and Step 2b specifies individual components and assigns their responsibilities inside that framework. Writing and testing code happen after architecture design, validating and gathering requirements are Steps 3 and 1 (not sub-steps of Step 2), and the two sub-steps perform distinct jobs."
   },
   {
     id: "advanced-software-engineering/lecture-5-practice/q4",
@@ -1137,7 +1137,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "d",
-    explanation: "The architecture process is iterative because walking requirements through the draft during validation often reveals gaps in the design or missing requirements that send you back to revise them. Validation does not always fail on the first try, the loop fixes structural gaps rather than adding unrelated features, and the process explicitly loops back rather than running once linearly."
+    explanation: "The architecture process is iterative because walking requirements through the draft during validation often reveals gaps in the design or missing requirements that send you back to revise them. Validation does not always fail on the first try, the loop fixes structural gaps instead of adding unrelated features, and the process explicitly loops back instead of running once linearly."
   },
   {
     id: "advanced-software-engineering/lecture-5-practice/q5",
@@ -1218,7 +1218,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "c",
-    explanation: "In the pipe-and-filter style, filters must stay independent and share no state (staying stateless), which lets you add, remove, or reorder them freely. Sharing a database breaks that independence, filters can run concurrently on streaming data rather than waiting for earlier filters to finish, and a pipeline can have any number of filters, not only three."
+    explanation: "In the pipe-and-filter style, filters must stay independent and share no state (staying stateless), which lets you add, remove, or reorder them freely. Sharing a database breaks that independence, filters can run concurrently on streaming data instead of waiting for earlier filters to finish, and a pipeline can have any number of filters, even more or fewer than three."
   },
   {
     id: "advanced-software-engineering/lecture-5-practice/q8",
@@ -1310,7 +1310,7 @@ export const questions: Question[] = [
     options: [
       {
         id: "a",
-        text: "The intelligence lives not only in the model's weights but in the deterministic harness that constrains, coordinates and verifies it"
+        text: "The intelligence lives mainly in the deterministic harness that constrains, coordinates and verifies the model, alongside its weights"
       },
       {
         id: "b",
@@ -1326,7 +1326,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "a",
-    explanation: "Architectural inversion shifts where we put intelligence: not only inside the model's weights, but in the deterministic harness that constrains, coordinates, and verifies it. Workers read saved state rather than calling the initializer, dependencies pointing from low-level details toward high-level policy describes Dependency Inversion from Lecture 3, and training a model on its own output is unrelated to the harness pattern."
+    explanation: "Architectural inversion shifts where we put intelligence: into the deterministic harness that constrains, coordinates, and verifies the model alongside its weights. Workers read saved state instead of calling the initializer, dependencies pointing from low-level details toward high-level policy describes Dependency Inversion from Lecture 3, and training a model on its own output is unrelated to the harness pattern."
   },
   {
     id: "advanced-software-engineering/lecture-1-practice/q10",
@@ -1434,7 +1434,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "d",
-    explanation: "Automating an architectural rule in the build so a forbidden UI import fails CI is a fitness function fulfilling the expectation to ensure compliance. Keeping current with trends is watching technical shifts (and ADRs document why decisions were made), navigating politics is defending trade-offs objectively (and POCs test competing tools), and diverse exposure is technical breadth while Scrum is a process framework rather than an engineering check."
+    explanation: "Automating an architectural rule in the build so a forbidden UI import fails CI is a fitness function fulfilling the expectation to check compliance. Keeping current with trends is watching technical shifts (and ADRs document why decisions were made), navigating politics is defending trade-offs objectively (and POCs test competing tools), and diverse exposure is technical breadth while Scrum is a process framework, not an engineering check."
   },
   {
     id: "advanced-software-engineering/lecture-2-practice/q13",
@@ -1542,7 +1542,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "d",
-    explanation: "Putting perception (ASIL B) and flash logging (QM) in one class serves two actors (SRP violation) and lets them share memory and execution context, breaking ISO 26262 Freedom From Interference so a slow write or logging bug can disrupt obstacle detection. File length is a minor readability issue rather than the safety hazard, Java allows multiple jobs in one class, and faster logging is neither guaranteed nor a safety risk."
+    explanation: "Putting perception (ASIL B) and flash logging (QM) in one class serves two actors (SRP violation) and lets them share memory and execution context, breaking ISO 26262 Freedom From Interference so a slow write or logging bug can disrupt obstacle detection. File length is a minor readability issue (not the safety hazard), Java allows multiple jobs in one class, and faster logging is neither guaranteed nor a safety risk."
   },
   {
     id: "advanced-software-engineering/lecture-4-practice/q11",
@@ -1576,7 +1576,7 @@ export const questions: Question[] = [
     quiz: "lecture-4-practice",
     lesson: "component-and-connector-views",
     section: "what-cc-structures-answer",
-    prompt: "Which question is best answered by a C&C view rather than a module view?",
+    prompt: "Which question is best answered by a C&C view instead of a module view?",
     options: [
       {
         id: "a",
@@ -1630,7 +1630,7 @@ export const questions: Question[] = [
     quiz: "lecture-5-practice",
     lesson: "ten-styles-at-a-glance",
     section: "implicit-invocation-and-its-two-flavors",
-    prompt: "Messaging and publish-subscribe both use a broker. What is the key difference?",
+    prompt: "Messaging and publish-subscribe both use a broker. What separates them?",
     options: [
       {
         id: "a",
@@ -1704,7 +1704,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "a",
-    explanation: "In the SOA triangle, the service provider first publishes its description to the registry, the consumer queries the registry to find it, and finally the consumer binds to and invokes the provider. You cannot bind before finding or publish after binding, and the registry is a lookup directory rather than an intermediary that calls the consumer."
+    explanation: "In the SOA triangle, the service provider first publishes its description to the registry, the consumer queries the registry to find it, and finally the consumer binds to and invokes the provider. You cannot bind before finding or publish after binding, and the registry is a lookup directory, not an intermediary that calls the consumer."
   },
   {
     id: "advanced-software-engineering/lecture-6-practice/q1",
@@ -1792,7 +1792,7 @@ export const questions: Question[] = [
     quiz: "lecture-6-practice",
     lesson: "requirements-and-quality-scenarios",
     section: "constraints",
-    prompt: "Which is a constraint rather than a quality attribute?",
+    prompt: "Which is a constraint, not a quality attribute?",
     options: [
       {
         id: "a",
@@ -1839,7 +1839,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "a",
-    explanation: "Streamify's utility tree scores quality scenarios on business importance and technical difficulty, picking out the (High, High) scenarios (QA1, QA3, QA5, QA6) as the hardest and most valuable to design first. Constraint C1 appears alongside them in Streamify's condensed utility table because licensing (DRM and per-country rights) is a non-negotiable limit that directly forces central authority, encryption, and key-service decisions. Writing order does not make a requirement architecturally significant, easy items are Low difficulty rather than ASRs, and treating every requirement as an ASR means nothing is prioritized."
+    explanation: "Streamify's utility tree scores quality scenarios on business importance and technical difficulty, picking out the (High, High) scenarios (QA1, QA3, QA5, QA6) as the hardest and highest-value ones to design first. Constraint C1 appears alongside them in Streamify's condensed utility table because licensing (DRM and per-country rights) is a non-negotiable limit that directly forces central authority, encryption, and key-service decisions. Writing order does not make a requirement architecturally significant, easy items are Low difficulty (not ASRs), and treating every requirement as an ASR means nothing is prioritized."
   },
   {
     id: "advanced-software-engineering/lecture-6-practice/q6",
@@ -1893,7 +1893,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "c",
-    explanation: "FR8 spans four subsystems because recording a play is a cross-cutting data flow: S1 logs the play, S9 transports it durably, S10 analyzes it, and S12 pays artists. S1 is intentionally active across several rows, this flow shows healthy subsystem collaboration rather than a bad decomposition, and FR8 is a core business and legal requirement that cannot be removed."
+    explanation: "FR8 spans four subsystems because recording a play is a cross-cutting data flow: S1 logs the play, S9 transports it durably, S10 analyzes it, and S12 pays artists. S1 is intentionally active across several rows, this flow shows healthy subsystem collaboration (not a bad decomposition), and FR8 is a core business and legal requirement that cannot be removed."
   },
   {
     id: "advanced-software-engineering/lecture-6-practice/q8",
@@ -1920,7 +1920,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "d",
-    explanation: "Handing PlayStarted to an asynchronous client logger keeps telemetry off the critical path so playback starts within the 250 ms QA1 budget (derived constraint 1). The bus is not bypassed for being slow, play events are critical for artist royalties (not unimportant), and async batching still persists all events rather than skipping them to save storage."
+    explanation: "Handing PlayStarted to an asynchronous client logger keeps telemetry off the critical path so playback starts within the 250 ms QA1 budget (derived constraint 1). The bus is not bypassed for being slow, play events are critical for artist royalties (not unimportant), and async batching still persists all events instead of skipping them to save storage."
   },
   {
     id: "advanced-software-engineering/lecture-6-practice/q9",
@@ -1974,7 +1974,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "b",
-    explanation: "S7 appears twice because its style changed over time as context shifted: hybrid P2P served QA1 when bandwidth was costly and users were on desktops (ADR-001), then CDN client-server replaced it around 2014 when mobile dominated and bandwidth got cheaper (ADR-004). It is not a typo, both rows are not used together in the modern system, and the split is historical rather than free versus premium users."
+    explanation: "S7 appears twice because its style changed over time as context shifted: hybrid P2P served QA1 when bandwidth was costly and users were on desktops (ADR-001), then CDN client-server replaced it around 2014 when mobile dominated and bandwidth got cheaper (ADR-004). It is not a typo, both rows are not used together in the modern system, and the split is historical, not free versus premium users."
   },
   {
     id: "advanced-software-engineering/lecture-6-practice/q11",
@@ -2001,7 +2001,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "c",
-    explanation: "Layered structures code inside a deployable unit (a module view), while client-server structures how running processes interact across machines (a C&C view), so Streamify combines both. You do not choose one over the other, client-server is a runtime interaction style rather than a kind of layering, and Streamify uses layering inside backend services too, not only frontends."
+    explanation: "Layered structures code inside a deployable unit (a module view), while client-server structures how running processes interact across machines (a C&C view), so Streamify combines both. You do not choose one over the other, client-server is a runtime interaction style (not a kind of layering), and Streamify uses layering inside backend services as well as frontends."
   },
   {
     id: "advanced-software-engineering/lecture-6-practice/q12",
@@ -2028,7 +2028,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "d",
-    explanation: "Combining an at-least-once bus (so no event is lost) with unique event IDs and idempotent consumers that drop repeats produces effectively-once processing. At-least-once delivery can send duplicates on retries, synchronous REST hurts latency and availability without guaranteeing once-only processing, and deleting old events would lose data rather than prevent duplicate payouts."
+    explanation: "Combining an at-least-once bus (so no event is lost) with unique event IDs and idempotent consumers that drop repeats produces effectively-once processing. At-least-once delivery can send duplicates on retries, synchronous REST hurts latency and availability without guaranteeing once-only processing, and deleting old events would lose data instead of preventing duplicate payouts."
   },
   {
     id: "advanced-software-engineering/lecture-6-practice/q13",
@@ -2055,14 +2055,14 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "a",
-    explanation: "Untrusted user devices cannot enforce per-country licensing, authentication, or accurate royalty counts, which is why Streamify only ever used hybrid P2P with central servers keeping authority. Peers delivered audio fast enough to keep median latency around 250 ms, P2P did transmit encrypted audio chunks, and lower bandwidth cost was why P2P was adopted rather than a reason to reject it."
+    explanation: "Untrusted user devices cannot enforce per-country licensing, authentication, or accurate royalty counts, which is why Streamify only ever used hybrid P2P with central servers keeping authority. Peers delivered audio fast enough to keep median latency around 250 ms, P2P did transmit encrypted audio chunks, and lower bandwidth cost was why P2P was adopted, not a reason to reject it."
   },
   {
     id: "advanced-software-engineering/lecture-6-practice/q14",
     quiz: "lecture-6-practice",
     lesson: "integrated-architecture-and-evaluation",
     section: "evaluating-the-architecture-atam-lite",
-    prompt: "Which is a trade-off point rather than a sensitivity point?",
+    prompt: "Which is a trade-off point instead of a sensitivity point?",
     options: [
       {
         id: "a",
@@ -2124,7 +2124,7 @@ export const questions: Question[] = [
       },
       {
         id: "b",
-        text: "A library you import to get proven behaviour"
+        text: "A library you import to get proven behavior"
       },
       {
         id: "c",
@@ -2190,7 +2190,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "c",
-    explanation: "Because Duck.performFly() simply delegates to whichever FlyBehavior object it holds, swapping in FlyRocketPowered requires zero edits to Duck. Adding an if branch would break OCP, creating a RocketDuck subclass is unnecessary when composition swaps behavior at runtime, and FlyBehavior remains an interface with no need to become an abstract class."
+    explanation: "Because Duck.performFly() delegates to whichever FlyBehavior object it holds, swapping in FlyRocketPowered requires zero edits to Duck. Adding an if branch would break OCP, creating a RocketDuck subclass is unnecessary when composition swaps behavior at runtime, and FlyBehavior remains an interface with no need to become an abstract class."
   },
   {
     id: "advanced-software-engineering/lecture-7-practice/q4",
@@ -2217,7 +2217,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "d",
-    explanation: "In Observer, the subject owns the state and keeps the list of registered observers, exposing register, remove, and notify methods. Observers do not keep a list of all subjects (an observer may hold one subject reference only to unregister), factories handle object creation rather than subscriptions, and main only wires the initial objects together."
+    explanation: "In Observer, the subject owns the state and keeps the list of registered observers, exposing register, remove, and notify methods. Observers do not keep a list of all subjects (an observer may hold one subject reference only to unregister), factories handle object creation (not subscriptions), and main only wires the initial objects together."
   },
   {
     id: "advanced-software-engineering/lecture-7-practice/q5",
@@ -2271,7 +2271,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "b",
-    explanation: "In pull style, update() takes no measurements and observers call getters on the subject, so adding getWindSpeed() leaves every existing observer's update() signature untouched. In push style, measurements are parameters to update(), so adding a field forces every observer implementation to change; therefore both styles do not need the edit, and Observer supports new fields through either style."
+    explanation: "In pull style, update() takes no measurements and observers call getters on the subject, so adding getWindSpeed() leaves every existing observer's update() signature untouched. In push style, measurements are parameters to update(), so adding a field forces every observer implementation to change. That means both styles do not need the edit, and Observer supports new fields through either style."
   },
   {
     id: "advanced-software-engineering/lecture-7-practice/q7",
@@ -2298,7 +2298,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "c",
-    explanation: "In Factory Method, the abstract creator defines a final process (orderPizza()) and defers object creation to a subclass (such as NYPizzaStore) that overrides createPizza(). The client only picks a regional store and passes a pizza type name, the creator's final method delegates creation rather than naming concrete classes, and the product class is what gets instantiated rather than the decision maker."
+    explanation: "In Factory Method, the abstract creator defines a final process (orderPizza()) and defers object creation to a subclass (such as NYPizzaStore) that overrides createPizza(). The client only picks a regional store and passes a pizza type name, the creator's final method delegates creation instead of naming concrete classes, and the product class is what gets instantiated, not the decision maker."
   },
   {
     id: "advanced-software-engineering/lecture-7-practice/q8",
@@ -2325,7 +2325,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "d",
-    explanation: "Abstract Factory provides one interface with creation methods for a matching family of products (dough, sauce, cheese), so one regional factory guarantees New York and Chicago ingredients are never mixed. Simple Factory is an idiom for creating a single product type in one helper class, Template Method fixes steps of an algorithm rather than families of related objects, and Iterator walks through a collection."
+    explanation: "Abstract Factory provides one interface with creation methods for a matching family of products (dough, sauce, cheese), so one regional factory guarantees New York and Chicago ingredients are never mixed. Simple Factory is an idiom for creating a single product type in one helper class, Template Method fixes steps of an algorithm instead of families of related objects, and Iterator walks through a collection."
   },
   {
     id: "advanced-software-engineering/lecture-7-practice/q9",
@@ -2336,7 +2336,7 @@ export const questions: Question[] = [
     options: [
       {
         id: "a",
-        text: "It moves creation into one class, but is an idiom rather than a classic pattern"
+        text: "It moves creation into one class, and is an idiom instead of a classic pattern"
       },
       {
         id: "b",
@@ -2352,7 +2352,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "a",
-    explanation: "Simple Factory isolates object creation into one helper class, and it is a common programming idiom rather than one of the 23 classic Gang of Four (GoF) patterns from the original Design Patterns book. The if/else chain is moved into the factory rather than removed completely, and relying on subclasses to override an abstract create method describes Factory Method."
+    explanation: "Simple Factory isolates object creation into one helper class, and it is a common programming idiom, not one of the 23 classic Gang of Four (GoF) patterns from the original Design Patterns book. The if/else chain is moved into the factory instead of being removed completely, and relying on subclasses to override an abstract create method describes Factory Method."
   },
   {
     id: "advanced-software-engineering/lecture-7-practice/q10",
@@ -2406,7 +2406,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "c",
-    explanation: "Undoing a sequence must unwind in last-in, first-out stack order so dependent state is restored properly: if the stereo were switched off first, restoring its volume would run on a powered-off device. Looping backwards is not faster, Java arrays can be iterated in either direction, and NoCommand is a Null Object for empty slots rather than part of a macro sequence."
+    explanation: "Undoing a sequence must unwind in last-in, first-out stack order so dependent state is restored properly: if the stereo were switched off first, restoring its volume would run on a powered-off device. Looping backwards is not faster, Java arrays can be iterated in either direction, and NoCommand is a Null Object for empty slots, not part of a macro sequence."
   },
   {
     id: "advanced-software-engineering/lecture-7-practice/q12",
@@ -2433,7 +2433,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "d",
-    explanation: "Command and Strategy look identical on a class diagram, so their intent separates them: Strategy encapsulates how a task is computed right away, whereas Command encapsulates what action to run (and when), allowing queuing, logging, and undo. Both patterns use composition rather than inheritance, Strategy usually has multiple interchangeable implementations, and Command objects routinely store receiver references and captured undo state."
+    explanation: "Command and Strategy look identical on a class diagram, so their intent separates them: Strategy encapsulates how a task is computed right away, whereas Command encapsulates what action to run (and when), allowing queuing, logging, and undo. Both patterns use composition instead of inheritance, Strategy usually has multiple interchangeable implementations, and Command objects routinely store receiver references and captured undo state."
   },
   {
     id: "advanced-software-engineering/lecture-7-practice/q13",
@@ -2514,7 +2514,7 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "c",
-    explanation: "An Adapter wraps an object to convert its incompatible interface into the interface the client expects without simplifying a subsystem. A Facade simplifies a whole subsystem behind a higher-level interface, a Decorator adds extra responsibilities while keeping the same interface unchanged, and Composite builds part-whole tree hierarchies rather than translating interfaces."
+    explanation: "An Adapter wraps an object to convert its incompatible interface into the interface the client expects without simplifying a subsystem. A Facade simplifies a whole subsystem behind a higher-level interface, a Decorator adds extra responsibilities while keeping the same interface unchanged, and Composite builds part-whole tree hierarchies instead of translating interfaces."
   },
   {
     id: "advanced-software-engineering/lecture-7-practice/q16",
@@ -2649,6 +2649,6 @@ export const questions: Question[] = [
       }
     ],
     correctOptionId: "d",
-    explanation: "When a new command runs after an undo, history forks, so run() clears the redo stack and the earlier undone command can no longer be redone. Keeping the undone command on top would let redo() replay an incompatible branch of history, moving it back to the undo stack would silently re-apply an undone edit, and NoCommand is a Null Object for empty slots rather than a guard for history stacks."
+    explanation: "When a new command runs after an undo, history forks, so run() clears the redo stack and the earlier undone command can no longer be redone. Keeping the undone command on top would let redo() replay an incompatible branch of history, moving it back to the undo stack would silently re-apply an undone edit, and NoCommand is a Null Object for empty slots, not a guard for history stacks."
   }
 ];

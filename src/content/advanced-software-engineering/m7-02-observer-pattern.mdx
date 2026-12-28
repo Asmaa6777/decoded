@@ -264,7 +264,7 @@ The alert panel probably must see every tick (a 5% spike that lasts 50 ms still 
 A mobile weather app opens a `StormAlertPopup` that registers with `WeatherData`. Later: (1) the user closes `StormAlertPopup`, which never calls `removeObserver(this)`; during the next update, the second observer in `WeatherData`'s list throws a `NullPointerException` before the third observer is reached; (2) the team adds a `uvIndex` measurement that only one new `UvDisplay` needs. Name the two bugs in part (1), and explain whether push or pull handles part (2) better.
 
 <ModelAnswer>
-1. **Two bugs:** First, `StormAlertPopup` is a **lapsed listener**: `WeatherData` still holds a reference to it, so it keeps receiving updates and cannot be garbage-collected (a memory leak). Second, `notifyObservers()` lacks per-observer exception isolation: wrapping each `o.update(...)` in a `try`/`catch` ensures the third observer still receives the update when the second throws.
+1. **Two bugs:** First, `StormAlertPopup` is a **lapsed listener**: `WeatherData` still holds a reference to it, so it keeps receiving updates and cannot be garbage-collected (a memory leak). Second, `notifyObservers()` lacks per-observer exception isolation: wrapping each `o.update(...)` in a `try`/`catch` guarantees the third observer still receives the update when the second throws.
 2. **Pull handles `uvIndex` better.** In push style, adding `uvIndex` forces you to change `Observer.update(...)` and every existing display even though none of them care about UV. In pull style, you add a `getUvIndex()` getter to `WeatherData`, `UvDisplay` calls it inside `update()`, and all existing displays stay untouched.
 </ModelAnswer>
 
