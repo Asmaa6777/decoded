@@ -7,7 +7,7 @@ Imagine you are cooking dinner and expecting a delivery. You could walk to the f
 
 In computer systems, an **interrupt** is that doorbell: an electrical or software signal that diverts the central processing unit from its current instruction sequence to handle an urgent event immediately.
 
-Without interrupts, the processor must repeatedly read an I/O device's status register in a tight loop to see if new data has arrived. That continuous checking is called [polling](/courses/computer-architecture/io-methods). Polling burns millions of clock cycles asking "any key pressed yet?", which starves the rest of the system of computing time. Interrupts reverse the relationship: the device alerts the processor only when it needs attention.
+Without interrupts, the processor must repeatedly read an I/O device's status register in a tight loop to see if new data has arrived. That continuous checking is called [polling](/courses/computer-architecture/io-methods). Polling burns millions of clock cycles asking "any key pressed yet?", wasting CPU time that other work needs. Interrupts reverse the relationship: the device alerts the processor only when it needs attention.
 
 ## What happens
 
@@ -15,9 +15,9 @@ At the hardware level, an interrupt acts like an involuntary subroutine call tri
 
 <InterruptFlow />
 
-The code that executes in response to an interrupt is called an **Interrupt Service Routine (ISR)**, or interrupt handler. An ISR is a normal procedure located in memory, but it ends with a specialized instruction: the **Interrupt Return (IRET)**. While a standard return instruction restores only the instruction pointer and code segment, `IRET` restores the instruction pointer, code segment, and the processor flags register.
+The code that executes in response to an interrupt is called an **Interrupt Service Routine (ISR)**, or interrupt handler. An ISR is a normal procedure located in memory, but it ends with a special instruction: the **Interrupt Return (IRET)**. While a standard return instruction restores only the instruction pointer and code segment, `IRET` restores the instruction pointer, code segment, and the processor flags register.
 
-The total elapsed time between the moment a peripheral asserts an interrupt request and the moment the CPU executes the first instruction of the ISR is the **interrupt latency**. Latency includes finishing the current instruction, running the interrupt acknowledge bus cycles, saving processor state onto the stack, and fetching the handler address.
+The time between the moment a peripheral asserts an interrupt request and the moment the CPU executes the first instruction of the ISR is the **interrupt latency**. Latency includes finishing the current instruction, running the interrupt acknowledge bus cycles, saving processor state onto the stack, and fetching the handler address.
 
 ### The hardware interrupt sequence
 
@@ -43,12 +43,12 @@ The 8086 recognizes three distinct categories of interrupts depending on what tr
 | Category | Trigger mechanism | Synchronous / Asynchronous | Example |
 |---|---|---|---|
 | Hardware interrupt (external) | Voltage level or edge on a CPU pin | Asynchronous to program execution | Keyboard key press, timer tick, disk transfer complete |
-| Software interrupt | Explicit execution of the `INT n` instruction | Synchronous to program execution | `INT 21h` system service call in DOS |
+| Software interrupt | Running the `INT n` instruction | Synchronous to program execution | `INT 21h` system service call in DOS |
 | CPU exception | Execution unit detects an invalid condition | Synchronous to program execution | Divide by zero (`INT 00h`), overflow check (`INTO`) |
 
 A **hardware interrupt (external)** arrives from physical circuitry outside the processor chip via physical pins. Because peripherals operate on their own clocks, external hardware interrupts are asynchronous: they can arrive at any moment during program execution.
 
-A **software interrupt** is generated synchronously by the program itself through instructions such as `INT n`, where $n$ is the requested interrupt number. Software interrupts give user applications a clean way to invoke operating system functions and **BIOS** (Basic Input/Output System) routines without hardcoding their memory addresses.
+A **software interrupt** is generated synchronously by the program itself through instructions such as `INT n`, where $n$ is the requested interrupt number. Software interrupts give user applications a safe way to call operating system functions and **BIOS** (Basic Input/Output System) routines without hardcoding their memory addresses.
 
 A **CPU exception** is an internal condition raised by the execution unit when an instruction hits an error. Exceptions fall into two classes:
 - A **fault** is reported before the offending instruction finishes execution. The saved return address points directly to the instruction that caused the fault. If the operating system fixes the problem (such as loading a missing memory page from disk), the instruction restarts and finishes normally. Examples include divide-by-zero errors (`INT 00h`) and [page faults](/courses/operating-systems/virtual-memory#page-fault).
@@ -97,7 +97,7 @@ The 8086 has two dedicated physical pins for receiving external hardware interru
 
 A **maskable interrupt (INTR)** allows software to defer handling when executing sensitive operations. When the processor executes `CLI` (Clear Interrupt Flag), it sets `IF = 0`. The processor ignores any high signal on the INTR pin until software runs `STI` (Set Interrupt Flag), which sets `IF = 1`. INTR is level-triggered: external hardware must hold the pin high until the CPU samples it at the end of an instruction.
 
-A **non-maskable interrupt (NMI)** cannot be masked or disabled by software. It is [edge-triggered](/courses/logic-design/flip-flops): a low-to-high transition latches the request inside the CPU regardless of `IF`. The processor assigns NMI fixed vector Type `02h` internally, so it requires no external vector number. NMI handles hardware emergencies where continuing normal execution could corrupt data or damage equipment.
+A **non-maskable interrupt (NMI)** cannot be masked or disabled by software. It is [edge-triggered](/courses/logic-design/flip-flops): a low-to-high transition latches the request inside the CPU regardless of `IF`. The processor assigns NMI fixed vector Type `02h` internally, so it requires no external vector number. NMI handles urgent hardware problems where continuing normal execution could corrupt data or damage equipment.
 
 ### The interrupt acknowledge cycle (INTA) and the 8259A PIC
 
@@ -108,14 +108,14 @@ When the CPU accepts a request on INTR, it generates two consecutive active-low 
 1. **First INTA pulse**: Signals external hardware that the CPU has accepted the interrupt request. During this pulse, an external controller resolves competing priorities and locks the winning device.
 2. **Second INTA pulse**: Causes the external controller to place the 8-bit vector number (from 0 to 255) onto the lower data bus lines ($D_7\text{--}D_0$). The CPU reads this byte and multiplies it by 4 to locate the vector in the IVT.
 
-In practical IBM PC compatible systems, multiple devices share the single INTR pin through a dedicated chip: the **Programmable Interrupt Controller (PIC 8259A)**. The 8259A acts as a [priority encoder](/courses/logic-design/comparators-decoders-encoders#priority-encoders). It connects to eight peripheral request lines (IRQ0 through IRQ7), resolves which device has the highest priority, drives the CPU's INTR pin high, and supplies the programmed vector number during the second `INTA` pulse.
+In practical IBM PC compatible systems, multiple devices share the single INTR pin through a dedicated chip: the **Programmable Interrupt Controller (PIC 8259A)**. The 8259A is a [priority encoder](/courses/logic-design/comparators-decoders-encoders#priority-encoders). It connects to eight peripheral request lines (IRQ0 through IRQ7), resolves which device has the highest priority, drives the CPU's INTR pin high, and supplies the programmed vector number during the second `INTA` pulse.
 
 <Callout tone="violet" label="Why timer interrupts drive multitasking">
 A single CPU core can run only one instruction stream at any instant. Modern operating systems create the illusion of simultaneous [multitasking](/courses/operating-systems/os-architecture-and-operations#timesharing-multitasking) by programming an external hardware timer to fire an interrupt several hundred times per second. Each timer interrupt preempts the currently running [thread](/courses/operating-systems/lab-java-threads#programs-processes-and-threads), saves its register state, and hands the CPU to the [operating system scheduler](/courses/operating-systems/cpu-scheduling-basics#the-cpu-scheduler), which selects another thread to execute. Without hardware interrupts, a runaway loop in a user program would freeze the entire machine.
 </Callout>
 
 <Callout tone="orange" label="Trap: assuming CLI disables all interrupts">
-Executing `CLI` clears only the Interrupt Flag (`IF`), which silences the maskable INTR pin. It has zero effect on the non-maskable interrupt (NMI), software interrupts (`INT n`), or processor exceptions such as divide by zero. Writing `CLI` does not guarantee that your code will execute without interruption if an exception occurs or if memory reports a parity error.
+Executing `CLI` clears only the Interrupt Flag (`IF`), which silences the maskable INTR pin. It does not block the non-maskable interrupt (NMI), software interrupts (`INT n`), or processor exceptions such as divide by zero. Writing `CLI` does not guarantee that your code will execute without interruption if an exception occurs or if memory reports a parity error.
 </Callout>
 
 ## Practice by hand
@@ -199,7 +199,7 @@ An external device triggers a hardware interrupt. The CPU completes the current 
      - `IP` receives the word at `31FFAh`, which is `0420h`.
      - `SP` increments from `1FFAh` to `1FFCh`.
    - The saved `CS` (`1500h`) and saved `FLAGS` (`0340h`) remain stranded on the stack.
-   - The stack is out of alignment by 4 bytes. When the resumed program next attempts to pop a value or return from a subroutine, it reads the leftover `CS` or `FLAGS` words instead of its own stack frame, causing erratic behavior and system crashes. Furthermore, the processor flags modified by the ISR are never restored.
+   - The stack is out of alignment by 4 bytes. When the resumed program next attempts to pop a value or return from a subroutine, it reads the leftover `CS` or `FLAGS` words instead of its own stack frame, crashing the program. On top of that, any flags the ISR changed are never restored.
 
 3. **Terminating with far `RET` (`RETF`) vs `IRET`**:
    - A far `RET` pops two 16-bit words from the stack: the first into `IP` (`0420h`) and the second into `CS` (`1500h`). `SP` increments by 4 bytes to `1FFEh`.

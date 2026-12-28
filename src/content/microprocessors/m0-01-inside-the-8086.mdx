@@ -7,9 +7,9 @@ import { BiuEuQueue, FetchExecuteCompare } from "@/components/mdx/Microprocessor
 
 In early computers, a central processing unit filled dozens of circuit boards wired together inside a cabinet. Shrinking that entire CPU onto a single silicon chip created the **microprocessor**.
 
-The Intel 8086, released in 1978, established the x86 architecture that still runs desktop PCs, cloud servers, and gaming rigs today. It is small enough to study down to every pin and register, yet modern 64-bit processors still preserve its instruction patterns.
+The Intel 8086, released in 1978, established the x86 architecture that still runs desktop PCs and servers today. It is small enough to study down to every pin and register, yet modern 64-bit processors still preserve its instruction patterns.
 
-Before the 8086, 8-bit processors like the Intel 8085 handled one byte at a time. The 8086 widened the core datapath:
+Before the 8086, 8-bit processors like the Intel 8085 handled one byte at a time. The 8086 widened the datapath:
 
 | Feature | 8085 (8-bit) | 8086 (16-bit) |
 |---|---|---|
@@ -34,7 +34,7 @@ $$
 2^{20} = 1{,}048{,}576\text{ bytes} = \frac{1{,}048{,}576}{1024}\text{ KB} = 1024\text{ KB} = 1\text{ MB}
 $$
 
-The memory space spans from address `00000h` to `FFFFFh`. The older 8085 had only 16 address lines, limiting it to $2^{16} = 65{,}536\text{ bytes} = 64\text{ KB}$. The extra 4 address lines on the 8086 multiplied available memory by 16 times.
+The memory space spans from address `00000h` to `FFFFFh`. The older 8085 had only 16 address lines, limiting it to $2^{16} = 65{,}536\text{ bytes} = 64\text{ KB}$. The extra 4 address lines on the 8086 multiplied available memory by 16.
 
 A **clock cycle** is the time between two consecutive pulses of the CPU oscillator signal. If an 8086 runs at a clock frequency of 5 MHz, each clock cycle lasts:
 
@@ -54,12 +54,12 @@ Comparing two processors by clock frequency alone is misleading. An 8085 running
 
 In earlier processors, the hardware followed a strictly serial [machine cycle](/courses/computer-organization/machine-cycle): fetch an instruction from memory, decode it, execute it, and only then fetch the next one. While the execution unit calculated math, the memory bus sat idle. While memory was being read, the math circuits sat idle.
 
-The 8086 eliminated this bottleneck by dividing the processor into two independent hardware units that run simultaneously:
+The 8086 solved this bottleneck by splitting the processor into two independent hardware units that run at the same time:
 
 - **Bus Interface Unit (BIU)**: The unit that manages external communication. The BIU drives the 20-bit address bus, fetches instruction bytes from memory, transfers data to and from memory or I/O ports, and manages the segment registers.
 - **Execution Unit (EU)**: The unit that decodes and executes instructions. The EU houses the 16-bit ALU, the [flags register](/courses/microprocessors/flags), and the [general-purpose registers](/courses/microprocessors/registers). The EU has no direct connection to the external address or data pins. It receives instruction bytes from the BIU and hands data back to the BIU when memory writes are required.
 
-Between these two units sits an **instruction queue**: a 6-byte [first-in, first-out (FIFO)](/courses/data-structures/queues-and-deques#the-interface) storage buffer. The BIU acts as a supplier: whenever at least two bytes in the queue are empty, the BIU reads the next instruction bytes from memory across the bus and pushes them into the back of the queue. This proactive reading is called **prefetching**.
+Between these two units sits an **instruction queue**: a 6-byte [first-in, first-out (FIFO)](/courses/data-structures/queues-and-deques#the-interface) storage buffer. The BIU keeps the queue filled: whenever at least two bytes in the queue are empty, the BIU reads the next instruction bytes from memory across the bus and pushes them into the back of the queue. This ahead-of-time reading is called **prefetching**.
 
 <BiuEuQueue />
 
@@ -70,13 +70,13 @@ The EU pulls decoded bytes from the front of the queue. If an instruction requir
 Consider what happens over several clock cycles when the EU runs register math while the queue has room:
 
 1. **Cycle 1**: The EU reads `ADD AX, BX` (2 bytes) from the head of the queue. The queue now has 4 bytes left and 2 free byte slots.
-2. **Cycle 2 to 3**: The EU decodes the instruction and commands the ALU to add the contents of BX into AX. This operation uses only internal registers, so the external memory bus is completely idle.
-3. **Cycle 2 to 5 (concurrent)**: Seeing at least 2 empty bytes in the queue, the BIU outputs the next address on the address bus and reads a 16-bit word from memory.
+2. **Cycles 2 to 3**: The EU decodes the instruction and commands the ALU to add the contents of BX into AX. This operation uses only internal registers, so the external memory bus is completely idle.
+3. **Cycles 2 to 5 (at the same time)**: Seeing at least 2 empty bytes in the queue, the BIU outputs the next address on the address bus and reads a 16-bit word from memory.
 4. **Cycle 6**: The BIU deposits the 2 fetched bytes into the tail of the queue, bringing it back to a full 6 bytes. Meanwhile, the EU finishes `ADD AX, BX` and immediately reads the next instruction from the queue. Neither unit waited on the other.
 
 ## This is pipelining
 
-Overlapping the fetch of future instructions with the execution of the current instruction is called **[pipelining](/courses/computer-architecture/pipelining)**. The 8086 implements a two-stage pipeline: fetch in the BIU and execute in the EU.
+Overlapping the fetch of future instructions with the execution of the current instruction is called **[pipelining](/courses/computer-architecture/pipelining)**. The 8086 uses a two-stage pipeline: fetch in the BIU and execute in the EU.
 
 <FetchExecuteCompare />
 
@@ -90,13 +90,13 @@ When the program executes a jump, call, or return instruction (`JMP`, `CALL`, `R
 2. **Queue invalidation**: The 6 bytes already sitting in the queue were prefetched from the old sequential addresses immediately following the jump. Because the program will not execute those instructions, every byte in the queue is invalid.
 3. **Queue flush**: The processor performs a **queue flush**, discarding all contents of the 6-byte FIFO buffer.
 4. **Target fetch**: The BIU sends the new target address `0450h` to memory over the address bus and waits for the memory to return the first instruction byte.
-5. **EU stall**: While the BIU fetches the new target, the EU has no instructions to decode and must remain idle. This period of wasted clock cycles is a **pipeline hazard**, and the lost execution time is the **[branch penalty](/courses/computer-architecture/pipeline-hazards#control-hazards)**.
+5. **EU stall**: While the BIU fetches the new target, the EU has no instructions to decode and must wait. This period of wasted clock cycles is a **pipeline hazard**, and the lost execution time is the **[branch penalty](/courses/computer-architecture/pipeline-hazards#control-hazards)**.
 
 Once the first instruction byte from the new address arrives, the EU resumes execution, and the BIU begins prefetching subsequent sequential bytes to refill the queue.
 
-<Callout tone="violet" label="How to run these programs">
-You do not need original 8086 hardware to experiment. The interactive visualizers in the lessons below simulate real 8086 instructions directly in your browser. For standalone work on your own machine, open-source tools such as NASM inside DOSBox or emu8086 allow you to assemble and step through the same machine code.
-</Callout>
+### Running 8086 programs yourself
+
+You do not need original 8086 hardware to experiment. The interactive visualizers in this course simulate real 8086 instructions directly in your browser. For standalone work on your own machine, open-source tools such as NASM inside DOSBox or emu8086 let you assemble and step through the same machine code.
 
 ## Practice by hand
 
@@ -132,7 +132,7 @@ Step-by-step sequence:
 2. **Address update**: The [instruction pointer (IP)](/courses/microprocessors/registers#ip-and-flags) is updated to the jump target address `0250h`.
 3. **Bus fetch**: The BIU initiates an external memory bus cycle, placing the physical address corresponding to `0250h` on the address bus.
 4. **EU stall**: The EU cannot execute any instructions because the queue is empty. It sits stalled for the duration of the memory read cycle (typically 4 clock cycles plus any wait states).
-5. **Resume**: As soon as the first byte from `0250h` arrives, it bypasses or enters the queue to be decoded by the EU. The BIU then resumes background prefetching for addresses `0251h`, `0252h`, and so forth.
+5. **Resume**: As soon as the first byte from `0250h` arrives, it enters or bypasses the queue to be decoded by the EU. The BIU then resumes background prefetching for addresses `0251h`, `0252h`, and so on.
 
-The jump takes longer than `ADD AX, BX` because `ADD AX, BX` executes entirely on internal registers with its opcode already prefetched into the queue. The branch instruction incurs the **branch penalty**: it invalidates the prefetched queue and forces the EU to wait while the BIU reads the new target instruction over the slower external memory bus.
+The jump takes longer than `ADD AX, BX` because `ADD AX, BX` executes entirely on internal registers with its opcode already prefetched into the queue. The branch instruction pays the **branch penalty**: it invalidates the prefetched queue and forces the EU to wait while the BIU reads the new target instruction over the slower external memory bus.
 </ModelAnswer>

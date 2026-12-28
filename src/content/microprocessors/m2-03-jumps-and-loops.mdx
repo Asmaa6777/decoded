@@ -8,13 +8,13 @@ Assembly language contains no high-level keywords like `if`, `else`, `while`, or
 Branches come in two forms:
 
 - An **unconditional jump (JMP)** forces the processor to branch to a target address every time without checking any flags.
-- A **conditional jump** instructs the processor to inspect status flags in the flags register and branch only when specific arithmetic or comparison criteria are met.
+- A **conditional jump** instructs the processor to inspect status flags in the flags register and branch only when certain arithmetic or comparison conditions hold.
 
-When encoding jumps, the machine instruction rarely stores an absolute 16-bit memory address. Instead, it stores a **relative displacement**, which is a signed offset specifying how many bytes forward or backward to move relative to the instruction following the jump.
+When encoding jumps, the machine instruction usually stores a **relative displacement**, which is a signed offset specifying how many bytes forward or backward to move relative to the instruction following the jump.
 
 The 8086 classifies jumps by distance:
 
-- A **short jump (-128 to +127 bytes)** stores an 8-bit signed relative displacement. All conditional jumps on the 8086 processor are strictly short jumps.
+- A **short jump (-128 to +127 bytes)** stores an 8-bit signed relative displacement. All conditional jumps on the 8086 processor are always short jumps.
 - A **near jump** reaches any address within the current 64 KB code segment using a 16-bit signed relative displacement (-32,768 to +32,767 bytes).
 - A **far jump** transfers control across segments to a completely different code segment by updating both the code segment register (`CS`) and the instruction pointer (`IP`).
 
@@ -60,7 +60,7 @@ When `CMP AL, 100` executes:
 1. Subtraction: $0\text{C8h} - 64\text{h} = 64\text{h}$ ($200 - 100 = 100$).
 2. Unsigned flags: No borrow is needed, so $\text{CF} = 0$ and $\text{ZF} = 0$. The unsigned condition for `JA` ($\text{CF} = 0 \text{ and } \text{ZF} = 0$) is satisfied, so `JA` branches.
 3. Signed flags: The mathematical operation is $-56 - 100 = -156$. Because -156 falls outside the valid 8-bit signed range ($-128$ to $+127$), signed overflow occurs: $\text{OF} = 1$. The stored result $64\text{h}$ has bit 7 equal to 0, so $\text{SF} = 0$.
-4. The signed condition for `JL` is $\text{SF} \ne \text{OF}$. Here $\text{SF} = 0$ and $\text{OF} = 1$, so $0 \ne 1$ is true. Therefore `JL` branches, while `JG` ($\text{SF} = \text{OF}$) falls through.
+4. The signed condition for `JL` is $\text{SF} \ne \text{OF}$. Here $\text{SF} = 0$ and $\text{OF} = 1$, so $0 \ne 1$ is true. So `JL` branches, while `JG` ($\text{SF} = \text{OF}$) falls through.
 
 <AsmRunner source={`MOV AL, 200     ; or -56, depending on how you read it
 CMP AL, 100
@@ -75,11 +75,11 @@ NOP`} />
 Other conditional jumps inspect single flags directly: `JC` / `JNC` (carry), `JZ` / `JNZ` (zero), `JS` / `JNS` (sign), `JO` / `JNO` (overflow), and `JP` / `JNP` (parity).
 
 <Callout tone="orange" label="Trap: using signed jumps on unsigned addresses">
-Memory offsets and pointers in the 8086 are unsigned 16-bit integers ranging from `0000h` to `FFFFh`. If you compare memory addresses with `CMP` and then branch using a signed jump like `JG` or `JL`, any address with the highest bit set (such as `8000h` through `FFFFh`) will be treated as a negative number. An address at `9000h` would be evaluated as smaller than `1000h`, producing corrupted pointer lookups. Always use unsigned jumps (`JA`, `JB`, `JAE`, `JBE`) when comparing memory addresses or pointers.
+Memory offsets and pointers in the 8086 are unsigned 16-bit integers ranging from `0000h` to `FFFFh`. If you compare memory addresses with `CMP` and then branch using a signed jump like `JG` or `JL`, any address with the highest bit set (such as `8000h` through `FFFFh`) will be treated as a negative number. An address at `9000h` would count as smaller than `1000h`, breaking pointer comparisons. Always use unsigned jumps (`JA`, `JB`, `JAE`, `JBE`) when comparing memory addresses or pointers.
 </Callout>
 
 <Callout tone="orange" label="Trap: short jump branch distance exceeded">
-On the 8086 processor, every conditional jump (`JE`, `JNE`, `JA`, etc.) is strictly a short jump limited to an 8-bit signed relative displacement (-128 to +127 bytes). If the target label is 150 bytes away, the assembler generates a relative jump out of range error. To jump farther, invert the conditional jump to branch over an unconditional near `JMP`:
+On the 8086 processor, every conditional jump (`JE`, `JNE`, `JA`, etc.) is always a short jump limited to an 8-bit signed relative displacement (-128 to +127 bytes). If the target label is 150 bytes away, the assembler generates a relative jump out of range error. To jump farther, invert the conditional jump to branch over an unconditional near `JMP`:
 ```nasm
     ; Instead of: JE far_target (causes error if > 127 bytes)
     JNE skip_jump
@@ -143,7 +143,7 @@ The 8086 also includes **string primitive instructions (MOVSB, CMPSB, SCASB, LOD
 
 After each operation, the CPU automatically increments (if [direction flag](/courses/microprocessors/flags#control-flags-how-to-behave) `DF = 0`) or decrements (if `DF = 1`) both `SI` and `DI` by 1 (or by 2 for 16-bit word variants like `MOVSW`).
 
-To run these operations across an entire block, pair the instruction with a **repeat prefix (REP, REPE, REPNE)** placed directly before it in machine code. While `CX != 0`, the processor executes the primitive instruction, updates the pointers, and decrements `CX`. For example, `REP MOVSB` copies `CX` bytes from `DS:SI` to `ES:DI` with one prefixed instruction, and `REPE CMPSB` compares strings until a mismatch occurs or `CX` reaches zero.
+To run these operations across an entire block, pair the instruction with a **repeat prefix (REP, REPE, REPNE)** placed directly before it in machine code. While `CX != 0`, the processor executes the primitive instruction, updates the pointers, and decrements `CX`. For example, `REP MOVSB` copies `CX` bytes from `DS:SI` to `ES:DI` in one instruction, and `REPE CMPSB` compares strings until a mismatch occurs or `CX` reaches zero.
 
 ## Practice by hand
 
@@ -187,7 +187,7 @@ CMP AL, BL
    - **CF = 0**: In unsigned math, $133 \ge 48$, so no borrow was needed.
    - **ZF = 0**: The result `55h` is non-zero.
    - **SF = 0**: The most significant bit of the result (`55h`) is 0.
-   - **OF = 1**: In signed math, $-123 - 48 = -171$. Because $-171 < -128$, the signed result underflows the 8-bit range. Subtracting a positive number from a negative number yielded a positive result (`55h`), which indicates signed overflow.
+   - **OF = 1**: In signed math, $-123 - 48 = -171$. Because $-171 < -128$, the signed result underflows the 8-bit range. Subtracting a positive number from a negative number yielded a positive result (`55h`), so signed overflow occurred.
 
 3. **Jump decisions**:
    - **`JA` (Jump if Above / unsigned greater than)**: Condition is $\text{CF} = 0 \text{ and } \text{ZF} = 0$. Since both are 0, the jump is **TAKEN** ($133 > 48$ is true).

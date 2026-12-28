@@ -5,7 +5,7 @@ import { MemoryReadCycle } from "@/components/mdx/MicroprocessorVisualizers";
 
 When you write `MOV AX, [BX]`, the processor appears to fetch the value instantly. Inside the hardware, reading a word from RAM requires several coordinated electrical steps across the system [buses](/courses/computer-organization/buses), with every phase strictly timed to the system clock.
 
-A single transfer of data between the processor and memory or an I/O device is called a **bus cycle**. Each individual clock period of the system clock driving the microprocessor is called a **T-state**, labeled consecutively as $T_1$, $T_2$, $T_3$, and $T_4$. A standard 8086 bus cycle requires four T-states.
+A single transfer of data between the processor and memory or an I/O device is called a **bus cycle**. Each individual clock period of the system clock driving the microprocessor is called a **T-state**, named $T_1$, $T_2$, $T_3$, and $T_4$. A standard 8086 bus cycle requires four T-states.
 
 Step through the read cycle in the visualizer below, then add wait states to see how the processor pauses when memory is slow:
 
@@ -13,7 +13,7 @@ Step through the read cycle in the visualizer below, then add wait states to see
 
 Each line in the diagram represents a physical pin on the chip monitored over time, creating a [timing diagram](/courses/logic-design/flip-flops).
 
-Notice that control lines like $\overline{\text{RD}}$ are **active-low signals**, designated with an overbar or a leading slash. An active-low signal performs its intended action when its voltage drops to logic 0 (ground, 0 V), not logic 1 (+5 V).
+Notice that control lines like $\overline{\text{RD}}$ are **active-low signals**, marked with an overbar or a leading slash. An active-low signal performs its intended action when its voltage drops to logic 0 (ground, 0 V), not logic 1 (+5 V).
 
 ### Multiplexing and the four T-states
 
@@ -22,7 +22,7 @@ To fit within a compact 40-pin package, the 8086 uses a **multiplexed bus**. Ins
 - Pins $AD_{15}\text{--}AD_0$ carry memory or I/O address bits during the first clock period, then switch to carry 16 bits of data during subsequent periods.
 - Pins $A_{19}/S_6\text{--}A_{16}/S_3$ carry the upper four address bits during the first clock period, then switch to carry processor status signals ($S_6$ through $S_3$).
 
-Because memory chips expect a stable address throughout the entire read operation, external circuitry must perform **bus demultiplexing**: capturing the address during the first clock tick and holding it steady on dedicated address lines. The CPU coordinates this with the **Address Latch Enable (ALE)** pin, an active-high pulse that commands external transparent [latches](/courses/logic-design/d-latch-and-clock) (such as the 74LS373) to lock in the address.
+Because memory chips expect a stable address throughout the entire read operation, external circuitry must perform **bus demultiplexing**: capturing the address during the first clock tick and holding it steady on dedicated address lines. The CPU controls this with the **Address Latch Enable (ALE)** pin, an active-high pulse that commands external transparent [latches](/courses/logic-design/d-latch-and-clock) (such as the 74LS373) to lock in the address.
 
 The processor also drives the **Bus High Enable (BHE)** pin ($\overline{\text{BHE}}$), an active-low signal used alongside address line $A_0$ to determine whether a memory transfer involves the lower byte ($D_7\text{--}D_0$), the upper byte ($D_{15}\text{--}D_8$), or a full 16-bit word.
 
@@ -33,8 +33,8 @@ A complete memory read cycle unfolds across four sequential T-states:
 3. **$T_3$ (Data access and wait check)**: The external memory chip decodes the latched address, accesses its storage matrix, and begins driving data onto lines $AD_{15}\text{--}AD_0$. At the transition from high to low during $T_3$, the CPU samples its **READY pin**. If external memory has asserted `READY` high, the CPU advances to $T_4$. If `READY` is low, the CPU inserts an idle clock tick called a **wait state (Tw)** and continues checking `READY` on every subsequent cycle.
 4. **$T_4$ (Data sampling and cleanup)**: The CPU samples the valid data on lines $AD_{15}\text{--}AD_0$ and latches the bits into its internal registers. The CPU then raises $\overline{\text{RD}}$ back to logic 1, completing the bus cycle and returning the bus to an idle condition.
 
-<Callout tone="sky" label="Sharing the pins: why the 8086 multiplexes the bus">
-In 1978, dual in-line package (DIP) chips were economically limited to 40 pins. Providing separate physical pins for a 20-bit address bus and a 16-bit data bus would require $20 + 16 = 36$ pins just for addressing and data. That would leave only 4 pins for power, ground, clock, reset, interrupts, and read/write control lines. By multiplexing address and data over the same 16 pins, Intel saved 16 physical pins, fitting the processor into standard manufacturing packages.
+<Callout tone="violet" label="Sharing the pins: why the 8086 multiplexes the bus">
+In 1978, dual in-line package (DIP) chips were economically limited to 40 pins. Providing separate physical pins for a 20-bit address bus and a 16-bit data bus would require $20 + 16 = 36$ pins for addressing and data alone. That would leave only 4 pins for power, ground, clock, reset, interrupts, and read/write control lines. By multiplexing address and data over the same 16 pins, Intel saved 16 physical pins, fitting the processor into standard manufacturing packages.
 </Callout>
 
 <Callout tone="orange" label="Trap: confusing clock cycle with bus cycle">
@@ -80,10 +80,10 @@ An external companion chip, the **bus controller (Intel 8288)**, monitors the CP
 
 Every x86 and x86-64 processor preserves backward compatibility with the original 8086 bus and execution model. A modern processor supports several operational modes:
 
-- **Real mode**: The chip powers up behaving like an original 8086, limited to 1 MB of physical memory with no memory protection and 16-bit registers. Firmware and bootloaders execute in real mode before transitioning to modern operating systems.
+- **Real mode**: The chip powers up running like an original 8086, limited to 1 MB of physical memory with no memory protection and 16-bit registers. Firmware and bootloaders execute in real mode before transitioning to modern operating systems.
 - **Protected mode**: Introduced in the 80286 and expanded to 32 bits in the 80386, this mode introduces hardware memory [paging](/courses/operating-systems/paging#the-idea), [virtual memory](/courses/operating-systems/virtual-memory#virtual-memory), and four [privilege levels](/courses/operating-systems/os-architecture-and-operations#dual-mode-operation) (rings 0 through 3). The operating system isolates programs into private address spaces, preventing one faulty application from corrupting system memory.
 - **Virtual-8086 mode**: A sub-mode of 32-bit protected mode that allows legacy real-mode software to run inside an isolated virtual machine container under a protected operating system.
-- **System management mode**: A high-privilege execution environment independent of the operating system, used by motherboard firmware to manage low-level hardware events such as thermal throttling, power states, and hardware security.
+- **System management mode**: A high-privilege mode independent of the operating system, used by motherboard firmware to manage low-level hardware events such as thermal throttling, power states, and hardware security.
 
 ## Practice by hand
 

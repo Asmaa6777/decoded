@@ -3,7 +3,7 @@ import { AddressingModes, AsmRunner } from "@/components/mdx/MicroprocessorVisua
 
 # Addressing Modes
 
-A program rarely keeps all its data in simple isolated variables. Sometimes a number is hardcoded in the instruction, sometimes it sits in a register, sometimes it belongs to an array, and sometimes it hides inside a record behind a pointer. To fetch any of these without inventing a separate instruction for every data structure, a CPU provides different ways to locate operands. Each method is an **addressing mode**.
+A program rarely keeps all its data in single variables. Sometimes a number is written directly in the instruction, sometimes it sits in a register, sometimes it belongs to an array, and sometimes it hides inside a record behind a pointer. To fetch any of these without inventing a separate instruction for every data structure, a CPU provides different ways to locate operands. Each method is an **addressing mode**.
 
 When an operand is located in memory, the processor must determine its 16-bit offset within the current segment before accessing RAM. This computed offset is called the **effective address** (EA). The Bus Interface Unit then combines the effective address with the appropriate segment register to generate the 20-bit [physical address](/courses/microprocessors/segments-and-addresses).
 
@@ -15,25 +15,25 @@ Select each mode in the visualizer below, then move the sliders to see how the p
 
 The 8086 microarchitecture provides eight primary addressing modes:
 
-1. **Immediate addressing**: the operand is an explicit constant value encoded directly into the bytes of the instruction itself. No memory address is computed and no registers are read for the source operand.
+1. **Immediate addressing**: the operand is a constant value written directly in the instruction bytes. No memory address is computed and no registers are read for the source operand.
    - Example: `MOV AL, 25h` (loads the immediate byte value `25h` directly into register `AL`).
 
-2. **Register addressing**: the operand is stored inside one of the processor's internal 8-bit or 16-bit registers. The operation takes place entirely inside the CPU without accessing system memory.
+2. **Register addressing**: the operand is stored inside one of the processor's internal 8-bit or 16-bit registers. The operation runs entirely inside the CPU without accessing system memory.
    - Example: `MOV AL, BL` (copies the 8-bit contents of register `BL` into register `AL`).
 
-3. **Direct addressing**: the effective address of the memory operand is an explicit 16-bit constant stored directly inside the instruction bytes.
+3. **Direct addressing**: the effective address of the memory operand is a 16-bit constant stored directly inside the instruction bytes.
    - Example: `MOV AL, [0300h]` (reads the byte at offset `0300h` within the data segment).
 
 4. **Register indirect addressing**: the effective address is held inside a base register (`BX` or `BP`) or an index register (`SI` or `DI`). The square brackets tell the CPU to treat the register contents as a memory address instead of a plain value.
    - Example: `MOV AL, [BX]` (reads the byte located at the offset stored in `BX`).
 
-From mode 5 onward, instructions can add a **displacement**, a signed 8-bit or 16-bit numeric constant embedded in the machine instruction.
+From mode 5 onward, instructions can add a **displacement**, a signed 8-bit or 16-bit number stored inside the machine instruction.
 
-5. **Based addressing**: the effective address is computed by adding an explicit displacement to the contents of a base register (`BX` or `BP`).
+5. **Based addressing**: the effective address is computed by adding a constant displacement to the contents of a base register (`BX` or `BP`).
    - Formula: $\text{EA} = \text{base} + \text{disp}$
    - Example: `MOV AL, [BX+4]` (adds 4 to the base address in `BX` and reads the byte at that offset).
 
-6. **Indexed addressing**: the effective address is computed by adding an explicit displacement to the contents of an index register (`SI` or `DI`).
+6. **Indexed addressing**: the effective address is computed by adding a constant displacement to the contents of an index register (`SI` or `DI`).
    - Formula: $\text{EA} = \text{index} + \text{disp}$
    - Example: `MOV AL, [SI+4]` (adds 4 to the index in `SI` and reads the byte at that offset).
 
@@ -41,7 +41,7 @@ From mode 5 onward, instructions can add a **displacement**, a signed 8-bit or 1
    - Formula: $\text{EA} = \text{base} + \text{index}$
    - Example: `MOV AL, [BX+SI]` (sums `BX` and `SI` to form the offset).
 
-8. **Based-indexed with displacement addressing**: the effective address is computed by summing one base register, one index register, and an explicit displacement.
+8. **Based-indexed with displacement addressing**: the effective address is computed by summing one base register, one index register, and a constant displacement.
    - Formula: $\text{EA} = \text{base} + \text{index} + \text{disp}$
    - Example: `MOV AL, [BX+SI+4]` (sums `BX`, `SI`, and the constant 4 to form the offset).
 
@@ -53,7 +53,7 @@ $$
 
 ### Computing offsets: LEA versus MOV
 
-The 8086 includes a dedicated instruction called **Load Effective Address** (LEA). `LEA` and `MOV` differ in whether they access memory:
+The 8086 includes a dedicated instruction called **Load Effective Address** (LEA). `LEA` and `MOV` differ on whether they read memory:
 
 - `MOV AX, [BX+SI+4]` calculates the effective address ($\text{BX} + \text{SI} + 4$), combines it with the data segment register (`DS`) to form a 20-bit physical address, accesses system RAM, and copies the 16-bit word stored at that memory location into register `AX`.
 - `LEA AX, [BX+SI+4]` calculates the effective address ($\text{BX} + \text{SI} + 4$) using the processor's internal address generation hardware and writes that calculated offset directly into register `AX`. It never accesses memory and never reads data from RAM.
@@ -62,13 +62,13 @@ Assembly programmers frequently use `LEA` as a fast arithmetic instruction for a
 
 ## The rules
 
-The 8086 address generation hardware implements strict architectural constraints on memory operands:
+The 8086 address generation hardware enforces five strict rules on memory operands:
 
 1. **Allowed pointer registers**: only four registers can appear inside memory brackets: the two base registers (**BX** and **BP**) and the two index registers (**SI** and **DI**). General data registers (`AX`, `CX`, `DX`) and segment registers cannot hold memory offsets in bracket notation.
 2. **At most one base and one index**: an effective address may combine at most one base register (`BX` or `BP`) and at most one index register (`SI` or `DI`). Instructions like `MOV AL, [BX+BP]` (two base registers) or `MOV AL, [SI+DI]` (two index registers) are illegal in 8086 hardware.
-3. **No memory-to-memory operations**: a single 8086 instruction cannot specify two memory operands. To transfer data from one memory location to another, you must first read the value into a CPU register and then store it back to memory.
-4. **Immediate destination is prohibited**: an immediate value cannot serve as the destination operand of an instruction (`MOV 10h, AL` is illegal).
-5. **Segment register restrictions**: immediate constants cannot be moved directly into segment registers (`MOV DS, 1000h` is illegal). The segment address must be loaded through a general-purpose register first. The code segment register (`CS`) cannot be modified by `MOV` under any circumstance; jumps and calls manage `CS`.
+3. **No memory-to-memory operations**: a single 8086 instruction cannot specify two memory operands. To copy data from one memory location to another, first read the value into a CPU register and then store it back to memory.
+4. **Immediate destination is prohibited**: an immediate value cannot be the destination operand of an instruction (`MOV 10h, AL` is illegal).
+5. **Segment register restrictions**: immediate constants cannot be moved directly into segment registers (`MOV DS, 1000h` is illegal). The segment address must be loaded through a general-purpose register first. The code segment register (`CS`) cannot be modified by `MOV` at all; jumps and calls manage `CS`.
 
 ### Default segment rules for pointer registers
 
@@ -80,7 +80,7 @@ When an instruction computes an effective address, the Bus Interface Unit choose
 This rule exists because `BP` (the base pointer) is designed specifically to navigate stack frames. In high-level languages, function arguments and local variables are pushed onto the stack; `BP` points to the base of the active stack frame so code can read local variables with positive or negative displacements.
 
 <Callout tone="orange" label="Trap: BP defaults to the stack segment">
-When you write `MOV AX, [BP+4]`, the physical address is calculated using `SS:BP`, not `DS:BP`. If your data resides in the data segment instead of on the stack, you must explicitly supply a segment override prefix: `MOV AX, DS:[BP+4]`.
+When you write `MOV AX, [BP+4]`, the physical address is calculated using `SS:BP`, not `DS:BP`. If your data sits in the data segment instead of on the stack, add a segment override prefix: `MOV AX, DS:[BP+4]`.
 </Callout>
 
 <Callout tone="orange" label="Trap: using invalid pointer registers">
@@ -89,12 +89,12 @@ Instructions like `MOV AL, [AX]` or `MOV CL, [DX]` cause assembler syntax errors
 
 ### Ambiguous memory operands and size directives
 
-When copying an immediate number directly into memory, such as `MOV [BX], 5`, the instruction contains an ambiguity. The literal value `5` fits into an 8-bit byte (`05h`) as well as a 16-bit word (`0005h`), and the pointer `[BX]` points to an unformatted byte in memory without declaring a size.
+When copying an immediate number directly into memory, such as `MOV [BX], 5`, the instruction is ambiguous. The literal value `5` fits into an 8-bit byte (`05h`) as well as a 16-bit word (`0005h`), and the pointer `[BX]` points to an address in memory with no stated size.
 
 To resolve this ambiguity, you must provide a **size directive**:
 
-- **BYTE PTR**: informs the assembler to treat the destination address as an 8-bit byte. `MOV BYTE PTR [BX], 5` writes the single byte `05h` into address `DS:BX`.
-- **WORD PTR**: informs the assembler to treat the destination address as a 16-bit word. `MOV WORD PTR [BX], 5` writes the two-byte word `0005h` into memory (`05h` at address `DS:BX` and `00h` at address `DS:BX+1`), following **little-endian** byte ordering (where the low byte sits at the lower address and the high byte at the next address).
+- **BYTE PTR**: tells the assembler to treat the destination address as an 8-bit byte. `MOV BYTE PTR [BX], 5` writes the single byte `05h` into address `DS:BX`.
+- **WORD PTR**: tells the assembler to treat the destination address as a 16-bit word. `MOV WORD PTR [BX], 5` writes the two-byte word `0005h` into memory (`05h` at address `DS:BX` and `00h` at address `DS:BX+1`), following **little-endian** byte ordering (where the low byte sits at the lower address and the high byte at the next address).
 
 <Callout tone="orange" label="Trap: ambiguous operand size without PTR">
 Leaving the size directive off an instruction with an immediate source and a memory destination (`MOV [BX], 5`) results in an assembler error ("operation size not specified"). When neither operand specifies the operand width, you must explicitly write `BYTE PTR` or `WORD PTR`.
@@ -102,7 +102,7 @@ Leaving the size directive off an instruction with an immediate source and a mem
 
 ## See them work
 
-This assembly program demonstrates several addressing modes walking through an array. Notice how `db` reserves consecutive bytes in memory, and how `LEA` loads an address instead of reading data:
+This assembly program uses several addressing modes to walk through an array. Notice how `db` reserves consecutive bytes in memory, and how `LEA` loads an address instead of reading data:
 
 <AsmRunner watch source={`table db 10, 20, 30, 40, 50
 LEA BX, table         ; BX = where the table starts
@@ -114,7 +114,7 @@ MOV AL, [BX+SI+1]     ; with displacement: fifth item
 MOV BYTE PTR [BX], 99 ; write through a pointer`} />
 
 <Callout tone="violet" label="Why addressing modes match high-level languages">
-Compilers rely directly on these addressing modes to translate common programming idioms into machine instructions:
+Compilers rely directly on these addressing modes to turn common code patterns into machine instructions:
 - Array indexing `a[i]` maps to based-indexed addressing (`[BX+SI]`), where `BX` points to the array start and `SI` holds the index offset.
 - Struct or record field access `rec.age` maps to based addressing (`[BX+disp]`), where `BX` points to the structure and `disp` is the fixed byte offset of the field.
 - An array of records `grid[i].y` maps to based-indexed with displacement (`[BX+SI+disp]`), resolving the array base, element index, and field offset in a single instruction.
@@ -179,7 +179,7 @@ Analyze each of the following five 8086 assembly instructions. State whether the
      - For a word: `MOV WORD PTR [BX], 10`
 
 2. **`MOV [AX], CX`: Illegal.**
-   - **Reason**: Invalid base register. The 8086 microarchitecture allows only `BX`, `BP`, `SI`, and `DI` as pointer registers inside memory brackets. General data register `AX` cannot hold a memory offset in this format.
+   - **Reason**: Invalid base register. The 8086 allows only `BX`, `BP`, `SI`, and `DI` as pointer registers inside memory brackets. General data register `AX` cannot be used as a pointer inside brackets.
    - **Correction**: Transfer the address to an allowable pointer register first:
      ```x86
      MOV BX, AX
@@ -195,7 +195,7 @@ Analyze each of the following five 8086 assembly instructions. State whether the
      ```
 
 4. **`MOV [BX+SI], [DI]`: Illegal.**
-   - **Reason**: Memory-to-memory data transfer. 8086 instructions cannot access two memory operands simultaneously in a standard `MOV` instruction.
+   - **Reason**: Memory-to-memory data transfer. 8086 instructions cannot use two memory operands in one `MOV` instruction.
    - **Correction**: Transfer the data through an intermediate CPU register:
      ```x86
      MOV AL, [DI]

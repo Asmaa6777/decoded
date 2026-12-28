@@ -3,7 +3,7 @@ import { AsmRunner } from "@/components/mdx/MicroprocessorVisualizers";
 
 # The Stack and Procedures
 
-Programs frequently need temporary scratchpad storage to hold intermediate values, pass parameters to functions, and remember where to resume when a subroutine finishes. The hardware architecture reserves a dedicated memory area for this called the **stack**.
+Programs often need temporary scratchpad storage to hold intermediate values, pass parameters to functions, and remember where to resume when a subroutine finishes. The hardware architecture reserves a dedicated memory area for this called the **stack**.
 
 A **[stack](/courses/data-structures/stacks)** behaves like a spring-loaded pile of trays in a cafeteria: you can only place a new tray on top, and you can only retrieve the tray that is currently on top. This ordering principle is called **LIFO** (last-in, first-out), meaning the item stored most recently is always the first item removed.
 
@@ -16,7 +16,7 @@ The CPU manipulates the stack using two primary instructions:
 - `PUSH source`: The processor first decrements `SP` by 2 ($SP = SP - 2$), then writes the 16-bit word to memory at address `SS:SP`.
 - `POP destination`: The processor reads the 16-bit word from memory at address `SS:SP` into the destination register, then increments `SP` by 2 ($SP = SP + 2$).
 
-The stack grows downward in memory, from higher memory addresses toward lower memory addresses. When a program starts, `SP` is initialized to the top of the stack segment (such as `0FFFEh`). As data is pushed, `SP` counts down toward zero. This inverted direction allows program code and global data to grow upward from the bottom of memory while the stack grows downward from the top, sharing the unused space in between until they meet.
+The stack grows downward in memory, from higher memory addresses toward lower memory addresses. When a program starts, `SP` is initialized to the top of the stack segment (such as `0FFFEh`). As data is pushed, `SP` counts down toward zero. Growing downward lets program code and global data grow upward from the bottom of memory while the stack grows downward from the top, sharing the unused space in between until they meet.
 
 Watch `SP` as you step through this sequence:
 
@@ -32,7 +32,7 @@ POP BX          ; gets 11h`} />
 Notice that when values are popped back into registers, they return in reverse order. `BX` was pushed last, so `POP AX` retrieves `22h`, effectively exchanging the values between registers.
 
 <Callout tone="orange" label="Trap: 8086 stack operations must be 16-bit words">
-On the 8086 microprocessor, stack pushes and pops operate exclusively on 16-bit words. An instruction like `PUSH AL` or `POP CL` does not exist in the instruction set and will cause an assembler error. If you need to preserve an 8-bit register, you must push its parent 16-bit register (such as `PUSH AX` to save `AL`), decrementing SP by 2 bytes.
+On the 8086 microprocessor, stack pushes and pops operate only on 16-bit words. An instruction like `PUSH AL` or `POP CL` does not exist in the instruction set and will cause an assembler error. If you need to preserve an 8-bit register, push its parent 16-bit register (such as `PUSH AX` to save `AL`), decrementing SP by 2 bytes.
 </Callout>
 
 ## CALL and RET
@@ -59,7 +59,7 @@ RET`} />
 
 Because return addresses are stacked in LIFO order, procedures can call other procedures to any depth. When procedure A calls B, and B calls C, the return address for B sits on top of the return address for A. As each procedure finishes with `RET`, execution unwinds in exact reverse order.
 
-If a recursive procedure calls itself without a base case, or if a loop pushes data indefinitely without popping, the stack grows until it exhausts its allocated segment. Exceeding the stack memory boundaries causes a fatal runtime fault called a **stack overflow**.
+If a recursive procedure calls itself without a base case, or if a loop pushes data indefinitely without popping, the stack grows until it runs out of space in its segment. Exceeding the stack memory boundaries causes a crash called a **stack overflow**.
 
 ## Saving registers
 
@@ -82,7 +82,7 @@ RET`} />
 
 When high-level languages like C compile functions with local variables and parameters, the compiler builds a structured block on the stack called a **stack frame** (or **activation record**).
 
-Because `SP` changes dynamically whenever values are pushed or popped inside the procedure, using `SP` to locate variables is unreliable. Instead, compilers designate the **[base pointer (BP)](/courses/microprocessors/registers#pointers-and-indexes-sp-bp-si-di)** register as a stable anchor pointer that remains fixed throughout the function execution:
+Because `SP` moves whenever values are pushed or popped inside the procedure, using `SP` to locate variables is unreliable. Instead, compilers use the **[base pointer (BP)](/courses/microprocessors/registers#pointers-and-indexes-sp-bp-si-di)** register as a fixed anchor that stays put throughout the function execution:
 
 1. **Prologue**: Upon entering the procedure, the code saves the caller's frame pointer and establishes its own:
    ```nasm
@@ -101,12 +101,12 @@ Because `SP` changes dynamically whenever values are pushed or popped inside the
    ```
 
 <Callout tone="orange" label="Trap: stack imbalance corrupts the return address">
-Every `PUSH` inside a procedure must be paired with an exact corresponding `POP` before `RET` executes. If you push a register like `DX` to save it, but forget to pop it before `RET`, the `RET` instruction will pop that saved data value from the top of the stack into the instruction pointer (`IP`) instead of the actual return address. The CPU will jump to an arbitrary memory address and crash.
+Every `PUSH` inside a procedure must be paired with an exact corresponding `POP` before `RET` executes. If you push a register like `DX` to save it, but forget to pop it before `RET`, the `RET` instruction will pop that saved data value from the top of the stack into the instruction pointer (`IP`) instead of the actual return address. The CPU will jump to some unrelated memory address and crash.
 </Callout>
 
-<Callout tone="violet" label="How buffer overflows exploit the stack">
-In a stack frame, local arrays sit right beside the saved base pointer and the return address. If a program accepts user input into a local character buffer without checking its length, an attacker can input more bytes than the buffer can hold. The extra bytes overflow the buffer and overwrite the saved return address on the stack. When the function finishes and executes `RET`, the processor does not jump back to the caller; it jumps to whatever malicious instruction address the attacker injected into the return address slot. This vulnerability is a **buffer overflow**.
-</Callout>
+### Buffer overflows and the stack
+
+In a stack frame, local arrays sit right beside the saved base pointer and the return address. If a program accepts user input into a local character buffer without checking its length, an attacker can input more bytes than the buffer can hold. The extra bytes overflow the buffer and overwrite the saved return address on the stack. When the function finishes and executes `RET`, the processor does not jump back to the caller; it jumps to whatever instruction address the attacker wrote into the return address slot. This vulnerability is a **buffer overflow**.
 
 ## Practice by hand
 
@@ -193,8 +193,7 @@ The calling program invokes the subroutine from offset `0050h`:
 1. **What happens during RET**:
    - When `CALL calc` executed at `0050h`, the CPU pushed the 16-bit return address `0053h` onto the stack and decremented `SP` by 2 (e.g. from `1000h` to `0FFEh`).
    - Inside `calc`, `PUSH BX` decremented `SP` by another 2 bytes (to `0FFCh`) and stored the value of `BX` at `0FFCh`.
-   - When `RET` executes, it blindly pops the 16-bit word from the current top of the stack (`SS:SP`, which is `0FFCh`) into the instruction pointer `IP`.
-   - Because `SP` still points to `0FFCh`, `RET` pops the saved value of `BX` into `IP`, and increments `SP` to `0FFEh`.
+   - When `RET` executes, it pops the 16-bit word from the current top of the stack (`SS:SP`, which is `0FFCh`) into the instruction pointer `IP`, and increments `SP` to `0FFEh`.
 
 2. **Why it fails**:
    The procedure suffers from a **stack imbalance**. The number of pushes (1) does not equal the number of pops (0). The true return address `0053h` is stranded at `0FFEh`. Instead of resuming at `0053h`, the processor jumps to whatever numeric address was in `BX`, leading to a crash or undefined execution.

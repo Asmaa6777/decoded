@@ -50,7 +50,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "100 + 50 = 150. In 8-bit unsigned arithmetic, values can range up to 255, so 150 fits easily without generating a carry out of bit 7 (CF = 0). But in 8-bit signed two's complement arithmetic, the valid range is -128 to +127. Because 150 exceeds +127, signed overflow occurs, and bit 7 flips to 1 (representing -106), setting OF = 1. Therefore option b is correct and option a is incorrect. Option c is incorrect because the result is non-zero (ZF = 0). Option d is wrong because signed limits were breached.",
+      "100 + 50 = 150. In 8-bit unsigned arithmetic, values can range up to 255, so 150 fits easily without generating a carry out of bit 7 (CF = 0). In 8-bit signed two's complement arithmetic, the valid range is -128 to +127. Because 150 exceeds +127, signed overflow occurs, and bit 7 flips to 1 (representing -106), setting OF = 1. Option b is correct and option a is incorrect. Option c is incorrect because the result is non-zero (ZF = 0). Option d is wrong because signed limits were breached.",
   },
   {
     id: "microprocessors/final-quiz/q4",
@@ -66,7 +66,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "The 8086 computes physical addresses using the formula: Base = Segment × 10h + Offset. Shifting segment 2000h left by 4 bits yields 20000h. Adding offset 0150h produces 20000h + 0150h = 20150h, making option b correct. Option a is wrong because it simply adds the 16-bit numbers without shifting the segment left by 4 bits. Option c is wrong because it shifts both numbers. Option d is an arbitrary arithmetic combination.",
+      "The 8086 computes physical addresses using the formula: Base = Segment × 10h + Offset. Shifting segment 2000h left by 4 bits yields 20000h. Adding offset 0150h produces 20000h + 0150h = 20150h, making option b correct. Option a is wrong because it adds the 16-bit numbers without shifting the segment left by 4 bits. Option c is wrong because it shifts both numbers. Option d mixes the hex digits without shifting.",
   },
   {
     id: "microprocessors/final-quiz/q5",
@@ -114,7 +114,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "CMP performs the subtraction 200 - 100 = 100. In unsigned arithmetic, 200 is greater than 100, requiring no borrow (CF = 0, ZF = 0), so the unsigned jump JA (Jump if Above) is taken. In signed two's complement, 0C8h represents -56 because bit 7 is set. Because -56 is not greater than 100, the signed jump JG (Jump if Greater) is not taken. Therefore, option a is correct, and options b, c, and d are incorrect.",
+      "CMP performs the subtraction 200 - 100 = 100. In unsigned arithmetic, 200 is greater than 100, requiring no borrow (CF = 0, ZF = 0), so the unsigned jump JA (Jump if Above) is taken. In signed two's complement, 0C8h represents -56 because bit 7 is set. Because -56 is not greater than 100, the signed jump JG (Jump if Greater) is not taken. Option a is correct, and options b, c, and d are incorrect.",
   },
   {
     id: "microprocessors/final-quiz/q8",
@@ -146,7 +146,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "A JMP instruction simply overwrites the instruction pointer (IP). A CALL instruction first decrements SP and pushes the address of the next instruction (the return address) onto the stack before updating IP with the target procedure address. When the procedure finishes, RET pops this return address back into IP to resume execution, making option a correct. Option b is incorrect because CALL does not modify flags. Option c is incorrect because registers retain their caller values. Option d is incorrect because CLI disables interrupts, not CALL.",
+      "A JMP instruction only overwrites the instruction pointer (IP). A CALL instruction first decrements SP and pushes the address of the next instruction (the return address) onto the stack before updating IP with the target procedure address. When the procedure finishes, RET pops this return address back into IP to resume execution, making option a correct. Option b is incorrect because CALL does not modify flags. Option c is incorrect because registers retain their caller values. Option d is incorrect because CLI disables interrupts, not CALL.",
   },
   {
     id: "microprocessors/final-quiz/q10",
@@ -162,11 +162,12 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "NMI (Non-Maskable Interrupt) is an edge-triggered pin that the processor cannot ignore; it is hardwired to have higher priority than INTR and ignores the Interrupt Flag (IF). Running CLI clears IF and masks only the INTR pin. Therefore, emergency hardware events like power loss or parity errors use NMI, making option b correct and option a incorrect. Option c (RD) is an output read strobe, not an interrupt input. Option d (ALE) is an output strobe for address latching.",
+      "NMI (Non-Maskable Interrupt) is an edge-triggered pin that the processor cannot ignore; it is hardwired to have higher priority than INTR and ignores the Interrupt Flag (IF). Running CLI clears IF and masks only the INTR pin. Emergency hardware events like power loss or parity errors use NMI, making option b correct and option a incorrect. Option c (RD) is an output read strobe, not an interrupt input. Option d (ALE) is an output strobe for address latching.",
   },
   {
     id: "microprocessors/inside-the-8086/one-megabyte",
     lesson: "inside-the-8086",
+    section: "calculating-memory-reach-from-address-lines",
     prompt: "The 8086 has 20 address lines. How much memory can it address?",
     options: [
       { id: "a", text: "64 KB" },
@@ -413,7 +414,21 @@ export const questions: Question[] = [
       { id: "d", text: "It's only a style choice" },
     ],
     correctOptionId: "a",
-    explanation: "The 8086 has no instruction that puts a number straight into a segment register, so it goes through a general register. DS can be written, just not from an immediate value, and AX is free to be reused afterwards.",
+    explanation: "The 8086 has no instruction that puts a number straight into a segment register, so it goes through a general register. DS can be written, though not from an immediate value, and AX is free to be reused afterwards.",
+  },
+  {
+    id: "microprocessors/first-program/com-org-100h",
+    lesson: "first-program",
+    section: "how-a-full-program-is-laid-out",
+    prompt: "Why does a .COM program start with org 100h?",
+    options: [
+      { id: "a", text: "To leave room for the 256-byte Program Segment Prefix (PSP) at 0000h to 00FFh" },
+      { id: "b", text: "To align the code segment on a 100-byte boundary" },
+      { id: "c", text: "To switch the processor into protected mode" },
+      { id: "d", text: "To clear the first 100 registers before code runs" },
+    ],
+    correctOptionId: "a",
+    explanation: "DOS builds the 256-byte PSP header at offsets 0000h through 00FFh, so program code begins at offset 100h and org 100h makes every label match where it sits in memory. Segments start on 16-byte paragraph boundaries (not 100 bytes), .COM programs run in real mode, and the 8086 has 14 registers, not 100.",
   },
   {
     id: "microprocessors/first-program/missing-ret",
@@ -470,6 +485,20 @@ export const questions: Question[] = [
     ],
     correctOptionId: "c",
     explanation: "XOR flips the bits that are 1 in the mask. 20h is bit 5, the one bit where upper and lower case differ in ASCII, so 41h becomes 61h ('a'). It cannot leave 'A' unchanged, drop bit 6 to produce 20h, or zero AL (which AND AL, 20h would do).",
+  },
+  {
+    id: "microprocessors/arithmetic-and-logic/inc-carry-flag",
+    lesson: "arithmetic-and-logic",
+    section: "add-and-subtract",
+    prompt: "AL holds 0FFh and CF = 0. What are AL and CF after INC AL runs?",
+    options: [
+      { id: "a", text: "AL = 00h, CF = 1" },
+      { id: "b", text: "AL = 00h, CF = 0" },
+      { id: "c", text: "AL = 0FFh, CF = 1" },
+      { id: "d", text: "AL = 01h, CF = 0" },
+    ],
+    correctOptionId: "b",
+    explanation: "Adding 1 to 0FFh wraps the 8-bit register AL to 00h, and INC leaves the carry flag untouched so CF stays 0. That lets loop counters increment inside multi-precision addition without wiping out a carry bit. Option a confuses INC with ADD AL, 1 (which sets CF = 1), option c ignores the increment, and option d miscalculates 0FFh + 1.",
   },
   {
     id: "microprocessors/jumps-and-loops/loop-sum",
@@ -638,5 +667,19 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation: "Real mode keeps the 8086's programming model, segment:offset addressing, and 1 MB limit with no memory protection. Protected mode gives programs isolated memory; virtual machines and Virtual-8086 mode can emulate real mode too; and the hidden firmware mode is system management mode.",
+  },
+  {
+    id: "microprocessors/bus-cycles/wait-states-timing",
+    lesson: "bus-cycles",
+    section: "the-memory-wall",
+    prompt: "An 8086 runs at 5 MHz (one T-state is 200 ns). How long is a bus cycle if slow memory forces two wait states?",
+    options: [
+      { id: "a", text: "800 ns" },
+      { id: "b", text: "1,000 ns" },
+      { id: "c", text: "1,200 ns" },
+      { id: "d", text: "400 ns" },
+    ],
+    correctOptionId: "c",
+    explanation: "A standard bus cycle takes 4 T-states (T1 through T4), and 2 wait states add 2 idle clock ticks for 6 T-states total: 6 × 200 ns = 1,200 ns. 800 ns is 0 wait states (4 T-states), 1,000 ns is 1 wait state (5 T-states), and 400 ns counts only 2 T-states.",
   },
 ];
