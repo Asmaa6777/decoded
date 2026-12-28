@@ -91,7 +91,7 @@ export const questions: Question[] = [
       { id: "d", text: "∅* = ∅ and L · ∅ = ∅" },
     ],
     correctOptionId: "b",
-    explanation: "Picking zero strings from ∅ gives ε, so ∅* = {ε} (unlike ∅⁺ = ∅). Language concatenation L · ∅ forms pairs (u, v) with u ∈ L and v ∈ ∅; since no v exists in ∅, zero pairs can be formed, giving ∅ rather than L.",
+    explanation: "Picking zero strings from ∅ gives ε, so ∅* = {ε} (unlike ∅⁺ = ∅). Language concatenation L · ∅ forms pairs (u, v) with u ∈ L and v ∈ ∅; since no v exists in ∅, zero pairs can be formed, giving ∅ instead of L.",
   },
   {
     id: "theory-of-computation/language-of-languages/concatenation-set-size",
@@ -241,12 +241,13 @@ export const questions: Question[] = [
       { id: "d", text: "The machine is one symbol away from the trap state" },
     ],
     correctOptionId: "b",
-    explanation: "A DFA state stores only the condition needed for future symbols, not the whole character-by-character history. State q₁ means the most recent symbol was 'a' (not just any earlier 'a', since seeing 'b' next moves to q₂ while another 'a' stays in q₁).",
+    explanation: "A DFA state stores only the condition needed for future symbols, ignoring earlier characters. State q₁ means the most recent symbol was 'a' (any earlier 'a' is overwritten, since seeing 'b' next moves to q₂ while another 'a' stays in q₁).",
   },
   {
     id: "theory-of-computation/finite-automata-quiz/q1",
     quiz: "finite-automata-quiz",
     lesson: "states-symbols-and-transitions",
+    section: "deterministic-finite-automaton-definition",
     difficulty: 1,
     prompt: "In a DFA, what does the transition function δ return?",
     options: [
@@ -256,7 +257,7 @@ export const questions: Question[] = [
       { id: "d", text: "The entire machine state" },
     ],
     correctOptionId: "a",
-    explanation: "In a DFA, δ : Q × Σ → Q returns a single next state. Returning a set of states is an NFA, acceptance is determined by checking whether the final state is in F after reading the whole string, and δ outputs only one state name rather than the full 5-tuple.",
+    explanation: "In a DFA, δ : Q × Σ → Q returns a single next state. Returning a set of states is an NFA, acceptance is determined by checking whether the final state is in F after reading the whole string, and δ outputs one state name, not the full 5-tuple.",
   },
   {
     id: "theory-of-computation/finite-automata-quiz/q2",
@@ -352,7 +353,7 @@ export const questions: Question[] = [
       { id: "d", text: "The regex compiler has a bug; upgrade your tool" },
     ],
     correctOptionId: "b",
-    explanation: "This is ReDoS (Regular Expression Denial of Service): ambiguous nested quantifiers like (a+)+$ force a backtracking engine to try 2ⁿ⁻¹ splits on a 25-character failing input, which takes CPU time rather than running out of RAM, happens even on short 25-character strings, and is a property of backtracking rather than a compiler bug. Rewriting to ^a+$ removes the ambiguity.",
+    explanation: "This is ReDoS (Regular Expression Denial of Service): ambiguous nested quantifiers like (a+)+$ force a backtracking engine to try 2ⁿ⁻¹ splits on a 25-character failing input, spending CPU time instead of running out of RAM, happening even on short 25-character strings, and caused by backtracking instead of a compiler bug. Rewriting to ^a+$ removes the ambiguity.",
   },
   {
     id: "theory-of-computation/finite-automata-quiz/q8",
@@ -469,6 +470,7 @@ export const questions: Question[] = [
   {
     id: "theory-of-computation/states-symbols-and-transitions/delta-hat-recursive",
     lesson: "states-symbols-and-transitions",
+    section: "the-extended-transition-function-hatdelta",
     difficulty: 2,
     prompt: "In a DFA, what does δ̂(q, wa) equal according to the recursive definition of the extended transition function?",
     options: [
@@ -483,6 +485,7 @@ export const questions: Question[] = [
   {
     id: "theory-of-computation/states-symbols-and-transitions/complete-table-cells",
     lesson: "states-symbols-and-transitions",
+    section: "mapping-diagram-to-tuple",
     difficulty: 1,
     prompt: "A DFA has 4 states and an alphabet Σ of 3 symbols. How many entries must its transition table have?",
     options: [
@@ -497,6 +500,7 @@ export const questions: Question[] = [
   {
     id: "theory-of-computation/states-symbols-and-transitions/dfa-for-zero-accept-states",
     lesson: "states-symbols-and-transitions",
+    section: "deterministic-finite-automaton-definition",
     difficulty: 2,
     prompt: "In the five-tuple M = (Q, Σ, δ, q₀, F), what language does a DFA recognize if F = ∅?",
     options: [
@@ -611,7 +615,7 @@ export const questions: Question[] = [
       { id: "d", text: "(a|b)*bbb" },
     ],
     correctOptionId: "b",
-    explanation: "Textbook union + becomes | in tools (since + means 'one or more' in tools, ruling out a and c), and ^...$ ensures the whole string matches rather than just a substring (ruling out d).",
+    explanation: "Textbook union + becomes | in tools (since + means 'one or more' in tools, ruling out a and c), and ^...$ ensures the whole string matches instead of a substring (ruling out d).",
   },
   {
     id: "theory-of-computation/regex-playground/alphabet-restriction-dot-star",
@@ -626,7 +630,7 @@ export const questions: Question[] = [
       { id: "d", text: "Because ab must appear at the start as well as the end" },
     ],
     correctOptionId: "a",
-    explanation: "In regex tools, . matches any character outside newlines rather than restricting to Σ = {a, b}, so \"cab\" matches ^.*ab$. Writing ^[ab]*ab$ or ^(a|b)*ab$ restricts the prefix to {a, b}. .* can match empty strings, and $ anchors to the end.",
+    explanation: "In regex tools, . matches any character outside newlines instead of restricting to Σ = {a, b}, so \"cab\" matches ^.*ab$. Writing ^[ab]*ab$ or ^(a|b)*ab$ restricts the prefix to {a, b}. .* can match empty strings, and $ anchors to the end.",
   },
   {
     id: "theory-of-computation/context-free-quiz/q1",
@@ -802,7 +806,7 @@ export const questions: Question[] = [
       { id: "d", text: "POP Y and POP Z" },
     ],
     correctOptionId: "b",
-    explanation: "Because a stack is LIFO, Z is pushed first so Y sits on top and gets expanded next in the leftmost derivation. Pushing Y then Z reverses the grammar rules, and READ/POP are for matching terminals or popping variables rather than expanding X → YZ.",
+    explanation: "Because a stack is LIFO, Z is pushed first so Y sits on top and gets expanded next in the leftmost derivation. Pushing Y then Z reverses the grammar rules, and READ/POP match terminals or pop variables instead of expanding X → YZ.",
   },
   {
     id: "theory-of-computation/context-free-quiz/q12",
