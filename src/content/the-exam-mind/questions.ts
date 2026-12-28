@@ -43,7 +43,7 @@ export const questions: Question[] = [
     options: [
       { id: "a", text: "Rereading your textbook until every paragraph feels familiar" },
       { id: "b", text: "Copying lecture slides word for word into a neat summary notebook" },
-      { id: "c", text: "Highlighting key definitions with different colors" },
+      { id: "c", text: "Highlighting definitions in different colors" },
       { id: "d", text: "Closing your notes and writing out everything you remember on a blank sheet" },
     ],
     correctOptionId: "d",
@@ -75,7 +75,7 @@ export const questions: Question[] = [
       { id: "d", text: "Wait times between days erase wrong answers while leaving right answers intact" },
     ],
     correctOptionId: "c",
-    explanation: "Memory consolidation stabilizes new memories into long-term storage mostly during sleep, and slight forgetting between days forces real retrieval effort that signals the material matters. Option A describes passive reading rather than why spacing beats single-day study, option B is wrong because you review before memory drops to zero, and option D invents a mechanism that does not exist.",
+    explanation: "Memory consolidation stabilizes new memories into long-term storage mostly during sleep, and slight forgetting between days forces real retrieval effort that signals the material matters. Option A describes passive reading instead of explaining why spacing beats single-day study, option B is wrong because you review before memory drops to zero, and option D invents a mechanism that does not exist.",
   },
   {
     id: `${L}/the-problem-with-how-you-study/failed-retrieval`,
@@ -131,7 +131,7 @@ export const questions: Question[] = [
       { id: "d", text: "They finish too early and have nothing left to review before exam day" },
     ],
     correctOptionId: "b",
-    explanation: "Working memory has limited space. Without a subject map, you burn mental energy guessing how isolated formulas connect to the rest of the course and how much work remains. Option A is false because lecture one often introduces key concepts or formulas, option C gets the fluency illusion backward, and option D contradicts how unmapped reading slows you down.",
+    explanation: "Working memory has limited space. Without a subject map, you burn mental energy guessing how isolated formulas connect to the rest of the course and how much work remains. Option A is false because lecture one often introduces main concepts or formulas, option C gets the fluency illusion backward, and option D contradicts how unmapped reading slows you down.",
   },
   {
     id: `${L}/the-one-week-plan/explain-out-loud`,
@@ -195,7 +195,7 @@ export const questions: Question[] = [
     section: "protect-your-study-environment",
     prompt: "You put your phone face down on silent on your desk while solving practice problems. What happens to your focus?",
     options: [
-      { id: "a", text: "Simply seeing the phone in the corner of your eye triggers an urge to check it, draining working memory even if it never rings" },
+      { id: "a", text: "Seeing the phone in the corner of your eye triggers an urge to check it, draining working memory even if it never rings" },
       { id: "b", text: "Your focus stays 100 percent intact as long as you never unlock the screen" },
       { id: "c", text: "Silencing notifications removes every distraction unless a call vibrates" },
       { id: "d", text: "Keeping it visible trains stronger self-control that improves exam recall" },
@@ -281,7 +281,7 @@ export const questions: Question[] = [
     section: "balancing-extremes-of-anxiety",
     prompt: "Five minutes before an exam starts, your heart beats faster and your hands feel cold. What is the best way to interpret those signals?",
     options: [
-      { id: "a", text: "Recognize that your body is delivering oxygen and fuel to help you focus, rather than telling yourself you are panicking" },
+      { id: "a", text: "Recognize that your body is delivering oxygen and fuel to help you focus instead of telling yourself you are panicking" },
       { id: "b", text: "Assume the stress surge means you are unprepared and try to suppress every physical sensation" },
       { id: "c", text: "Take fast, deep chest breaths until your heart rate drops to resting level" },
       { id: "d", text: "Open your summary sheet to calm down with one last quick check" },
@@ -357,7 +357,7 @@ export const questions: Question[] = [
       { id: "d", text: "Exhaling quickly raises blood pressure so more adrenaline reaches the prefrontal cortex" },
     ],
     correctOptionId: "b",
-    explanation: "A second sharp inhale pops open tiny alveoli to clear carbon dioxide cleanly, while the slow six-to-eight-second exhale stimulates the nerves that slow your heart rate. Option A is backward because rapid chest breaths cause dizziness rather than sleepiness, option C is false because cortisol takes over an hour to clear, and option D contradicts how calm breathing works.",
+    explanation: "A second sharp inhale pops open tiny alveoli to clear carbon dioxide cleanly, while the slow six-to-eight-second exhale stimulates the nerves that slow your heart rate. Option A is backward because rapid chest breaths cause dizziness instead of sleepiness, option C is false because cortisol takes over an hour to clear, and option D contradicts how calm breathing works.",
   },
   {
     id: `${L}/exam-day/sleep`,
@@ -414,7 +414,7 @@ export const questions: Question[] = [
       { id: "d", text: "Working memory locked in the edge case permanently because you read it under pressure" },
     ],
     correctOptionId: "b",
-    explanation: "Retroactive interference happens when freshly skimmed details create competing clutter that blocks retrieval of older, well-consolidated memories. Option A confuses interference with emotion bias, option C misstates spacing, and option D is false because crammed last-minute traces are weak rather than permanent.",
+    explanation: "Retroactive interference happens when freshly skimmed details create competing clutter that blocks retrieval of older, well-consolidated memories. Option A confuses interference with emotion bias, option C misstates spacing, and option D is false because crammed last-minute traces are weak and fade quickly.",
   },
   {
     id: `${L}/exam-day/group-chat`,
@@ -459,6 +459,20 @@ export const questions: Question[] = [
     explanation: "A short pause steadies your nervous system, a two-minute scan prevents missed back-page questions, a targeted memory dump captures formulas for the problems you spotted, and starting with straightforward questions banks easy marks early. Options A and D risk getting trapped on a hard opener, while option B spikes stress before securing accessible points.",
   },
   {
+    id: `${L}/exam-day/time-budget`,
+    lesson: "exam-day",
+    section: "the-first-five-minutes",
+    prompt: "You sit down for a 100-minute exam worth 85 points. Following the 15 percent review buffer rule, how many minutes do you reserve for review and roughly how much time do you budget per point?",
+    options: [
+      { id: "a", text: "Reserve 15 minutes for review, leaving about 1.2 minutes per point" },
+      { id: "b", text: "Reserve 5 minutes for review, leaving about 1.1 minutes per point" },
+      { id: "c", text: "Reserve 30 minutes for review, leaving about 49 seconds per point" },
+      { id: "d", text: "Reserve 15 minutes for review, leaving 1 minute per point" },
+    ],
+    correctOptionId: "d",
+    explanation: "Fifteen percent of 100 minutes is 15 minutes for your review buffer, leaving 85 minutes for 85 points, or 1 minute per point. Option A divides the full 100 minutes by 85 without subtracting the review buffer, option B uses the 5-minute start routine instead of a 15 percent review buffer, and option C doubles the buffer to 30 percent.",
+  },
+  {
     id: `${L}/exam-day/walk-away`,
     lesson: "exam-day",
     section: "after-the-exam-walk-away",
@@ -470,6 +484,6 @@ export const questions: Question[] = [
       { id: "d", text: "Because hallway debates prevent sleep consolidation on the exam you already finished" },
     ],
     correctOptionId: "a",
-    explanation: "Once the paper is submitted, post-exam debates cannot raise your score, and negativity bias makes a single disputed answer feel like total failure, draining energy for rest or the next exam. Option B assumes peers are uninformed rather than addressing the emotional risk, option C misuses retroactive interference (your paper is already turned in), and option D invents a sleep effect.",
+    explanation: "Once the paper is submitted, post-exam debates cannot raise your score, and negativity bias makes a single disputed answer feel like total failure, draining energy for rest or the next exam. Option B assumes peers are uninformed instead of addressing the emotional risk, option C misuses retroactive interference (your paper is already turned in), and option D invents a sleep effect.",
   },
 ];
