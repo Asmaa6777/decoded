@@ -605,3 +605,84 @@ export function TranspositionVisualizer({ start = "CRYPTO TALK WILL BE INTRODUCE
     </Panel>
   );
 }
+
+/* ------------------------------ six attack cases ------------------------------ */
+
+type Attack = { name: string; kind: string; sent: string; got: string | null; attacker: string | null; note: string };
+const ATTACKS: Attack[] = [
+  { name: "Interception", kind: "passive", sent: "MEET AT 3 PM", got: "MEET AT 3 PM", attacker: "reads a copy", note: "Bob gets the message unchanged, so nobody notices. The attacker now knows the plan. Defence: confidentiality (encryption)." },
+  { name: "Modification", kind: "active", sent: "MEET AT 3 PM", got: "MEET AT 6 PM", attacker: "changes 3 to 6", note: "Bob gets a message that looks real but says something else. Defence: integrity (checksum, digital signature)." },
+  { name: "Fabrication or replay", kind: "active", sent: "", got: "MEET AT 3 PM", attacker: "sends it as Alice", note: "Alice sent nothing this time. The attacker invents a message, or sends an old one again. Defence: authentication." },
+  { name: "Interruption", kind: "active", sent: "MEET AT 3 PM", got: null, attacker: "destroys it", note: "The message never arrives. Defence: availability (firewalls, intrusion detection)." },
+  { name: "Sender denies sending", kind: "repudiation", sent: "MEET AT 3 PM", got: "MEET AT 3 PM", attacker: null, note: "Delivery worked. Later Alice says she never sent it. Defence: non-repudiation (digital signature, trusted third party)." },
+  { name: "Receiver denies receiving", kind: "repudiation", sent: "MEET AT 3 PM", got: "MEET AT 3 PM", attacker: null, note: "Delivery worked. Later Bob says it never came. Defence: non-repudiation." },
+];
+
+/** One picture per threat: Alice, Bob, and what (if anything) happens on the line between them. */
+export function AttackScenarios() {
+  const [i, setI] = useState(0);
+  const a = ATTACKS[i];
+  const denier = i === 4 ? "A" : i === 5 ? "B" : null;
+  return (
+    <Panel title="Six ways a message can go wrong" legend={[["bg-mint", "message as sent"], ["bg-orange", "attacker"], ["bg-violet", "denial"]]}>
+      <div className="flex flex-wrap gap-1.5">
+        {ATTACKS.map((x, j) => (
+          <button type="button" key={x.name} onClick={() => setI(j)} className={`${btn} ${j === i ? "border-violet bg-violet/10" : ""}`}>{j + 1}. {x.name}</button>
+        ))}
+      </div>
+      <svg viewBox="0 0 480 200" className="w-full h-auto max-w-[560px]" role="img" aria-label={`${a.name}: ${a.note}`}>
+        <path d="M70,90H410" className="stroke-border" strokeWidth={2} strokeDasharray={a.got === null ? "6 5" : undefined} />
+        {[["A", 40, "Alice"], ["B", 440, "Bob"]].map(([id, x, label]) => (
+          <g key={id as string}>
+            <circle cx={x as number} cy={90} r={26} className={denier === id ? "fill-violet/25 stroke-violet" : "fill-card stroke-border"} strokeWidth={1.6} />
+            <text x={x as number} y={96} textAnchor="middle" fontSize={18} className="fill-foreground font-display">{id}</text>
+            <text x={x as number} y={134} textAnchor="middle" fontSize={11} className="fill-muted-foreground font-mono">{label}</text>
+            {denier === id && <text x={x as number} y={52} textAnchor="middle" fontSize={11} className="fill-violet font-mono">"I never {id === "A" ? "sent" : "got"} it"</text>}
+          </g>
+        ))}
+        {a.sent && <g><rect x={78} y={66} width={112} height={22} rx={3} className="fill-mint/20 stroke-mint" /><text x={134} y={81} textAnchor="middle" fontSize={11} className="fill-mint font-mono">{a.sent}</text></g>}
+        {a.got && <g><rect x={290} y={66} width={112} height={22} rx={3} className={a.got !== a.sent && a.sent ? "fill-orange/20 stroke-orange" : i === 2 ? "fill-orange/20 stroke-orange" : "fill-mint/20 stroke-mint"} /><text x={346} y={81} textAnchor="middle" fontSize={11} className={(a.got !== a.sent && a.sent) || i === 2 ? "fill-orange font-mono" : "fill-mint font-mono"}>{a.got}</text></g>}
+        {a.got === null && <text x={346} y={81} textAnchor="middle" fontSize={11} className="fill-orange font-mono">(nothing arrives)</text>}
+        {a.attacker && (
+          <g>
+            <path d="M240,92V140" className="stroke-orange" strokeWidth={1.6} strokeDasharray="4 3" />
+            <circle cx={240} cy={160} r={18} className="fill-orange/20 stroke-orange" strokeWidth={1.6} />
+            <text x={240} y={165} textAnchor="middle" fontSize={13} className="fill-orange font-display">X</text>
+            <text x={240} y={194} textAnchor="middle" fontSize={11} className="fill-orange font-mono">{a.attacker}</text>
+          </g>
+        )}
+        <text x={240} y={24} textAnchor="middle" fontSize={11} className="fill-muted-foreground font-mono">{a.kind} {a.kind === "repudiation" ? "(no outside attacker)" : "attack"}</text>
+      </svg>
+      <div className="font-mono text-[12px] text-muted-foreground">{a.note}</div>
+    </Panel>
+  );
+}
+
+/* ------------------------------- one-time key ------------------------------- */
+
+/** With a key as long as the message, any plaintext of the right length fits the ciphertext. */
+export function OneTimeKeyVisualizer({ cipher = "XMCKL", guess = "HELLO" }: { cipher?: string; guess?: string }) {
+  const c = lettersOnly(cipher);
+  const [text, setText] = useState(guess);
+  const p = lettersOnly(text).slice(0, c.length);
+  const key = p.split("").map((ch, i) => ALPHABET[((c.charCodeAt(i) - ch.charCodeAt(0)) % 26 + 26) % 26]).join("");
+  return (
+    <Panel title="Every message fits the one-time key ciphertext" legend={[["bg-orange", "ciphertext (fixed)"], ["bg-mint", "your guess"], ["bg-violet", "the key that gives it"]]}>
+      <div className="flex flex-wrap items-center gap-2 font-mono text-sm">
+        <span className="text-muted-foreground text-[12px]">guess a {c.length}-letter message:</span>
+        <input aria-label={`A ${c.length}-letter message`} className={`${inputCls} w-32`} value={text} onChange={(e) => setText(e.target.value.slice(0, c.length))} />
+        {["HELLO", "WORLD", "PEACE", "ABORT"].filter((w) => w.length === c.length).map((w) => (
+          <button type="button" key={w} className={btn} onClick={() => setText(w)}>{w}</button>
+        ))}
+      </div>
+      <div className="grid grid-cols-[5rem_1fr] gap-y-1 font-mono text-sm">
+        <span className="text-[11px] text-muted-foreground self-center">ciphertext</span><span className="tracking-[0.3em] text-orange">{c}</span>
+        <span className="text-[11px] text-muted-foreground self-center">message</span><span className="tracking-[0.3em] text-mint">{p.padEnd(c.length, "·")}</span>
+        <span className="text-[11px] text-muted-foreground self-center">key</span><span className="tracking-[0.3em] text-violet">{key.padEnd(c.length, "·")}</span>
+      </div>
+      <div className="font-mono text-[12px] text-muted-foreground">
+        {p.length === c.length ? <>Key {key} turns {p} into {c}: K<sub>i</sub> = (C<sub>i</sub> − P<sub>i</sub>) mod 26. Every guess has its own key, so the ciphertext can't tell an attacker which message was sent.</> : <>Type {c.length} letters.</>}
+      </div>
+    </Panel>
+  );
+}

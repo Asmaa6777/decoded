@@ -336,3 +336,31 @@ describe("analysis helpers", () => {
     expect(screen.getByText(/Case 2/)).toBeDefined();
   });
 });
+
+describe("classical ciphers (lecture 21)", () => {
+  it("reproduces the SURE polyalphabetic example and undoes it", async () => {
+    const { polyShift, groupsOfFive } = await import("@/lib/ciphers");
+    const c = polyShift("This is an introductory lecture to cryptography xxx", "SURE");
+    expect(groupsOfFive(c)).toBe("LBZWA MRRAH KVGXL GLIIC DYTXM LVXGW ICHNF KJUGL QROB");
+    expect(polyShift(c, "SURE", true)).toBe("THISISANINTRODUCTORYLECTURETOCRYPTOGRAPHYXXX");
+  });
+
+  it("reproduces the transposition example and its inverse key", async () => {
+    const { transposeBlocks, inversePermutation, isPermutation } = await import("@/lib/ciphers");
+    const key = [4, 3, 1, 2, 7, 6, 5];
+    const { out } = transposeBlocks("Crypto talk will be introduced in one part soon", key);
+    expect(out).toEqual(["PYCRTOT", "WKALLLI", "NIBEORT", "ECDUNID", "PEONTRA", "NOSOXXX"]);
+    expect(transposeBlocks("soon", key, "fvh").out).toEqual(["NOSOHVF"]);
+    expect(inversePermutation(key)).toEqual([3, 4, 2, 1, 7, 6, 5]);
+    expect(transposeBlocks(out.join(""), inversePermutation(key)).out.join("")).toBe("CRYPTOTALKWILLBEINTRODUCEDINONEPARTSOONXXX");
+    expect(isPermutation([1, 3, 3])).toBe(false);
+  });
+
+  it("breaks the lecture's statistical example with a shift of 4", async () => {
+    const { crackShiftByFrequency } = await import("@/lib/ciphers");
+    const r = crackShiftByFrequency("KVEHY EXMSR TVSNI GXWLS YPHVI JPIGX XLITV EGXMG EPWOM PPWSJ IRKMR IIVWB");
+    expect(r.peak).toBe("I");
+    expect(r.key).toBe(4);
+    expect(r.decrypted.replace(/ /g, "")).toBe("GRADUATIONPROJECTSHOULDREFLECTTHEPRACTICALSKILLSOFENGINEERSX");
+  });
+});

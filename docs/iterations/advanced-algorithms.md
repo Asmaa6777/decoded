@@ -26,13 +26,13 @@ Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** H
   - [x] M3
   - [x] M4
   - [x] M5
-- [ ] 5. Visualizations
+- [x] 5. Visualizations
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
-  - [ ] M5
+  - [x] M5
 - [ ] 6. Practice
   - [x] M0
   - [x] M1
@@ -635,4 +635,26 @@ Same method as the other modules: a script flagged em-dashes, stock hard words a
 **Couldn't do:** the humanizer skill isn't installed here.
 
 **Not checked:** no browser check.
+
+### Round 5, visualizations: M5 Cryptography
+
+Listed every idea in m5-01 to m5-03 that was still only text and judged whether a reader needs something to see or play with.
+
+**Built:**
+- **`AttackScenarios`** (m5-01) shows the six Alice-to-Bob cases, one picture each. It shows what's sent, what arrives (changed, faked or nothing), where the attacker sits, or who denies, plus the service that defends against it.
+- **`OneTimeKeyVisualizer`** (m5-03) fixes the ciphertext XMCKL. Whatever 5-letter message the reader types, it shows the key that produces it, which is the reason the one-time key can't be broken. The preset words were checked in Python.
+
+**Added:**
+- the classification of cipher systems as a tree (`BoxDiagram`), with the dashed "root of" link to block ciphers;
+- the frequency visualizer in m5-02 now starts on the lecture's own ciphertext instead of the Computational Mathematics example;
+- three unit tests in `advanced-algorithms.test.tsx`, pinned to the lecture's examples: the SURE ciphertext and its decryption, all six transposition blocks and the inverse key, and the frequency attack's shift of 4 and plaintext.
+
+**Judged and left as text or tables:** the Caesar and random-alphabet tables, the letter-number table, key diversity (two numbers), the known-plaintext guesses (two short worked lines, with the brute-force visualizer next to them), and the one-time key's advantages and disadvantages.
+
+**Phone width, dark theme, reduced motion (code audit):**
+- the new SVGs scale with `w-full h-auto`, and the letter grids wrap with `flex-wrap`;
+- every colour is a theme class;
+- the only transitions are colour changes, and the polyalphabetic grid turns them off under `motion-reduce`.
+
+**Couldn't check:** no browser automation, so label placement wasn't looked at in a real browser.
 
