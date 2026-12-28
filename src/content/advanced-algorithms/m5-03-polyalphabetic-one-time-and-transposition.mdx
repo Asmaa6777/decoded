@@ -27,7 +27,11 @@ $$C_i = (P_i + K_{i \bmod P}) \bmod 26.$$
 3. The groups give LBZW AMRR AHKV GXLG LIIC DYTX MLVX GWIC HNFK JUGL QROB.
 4. Write the result in groups of five, the usual convention for ciphertext, padding the last group: LBZWA MRRAH KVGXL GLIIC DYTXM LVXGW ICHNF KJUGL QROBX.
 
-The two i's in "this is" became Z and A: the same plain letter no longer gives the same cipher letter.
+The two i's in "this is" became Z and A: the same plain letter no longer gives the same cipher letter. That flattens the letter counts, so the single-peak frequency attack from the [previous lesson](/courses/advanced-algorithms/substitution-ciphers) stops working.
+
+**Decrypting** subtracts the same key letters in the same order: L − s = 11 − 18 = −7, plus 26 gives 19 = t; B − u = 1 − 20 = −19, plus 26 gives 7 = h. LBZW becomes "this" again.
+
+**Its weakness is the period.** The key repeats every $P$ letters, so letters 1, 5, 9, ... were all shifted by s. If an attacker works out $P$ (repeated chunks of ciphertext a multiple of $P$ apart give it away), the message splits into $P$ separate shift ciphers, and each one falls to frequency analysis. A longer key makes that harder, and the one-time key below takes the idea to its end.
 
 <PolyalphabeticVisualizer />
 
@@ -46,6 +50,10 @@ The sender and receiver both need the key. A random number generator makes it, i
 | the largest possible key diversity | $N$ users need $N(N-1)/2$ key pairs |
 | the ciphertext is truly random | the key stream is as long as all the traffic |
 | it can't be broken: an absolutely secure system | the keys need a secure channel to be shared |
+
+**Why it can't be broken.** Take the two-letter message "hi" and the key "YA": h + Y = 7 + 24 = 31 → 5 = F, and i + A = 8 + 0 = 8 = I, so the ciphertext is FI. An attacker who tries the key "SU" instead gets F − S = 5 − 18 = −13 → 13 = n and I − U = 8 − 20 = −12 → 14 = o: the message "no". Every two-letter message comes from some key, and every key is equally likely, so the ciphertext says nothing about which message was sent. Trying every key gives every possible message.
+
+**Why the key pairs grow so fast.** Each pair of users needs its own key. With $N$ users there are $N(N-1)/2$ pairs: 10 users need 45 keys, and 1,000 users need 499,500, each as long as all the traffic between that pair.
 
 With many users and large amounts of data, the one-time key became impractical. Replace the truly random key with a **pseudo-random number generator**, started from the same short seed at both ends, and you get the modern **stream cipher**. The one-time key cipher is its root.
 
@@ -66,12 +74,20 @@ The padding gives itself away: NOSOXXX ends in three X's. Random padding letters
 
 **Decryption** uses the **inverse permutation**. Letter 1 of the block went to position 3, letter 2 to position 4, letter 3 to position 2, letter 4 to position 1, letter 5 to 7, letter 6 to 6 and letter 7 to 5, so the decryption key is 3 4 2 1 7 6 5.
 
-The **key diversity** of a transposition cipher with an $N$-element permutation key is $N!$.
+Decrypting the first block, PYCRTOT, with 3 4 2 1 7 6 5: position 1 takes letter 3 (C), position 2 takes letter 4 (R), then letter 2 (Y), letter 1 (P), letter 7 (T), letter 6 (O) and letter 5 (T). That gives CRYPTOT.
+
+The **key diversity** of a transposition cipher with an $N$-element permutation key is $N!$: 5,040 for the 7-letter key above.
+
+A transposition leaves the letter counts exactly as they were. That makes it easy to spot (the ciphertext's counts look like plain English, with e the most common), but frequency analysis alone can't undo it, because no letter changed.
 
 <TranspositionVisualizer />
 
 The lecture draws encryption as a **P-box** (permuter): a block of plaintext goes in, the key permutes it, a block of ciphertext comes out, and a second P-box with the inverse key undoes it. Reordering fixed-size blocks under a key is the root of the modern **block cipher**.
 
 <Callout tone="orange" label="Common mistake">
-Reusing a one-time key. Its security comes from using each key letter once; used twice, it can be broken.
+Decrypting a transposition with the encryption key. Applying 4 3 1 2 7 6 5 again scrambles the block further; you need the inverse permutation, 3 4 2 1 7 6 5. Check it on one block before doing the rest.
+</Callout>
+
+<Callout tone="orange" label="Common mistake">
+Reusing a one-time key. Its security comes from using each key letter once. Used for two messages, the key cancels out when the two ciphertexts are compared, and the attacker is left with two plaintexts mixed together, which can be pulled apart.
 </Callout>

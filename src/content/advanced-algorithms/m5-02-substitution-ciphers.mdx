@@ -23,7 +23,7 @@ The cipher alphabet is the plain alphabet shifted by a fixed amount. With a shif
 
 ### The mathematical model
 
-Number the letters a = 0, b = 1, ..., z = 25. The lecture draws the cipher as an adder: each plain letter $P_i$ goes into an "adder mod 26" with the constant key $K$, and the cipher letter $C_i$ comes out.
+Number the letters a = 0, b = 1, ..., z = 25. "$x \bmod 26$" means the remainder when $x$ is divided by 26, so it's always between 0 and 25. It's what makes the alphabet wrap round: z + 2 = 25 + 2 = 27, and 27 mod 26 = 1, which is b. (The full rules are in [modular arithmetic](/courses/computational-mathematics/modular-arithmetic).) The lecture draws the cipher as an adder: each plain letter $P_i$ goes into an "adder mod 26" with the constant key $K$, and the cipher letter $C_i$ comes out.
 
 $$C_i = (P_i + K) \bmod 26, \qquad P_i = (C_i - K) \bmod 26,$$
 
@@ -54,6 +54,14 @@ Ciphertext: WKLV.
 
 Ciphertext: HJC.
 
+**Decrypting it back** subtracts the key. A negative result gets 26 added until it's between 0 and 25:
+
+| Letter | $C_i$ | $C_i - 15$ | mod 26 | $P_i$ |
+| --- | --- | --- | --- | --- |
+| H | 7 | −8 | 18 | s |
+| J | 9 | −6 | 20 | u |
+| C | 2 | −13 | 13 | n |
+
 ### The random-alphabet cipher
 
 Instead of shifting, the cipher alphabet can be any rearrangement (permutation) of A to Z. For example:
@@ -62,7 +70,7 @@ Instead of shifting, the cipher alphabet can be any rearrangement (permutation) 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Cipher | G | M | P | S | V | Y | B | E | H | K | N | T | W | C | F | I | L | O | R | U | X | A | Q | D | Z | J |
 
-There is no formula any more: the table itself is the key.
+There is no formula any more: the table itself is the key. To encrypt "bad", look up each letter: b → M, a → G, d → S, so the ciphertext is MGS. To decrypt, look each cipher letter up in the bottom row and read the plain letter above it.
 
 ## Key diversity
 
@@ -81,12 +89,14 @@ Use letters you can guess. In English, a letter standing alone is almost always 
 
 You intercept WKLV LV D ERRN and assume a shift cipher. The lone letter is D (= 3).
 
-- **First guess, D stands for i (= 8):** $3 = (8 + K) \bmod 26$, so $K = -5 \bmod 26 = 21$. Decrypting gives "bpqa qa i jwws". That isn't English, so reject it.
+- **First guess, D stands for i (= 8):** $3 = (8 + K) \bmod 26$, so $K = 3 - 8 = -5$, and adding 26 gives $K = 21$. Decrypting gives "bpqa qa i jwws". That isn't English, so reject it.
 - **Second guess, D stands for a (= 0):** $3 = (0 + K) \bmod 26$, so $K = 3$. Decrypting gives "this is a book". Accept it.
 
 ### Method 2: exhaustive key search
 
-There are only 25 keys, so try every one and keep the line that reads as English:
+There are only 25 keys, so try every one and keep the line that reads as English. For WKLV LV D ERRN, decrypting with K = 1 gives "vjku ku c dqqm", K = 2 gives "uijt jt b cppl", and K = 3 gives "this is a book". At most 25 tries, a few seconds each by hand.
+
+This is the same **brute force** idea as searching every possible answer in [P and NP](/courses/advanced-algorithms/p-and-np): it works only because the search space is tiny. For the random-alphabet cipher the space is $26!$; at a billion keys a second, trying them all would take about 13 billion years.
 
 <ShiftBruteForce cipher="WKLV LV D ERRN" />
 
@@ -105,6 +115,14 @@ Count every letter. The most common is I (7 times). Map it to e: I = 8 and e = 4
 "graduation project should reflect the practical skills of engineers"
 
 The last ciphertext letter, B, decrypts to an x: a padding letter that fills the last group of five.
+
+Why does counting work? A monoalphabetic cipher always turns e into the same letter, so e's frequency survives encryption, just under a new name. That's also true of the **random-alphabet** cipher, which is why its $26!$ keys don't save it. There, one mapping isn't enough, because each letter has its own replacement: match several frequent letters (e, t, a, o), then guess short words such as "the" and "and", and fill in the rest. It takes more work than a shift cipher, but nowhere near $26!$ tries.
+
+Frequency analysis needs enough text. In a ten-letter message the most common letter may well not be e; the lecture's 60-letter example is about the shortest that works reliably.
+
+<Callout tone="orange" label="Common mistake">
+Getting the sign wrong when decrypting. Decryption subtracts the key, and a negative remainder must be brought back between 0 and 25 by adding 26: (2 − 15) mod 26 = 13, not −13.
+</Callout>
 
 <Callout tone="orange" label="Common mistake">
 Thinking a huge key diversity makes a cipher safe. The random-alphabet cipher has $26!$ keys, but frequency analysis breaks it without trying any of them.

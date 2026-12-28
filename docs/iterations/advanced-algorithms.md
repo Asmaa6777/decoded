@@ -12,13 +12,13 @@ Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** H
   - [x] M3
   - [x] M4
   - [x] M5
-- [ ] 3. Depth
+- [x] 3. Depth
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
-  - [ ] M5
+  - [x] M5
 - [ ] 4. Plain language
   - [x] M0
   - [x] M1
@@ -580,4 +580,40 @@ Checked lecture 21's 32 slides against m5-01 to m5-03.
 - The random-alphabet slide's table is garbled in the PDF, so the lesson uses a permutation that was checked to contain all 26 letters.
 
 **Not checked:** no browser check.
+
+### Round 3, depth: M5 Cryptography
+
+Read m5-01 to m5-03 as a first-time reader, looking for terms used before they're explained, steps skipped in examples, and missing common-mistake callouts.
+
+**Changed:**
+- **m5-01:**
+  - plain definitions of checksum and parity, digital signature (and why it appears under three services), firewall, intrusion detection and trusted third party;
+  - a worked example, a bank transfer that needs four services;
+  - what private-key, public-key, stream and block mean;
+  - the common-mistake callout now also covers replay ("pay 500" paid twice) and "passive means harmless".
+- **m5-02:**
+  - what mod 26 means, with a wrap-round example and a link to modular arithmetic;
+  - a worked decryption of HJC showing the negative remainders;
+  - how to use the random-alphabet table;
+  - the negative-key step in the known-plaintext guess (3 − 8 = −5, + 26 = 21);
+  - the first three brute-force tries spelled out;
+  - brute force tied to the search-space idea in P and NP, with a 13-billion-year figure for $26!$ keys;
+  - why frequency analysis still works on the random alphabet, and how much text it needs;
+  - a callout on getting the sign wrong when decrypting.
+- **m5-03:**
+  - a worked polyalphabetic decryption;
+  - why it flattens the counts, and its weakness: once the period is known, it splits into P shift ciphers;
+  - a two-letter example showing why the one-time key can't be broken (FI decrypts to "hi" or "no" depending on the key);
+  - the key-pair count worked for 10 and 1,000 users;
+  - a worked transposition decryption of the first block;
+  - $N!$ = 5,040 for the 7-letter key;
+  - why transposition keeps English letter counts;
+  - a callout on decrypting with the encryption key instead of its inverse;
+  - the key-reuse callout now says why reuse breaks it.
+
+**Checked in Python:** the brute-force lines, MGS, the 13-billion-year figure (12.8) and the FI/"no" example.
+
+**Found but not fixed:** none.
+
+**Not checked:** no browser check. The preview test's baseline on a clean tree is now 8 failures, not 4. Upstream added tests, and these failures aren't from this work.
 
