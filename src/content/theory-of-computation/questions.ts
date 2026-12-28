@@ -76,7 +76,7 @@ export const questions: Question[] = [
       { id: "d", text: "∅ contains ε, while {ε} contains nothing" },
     ],
     correctOptionId: "c",
-    explanation: "ε is a string of length 0, so {ε} has size 1 because it contains that one string. ∅ is the empty set with size 0 and contains no strings at all (not even ε).",
+    explanation: "ε is a string of length 0, so {ε} is a language of size 1 because it holds that one string. ∅ is the empty set with size 0 and holds no strings at all (not even ε). That rules out treating them as the same empty language, calling either a string, or thinking ∅ holds ε.",
   },
   {
     id: "theory-of-computation/language-of-languages/empty-star-and-concat",
@@ -106,7 +106,7 @@ export const questions: Question[] = [
       { id: "d", text: "5" },
     ],
     correctOptionId: "b",
-    explanation: "Pairing every u ∈ X with every v ∈ Y yields aa, aaa, aaa, and aaaa. Because a language is a set, the duplicate aaa counts once, giving XY = {aa, aaa, aaaa} with 3 strings (not 4).",
+    explanation: "Pairing every u ∈ X with every v ∈ Y gives aa, aaa, aaa, and aaaa. Because a language is a set, the duplicate aaa counts once, leaving XY = {aa, aaa, aaaa} with 3 strings (so 4 double-counts aaa, 2 misses aaa and aaaa, and 5 adds a string not in XY).",
   },
   {
     id: "theory-of-computation/language-of-languages/regex-precedence-basic",
@@ -121,7 +121,7 @@ export const questions: Question[] = [
       { id: "d", text: "ε" },
     ],
     correctOptionId: "c",
-    explanation: "Star binds tighter than concatenation, so ab* means a(b*) = {a, ab, abb, ...}. Thus abb is in L(ab*), whereas (ab)* repeats the whole pair and only generates {ε, ab, abab, ...}. Both contain ab; only (ab)* contains ε and abab.",
+    explanation: "Star binds tighter than concatenation, so ab* means a(b*) = {a, ab, abb, ...}. So abb is in L(ab*), whereas (ab)* repeats the whole pair and only generates {ε, ab, abab, ...}. Both contain ab; only (ab)* contains ε and abab.",
   },
   {
     id: "theory-of-computation/grammars/rule-vs-derivation-arrow",
@@ -136,7 +136,7 @@ export const questions: Question[] = [
       { id: "d", text: "The alphabet of the grammar" },
     ],
     correctOptionId: "b",
-    explanation: "Sentential forms can still contain variables like S. Only strings of terminals alone (like aab) belong to L(G). Production rules in P use →, while derivation steps use ⇒.",
+    explanation: "Sentential forms can still contain variables like S. Only strings of terminals alone (like aab) belong to L(G). Production rules in P use →, derivation steps use ⇒, and the grammar's alphabet is just the terminal set {a, b}.",
   },
   {
     id: "theory-of-computation/grammars/missing-base-rule",
@@ -151,7 +151,7 @@ export const questions: Question[] = [
       { id: "d", text: "∅ (the empty language)" },
     ],
     correctOptionId: "d",
-    explanation: "Every right-hand side still contains S, so no derivation can ever eliminate all variables to produce a terminal-only string. Without a stopping rule like S → ε or S → a, the grammar generates no words at all: L(G) = ∅.",
+    explanation: "Every right-hand side still contains S, so no derivation can ever eliminate all variables to produce a terminal-only string. Without a stopping rule like S → ε or S → a, the grammar cannot generate {a, b}⁺, {a, b}*, or alternating strings; it generates no words at all: L(G) = ∅.",
   },
   {
     id: "theory-of-computation/grammars/read-simple-grammar",
@@ -196,7 +196,7 @@ export const questions: Question[] = [
       { id: "d", text: "Whenever the machine has at least one accept state anywhere" },
     ],
     correctOptionId: "b",
-    explanation: "Reading ε takes zero transitions, so the DFA finishes where it began, at the start state. Thus ε is accepted if and only if the start state is in the accept set. DFAs have no ε-arrows (unlike NFAs), and other accept states cannot be reached with zero symbols.",
+    explanation: "Reading ε takes zero transitions, so the DFA finishes where it began, at the start state. So ε is accepted if and only if the start state is in the accept set. DFAs have no ε-arrows (unlike NFAs), and other accept states cannot be reached with zero symbols.",
   },
   {
     id: "theory-of-computation/how-to-read-a-machine/mid-string-accept-state",
@@ -241,7 +241,7 @@ export const questions: Question[] = [
       { id: "d", text: "The machine is one symbol away from the trap state" },
     ],
     correctOptionId: "b",
-    explanation: "A DFA state stores only the condition needed for future symbols, ignoring earlier characters. State q₁ means the most recent symbol was 'a' (any earlier 'a' is overwritten, since seeing 'b' next moves to q₂ while another 'a' stays in q₁).",
+    explanation: "A DFA state stores only the condition needed for future symbols, ignoring earlier characters. State q₁ means the most recent symbol was 'a' (not the full prefix, not 'at least one a' since reading 'b' leaves q₁ for q₂ or q₀, and this machine has no trap state).",
   },
   {
     id: "theory-of-computation/finite-automata-quiz/q1",
@@ -510,7 +510,7 @@ export const questions: Question[] = [
       { id: "d", text: "It is not a valid DFA because F must be non-empty" },
     ],
     correctOptionId: "c",
-    explanation: "F can be any subset of Q, including ∅. Because no state is in F, δ̂(q₀, w) ∈ F is never true, so every string (including ε) is rejected. {ε} requires q₀ ∈ F, and Σ* requires all reachable states to be in F.",
+    explanation: "F can be any subset of Q, including ∅, so it is a valid DFA. Because no state is in F, δ̂(q₀, w) ∈ F is never true, so every string (including ε) is rejected. {ε} requires q₀ ∈ F, and Σ* requires all reachable states to be in F.",
   },
   {
     id: "theory-of-computation/transition-graphs/tg-multi-start-language",
@@ -600,7 +600,7 @@ export const questions: Question[] = [
       { id: "d", text: "It throws a syntax error because anchors are required" },
     ],
     correctOptionId: "b",
-    explanation: "Without ^ and $, tool regex engines search for any matching substring inside the input, so \"234-5678\" inside \"1234-5678\" succeeds. Adding ^\\d{3}-\\d{4}$ forces whole-string matching like a finite automaton.",
+    explanation: "Without ^ and $, tool regex engines search for any matching substring inside the input, so \"234-5678\" inside \"1234-5678\" matches (it does not reject, cause backtracking, or throw a syntax error because anchors are optional). Adding ^\\d{3}-\\d{4}$ forces whole-string matching like a finite automaton.",
   },
   {
     id: "theory-of-computation/regex-playground/textbook-plus-vs-tool-plus",
@@ -867,7 +867,7 @@ export const questions: Question[] = [
       { id: "d", text: "y = bᵏ for k ≥ 1" },
     ],
     correctOptionId: "b",
-    explanation: "Because the first p characters of w = aᵖbᵖ are all a's, the condition |xy| ≤ p traps both x and y inside that opening block of a's. |y| ≥ 1 only guarantees y is non-empty, and condition 3 is the property we later contradict.",
+    explanation: "Because the first p characters of w = aᵖbᵖ are all a's, the condition |xy| ≤ p traps both x and y inside that opening block of a's (ruling out y = bᵏ). |y| ≥ 1 only guarantees y is non-empty, and condition 3 is the property we later contradict.",
   },
   {
     id: "theory-of-computation/pushdown-automata/two-read-boxes-anbn",
@@ -955,7 +955,7 @@ export const questions: Question[] = [
       { id: "d", text: "Public-key cryptography" },
     ],
     correctOptionId: "b",
-    explanation: "Finite automata power regex engines (grep, sed, search bars). Parsers need the extra stack of a pushdown automaton, the CPU is modelled by the Turing machine, and cryptography rests on complexity classes such as P vs NP.",
+    explanation: "Finite automata power regex engines (grep, sed, search bars). Parsers need the extra stack of a pushdown automaton, the CPU is modeled by the Turing machine, and cryptography rests on complexity classes such as P vs NP.",
   },
   {
     id: "theory-of-computation/language-of-languages/concatenate-languages",
@@ -983,7 +983,7 @@ export const questions: Question[] = [
       { id: "d", text: "6" },
     ],
     correctOptionId: "d",
-    explanation: "Σ⁺ is Σ* without ε. Length 1 gives a and b (2 strings) and length 2 gives aa, ab, ba, bb (4 strings), so 6. 7 counts ε as well, which is the answer for Σ*.",
+    explanation: "Σ⁺ is Σ* without ε. Length 1 gives a and b (2 strings) and length 2 gives aa, ab, ba, bb (4 strings), so 6 in total. 2 counts only length 1, 4 counts only length 2, and 7 counts ε as well (which is the answer for Σ*).",
   },
   {
     id: "theory-of-computation/how-to-read-a-machine/trace-abba",
@@ -997,7 +997,7 @@ export const questions: Question[] = [
       { id: "d", text: "q₂, rejected" },
     ],
     correctOptionId: "b",
-    explanation: "a: q₀ → q₁. b: q₁ → q₂. b: q₂ → q₀. a: q₀ → q₁. It ends in q₁, which isn't an accept state, so abba is rejected: it doesn't end in ab. Passing through q₂ in the middle doesn't count; only the final state matters.",
+    explanation: "a: q₀ → q₁. b: q₁ → q₂. b: q₂ → q₀. a: q₀ → q₁. It ends in q₁, which isn't an accept state, so abba is rejected: it doesn't end in ab. Passing through q₂ mid-word doesn't count, q₀ was before the final a, and ending in q₂ would accept.",
   },
   {
     id: "theory-of-computation/how-to-read-a-machine/missing-arrow",
@@ -1039,7 +1039,7 @@ export const questions: Question[] = [
       { id: "d", text: "aaab" },
     ],
     correctOptionId: "c",
-    explanation: "Every derivation uses S → aS some number of times, then S → b to finish, so every word is a's followed by exactly one b: the language a*b. ba ends in a, so no derivation reaches it. b uses S → b straight away, and aaab uses S → aS three times.",
+    explanation: "Every derivation uses S → aS some number of times, then S → b to finish, so every word is a's followed by exactly one b: the language a*b. ba ends in a, so no derivation reaches it. b uses S → b straight away, ab uses S → aS once then S → b, and aaab uses S → aS three times.",
   },
   {
     id: "theory-of-computation/grammars/hierarchy-machine",
@@ -1061,13 +1061,13 @@ export const questions: Question[] = [
     section: "a-regular-grammar-is-a-finite-automaton",
     prompt: "Reading a regular grammar as a finite automaton, what does the rule A → aB become?",
     options: [
-      { id: "a", text: "An arrow from B to A labelled a" },
-      { id: "b", text: "An arrow from A to B labelled a" },
+      { id: "a", text: "An arrow from B to A labeled a" },
+      { id: "b", text: "An arrow from A to B labeled a" },
       { id: "c", text: "An accept state called aB" },
-      { id: "d", text: "An arrow from A to an accept state labelled aB" },
+      { id: "d", text: "An arrow from A to an accept state labeled aB" },
     ],
     correctOptionId: "b",
-    explanation: "Variables become states and the rule A → aB becomes an arrow from A to B that reads a. A rule A → a (no variable after the letter) is the one that leads to an accept state. Each derivation step is then one transition.",
+    explanation: "Variables become states and the rule A → aB becomes an arrow from A to B that reads a (not backwards from B to A, and aB is not a state name). A rule A → a (no variable after the letter) is the one that goes to an accept state.",
   },
   {
     id: "theory-of-computation/states-symbols-and-transitions/table-size",
@@ -1095,7 +1095,7 @@ export const questions: Question[] = [
       { id: "d", text: "It's undefined, because δ only takes symbols" },
     ],
     correctOptionId: "a",
-    explanation: "The base case of the definition is δ̂(q, ε) = q: reading the empty string from any state leaves you in that state. The recursive case, δ̂(q, wa) = δ(δ̂(q, w), a), then builds up longer strings one symbol at a time.",
+    explanation: "The base case of the definition is δ̂(q, ε) = q: reading the empty string from any state leaves you in that state q (it does not jump back to q₀, return ∅, or stay undefined, since δ̂ extends δ specifically to strings including ε). The recursive case, δ̂(q, wa) = δ(δ̂(q, w), a), then builds up longer strings one symbol at a time.",
   },
   {
     id: "theory-of-computation/states-symbols-and-transitions/dead-state",
@@ -1137,7 +1137,7 @@ export const questions: Question[] = [
       { id: "d", text: "{q₀, q₁, q₂}" },
     ],
     correctOptionId: "a",
-    explanation: "a: {q₀, q₁}. b: q₀ stays, q₁ goes to q₂, so {q₀, q₂}. b: q₀ stays, and q₂ has no arrows, so that copy dies: {q₀}. No active state is final, so abb is rejected, which is right because it ends in bb, not ab.",
+    explanation: "a: {q₀, q₁}. b: q₀ stays, q₁ goes to q₂, so {q₀, q₂}. b: q₀ stays, and q₂ has no arrows, so that copy dies, leaving only {q₀}. That rules out {q₀, q₂} and {q₂} (since q₂ died) and {q₀, q₁, q₂} (since q₁ also moved out). No active state is final, so abb is rejected.",
   },
   {
     id: "theory-of-computation/regular-expressions/third-word",
@@ -1171,7 +1171,7 @@ export const questions: Question[] = [
     id: "theory-of-computation/transition-graphs/rejected-word",
     lesson: "transition-graphs",
     section: "words-on-edges",
-    prompt: "A TG has state 1 (start) looping on a and on b, and an edge labelled bb from 1 to the final state 2. Which word is rejected?",
+    prompt: "A TG has state 1 (start) looping on a and on b, and an edge labeled bb from 1 to the final state 2. Which word is rejected?",
     options: [
       { id: "a", text: "abb" },
       { id: "b", text: "bb" },
@@ -1179,7 +1179,7 @@ export const questions: Question[] = [
       { id: "d", text: "bab" },
     ],
     correctOptionId: "d",
-    explanation: "A word is accepted if it can be cut so that the last piece is bb: the language is every word ending in bb. bab ends in ab, so no cut works. bb takes the bb edge straight away, with zero trips around the loop.",
+    explanation: "A word is accepted if it can be cut so that the last piece is bb: the language is every word ending in bb. bab ends in ab, so no cut works. bb takes the bb edge straight away, abb takes a | bb, and babb takes b | a | bb.",
   },
   {
     id: "theory-of-computation/transition-graphs/elimination-order",
@@ -1361,7 +1361,7 @@ export const questions: Question[] = [
       { id: "d", text: "The machine pushes the symbol back and tries again" },
     ],
     correctOptionId: "b",
-    explanation: "A missing edge means the machine crashes, and a crash is a rejection. Leaving edges out is the normal way to say \"this can't happen in a good word\". Acceptance needs an explicit path to ACCEPT.",
+    explanation: "A missing edge means the machine crashes, and a crash is a rejection. The machine never skips the symbol, accepts on a missing edge, or pushes it back. Leaving edges out is the normal way to say \"this can't happen in a good word\"; acceptance needs an explicit path to ACCEPT.",
   },
   {
     id: "theory-of-computation/pushdown-automata/aab-crash",
@@ -1389,7 +1389,7 @@ export const questions: Question[] = [
       { id: "d", text: "5" },
     ],
     correctOptionId: "d",
-    explanation: "Each rule is applied by one POP, and a CNF derivation of a word of length n uses exactly 2n − 1 rules: n of the form A → a and n − 1 of the form A → BC. For n = 3 that's 5. 3 counts only the letter rules.",
+    explanation: "Each rule is applied by one POP, and a CNF derivation of a word of length n uses exactly 2n − 1 rules: n of the form A → a and n − 1 of the form A → BC. For n = 3 that gives 3 + 2 = 5 (3 counts only the letter rules, 6 counts 2n, and 4 miscounts by 1).",
   },
   {
     id: "theory-of-computation/cfg-equals-pda/anbncn",
