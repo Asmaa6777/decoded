@@ -19,13 +19,13 @@ Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** H
   - [x] M3
   - [x] M4
   - [x] M5
-- [ ] 4. Plain language
+- [x] 4. Plain language
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
-  - [ ] M5
+  - [x] M5
 - [ ] 5. Visualizations
   - [x] M0
   - [x] M1
@@ -616,4 +616,23 @@ Read m5-01 to m5-03 as a first-time reader, looking for terms used before they'r
 **Found but not fixed:** none.
 
 **Not checked:** no browser check. The preview test's baseline on a clean tree is now 8 failures, not 4. Upstream added tests, and these failures aren't from this work.
+
+### Round 4, plain language: M5 Cryptography
+
+Same method as the other modules: a script flagged em-dashes, stock hard words and AI tells, and sentences over 28 words in m5-01 to m5-03, then I rewrote the flagged lines by hand.
+
+**Found:** no em-dashes and no words from the banned list. 13 long sentences, all in m5-02 and m5-03.
+
+**Changed (9 edits):**
+- the polyalphabetic encryption of "this" is now a table instead of one long chain of sums;
+- so is the inverse-permutation working;
+- split the position-index sentence, the brute-force tries, the decryption chain, the period-attack sentence, the rotor-machine and steganography sentence, the transposition letter-count sentence and the key-reuse sentence.
+
+**Left as is:** the one-time key's "hi"/"no" arithmetic. It's long by word count but is a list of sums, each one short.
+
+**Checked and left as is:** plaintext, ciphertext, cipher, key, key diversity, monoalphabetic, polyalphabetic, period, one-time key, transposition, permutation, P-box, stream and block cipher are each explained where they first appear.
+
+**Couldn't do:** the humanizer skill isn't installed here.
+
+**Not checked:** no browser check.
 

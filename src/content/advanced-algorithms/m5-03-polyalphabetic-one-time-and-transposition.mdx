@@ -23,15 +23,23 @@ $$C_i = (P_i + K_{i \bmod P}) \bmod 26.$$
 **Worked example:** "This is an introductory lecture to cryptography".
 
 1. Split the plaintext into groups of $P = 4$ letters, and pad the last group with x: this isan intr oduc tory lect uret ocry ptog raph yxxx.
-2. Encrypt each group with the four alphabets: t + s = 19 + 18 = 37, and 37 mod 26 = 11 = L; h + u = 7 + 20 = 27 → 1 = B; i + r = 8 + 17 = 25 = Z; s + e = 18 + 4 = 22 = W. So "this" becomes LBZW.
+2. Encrypt each group with the four alphabets. For the first group, "this":
+
+   | Letter | Key | Sum | mod 26 | Cipher |
+   | --- | --- | --- | --- | --- |
+   | t = 19 | s = 18 | 37 | 11 | L |
+   | h = 7 | u = 20 | 27 | 1 | B |
+   | i = 8 | r = 17 | 25 | 25 | Z |
+   | s = 18 | e = 4 | 22 | 22 | W |
+
 3. The groups give LBZW AMRR AHKV GXLG LIIC DYTX MLVX GWIC HNFK JUGL QROB.
 4. Write the result in groups of five, the usual convention for ciphertext, padding the last group: LBZWA MRRAH KVGXL GLIIC DYTXM LVXGW ICHNF KJUGL QROBX.
 
 The two i's in "this is" became Z and A: the same plain letter no longer gives the same cipher letter. That flattens the letter counts, so the single-peak frequency attack from the [previous lesson](/courses/advanced-algorithms/substitution-ciphers) stops working.
 
-**Decrypting** subtracts the same key letters in the same order: L − s = 11 − 18 = −7, plus 26 gives 19 = t; B − u = 1 − 20 = −19, plus 26 gives 7 = h. LBZW becomes "this" again.
+**Decrypting** subtracts the same key letters in the same order. L − s = 11 − 18 = −7, and adding 26 gives 19 = t. B − u = 1 − 20 = −19, and adding 26 gives 7 = h. Carry on and LBZW becomes "this" again.
 
-**Its weakness is the period.** The key repeats every $P$ letters, so letters 1, 5, 9, ... were all shifted by s. If an attacker works out $P$ (repeated chunks of ciphertext a multiple of $P$ apart give it away), the message splits into $P$ separate shift ciphers, and each one falls to frequency analysis. A longer key makes that harder, and the one-time key below takes the idea to its end.
+**Its weakness is the period.** The key repeats every $P$ letters, so letters 1, 5, 9, ... were all shifted by s. Suppose an attacker works out $P$. (Repeated chunks of ciphertext a multiple of $P$ apart give it away.) Then the message splits into $P$ separate shift ciphers, and each one falls to frequency analysis. A longer key makes that harder, and the one-time key below takes the idea to its end.
 
 <PolyalphabeticVisualizer />
 
@@ -57,7 +65,7 @@ The sender and receiver both need the key. A random number generator makes it, i
 
 With many users and large amounts of data, the one-time key became impractical. Replace the truly random key with a **pseudo-random number generator**, started from the same short seed at both ends, and you get the modern **stream cipher**. The one-time key cipher is its root.
 
-The lecture leaves two related topics as reading: **rotor machines**, the electro-mechanical polyalphabetic ciphers of the 1920s to 1940s such as Enigma, and **steganography**, which hides that a message exists at all (in an image, say) rather than making it unreadable.
+The lecture leaves two related topics as reading: **rotor machines** and **steganography**. Rotor machines, such as Enigma, were electro-mechanical polyalphabetic ciphers used from the 1920s to the 1940s. Steganography hides that a message exists at all, for example inside an image, instead of making it unreadable.
 
 ## Transposition
 
@@ -72,13 +80,19 @@ A **transposition cipher** keeps every letter and only changes their order (tran
 
 The padding gives itself away: NOSOXXX ends in three X's. Random padding letters such as "fvh" (soonfvh → NOSOHVF) hide it.
 
-**Decryption** uses the **inverse permutation**. Letter 1 of the block went to position 3, letter 2 to position 4, letter 3 to position 2, letter 4 to position 1, letter 5 to 7, letter 6 to 6 and letter 7 to 5, so the decryption key is 3 4 2 1 7 6 5.
+**Decryption** uses the **inverse permutation**. Read off where each letter of the block went:
+
+| Plain letter | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| went to position | 3 | 4 | 2 | 1 | 7 | 6 | 5 |
+
+That bottom row is the decryption key: 3 4 2 1 7 6 5.
 
 Decrypting the first block, PYCRTOT, with 3 4 2 1 7 6 5: position 1 takes letter 3 (C), position 2 takes letter 4 (R), then letter 2 (Y), letter 1 (P), letter 7 (T), letter 6 (O) and letter 5 (T). That gives CRYPTOT.
 
 The **key diversity** of a transposition cipher with an $N$-element permutation key is $N!$: 5,040 for the 7-letter key above.
 
-A transposition leaves the letter counts exactly as they were. That makes it easy to spot (the ciphertext's counts look like plain English, with e the most common), but frequency analysis alone can't undo it, because no letter changed.
+A transposition leaves the letter counts exactly as they were. That makes it easy to spot: the ciphertext's counts look like plain English, with e the most common. But frequency analysis alone can't undo it, because no letter changed.
 
 <TranspositionVisualizer />
 
@@ -89,5 +103,5 @@ Decrypting a transposition with the encryption key. Applying 4 3 1 2 7 6 5 again
 </Callout>
 
 <Callout tone="orange" label="Common mistake">
-Reusing a one-time key. Its security comes from using each key letter once. Used for two messages, the key cancels out when the two ciphertexts are compared, and the attacker is left with two plaintexts mixed together, which can be pulled apart.
+Reusing a one-time key. Its security comes from using each key letter once. If one key encrypts two messages, subtracting one ciphertext from the other cancels the key. The attacker is left with the two plaintexts mixed together, and those can be pulled apart.
 </Callout>
