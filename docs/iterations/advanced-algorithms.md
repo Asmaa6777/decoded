@@ -41,13 +41,13 @@ Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** H
   - [x] M4
   - [x] M5
 - [x] 7. Connections (whole course)
-- [ ] 8. Student read-through
+- [x] 8. Student read-through
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
-  - [ ] M5
+  - [x] M5
 - [ ] 9. Real readers (whole course)
 
 **Done before this checklist, informally (not to the round's full bar):** the course was linked to Algorithm Design and Analysis, Discrete Mathematics and Logic Design (round 7, partly).
@@ -702,4 +702,24 @@ Computational Mathematics already teaches cryptography from the number-theory si
 **Checked:**
 - lesson-links passes, and so do the course and computational-math tests;
 - the lesson-preview test that every link has a preview passes. The 8 failures in that file are the fixture tests that fail on a clean tree too.
+
+### Round 8, student read-through: M5 Cryptography
+
+I read all three lessons top to bottom as someone meeting the topic for the first time, and checked each worked number again. The build guide prefers a fresh session for this round. This pass was done in the same session that wrote the module, and no subagent was used, so round 9 (real readers) matters more than usual here.
+
+**Fixed:**
+- **"The lecture" (about 20 uses):** the lessons pointed to a lecture the site reader has never seen, and no lesson in M0 to M4 does that. Every reference was rewritten ("There are six ways it can go wrong", "Tools", "Two related topics are worth reading about", "Transposition is often drawn as a P-box"), including in two practice questions and one bank question.
+- **Mixed notation (m5-03):** the one-time key formula uses $P_i$ and $K_i$, but the sentence under it named the letters $L_0, L_1, \ldots$ and $k_0, k_1, \ldots$. It now uses $P_i$ and $K_i$ throughout.
+- **One letter, two meanings (m5-03):** in the polyalphabetic formula $P$ is the period and $P_i$ the plain letter. A sentence now says so.
+- **The cipher model demo (m5-01):** it showed a shift of 3 before any cipher was explained. A sentence now introduces it and links ahead to the simple shift cipher.
+- **Small slips:** the authentication row had two parentheticals in a row (m5-01), and the shift formula ended on a comma (m5-02).
+
+**Checked and kept:**
+- **The statistical attack:** I (7 times) leads V and X (5 each) in the 60-letter example, so K = 4.
+- **Brute-force time:** $26!$ at a billion keys a second is about 12.8 billion years, so "about 13 billion" stands.
+- **The transposition examples:** "soonfvh" → NOSOHVF, PYCRTOT → CRYPTOT and the inverse key 3 4 2 1 7 6 5 all still hold.
+
+**Tests:**
+- The course test passes, including its banned-word check. lesson-links passes, and so does every link-preview check. Lint is clean.
+- The 10 known baseline failures remain: 8 lesson-preview fixture tests and 2 question-bank Windows path tests.
 

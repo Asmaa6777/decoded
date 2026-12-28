@@ -1169,7 +1169,7 @@ export const questions: Question[] = [
     id: `${L}/security-and-the-cipher-model/service-tool`,
     lesson: "security-and-the-cipher-model",
     section: "security-services-and-tools",
-    prompt: "Which service is a digital signature NOT used for in the lecture's table?",
+    prompt: "Which service is a digital signature NOT used for in the services table?",
     options: [
       { id: "a", text: "Authentication" },
       { id: "b", text: "Integrity" },
