@@ -33,13 +33,13 @@ Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** H
   - [x] M3
   - [x] M4
   - [x] M5
-- [ ] 6. Practice
+- [x] 6. Practice
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
-  - [ ] M5
+  - [x] M5
 - [ ] 7. Connections (whole course)
 - [ ] 8. Student read-through
   - [x] M0
@@ -657,4 +657,24 @@ Listed every idea in m5-01 to m5-03 that was still only text and judged whether 
 - the only transitions are colour changes, and the polyalphabetic grid turns them off under `motion-reduce`.
 
 **Couldn't check:** no browser automation, so label placement wasn't looked at in a real browser.
+
+### Round 6, practice: M5 Cryptography
+
+No past midterm or final asks about cryptography, so the lessons can't have past-exam sections. Each lesson now ends with a **Practice** section that says so, written in the style the course's exams use elsewhere: multiple choice, then hand calculations with model answers.
+
+**Added:**
+- **m5-01:**
+  - 4 MCQs: passive attack, non-repudiation, a checksum for integrity, and where transposition sits;
+  - a written question naming the attack and the defending service for replay, flooding and a changed invoice.
+- **m5-02:**
+  - 4 MCQs: encrypting "dog" with K = 7, the key diversity of 25, the key from a lone Q, and why frequency analysis breaks the random alphabet;
+  - two written questions: "hello" with K = 10 both ways, and a full statistical attack on a fresh 50-letter ciphertext (peak O, K = 10).
+- **m5-03:**
+  - 4 MCQs: the period of KEY, the one-time key's disadvantages, the inverse of 3 1 2, and which modern family each classical cipher leads to;
+  - three written questions: "attack" with KEY and decrypting RIJVS; "attack at dawn" with 2 4 1 3, its inverse 3 1 4 2 and 4! = 24; and 190 key pairs for 20 people, plus the keys that make KOV read "yes" (MKD) and "not" (XAC).
+- **The scored bank (`questions.ts`):** 12 new questions, 4 per lesson, under a new Cryptography heading. They use different numbers from the lessons' examples (zoo, CDE, H as the peak, bee with ab, crypto with 2 3 1). A script checked that every `section` matches a real heading, because the bank's own heading test fails on Windows for every lesson.
+
+**Checked in Python:** every hand calculation and every MCQ with a computed answer.
+
+**Not checked:** no browser check.
 

@@ -1,4 +1,4 @@
-import { Callout } from "@/components/mdx/MdxComponents";
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
 import { PolyalphabeticVisualizer, TranspositionVisualizer, OneTimeKeyVisualizer } from "@/components/mdx/CipherVisualizers";
 
 # Polyalphabetic, One-Time Key and Transposition Ciphers
@@ -109,3 +109,100 @@ Decrypting a transposition with the encryption key. Applying 4 3 1 2 7 6 5 again
 <Callout tone="orange" label="Common mistake">
 Reusing a one-time key. Its security comes from using each key letter once. If one key encrypts two messages, subtracting one ciphertext from the other cancels the key. The attacker is left with the two plaintexts mixed together, and those can be pulled apart.
 </Callout>
+
+## Practice
+
+No past midterm or final asked about cryptography, so these questions are written in the style the course's exams use for other topics: multiple choice, then hand calculations to check against a model answer.
+
+<Quiz
+  courseSlug="advanced-algorithms"
+  lessonSlug="polyalphabetic-one-time-and-transposition"
+  practice
+  questions={[
+    {
+      id: "p1",
+      prompt: "What is the period of a polyalphabetic cipher with the key \"KEY\"?",
+      options: [
+        { id: "a", text: "1" },
+        { id: "b", text: "3" },
+        { id: "c", text: "26" },
+        { id: "d", text: "It has no period" },
+      ],
+      correctOptionId: "b",
+      explanation: "The period is the number of alphabets used in turn, one per key letter: K, E, Y, then K again. A period of 1 would be a plain shift cipher.",
+    },
+    {
+      id: "p2",
+      prompt: "Which is NOT a disadvantage of the one-time key cipher?",
+      options: [
+        { id: "a", text: "The key stream is as long as all the traffic" },
+        { id: "b", text: "N users need N(N − 1)/2 key pairs" },
+        { id: "c", text: "Keys must travel over a secure channel" },
+        { id: "d", text: "Its ciphertext can be broken by frequency analysis" },
+      ],
+      correctOptionId: "d",
+      explanation: "With a truly random key used once, the ciphertext is truly random and can't be broken. The other three are the lecture's disadvantages, and the reason the one-time key became impractical.",
+    },
+    {
+      id: "p3",
+      prompt: "A transposition cipher uses the key 3 1 2. What is the decryption key?",
+      options: [
+        { id: "a", text: "3 1 2" },
+        { id: "b", text: "2 3 1" },
+        { id: "c", text: "1 2 3" },
+        { id: "d", text: "2 1 3" },
+      ],
+      correctOptionId: "b",
+      explanation: "Output 1 takes letter 3, output 2 takes letter 1, output 3 takes letter 2. So letter 1 went to position 2, letter 2 to position 3, and letter 3 to position 1, giving 2 3 1. Using 3 1 2 again scrambles further.",
+    },
+    {
+      id: "p4",
+      prompt: "Which modern cipher family does each classical cipher lead to?",
+      options: [
+        { id: "a", text: "One-time key → block ciphers; transposition → stream ciphers" },
+        { id: "b", text: "One-time key → stream ciphers; transposition → block ciphers" },
+        { id: "c", text: "Both lead to public-key ciphers" },
+        { id: "d", text: "Neither: modern ciphers have no classical roots" },
+      ],
+      correctOptionId: "b",
+      explanation: "Replacing the one-time key's random stream with a pseudo-random generator gives a stream cipher. Permuting fixed-size blocks under a key (the P-box) is the root of block ciphers. Public-key ciphers use different, number-theoretic ideas.",
+    },
+  ]}
+/>
+
+**Written question 1.** Encrypt "attack" with a polyalphabetic cipher and the key "key". Then decrypt RIJVS with the same key.
+
+<ModelAnswer>
+k = 10, e = 4, y = 24, repeating.
+
+| Letter | a | t | t | a | c | k |
+| --- | --- | --- | --- | --- | --- | --- |
+| $P_i$ | 0 | 19 | 19 | 0 | 2 | 10 |
+| key | k = 10 | e = 4 | y = 24 | k = 10 | e = 4 | y = 24 |
+| sum mod 26 | 10 | 23 | 43 mod 26 = 17 | 10 | 6 | 34 mod 26 = 8 |
+| $C_i$ | K | X | R | K | G | I |
+
+Ciphertext: KXRKGI. The two t's became X and R, and the two a's both became K only because they are 3 apart, exactly one period.
+
+Decrypting RIJVS subtracts k, e, y, k, e: R − k = 17 − 10 = 7 = h; I − e = 8 − 4 = 4 = e; J − y = 9 − 24 = −15, + 26 = 11 = l; V − k = 21 − 10 = 11 = l; S − e = 18 − 4 = 14 = o. Plaintext: "hello".
+</ModelAnswer>
+
+**Written question 2.** Encrypt "attack at dawn" with the transposition key 2 4 1 3. Give the decryption key and the key diversity of a 4-element key.
+
+<ModelAnswer>
+1. Blocks of 4: atta ckat dawn. (12 letters, so no padding.)
+2. Output 1 takes letter 2, output 2 takes letter 4, output 3 takes letter 1, output 4 takes letter 3. "atta" becomes TAAT, "ckat" becomes KTCA, "dawn" becomes ANDW.
+3. Ciphertext: TAATK TCAAN DW.
+4. Decryption key: letter 1 went to position 3, letter 2 to position 1, letter 3 to position 4, letter 4 to position 2, so it is 3 1 4 2.
+5. Key diversity: $4! = 24$.
+</ModelAnswer>
+
+**Written question 3.** A company of 20 people wants every pair to share its own one-time key. How many keys is that? The one-time key ciphertext KOV was intercepted. Find the key that would make it read "yes", and the key that would make it read "not".
+
+<ModelAnswer>
+1. $N(N-1)/2 = 20 \times 19 / 2 = 190$ keys, each as long as all the traffic between that pair.
+2. Key = (C − P) mod 26, letter by letter. For "yes": K − y = 10 − 24 = −14 → 12 = M; O − e = 14 − 4 = 10 = K; V − s = 21 − 18 = 3 = D. Key MKD.
+3. For "not": K − n = 10 − 13 = −3 → 23 = X; O − o = 0 = A; V − t = 21 − 19 = 2 = C. Key XAC.
+
+Both answers are possible, and so is every other three-letter word. That is exactly why the one-time key can't be broken.
+</ModelAnswer>

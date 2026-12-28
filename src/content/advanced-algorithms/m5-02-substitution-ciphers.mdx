@@ -1,4 +1,4 @@
-import { Callout } from "@/components/mdx/MdxComponents";
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
 import { CipherWheel, ShiftBruteForce, FrequencyAnalysisVisualizer } from "@/components/mdx/CipherVisualizers";
 
 # Substitution Ciphers and How to Break Them
@@ -127,3 +127,91 @@ Getting the sign wrong when decrypting. Decryption subtracts the key, and a nega
 <Callout tone="orange" label="Common mistake">
 Thinking a huge key diversity makes a cipher safe. The random-alphabet cipher has $26!$ keys, but frequency analysis breaks it without trying any of them.
 </Callout>
+
+## Practice
+
+No past midterm or final asked about cryptography, so these questions are written in the style the course's exams use for other topics: multiple choice, then hand calculations to check against a model answer.
+
+<Quiz
+  courseSlug="advanced-algorithms"
+  lessonSlug="substitution-ciphers"
+  practice
+  questions={[
+    {
+      id: "p1",
+      prompt: "Encrypt \"dog\" with a shift cipher, K = 7.",
+      options: [
+        { id: "a", text: "KVN" },
+        { id: "b", text: "WHZ" },
+        { id: "c", text: "KUN" },
+        { id: "d", text: "JVM" },
+      ],
+      correctOptionId: "a",
+      explanation: "d = 3, o = 14, g = 6. Adding 7 gives 10, 21, 13, which are K, V, N. WHZ subtracts 7 instead of adding it.",
+    },
+    {
+      id: "p2",
+      prompt: "What is the key diversity of the simple shift cipher?",
+      options: [
+        { id: "a", text: "26" },
+        { id: "b", text: "25" },
+        { id: "c", text: "26!" },
+        { id: "d", text: "2^26" },
+      ],
+      correctOptionId: "b",
+      explanation: "Shifts 1 to 25 are the proper keys. A shift of 0 (or 26) leaves the message unchanged. 26! is the random-alphabet cipher's key diversity.",
+    },
+    {
+      id: "p3",
+      prompt: "An intercepted shift ciphertext has a letter Q standing alone. If Q stands for \"a\", what is the key?",
+      options: [
+        { id: "a", text: "8" },
+        { id: "b", text: "10" },
+        { id: "c", text: "16" },
+        { id: "d", text: "17" },
+      ],
+      correctOptionId: "c",
+      explanation: "Q = 16 and a = 0, so 16 = (0 + K) mod 26 gives K = 16. If Q stood for \"i\" (= 8) instead, K would be 8: that's the other guess to try.",
+    },
+    {
+      id: "p4",
+      prompt: "Why does frequency analysis also break the random-alphabet cipher, despite its 26! keys?",
+      options: [
+        { id: "a", text: "Because 26! is small enough to try every key" },
+        { id: "b", text: "Because each plain letter always becomes the same cipher letter, so letter frequencies survive" },
+        { id: "c", text: "Because the random alphabet is always a shift" },
+        { id: "d", text: "It doesn't: frequency analysis only works on shift ciphers" },
+      ],
+      correctOptionId: "b",
+      explanation: "A monoalphabetic cipher only renames letters. e is still the most common letter, under a new name. 26! is about 4 × 10^26, far too many to try, and a random alphabet isn't a shift.",
+    },
+  ]}
+/>
+
+**Written question 1.** Encrypt "hello" with the shift cipher, K = 10, showing each letter's number. Then decrypt your answer to check it.
+
+<ModelAnswer>
+| Letter | $P_i$ | $P_i + 10$ | mod 26 | $C_i$ |
+| --- | --- | --- | --- | --- |
+| h | 7 | 17 | 17 | R |
+| e | 4 | 14 | 14 | O |
+| l | 11 | 21 | 21 | V |
+| l | 11 | 21 | 21 | V |
+| o | 14 | 24 | 24 | Y |
+
+Ciphertext: ROVVY. Decrypting subtracts 10: R = 17 − 10 = 7 = h, and so on, giving "hello" back. The two l's give two V's: a monoalphabetic cipher keeps repeated letters repeated.
+</ModelAnswer>
+
+**Written question 2.** This shift ciphertext was intercepted:
+
+DROWO ODSXQ SCCOD PYBCO FOXKD DROOK CDOBX QKDOX OKBDR ODBOO
+
+Use statistical cryptanalysis to find the key and the plaintext.
+
+<ModelAnswer>
+1. Count the letters. O is the most common (14 times), well ahead of D (9).
+2. Map O to e: O = 14, e = 4, so $K = 14 - 4 = 10$.
+3. Decrypt with K = 10 (subtract 10 from every letter): "the meeting is set for seven at the eastern gate near the tree".
+
+Check: the result is English, so the guess was right. If it hadn't been, the next step would be to map O to t, the second most common English letter.
+</ModelAnswer>
