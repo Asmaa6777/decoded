@@ -3,7 +3,7 @@ import { AntialiasDemo } from "@/components/mdx/GraphicsVisualizers";
 
 # Aliasing and Antialiasing
 
-Suppose you want to render a straight line one pixel wide. A mathematical line has zero geometric width and would be invisible; rendering software represents it as a thin rectangular band one pixel across. When this band runs purely horizontal or vertical, it aligns exactly with a row or column of pixels. When tilted at an angle, however, the band covers some pixels completely, some partially, and some only at a corner.
+Suppose you want to render a straight line one pixel wide. A mathematical line has zero width and would be invisible; rendering software treats it as a thin rectangular band one pixel across. When this band runs purely horizontal or vertical, it aligns cleanly with a row or column of pixels. When tilted at an angle, the band covers some pixels completely, some partially, and some only at a corner.
 
 Because a pixel in a frame buffer can store only one color value at a time, rendering software must decide how to handle pixels that are only partially covered.
 
@@ -13,13 +13,13 @@ The simplest rendering approach tests each pixel once at its geometric center. I
 
 <AntialiasDemo />
 
-A tilted line rendered this way breaks into a visible staircase pattern. Whenever the path crosses into the next row or column, it jumps by an entire pixel, forming a sudden step often called a **dogleg**. These stair-step artifacts are called **jaggies**, and the visual distortion is known as **aliasing** (or stair-stepping). Aliasing appears along diagonal edges, curves, vector font outlines, and any slanted or curved edge.
+A tilted line rendered this way breaks into a visible staircase pattern. Whenever the path crosses into the next row or column, it jumps by an entire pixel, forming a sudden step often called a **dogleg**. These stair-step artifacts are called **jaggies**, and the distortion is called **aliasing** (or stair-stepping). Aliasing appears along diagonal edges, curves, vector font outlines, and any slanted or curved edge.
 
-In [signal sampling](/courses/computational-mathematics/sound-and-sampling#sampling-what-44100-per-second-means), taking too few measurements makes a fast signal masquerade as a slower one, becoming an "alias" of itself. In the same way, sampling a continuous line at discrete pixel centers maps different exact positions onto the same pixel coordinates, so those lines share the same stepped pixel "alias."
+In [signal sampling](/courses/computational-mathematics/sound-and-sampling#sampling-what-44100-per-second-means), taking too few measurements makes a fast signal act like a slower one, becoming an "alias" of itself. In the same way, sampling a continuous line at discrete pixel centers maps different exact positions onto the same pixel coordinates, so those lines share the same stepped pixel "alias."
 
 ## Antialiasing: partial coverage, partial color
 
-**Antialiasing** refers to rendering techniques that minimize the visibility of jaggies. Instead of forcing an all-or-nothing decision, the renderer calculates what fraction of the pixel area the shape covers and blends the foreground and background colors in that exact proportion (using the [alpha-blending rule](/courses/computer-graphics/color-pixels#32-bit-color-adding-alpha) from Module 0). If a black line (0) on a white background (255) covers 40% of a pixel, that pixel blends 40% black with 60% white:
+**Antialiasing** reduces the visibility of jaggies by blending edge pixels. Instead of forcing an all-or-nothing decision, the renderer calculates what fraction of the pixel area the shape covers and blends the foreground and background colors in that exact proportion (using the [alpha-blending rule](/courses/computer-graphics/color-pixels#32-bit-color-adding-alpha) from Module 0). If a black line (0) on a white background (255) covers 40% of a pixel, that pixel blends 40% black with 60% white:
 
 $$
 255 \times (1 - \text{coverage}) = 255 \times (1 - 0.40) = 255 \times 0.60 = 153
@@ -27,7 +27,7 @@ $$
 
 At 50% coverage, $255 \times 0.50 = 127.5$, which rounds to 128 (medium gray).
 
-Switch the visualizer above to **Antialiased**. The demo approximates coverage by sampling each pixel across a 4 × 4 grid of 16 sample points. The pixel darkness corresponds to the fraction of sample points inside the line boundary. If 6 of the 16 points fall within the line, the coverage is $6 \div 16 = 37.5\%$, giving a brightness of $255 \times (1 - 0.375) \approx 159$. Viewed close up, the line edges appear softly blurred with gray pixels; at normal viewing distances, human vision integrates those intermediate shades into a clean, continuous boundary.
+Switch the visualizer above to **Antialiased**. The demo approximates coverage by sampling each pixel across a 4 × 4 grid of 16 sample points. The pixel darkness matches the fraction of sample points inside the line boundary. If 6 of the 16 points fall within the line, the coverage is $6 \div 16 = 37.5\%$, giving a brightness of $255 \times (1 - 0.375) \approx 159$. Viewed close up, the line edges look softly blurred with gray pixels; at normal viewing distance, your eyes blend those intermediate shades into a smooth edge.
 
 Computing the exact overlap area between every shape and millions of pixels is slow. Practical rendering engines approximate coverage by testing multiple sample points inside each pixel, a technique called **supersampling**.
 
@@ -55,4 +55,4 @@ Video games and GPU applications use hardware-accelerated variants of these meth
 Operating system font engines apply antialiasing to all vector typefaces. Advanced rendering systems manipulate the physical red, green, and blue [subpixels](/courses/computer-graphics/flat-panels) on flat-panel displays independently, effectively tripling the horizontal sampling resolution for character edges.
 </PracticalApplication>
 
-Antialiasing governs how pixels are shaded along boundaries. First, however, the rendering engine must determine which discrete pixel locations a line crosses. The [next lesson](/courses/computer-graphics/slope-and-the-line-equation) introduces line-drawing algorithms, beginning with the classical equation of a straight line.
+Antialiasing controls how pixels are shaded along boundaries. First, the renderer has to decide which discrete pixel locations a line crosses. The [next lesson](/courses/computer-graphics/slope-and-the-line-equation) introduces line-drawing algorithms, beginning with the classical equation of a straight line.

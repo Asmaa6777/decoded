@@ -104,7 +104,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "800 × 600 = 480,000 pixels. At 24 bits (3 bytes) per pixel, total bytes = 480,000 × 3 = 1,440,000 bytes. Dividing by 1024 yields 1406.25 KB. 468.75 KB forgets to multiply by 3 bytes per pixel, 1875 KB multiplies by 4 bytes (32-bit), and 480,000 KB confuses pixels with kilobytes.",
+      "800 × 600 = 480,000 pixels. At 24 bits (3 bytes) per pixel, total bytes = 480,000 × 3 = 1,440,000 bytes. Dividing by 1024 gives 1406.25 KB. 468.75 KB forgets to multiply by 3 bytes per pixel, 1875 KB multiplies by 4 bytes (32-bit), and 480,000 KB confuses pixels with kilobytes.",
   },
   {
     id: "computer-graphics/images-quiz/q7",
@@ -473,7 +473,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "Both displays have the same total pixel count (1920 × 1080 = 2,073,600 pixels). Distributing that pixel count across a smaller physical diagonal (15.6 inches) packs more pixels per inch (~141 PPI versus ~92 PPI on 24 inches), giving the 15.6-inch screen higher pixel density. They do not have the same density because physical sizes differ, pixel counts are equal instead of larger on the 24-inch monitor, and lower pixel density yields larger, less sharp pixels.",
+      "Both displays have the same total pixel count (1920 × 1080 = 2,073,600 pixels). Packing that pixel count into a smaller physical diagonal (15.6 inches) fits more pixels per inch (~141 PPI versus ~92 PPI on 24 inches), giving the 15.6-inch screen higher pixel density. They do not have the same density because physical sizes differ, pixel counts are equal instead of larger on the 24-inch monitor, and lower pixel density gives larger, less sharp pixels.",
   },
   {
     id: "computer-graphics/ppi-and-dpi/image-resolution-vs-dimensions",
@@ -523,7 +523,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "A 600 × 400 file simply lacks the pixels required for a sharp 1800 × 1200 print; upscaling interpolates new pixels by averaging neighbors, producing soft transitions instead of real fine detail. Printers routinely exceed 300 DPI, resizing does not lower bit depth, and both 600 × 400 and 1800 × 1200 have the same 3:2 aspect ratio.",
+      "A 600 × 400 file lacks the pixels needed for a sharp 1800 × 1200 print; upscaling invents new pixels by averaging neighbors, producing soft edges instead of real fine detail. Printers routinely exceed 300 DPI, resizing does not lower bit depth, and both 600 × 400 and 1800 × 1200 have the same 3:2 aspect ratio.",
   },
   {
     id: "computer-graphics/screen-resolution/native-resolution",
@@ -1143,7 +1143,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "Antialiasing leaves the image grid dimensions untouched and adds no new geometric detail; it simply shades partially covered edge pixels with intermediate colors so stair steps are less noticeable at normal viewing distance. It does not double pixel counts, convert rasters to vectors, or change line angles.",
+      "Antialiasing leaves the image grid dimensions untouched and adds no new geometric detail; it shades partially covered edge pixels with intermediate colors so stair steps are less noticeable at normal viewing distance. It does not double pixel counts, convert rasters to vectors, or change line angles.",
   },
   {
     id: "computer-graphics/slope-and-the-line-equation/truncation-vs-rounding",
@@ -1549,7 +1549,7 @@ export const questions: Question[] = [
       { id: "d", text: "It can't be printed, because PDF can't hold photos" },
     ],
     correctOptionId: "c",
-    explanation: "PDF and SVG can hold rasters as well as vectors. Saving a photo in one simply wraps the same pixels, which blur when enlarged as much as before. Turning a photo into real vector shapes would take tracing, which works badly on photos.",
+    explanation: "PDF and SVG can hold rasters as well as vectors. Saving a photo in one just wraps the same pixels, which blur when enlarged as much as before. Turning a photo into real vector shapes would take tracing, which works badly on photos.",
   },
   {
     id: "computer-graphics/pixel-coordinates/column-first",

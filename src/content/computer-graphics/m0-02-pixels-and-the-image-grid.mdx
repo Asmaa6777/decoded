@@ -3,7 +3,7 @@ import { RowWidth } from "@/components/mdx/GraphicsVisualizers";
 
 # Pixels and the Image Grid
 
-A digital image is a rectangle of pixels, arranged in rows and columns like squares on graph paper. Each pixel holds a numerical value specifying its color. Storing this grid in memory raises two practical questions: how big is the grid, and how does a computer know where one row ends and the next begins?
+A digital image is a rectangle of pixels, arranged in rows and columns like squares on graph paper. Each pixel holds a number that sets its color. Storing this grid in memory raises two practical questions: how big is the grid, and how does a computer know where one row ends and the next begins?
 
 ## Dimensions: width × height
 
@@ -13,19 +13,19 @@ $$
 640 \times 480 = 307{,}200 \text{ pixels}
 $$
 
-Camera sensors state their total pixel count in **megapixels**, where one megapixel equals one million pixels. A photograph measuring 2048 × 1536 contains $2048 \times 1536 = 3{,}145{,}728$ pixels. Dividing by one million yields $3{,}145{,}728 \div 1{,}000{,}000 \approx 3.1$, so it is marketed as a 3.1 megapixel camera.
+Camera sensors state their total pixel count in **megapixels**, where one megapixel equals one million pixels. A photo measuring 2048 × 1536 has $2048 \times 1536 = 3{,}145{,}728$ pixels. Dividing by one million gives $3.145728$, so it is sold as a 3.1 megapixel camera.
 
 <Callout tone="orange" label="Two easy slips">
 Width always comes first in image dimension pairs. Dimensions of 1920 × 1080 mean 1920 columns across and 1080 rows down. Written backwards, it would describe a tall vertical frame. Also, megapixels use ordinary decimal millions (1,000,000), not powers of two ($2^{20} = 1{,}048{,}576$): computer memory capacities use powers of two, while pixel counts always use decimal millions.
 </Callout>
 
-<Callout tone="sky" label="Pixels don't have a fixed size">
-A pixel in an image file is a slot in a grid, not a physical length like a millimeter. A 640 × 480 image looks small on a high-density smartphone screen and large on an older desktop monitor, because each display manufactures its physical pixel cells at a different size. The number of pixels packed into one physical inch is **pixel density** (image resolution), covered in the [resolution lesson](/courses/computer-graphics/ppi-and-dpi).
+<Callout tone="neon" label="Pixels don't have a fixed size">
+A pixel in an image file is a slot in a grid, not a physical length like a millimeter. A 640 × 480 image looks small on a high-density phone screen and large on an older desktop monitor, because each display builds its physical pixel cells at a different size. The number of pixels packed into one physical inch is **pixel density** (image resolution), covered in the [resolution lesson](/courses/computer-graphics/ppi-and-dpi).
 </Callout>
 
 ## A bitmap
 
-The simplest way to store an image is to record the numerical value of each pixel in sequence. This representation is called a **bitmap** (or **raster image**): a grid of tiny dots with one entry per pixel. The name originated with early computer systems where each pixel was a single bit (0 or 1), making the file a literal map of bits. Today the term describes any pixel grid regardless of how many bits each pixel uses (its **bit depth**, covered in the next lesson). A grayscale (shades-of-gray) photo is stored as a [matrix](/courses/computational-mathematics/matrices-and-matlab) of brightness values.
+The simplest way to store an image is to record the numerical value of each pixel in sequence. This representation is called a **bitmap** (or **raster image**): a grid of tiny dots with one entry per pixel. The name comes from early computers where each pixel was a single bit (0 or 1), making the file a literal map of bits. Today the term describes any pixel grid regardless of how many bits each pixel uses (its [**bit depth**](/courses/computer-graphics/bit-depth), covered in the next lesson). A grayscale (shades-of-gray) photo is stored as a [matrix](/courses/computational-mathematics/matrices-and-matlab) of brightness values.
 
 Computer memory is not a two-dimensional grid; it is [one continuous row of bytes](/courses/data-structures/arrays-and-memory#memory-is-one-long-array) (groups of 8 bits). To store the grid, software flattens the image into a sequence: row 0 first, row 1 immediately after it, and so on. This layout is called **row-major order**, the same arrangement a [two-dimensional array](/courses/data-structures/arrays-and-memory#two-dimensional-arrays) uses in memory.
 
@@ -35,7 +35,7 @@ $$
 \text{position} = y \times \text{width} + x
 $$
 
-For example, in an image 640 pixels wide, consider pixel $(3, 2)$. The $y$-coordinate is 2, so two full rows precede it ($2 \times 640 = 1280$ pixels). Then add the $x$-offset of 3:
+For example, in an image 640 pixels wide, take pixel $(3, 2)$. The $y$-coordinate is 2, so two full rows come before it ($2 \times 640 = 1280$ pixels). Then add the $x$-offset of 3:
 
 $$
 2 \times 640 + 3 = 1283
@@ -45,16 +45,16 @@ Because array indexing starts at 0, position 1283 is the 1,284th pixel in the gr
 
 ## Why the file must store its dimensions
 
-Once the pixel grid is flattened into a single sequence of numbers, the values themselves do not show where each row ends. A list of 144 values could represent a 12 × 12 square, a 16 × 9 rectangle, or a 144 × 1 strip. An image file must start with a descriptive header block called **metadata** (data about data): at minimum the image width and height, along with the color format and how many bits each pixel uses.
+Once the pixel grid is flattened into a single sequence of numbers, the values themselves do not show where each row ends. A list of 144 values could be a 12 × 12 square, a 16 × 9 rectangle, or a 144 × 1 strip. An image file must start with a header block called **metadata** (data about data): at minimum the image width and height, along with the color format and how many bits each pixel uses.
 
 Without the correct width, the reading software loads the right pixel values into the wrong rows. The interactive demo below stores a 144-pixel binary (on-or-off) image of a house. Move the slider to see how changing the assumed row width alters the image:
 
 <RowWidth />
 
-At 12 pixels per row (the intended width), the house appears upright and clear. At 11 pixels per row, each row stops one pixel too early. Every following row shifts left, tilting the image diagonally. At 13 pixels per row, each row runs too far, leaning the image the other way. The stored pixel values never changed; only the decoding row length changed.
+At 12 pixels per row (the intended width), the house appears upright and clear. At 11 pixels per row, each row stops one pixel too early, so every following row shifts left and tilts the image diagonally. At 13 pixels per row, each row runs too far and leans the image the other way. The pixel values in the file never changed; only the row width used to read them changed.
 
 <Callout tone="orange" label="You've seen this bug">
-When an image or video appears as slanted stripes or a sheared, garbled mosaic, the software is reading the pixel **buffer** (the memory block holding the pixels) with the wrong **row stride** (byte width per row). Some file formats also add **padding**: unused filler bytes at the end of each row so that every row starts at a memory address divisible by 4 bytes (standard in Windows BMP files). For instance, in 24-bit color (where each pixel takes $24 \div 8 = 3$ bytes), an image 3 pixels wide uses $3 \times 3 = 9$ bytes of pixel data per row, plus 3 bytes of padding to reach the next multiple of 4 (12 bytes). If a parser ignores the padding, it interprets padding bytes as pixel data for the next row, causing the image to slant diagonally.
+When an image or video appears as slanted stripes or a sheared, garbled mosaic, the software is reading the pixel **buffer** (the memory block holding the pixels) with the wrong **row stride** (byte width per row). Some file formats also add **padding**: unused filler bytes at the end of each row so that every row starts at a memory address divisible by 4 bytes (standard in Windows BMP files). For instance, in 24-bit color (where each pixel takes $24 \div 8 = 3$ bytes), an image 3 pixels wide uses $3 \times 3 = 9$ bytes of pixel data per row, plus 3 bytes of padding to reach the next multiple of 4 (12 bytes). If a reader skips the padding, it treats those filler bytes as pixel data for the next row, and the image slants diagonally.
 </Callout>
 
 <PracticalApplication title="Image editing" tool="Every image library">

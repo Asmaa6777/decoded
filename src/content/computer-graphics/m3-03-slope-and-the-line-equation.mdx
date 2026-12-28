@@ -3,7 +3,7 @@ import { LineStepper, SlopeExplorer } from "@/components/mdx/GraphicsVisualizers
 
 # Slope and the Line Equation
 
-A **line-drawing algorithm** determines which pixels in a discrete grid to illuminate so that the resulting pattern best approximates a continuous straight line between two specified endpoints. Every raster line algorithm is derived from the mathematical equation of a line.
+To draw a straight line between two coordinates on a pixel grid, a program has to pick which squares to light so the path looks straight. A **line-drawing algorithm** does that approximation, and every raster line method starts from the mathematical equation of a line.
 
 ## Slope
 
@@ -22,7 +22,7 @@ $$
 This line rises two-thirds of a pixel vertically for every single pixel it advances horizontally to the right.
 
 <Callout tone="orange" label="Order of coordinates in slope calculation">
-Slope is always the change in $y$ divided by the change in $x$, never the reverse. Also, subtract the coordinates in consistent order in both numerator and denominator: $(14 - 10) / (11 - 5)$ and $(10 - 14) / (5 - 11)$ both give $2/3$, but reversing the order in only one term, such as $(14 - 10) / (5 - 11)$, yields $-2/3$, flipping the slope sign.
+Slope is always the change in $y$ divided by the change in $x$, never the reverse. Also, subtract the coordinates in the same order in both top and bottom: $(14 - 10) / (11 - 5)$ and $(10 - 14) / (5 - 11)$ both give $2/3$, while reversing the order in only one term, such as $(14 - 10) / (5 - 11)$, gives $-2/3$ and flips the slope sign.
 </Callout>
 
 ## What the slope tells you
@@ -37,7 +37,7 @@ Slope is always the change in $y$ divided by the change in $x$, never the revers
 | $\lvert m \rvert = 1$ | Perfect diagonal | Magnitude 45° |
 | $\lvert m \rvert > 1$ | Steep: vertical rise exceeds horizontal run | Magnitude greater than 45° |
 
-The slope corresponds to the trigonometric tangent of the angle $\theta$ that the line forms with the positive x-axis: $m = \tan\theta$. A 45° diagonal line has a slope of $\tan 45° = 1$. For the example above, $\theta = \tan^{-1}(2/3) \approx 33.7°$, which is below 45° because its slope is less than 1.
+The slope equals the trigonometric tangent of the angle $\theta$ that the line forms with the positive x-axis: $m = \tan\theta$. A 45° diagonal line has a slope of $\tan 45° = 1$. In our example, $\theta = \tan^{-1}(2/3) \approx 33.7°$, which is below 45° because its slope is less than 1.
 
 Drag the endpoints in the visualizer below to observe how rise, run, and slope behave across gentle, steep, horizontal, and vertical lines:
 
@@ -61,7 +61,7 @@ $$
 c = y_1 - m x_1 = 10 - \frac{2}{3} \times 5 = 10 - 3.333 = 6.667
 $$
 
-The line passing through $P_1(5, 10)$ and $P_2(11, 14)$ is $y = \frac{2}{3}x + \frac{20}{3}$, or approximately $y = 0.667x + 6.667$. Evaluating the exact fraction at the second endpoint confirms it: $\frac{2}{3} \times 11 + \frac{20}{3} = \frac{42}{3} = 14$ (whereas the rounded decimals give $0.667 \times 11 + 6.667 = 14.004$, already showing small rounding drift).
+The line passing through $P_1(5, 10)$ and $P_2(11, 14)$ is $y = \frac{2}{3}x + \frac{20}{3}$, or roughly $y = 0.667x + 6.667$. Plugging in the second endpoint with the exact fraction checks out: $\frac{2}{3} \times 11 + \frac{20}{3} = \frac{42}{3} = 14$ (whereas the rounded decimals give $0.667 \times 11 + 6.667 = 14.004$, already showing small rounding drift).
 
 ## The naive algorithm: just use the equation
 
@@ -86,7 +86,7 @@ Step through the calculation for $P_1(5, 10)$ to $P_2(11, 14)$. The blue indicat
 | 11 | 14 | 14 | (11, 14) |
 
 <Callout tone="orange" label="Do not round the intercept">
-Rounding the intercept $c = 6.667$ to $7$ before plotting shifts the entire line upwards by a third of a pixel. Evaluating $y = 0.667x + 7$ yields pixels $(7, 12)$ and $(10, 14)$ instead of $(7, 11)$ and $(10, 13)$, and the continuous line no longer passes through $(5, 10)$ ($0.667 \times 5 + 7 = 10.335$, even though rounding still lands on pixel $(5, 10)$). Maintain full numerical precision for $m$ and $c$, and round only when converting the final $y$ coordinate to a pixel index.
+Rounding the intercept $c = 6.667$ to $7$ before plotting shifts the whole line up by a third of a pixel. Evaluating $y = 0.667x + 7$ gives pixels $(7, 12)$ and $(10, 14)$ instead of $(7, 11)$ and $(10, 13)$, and the continuous line no longer passes through $(5, 10)$ ($0.667 \times 5 + 7 = 10.335$, even though rounding still lands on pixel $(5, 10)$). Keep full precision for $m$ and $c$, and round only when turning the final $y$ coordinate into a pixel index.
 </Callout>
 
 ### Rounding vs truncation
@@ -109,8 +109,8 @@ Truncation consistently rounds downward, causing plotted pixels to deviate up to
 
 Evaluating $y = mx + c$ sequentially across $x$ has three drawbacks:
 
-1. **Steep lines ($\lvert m \rvert > 1$)**: For a line spanning 9 rows ($\Delta y = 8$) across only 3 columns ($\Delta x = 2$), such as from $(2, 1)$ to $(4, 9)$, stepping along $x$ plots only 3 pixels. The resulting line has large vertical gaps between rows. To render steep lines without gaps, the algorithm must step along $y$ by single units and solve for $x = (y - c) / m$.
-2. **Vertical lines**: When a line is purely vertical ($\Delta x = 0$), the slope $m = \Delta y / \Delta x$ requires division by zero, making the formulation undefined.
-3. **Computational overhead**: Every pixel calculation requires a [floating-point](/courses/logic-design/codes-and-floating-point#floating-point-very-large-and-very-small-numbers) multiplication ($m \cdot x$), a floating-point addition, and a rounding operation. On graphics hardware drawing thousands of lines per frame, repeated floating-point multiplication slows down rendering.
+1. **Steep lines ($\lvert m \rvert > 1$)**: For a line spanning 9 rows ($\Delta y = 8$) across only 3 columns ($\Delta x = 2$), such as from $(2, 1)$ to $(4, 9)$, stepping along $x$ plots only 3 pixels. The resulting line has large vertical gaps between rows. To draw steep lines without gaps, the algorithm has to step along $y$ by 1 and solve for $x = (y - c) / m$.
+2. **Vertical lines**: When a line is purely vertical ($\Delta x = 0$), the slope $m = \Delta y / \Delta x$ divides by zero, so the formula breaks.
+3. **Repeated multiplication**: Every pixel needs a [floating-point](/courses/logic-design/codes-and-floating-point#floating-point-very-large-and-very-small-numbers) multiplication ($m \cdot x$), a floating-point addition, and a rounding step. On hardware drawing thousands of lines per frame, repeated floating-point multiplication slows rendering down.
 
 The [next lesson](/courses/computer-graphics/dda) introduces the Digital Differential Analyzer, resolving these limitations through incremental arithmetic.

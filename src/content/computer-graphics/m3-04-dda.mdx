@@ -7,13 +7,13 @@ The [naive algorithm](/courses/computer-graphics/slope-and-the-line-equation#the
 
 ## Idea 1: incremental addition instead of multiplication
 
-Examining the slope-intercept equation as $x$ advances by single unit steps reveals an efficient recursive relationship:
+Watch what happens to $y = mx + c$ when $x$ increases by 1:
 
 $$
 y_{k+1} = m(x_k + 1) + c = (m x_k + c) + m = y_k + m
 $$
 
-Each subsequent $y$ value is obtained by adding slope $m$ to the previous $y$ value. This eliminates multiplication entirely during the inner rendering loop: the algorithm initializes at the starting endpoint and updates coordinates using repeated addition. Formulating successive values from previous terms is called an **incremental** method, and DDA is its classic graphic formulation.
+Each next $y$ comes from adding slope $m$ to the previous $y$. That removes multiplication from the inner loop: the algorithm starts at the first endpoint and updates coordinates by repeated addition. Building each step from the value before is an **incremental** method.
 
 ## Idea 2: step along the dominant axis
 
@@ -67,10 +67,10 @@ For endpoints $(5, 4)$ and $(12, 7)$, $\Delta x = 7$ and $\Delta y = 3$, giving 
 | 7 | 12 | 7 | (12, 7) |
 
 <Callout tone="orange" label="Cumulative error from rounding slope increments">
-Rounding the slope to a coarse decimal like $0.4$ before executing the loop introduces cumulative error. With increment $0.4$, $y$ advances as $4.0, 4.4, 4.8, 5.2, 5.6, 6.0, 6.4, 6.8$, failing to reach the final endpoint value of $7.0$. At $x = 11$, the drifted sum $6.4$ rounds to pixel $(11, 6)$ rather than the correct $(11, 7)$. Each addition accumulates rounding error; always keep slope increments as exact fractions or full-precision floating-point values.
+Rounding the slope to a coarse decimal like $0.4$ before the loop starts introduces cumulative error. With increment $0.4$, $y$ advances as $4.0, 4.4, 4.8, 5.2, 5.6, 6.0, 6.4, 6.8$, missing the final endpoint value of $7.0$. At $x = 11$, the drifted sum $6.4$ rounds to pixel $(11, 6)$ instead of the right pixel $(11, 7)$. Each addition piles on the rounding error, so always keep slope increments as exact fractions or full-precision floating-point values.
 </Callout>
 
-The visualizer below compares exact fractional increments against premature rounding, highlighting erroneous pixels in orange:
+The visualizer below compares exact fractional increments against early rounding, highlighting drifted pixels in orange:
 
 <RoundingDrift />
 
@@ -90,13 +90,13 @@ For endpoints $(5, 7)$ and $(10, 15)$, $\Delta x = 5$ and $\Delta y = 8$, giving
 | 7 | 9.375 | 14 | (9, 14) |
 | 8 | 10 | 15 | (10, 15) |
 
-At iteration $k = 4$, $x = 7.5$ lies exactly equidistant between column 7 and column 8. Following the convention of rounding half values upward yields pixel $(8, 11)$.
+At iteration $k = 4$, $x = 7.5$ sits halfway between column 7 and column 8. Rounding halves upward gives pixel $(8, 11)$.
 
 ## Example 3: diagonals, (3, 5) to (8, 10) and back
 
-When $\Delta x = \Delta y = 5$ (Case 2), both coordinates advance by exactly 1 on every step without requiring fractional rounding: $(3, 5), (4, 6), (5, 7), (6, 8), (7, 9), (8, 10)$.
+When $\Delta x = \Delta y = 5$ (Case 2), both coordinates advance by 1 on every step with no rounding needed: $(3, 5), (4, 6), (5, 7), (6, 8), (7, 9), (8, 10)$.
 
-Reversing direction from $(8, 10)$ to $(3, 5)$ yields $\Delta x = \Delta y = -5$, so both increments evaluate to $-1$. The identical sequence of six pixels is plotted in reverse order, showing that the unified step equations handle every direction automatically.
+Reversing direction from $(8, 10)$ to $(3, 5)$ gives $\Delta x = \Delta y = -5$, so both increments are $-1$. The same six pixels appear in reverse order, so the unified step formulas handle every direction automatically.
 
 ## Example 4: horizontal, (2, 2) to (9, 2)
 
