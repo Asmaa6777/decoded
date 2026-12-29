@@ -193,6 +193,7 @@ export const tools: Tool[] = [
     what: "The list of everything your computer is running, and how it decides which one gets the CPU.",
     lessons: [
       { course: "computer-organization", lesson: "whats-inside", mentions: "Task Manager" },
+      { course: "computer-organization", lesson: "ram-and-rom", mentions: "Task Manager" },
       { course: "operating-systems", lesson: "processes", mentions: "Task Manager" },
       { course: "operating-systems", lesson: "cpu-scheduling-basics", mentions: "Task Manager" },
       { course: "operating-systems", lesson: "os-design-and-structure", mentions: "`top`" },

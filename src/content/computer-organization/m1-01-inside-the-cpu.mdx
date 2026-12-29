@@ -3,18 +3,11 @@ import { CpuParts } from "@/components/mdx/OrganizationVisualizers";
 
 # Inside the CPU
 
-When you launch a program, a chip no bigger than a postage stamp begins running billions of tiny instructions every second. Inside that silicon chip, small circuits pass binary numbers back and forth along tiny wires.
+When you launch a program, a chip no bigger than a postage stamp begins running billions of instructions every second. Inside that silicon chip, small circuits pass binary numbers back and forth along microscopic wires.
 
-People often call the **CPU** (central processing unit, or **processor**) the computer's brain, though it acts more like a fast, literal clerk. It knows only a small list of basic operations (load a number, add two numbers, store a result, jump to another line), and follows them one by one without guessing what you meant.
+People often call the **CPU** (central processing unit, or **processor**) the computer's brain, though it is more like a fast, literal clerk. It knows only a small list of basic operations (load a number, add two numbers, store a result, jump to another line) and follows them one by one.
 
-A CPU has four main parts:
-
-- **Control unit (CU)**: reads each instruction and sends timing signals telling the rest of the chip what to do. It does no math itself.
-- **Arithmetic logic unit (ALU)**: runs arithmetic (`+`, `-`, `*`, `/`) and [logic](/courses/logic-design/logic-gates) or comparison tests (`AND`, `OR`, "is A greater than B?").
-- **Registers**: a small bank of fast storage slots built directly on the CPU chip to hold the numbers and addresses being worked on right now.
-- **Internal bus**: the short wires linking the control unit, ALU, and registers inside the chip.
-
-Click each part below to inspect its job.
+Earlier we grouped the CPU as a **control unit**, an **ALU** (arithmetic logic unit, which handles arithmetic and [logic gates](/courses/logic-design/logic-gates) tests like `AND`, `OR`, and comparisons), and **registers**. Inside the chip, a fourth part, the **internal bus**, wires those three together. Click each part below to inspect its job.
 
 <CpuParts />
 
@@ -27,17 +20,17 @@ Click each part below to inspect its job.
 | **PC** | Program Counter | The memory address of the **next** instruction |
 | **IR** | Instruction Register | The instruction running **right now** |
 | **MAR** (or AR) | Memory Address Register | The memory address the CPU wants to read or write |
-| **DR** (or MDR) | Data Register | The value arriving from or going out to memory |
+| **DR** (or MDR / MBR) | Data Register (Memory Buffer Register) | The value arriving from or going out to memory |
 | **AC** | Accumulator | The working total: inputs to and results from the ALU |
 
 Think of baking from a recipe card. The **program counter** (**PC**) is your finger pointing to the line you will read next. The **instruction register** (**IR**) is the step you are carrying out right now, and the **accumulator** (**AC**) is the mixing bowl holding your running total.
 
-Why keep separate `MAR` and `DR` registers instead of one? On a write, the CPU must hold *both* the destination address and the outgoing value at the same time. Even on a read such as `ADD 200` (add the number at memory cell 200 to `AC`), the CPU keeps `200` steady in `MAR` on the [address bus](/courses/computer-organization/buses) while memory looks up that cell and returns the value into `DR`. Meanwhile, `IR` keeps holding `ADD 200` so the control unit remembers what operation to run once the number from cell 200 arrives.
+Why keep separate `MAR` and `DR` registers instead of one? On a write, the CPU must hold *both* the destination address and the outgoing value at the same time. Suppose `IR` holds `ADD 200` (add the number at memory cell 200 to `AC`). The CPU keeps `200` steady in `MAR` on the [address bus](/courses/computer-organization/buses#buses-the-computers-roads) while memory looks up that cell and returns the value into `DR`. Keeping `ADD 200` in `IR` lets the control unit remember the operation once the number arrives.
 
-Real processors also include **general-purpose registers** (named `RAX`, `RBX`, `RCX`, and so on in [x86](/courses/microprocessors/registers) chips, or `X0` through `X30` in ARM). Having 16 or 32 general registers lets compiled code keep loop counters and local variables inside the CPU instead of sending them to main memory on every step. Debuggers like `gdb` and `lldb` let you pause a running program and read the live values inside `PC` and each general register.
+Real processors also include **general-purpose registers** (such as `RAX` and `RBX` in [x86](/courses/microprocessors/registers#later-processors-32-bit-and-64-bit-expansion) chips, or `X0` through `X30` in ARM processors used in phones and Apple Macs). Having 16 or 32 general registers lets programs compiled into machine code keep loop counters and local variables inside the CPU instead of sending them to main memory on every step. Debugging tools like `gdb` and `lldb` let you pause a running program and inspect the live values inside `PC` and each register.
 
-<Callout tone="sky" label="How they're built">
-A register is a row of [flip-flops](/courses/logic-design/flip-flops), and the **ALU** is built from [adders](/courses/logic-design/adders) and [multiplexers](/courses/logic-design/multiplexers). The [Logic Design course](/courses/logic-design/registers) builds these from gates one bit at a time. Here we treat them as blocks and watch how they work together.
+<Callout tone="violet" label="How they're built">
+A register is a row of [flip-flops](/courses/logic-design/flip-flops), and the **ALU** is built from [adders](/courses/logic-design/adders) and [multiplexers](/courses/logic-design/multiplexers). Logic Design builds [registers](/courses/logic-design/registers) from gates one bit at a time; here we treat them as blocks and watch how they work together.
 </Callout>
 
 <Callout tone="orange" label="Usual mistake: mixing up PC with IR, and MAR with DR">
@@ -49,9 +42,13 @@ Two register pairs often trip people up on exams:
 
 ## Why have registers at all?
 
-Why not skip registers and use main memory for every variable? Speed. A **nanosecond** (ns) is one billionth of a second ($10^{-9}$ s). A register answers in about one clock tick (less than a nanosecond), while main memory takes 50 to 100 nanoseconds, hundreds of times slower.
+Why not skip registers and use main memory for every variable? Speed. A **nanosecond** (ns) is one billionth of a second ($10^{-9}$ s). A register answers in a fraction of a nanosecond (around $0.3\text{ ns}$ on a modern CPU), while main memory takes $50$ to $100\text{ ns}$, roughly $200$ to $300$ times slower.
 
 To picture that gap: if reaching a register took 1 second, walking out to main memory would take about 5 minutes. If the CPU walked to main memory for every small step in a loop, it would spend almost all its time waiting on wires. The [memory hierarchy](/courses/computer-organization/memory-hierarchy) lesson scales this timing gap up to disk storage.
+
+<Callout tone="mint" label="What you now have">
+Inside the CPU, the control unit directs work, the ALU computes, the internal bus links them, and five key registers (`PC`, `IR`, `MAR`, `DR`, `AC`) hold instructions, addresses, and data in a fraction of a nanosecond.
+</Callout>
 
 ## Check yourself
 
