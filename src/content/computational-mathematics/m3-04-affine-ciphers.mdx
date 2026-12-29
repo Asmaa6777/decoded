@@ -16,7 +16,7 @@ f_{(k_1, k_2)} &= E_{(k_1, k_2)}(m) \\
 \end{aligned}
 $$
 
-If that shape looks familiar, it should. Every layer of a neural network computes $wx + b$, a multiplication followed by a shift. "Affine" is the name for that combination in both fields. Here $m$ is a single number instead of a vector of features, but the structure is identical: scale by $k_1$, then offset by $k_2$. That is why $b$ in a layer is called the **bias**. Without $b$, the layer can only scale its input, sending $0$ to $0$. A layer with no bias is linear; adding $b$ makes it affine.
+If that shape looks familiar, it should. Every layer of a neural network computes $wx + b$, a multiplication followed by a shift. "Affine" is the name for that combination in both fields. Here $m$ is a single number rather than a vector of features, yet the structure is identical: scale by $k_1$, then offset by $k_2$. That is why $b$ in a layer is called the **bias**. Without $b$, the layer can only scale its input, sending $0$ to $0$. A layer with no bias is linear; adding $b$ makes it affine.
 
 To find the decryption formula, solve $c \equiv k_1 \cdot m + k_2 \pmod{26}$ for $m$. Encryption multiplies by $k_1$ first and adds $k_2$ second. Decryption undoes those steps in the [opposite order](/courses/discrete-mathematics/functions#composition). First, subtract $k_2$ from both sides to get $c - k_2 \equiv k_1 \cdot m \pmod{26}$. Next, multiply both sides by $k_1^{-1}$, the multiplicative inverse of $k_1$ modulo 26. That is the integer satisfying $k_1^{-1} \cdot k_1 \equiv 1 \pmod{26}$:
 
@@ -37,11 +37,11 @@ k_1^{-1} \cdot \bigl((k_1 \cdot m + k_2) - k_2\bigr) &= (k_1^{-1} \cdot k_1) \cd
 $$
 
 <Callout tone="orange" label="Usual mistakes: wrong order of operations and ordinary fractions">
-Three errors come up again and again when decrypting an affine cipher:
+Watch out for three common slips when decrypting an affine cipher. First, don't multiply before subtracting: writing $k_1^{-1} \cdot c - k_2 \pmod{26}$ omits the parentheses around $c - k_2$, and because encryption adds $k_2$ last, decryption must subtract $k_2$ first.
 
-1. **Multiplying before subtracting.** Writing $k_1^{-1} \cdot c - k_2 \pmod{26}$ instead of $k_1^{-1} \cdot (c - k_2) \pmod{26}$ forgets the parentheses. Because encryption adds $k_2$ last, decryption must subtract $k_2$ first.
-2. **Using a decimal fraction $1 / k_1$ instead of the modular inverse $k_1^{-1}$.** In modulo-26 arithmetic, $7^{-1}$ is not $1/7 \approx 0.1429$. It is the integer $15$, because $7 \times 15 = 105 = 4 \times 26 + 1 \equiv 1 \pmod{26}$.
-3. **Picking an even $k_1$ or $k_1 = 13$.** Any $k_1$ sharing a factor of $2$ or $13$ with $26$ lacks an inverse modulo $26$. Messages encrypted with such keys cannot be uniquely decrypted.
+Second, never substitute a decimal fraction $1 / k_1$ for the modular inverse $k_1^{-1}$. Modulo 26, $7^{-1}$ is the integer $15$ (because $7 \times 15 = 105 = 4 \times 26 + 1 \equiv 1 \pmod{26}$), not $1/7 \approx 0.1429$.
+
+Finally, never pick an even multiplier $k_1$ or $k_1 = 13$. Any $k_1$ sharing a factor of $2$ or $13$ with $26$ has no inverse modulo 26, so encrypted letters collide and cannot be decrypted uniquely.
 </Callout>
 
 The inverse $k_1^{-1}$ exists only when $\gcd(k_1, 26) = 1$, as [explained in modular inverses](/courses/computational-mathematics/modular-inverses#when-an-inverse-exists). This is a strict requirement. When $\gcd(k_1, 26) = g > 1$, adding $26 / g$ to letter $m$ changes $k_1 m + k_2$ by $k_1(26 / g) = 26(k_1 / g)$. Modulo 26, that change is $0$. That causes $m$ and $m + 26 / g$ to produce the same ciphertext letter, leaving only $26 / g$ distinct outputs.
@@ -182,7 +182,7 @@ $$
 15k_1 \equiv c_T - c_E \pmod{26}
 $$
 
-Since $15^{-1} \equiv 7 \pmod{26}$, multiplying by $7$ gives $k_1 = 7(c_T - c_E) \bmod 26$. Substituting $k_1$ back into the first equation then yields $k_2 = (c_E - 4k_1) \bmod 26$.
+Since $15^{-1} \equiv 7 \pmod{26}$, multiplying by $7$ gives $k_1 = 7(c_T - c_E) \bmod 26$. Substituting $k_1$ back into the first equation then gives $k_2 = (c_E - 4k_1) \bmod 26$.
 
 Now try one on your own. Encrypt **THE NATIONAL SECURITY AGENCY** using $f_{(11, 23)}(m) \equiv 11m + 23 \pmod{26}$. Then apply the inverse $f_{(11, 23)}^{-1}(c) \equiv 11^{-1}(c - 23) \pmod{26}$ to check your result.
 
@@ -207,7 +207,7 @@ $$
 \end{aligned}
 $$
 
-This yields $11^{-1} \equiv -7 \equiv 19 \pmod{26}$ (check: $11 \times 19 = 209 = 8 \times 26 + 1$). Now work through each distinct letter of the message:
+This gives $11^{-1} \equiv -7 \equiv 19 \pmod{26}$ (check: $11 \times 19 = 209 = 8 \times 26 + 1$). Now work through each distinct letter of the message:
 
 | Plain | $m$ | $11m + 23$ | $\bmod\ 26$ | Cipher | $19(c - 23)$ | $\bmod\ 26$ | Back |
 | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
@@ -226,10 +226,7 @@ This yields $11^{-1} \equiv -7 \equiv 19 \pmod{26}$ (check: $11 \times 19 = 209 
 | Y | 24 | $287 = 11 \times 26 + 1$ | 1 | B | $19(-22) = -17 \times 26 + 24$ | 24 | Y |
 | G | 6 | $89 = 3 \times 26 + 11$ | 11 | L | $19(-12) = -9 \times 26 + 6$ | 6 | G |
 
-Putting the words back together:
-
-- **Ciphertext:** `YWP KXYHVKXO NPTJCHYB XLPKTB`
-- **Decrypted:** `THE NATIONAL SECURITY AGENCY`
+Putting the words back together gives the ciphertext `YWP KXYHVKXO NPTJCHYB XLPKTB`, which decrypts back to `THE NATIONAL SECURITY AGENCY`:
 
 <CodeTabs>
 

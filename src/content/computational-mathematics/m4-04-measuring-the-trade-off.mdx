@@ -9,11 +9,13 @@ Write $\hat{x}$ ("x-hat") for the estimate of the clean signal after filtering (
 
 ## Error norm: how far off, as one number
 
+Subtract the estimate from the clean signal sample by sample, square each difference so negatives do not cancel positives, add them up and take the square root. That is the length of the error vector $x - \hat{x}$, the [Euclidean norm](/courses/computational-mathematics/norms-and-trace#three-norms-to-know):
+
 $$
 \lVert x - \hat{x} \rVert = \sqrt{\sum_n \big(x(n) - \hat{x}(n)\big)^2}
 $$
 
-Subtract the estimate from the clean signal sample by sample, square each difference so negatives do not cancel positives, add them up and take the square root. That is the length of the error vector $x - \hat{x}$, the [Euclidean norm](/courses/computational-mathematics/norms-and-trace#three-norms-to-know) (`norm(v)` in MATLAB, `np.linalg.norm(v)` in NumPy). **Smaller is better.**
+**Smaller is better.**
 
 ## Signal-to-noise ratio: how loud the voice is next to what's left of the noise
 
@@ -71,7 +73,7 @@ x = 2 * ones(1, 5);
 y = [3 1 3 1 3];
 x_hat = conv(y, ones(1, 3) / 3, 'same');
 
-err = norm(x - x_hat)
+err = norm(x - x_hat)         % Euclidean norm of the error vector
 
 err =
     1.1055
@@ -93,7 +95,7 @@ x = np.full(5, 2.0)
 y = np.array([3.0, 1, 3, 1, 3])
 x_hat = conv_same(y, np.ones(3) / 3)
 
-err = np.linalg.norm(x - x_hat)
+err = np.linalg.norm(x - x_hat)  # Euclidean norm of the error vector
 snr_db = 10 * np.log10(np.linalg.norm(x) ** 2 / err ** 2)
 print(round(err, 4))  # 1.1055
 print(round(snr_db, 4))  # 12.1388
@@ -101,9 +103,7 @@ print(round(snr_db, 4))  # 12.1388
 
 </CodeTabs>
 
-<Callout tone="sky" label="The same numbers train AI">
-Dividing the squared error $\lVert x - \hat{x} \rVert^2$ by the sample count $N$ gives the [mean squared error](/courses/computational-mathematics/derivatives-and-curve-fitting#derivatives), $\frac{1}{N}\sum_n (x(n) - \hat{x}(n))^2$. Most machine learning models minimise this loss while training. Speech-enhancement networks, such as the noise filters in [real-time calls](/courses/computer-networks/udp-and-ports), train on losses like this and report their results using SNR in decibels.
-</Callout>
+Dividing the squared error $\lVert x - \hat{x} \rVert^2$ by the sample count $N$ gives the [mean squared error](/courses/computational-mathematics/derivatives-and-curve-fitting#derivatives), $\frac{1}{N}\sum_n (x(n) - \hat{x}(n))^2$. Most machine learning models minimise this loss while training. Speech-enhancement networks, such as the noise filters in [real-time calls](/courses/computer-networks/udp-and-ports#why-use-an-unreliable-protocol), train on losses like this and report their results using SNR in decibels.
 
 ## The trade-off
 
@@ -120,9 +120,7 @@ The signal below has slow waves, one sharp spike and one fast burst. Increase $M
 
 <FilterPlayground />
 
-The small chart underneath runs the filter for every $M$ from 1 to 61 and plots the SNR. At small $M$, increasing $M$ removes more noise than it blurs the signal, so $\lVert x - \hat{x} \rVert$ falls and the SNR rises. Past the peak, the window is wide enough to flatten the spike and the fast burst. Each increase in $M$ then blurs the clean signal more than it cuts the remaining noise, so the SNR falls. The violet dot marks the best $M$ for this signal and noise level. When you raise the noise strength $\sigma$, that peak moves to the right: heavier noise makes a wider window worth the extra blur.
-
-**Finding that peak, and explaining why it sits there, is the core of the project.**
+The small chart underneath runs the filter for every $M$ from 1 to 61 and plots the SNR. At small $M$, increasing $M$ removes more noise than it blurs the signal, so $\lVert x - \hat{x} \rVert$ falls and the SNR rises. Past the peak, the window is wide enough to flatten the spike and the fast burst. Each increase in $M$ then blurs the clean signal more than it cuts the remaining noise, so the SNR falls. The violet dot marks the best $M$ for this signal and noise level, and when you raise the noise strength $\sigma$, that peak moves to the right because heavier noise makes a wider window worth the extra blur.
 
 ## Hear it
 
@@ -137,8 +135,8 @@ At small $M$, the hiss fades while the voice stays clear. At $M = 60$, the hiss 
 You now have every piece. Here is the full project to run on a real recording.
 
 1. **Record yourself** saying a short sentence, about 3 seconds, and load it as a vector `x`. If the file is stereo (2 columns), keep the first column: in MATLAB use `if size(x, 2) > 1, x = x(:, 1); end`, or in Python use `x = x[:, 0] if x.ndim > 1 else x` (checking dimensions prevents an indexing error on mono recordings).
-2. **Add noise** with a fixed seed: `rng(42); y = x + sigma * randn(size(x));`. Start with $\sigma$ around 0.05; recordings are quieter than the examples here.
-3. **Filter** with `x_hat = conv(y, ones(1, M) / M, 'same')` for every $M$ from 1 to 61.
+2. **Add noise** with a fixed seed: in MATLAB use `rng(42); y = x + sigma * randn(size(x));`, or in Python use `rng = np.random.default_rng(42); y = x + sigma * rng.standard_normal(x.shape)`. Start with $\sigma$ around 0.05; recordings are quieter than the examples here.
+3. **Filter** with `x_hat = conv(y, ones(1, M) / M, 'same')` in MATLAB or `x_hat = conv_same(y, np.ones(M) / M)` in Python for every $M$ from 1 to 61.
 4. **Measure** the error norm and the SNR for each $M$, and plot SNR against $M$.
 5. **Find the best $M$** and listen at the best $M$, at a much smaller one and at a much larger one. In MATLAB, use `sound(x_hat, Fs)`. In Python, save with `sf.write('filtered.wav', x_hat, Fs)` to play in your audio player, or use `IPython.display.Audio(x_hat, rate=Fs)` in a notebook.
 6. **Explain** the shape of the curve in your own words, using the $\sqrt{M}$ rule from the [noise lesson](/courses/computational-mathematics/noise-and-averaging#why-averaging-neighbours-removes-noise) and the spike example from the [convolution lesson](/courses/computational-mathematics/averaging-is-convolution#what-just-happened).

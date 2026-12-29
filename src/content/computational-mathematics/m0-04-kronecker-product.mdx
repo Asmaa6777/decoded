@@ -7,7 +7,7 @@ The ordinary matrix product needs sizes that fit together. The **Kronecker produ
 
 ## The definition
 
-If $A$ is $m$-by-$n$ and $B$ is $p$-by-$q$, then $A \otimes B$ is $mp$-by-$nq$. Each entry of $A$ scales one whole copy of $B$:
+Each entry of $A$ scales one whole copy of $B$. If $A$ is $m$-by-$n$ and $B$ is $p$-by-$q$, then $A \otimes B$ is $mp$-by-$nq$:
 
 $$
 A \otimes B =
@@ -63,7 +63,7 @@ print([[a * b for a in rp for b in rq] for rp in P for rq in Q])  # [[0, 5, 0, 1
 
 ## Order changes the pattern
 
-`kron(A, B)` and `kron(B, A)` have the same size and the same entries, in a different arrangement. Using the [identity matrix](/courses/computational-mathematics/multiplying-matrices#the-identity-matrix) makes this easy to see. With $X = \begin{bmatrix}1 & 2\\3 & 4\end{bmatrix}$ and `I = eye(2)`:
+$A \otimes B$ and $B \otimes A$ have the same size and the same entries, arranged differently. Using the [identity matrix](/courses/computational-mathematics/multiplying-matrices#the-identity-matrix) $I$ makes this easy to see with $X = \begin{bmatrix}1 & 2\\3 & 4\end{bmatrix}$:
 
 <CodeTabs>
 
@@ -97,13 +97,13 @@ print(np.kron(I, X).tolist())  # [[1, 2, 0, 0], [3, 4, 0, 0], [0, 0, 1, 2], [0, 
 
 </CodeTabs>
 
-`kron(I, X)` repeats $X$ down the diagonal. Each 1 on the diagonal of $I$ places a full copy of $X$, and each 0 places a block of zeros. `kron(X, I)` spreads the entries of $X$ apart. Each entry of $X$ scales a copy of $I$, which has numbers only on its diagonal. Matrices of zeros and ones are the usual way to make repeated copies like this.
+$I \otimes X$ repeats $X$ down the diagonal. Each 1 on the diagonal of $I$ places a full copy of $X$, and each 0 places a block of zeros. $X \otimes I$ spreads the entries of $X$ apart. Each entry of $X$ scales a copy of $I$, which has numbers only on its diagonal. Matrices of zeros and ones are the usual way to make repeated copies like this.
 
 <Callout tone="orange" label="Common mistake">
-Treating `kron(A, B)` and `kron(B, A)` as the same matrix, or mixing up which one gets copied. The second argument is the block that gets copied; the first argument's entries are the scale factors. Check with the top-left block: in `kron(A, B)` it's $a_{11}B$.
+Treating $A \otimes B$ and $B \otimes A$ as the same matrix, or mixing up which one gets copied. The second argument is the block that gets copied; the first argument's entries are the scale factors. Check with the top-left block: in $A \otimes B$ it's $a_{11}B$.
 </Callout>
 
-A bigger identity makes more copies. `kron(eye(4), B)` puts four copies of a 2-by-2 block down the diagonal of an 8-by-8 matrix, with zeros everywhere else. Multiply it by a vector of 8 numbers and rows 1 and 2 only use entries 1 and 2, rows 3 and 4 only use entries 3 and 4, and so on. So the big matrix behaves like four separate copies of the same 2-by-2 matrix, each working on its own pair of numbers:
+A bigger identity makes more copies. $I_4 \otimes B$ puts four copies of a 2-by-2 block down the diagonal of an 8-by-8 matrix, with zeros everywhere else. Multiply it by a vector of 8 numbers and rows 1 and 2 only use entries 1 and 2, rows 3 and 4 only use entries 3 and 4, and so on. So the big matrix behaves like four separate copies of the same 2-by-2 matrix, each working on its own pair of numbers:
 
 <CodeTabs>
 
@@ -137,19 +137,24 @@ print(K[2].tolist())  # [0, 0, 1, -1, 0, 0, 0, 0]
 
 ## Using it without building it
 
-Because the result grows so fast, real code often avoids building a Kronecker product at all. Often you only need to multiply it by a vector, and for that there's a shortcut.
+Because the result grows so fast, real code often avoids building a Kronecker product at all. Usually you only need to multiply it by a vector, and for that there's a shortcut.
 
-Take two 2-by-2 matrices $S$ and $T$, so $T \otimes S$ is 4-by-4, and a vector $x$ with 4 entries. Cut $x$ into two pieces of 2 entries and stand them side by side as the columns of a 2-by-2 matrix $X$. The opposite step, stacking the columns of $X$ back into one long column, is called `vec`, and MATLAB writes it `X(:)`. Then
+Take two 2-by-2 matrices $S$ and $T$, so $T \otimes S$ is 4-by-4, and a vector $x$ with 4 entries. Cut $x$ into two pieces of 2 entries and stand them side by side as the columns of a 2-by-2 matrix $X$. The opposite step, stacking the columns of $X$ back into one long column, is called `vec`. Then
 
 $$
 (T \otimes S)\,\operatorname{vec}(X) = \operatorname{vec}(S X T^T)
 $$
 
-so two ordinary products with the small matrices do the work of one product with the big one. Watch the order: $S$ is written second in $T \otimes S$, but it's the one that multiplies $X$ from the left. Written as loops, the right-hand side is "multiply every column of $X$ by $S$, transpose, multiply every column by $T$, transpose back". The loops overwrite `X` as they go, so the comments say what it holds after each step:
+so two ordinary products with the small matrices do the work of one product with the big one. Notice the order: $S$ is written second in $T \otimes S$, yet it multiplies $X$ from the left, while $T^T$ multiplies from the right.
+
+<Callout tone="orange" label="Common mistake">
+Reversing $S$ and $T$ in the shortcut, or forgetting the transpose on $T$. In $(T \otimes S)\operatorname{vec}(X) = \operatorname{vec}(S X T^T)$, the right factor $S$ sits on the left of $X$, and the left factor $T$ sits transposed on the right.
+</Callout>
 
 <CodeTabs>
 
 ```matlab
+% MATLAB writes vec(X) as X(:). The loops below overwrite X in place:
 S = [1 2; 3 4];
 T = [0 1; 1 1];
 X = [1 2; 3 4];
@@ -194,7 +199,7 @@ $$
 (A \otimes B)^{-1} = A^{-1} \otimes B^{-1}
 $$
 
-so inverting two small matrices replaces inverting a huge one. (The [inverse](/courses/computational-mathematics/determinants-and-inverses#the-inverse) of a matrix is the matrix that undoes it; it's the last lesson of this module.) **Gaussian processes** are models that give an error range with each prediction. They use the same shortcut on data laid out on a grid, such as images or measurements over space and time. For that kind of data, their covariance matrix often splits into a Kronecker product.
+so inverting two small matrices replaces inverting a huge one. (The [inverse](/courses/computational-mathematics/determinants-and-inverses#the-inverse) of a matrix is the matrix that undoes it.) **Gaussian processes** are models that give an error range with each prediction. They use the same shortcut on data laid out on a grid, such as images or measurements over space and time. For that kind of data, their covariance matrix often splits into a Kronecker product.
 
 ## Where you'll meet this
 

@@ -3,27 +3,28 @@ import { MatMulVisualizer, LinearMapGrid } from "@/components/mdx/MatrixVisualiz
 
 # Multiplying Matrices
 
-Addition works entry by entry, so you might expect multiplication to do the same. It doesn't. The definition looks strange at first. The animation at the end of this lesson shows why it has to work this way.
+Addition works entry by entry, so why doesn't matrix multiplication do the same? When you chain two linear steps together, such as rotating points and then stretching them, or predicting outputs for a batch of inputs from learned weights, the combined rule multiplies rows by columns.
 
 ## The rule
 
-The **matrix product** $C = AB$ exists when $A$ has as many columns as $B$ has rows. If $A$ is $m$-by-$p$ and $B$ is $p$-by-$n$, then $C$ is $m$-by-$n$:
+The **matrix product** $C = AB$ exists when $A$ has as many columns as $B$ has rows. If $A$ is $m$-by-$p$ and $B$ is $p$-by-$n$, then $C$ is $m$-by-$n$. Entry $(i, j)$ of the answer is the [dot product](/courses/computational-mathematics/transpose-and-products#the-dot-product) of **row $i$ of $A$** with **column $j$ of $B$**:
 
 $$
 \begin{aligned} c_{ij} &= a_{i1}b_{1j} + a_{i2}b_{2j} + \cdots + a_{ip}b_{pj} \\ &= \sum_{k=1}^{p} a_{ik}b_{kj} \end{aligned}
 $$
 
-In words: entry $(i, j)$ of the answer is the [dot product](/courses/computational-mathematics/transpose-and-products#the-dot-product) of **row $i$ of $A$** with **column $j$ of $B$**. That's why the inner sizes must match. A dot product needs two lists of the same length, and here both a row of $A$ and a column of $B$ have $p$ entries. The symbol $\sum_{k=1}^{p}$ is shorthand for "add up the terms for $k = 1, 2, \dots, p$".
+Because a dot product needs two lists of the same length, a row of $A$ and a column of $B$ must both have $p$ entries. The symbol $\sum_{k=1}^{p}$ is shorthand for "add up the terms for $k = 1, 2, \dots, p$".
 
 To check sizes quickly, write them side by side: $(m \times \underline{p})(\underline{p} \times n)$. The two inside numbers must match, and the two outside numbers give the answer's size. A common mistake is to assume the answer has the same size as $A$. A 2-by-3 times a 3-by-2 gives a 2-by-2. Step through it:
 
 <MatMulVisualizer />
 
-The code panel shows the rule as two loops, one over rows and one over columns. Inside, `A(i,:)` is all of row $i$ (the colon stands for "every column") and `B(:,j)` is all of column $j$. So `A(i,:) * B(:,j)` is a row times a column, and each entry is one dot product. MATLAB's single asterisk does the same work and is far faster than the loop:
+Multiplying the same two matrices in opposite orders gives completely different answers:
 
 <CodeTabs>
 
 ```matlab
+% * is the matrix product; .* multiplies entry by entry
 A = pascal(3);
 B = magic(3);
 X = A * B
@@ -126,7 +127,7 @@ print((B @ A).tolist())  # [[13, 1, 22], [-5, 5, -16], [5, 5, 2]]
 </CodeTabs>
 
 <Callout tone="orange" label="Order matters">
-Compare `X = A * B` and `Y = B * A` from the `pascal` and `magic` example above. They use the same two matrices, but only one entry is the same. Matrix multiplication is **not commutative**, so $AB$ and $BA$ are usually different, and one of them may not exist at all. Use `.*` when you want entry-by-entry multiplication instead.
+Compare $AB$ and $BA$ from the `pascal` and `magic` example above. They use the same two matrices, yet only one entry is the same. Matrix multiplication is **not commutative**, so $AB$ and $BA$ are usually different, and one of them may not exist at all.
 </Callout>
 
 This one operation is most of the arithmetic in machine learning. A **linear model** gives each feature a weight and predicts by adding up feature times weight, which is a dot product. Put the examples in the rows of $X$ and the weights in a column $w$. Then one product, $\hat{y} = Xw$, predicts every example at once. The hat on $\hat{y}$ (read "y-hat") is the usual mark for a prediction, as opposed to the true value $y$. Here, three examples with two features each:
@@ -169,11 +170,12 @@ $$
 \end{aligned}
 $$
 
-`eye(n)` builds the $n$-by-$n$ one. `eye(m, n)` builds a rectangular version: an $m$-by-$n$ matrix with ones along the main diagonal until it reaches an edge. For example, `eye(2, 3)` is $\begin{bmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \end{bmatrix}$.
+The identity function builds a square $n$-by-$n$ matrix with one size argument, or a rectangular $m$-by-$n$ matrix with ones along the main diagonal until it reaches an edge. For example, a 2-by-3 identity matrix is $\begin{bmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \end{bmatrix}$.
 
 <CodeTabs>
 
 ```matlab
+% eye(n) builds n-by-n; eye(m, n) builds rectangular m-by-n
 A = pascal(3);
 isequal(A * eye(3), A)   % logical 1 is MATLAB's way of printing "true"
 
@@ -229,7 +231,7 @@ print(np.array_equal(W2 @ (W1 @ x), (W2 @ W1) @ x))  # True
 
 </CodeTabs>
 
-The number labelled det is the factor by which the map scales area. It gets [its own lesson](/courses/computational-mathematics/determinants-and-inverses) later in this module.
+The number labelled det is the factor by which the map scales area. It gets [its own lesson](/courses/computational-mathematics/determinants-and-inverses#what-the-determinant-measures) in this module.
 
 ## Where you'll meet this
 

@@ -7,10 +7,7 @@ Modular arithmetic has no fractions, so how do you divide? You multiply by a **m
 
 ## When an inverse exists
 
-If $\gcd(a, n) = 1$, the equation $a \cdot x \equiv b \pmod n$ has a solution, and it's unique modulo $n$. So $a$ has an inverse exactly when it's [coprime](/courses/computational-mathematics/divisibility-and-euclid#greatest-common-divisor) to $n$:
-
-- **Existence:** By Bézout's identity, $\gcd(a, n) = 1$ implies integers $x$ and $y$ satisfy $ax + ny = 1$. Reducing modulo $n$ eliminates $ny$ ($ny \equiv 0$), leaving $a \cdot x \equiv 1 \pmod n$.
-- **Uniqueness:** Suppose two integers satisfy $a x_1 \equiv a x_2 \equiv 1 \pmod n$. Then $a(x_1 - x_2) \equiv 0 \pmod n$, so $n \mid a(x_1 - x_2)$. Because $\gcd(a, n) = 1$, $n$ shares no factors with $a$. That forces $n \mid (x_1 - x_2)$, proving $x_1 \equiv x_2 \pmod n$ under the [equivalence relation](/courses/discrete-mathematics/relations#equivalence-relations).
+If $\gcd(a, n) = 1$, the equation $a \cdot x \equiv b \pmod n$ has a solution, and it's unique modulo $n$. So $a$ has an inverse exactly when it's [coprime](/courses/computational-mathematics/divisibility-and-euclid#greatest-common-divisor) to $n$. As the extended Euclidean algorithm below proves, $\gcd(a, n) = 1$ guarantees integers $x$ and $y$ with $ax + ny = 1$; reducing modulo $n$ drops $ny$ and leaves $a \cdot x \equiv 1 \pmod n$. And that inverse is unique modulo $n$: if $a x_1 \equiv a x_2 \equiv 1 \pmod n$, then $n \mid a(x_1 - x_2)$, and because $\gcd(a, n) = 1$, $n$ must divide $x_1 - x_2$, so $x_1 \equiv x_2 \pmod n$ under the [equivalence relation](/courses/discrete-mathematics/relations#equivalence-relations).
 
 For example, 2 has no inverse modulo 4, because $2x$ is always even and can't equal 1 modulo an even number.
 
@@ -36,7 +33,7 @@ To find $x$ and $y$, run [Euclid's algorithm](/courses/computational-mathematics
 | 4 | $5 = 1 \cdot 3 + 2$ | $2 = 5 - 1 \cdot 3$ | $(-7 \cdot 130 + 15 \cdot 61) - 1(8 \cdot 130 - 17 \cdot 61)$ | $2 = -15(130) + 32(61)$ |
 | 5 | $3 = 1 \cdot 2 + 1$ | $1 = 3 - 1 \cdot 2$ | $(8 \cdot 130 - 17 \cdot 61) - 1(-15 \cdot 130 + 32 \cdot 61)$ | $1 = 23(130) - 49(61)$ |
 
-Thus $x = 23$ and $y = -49$ solve $130x + 61y = 1$. Check: $130 \cdot 23 + 61 \cdot (-49) = 2990 - 2989 = 1$.
+So $x = 23$ and $y = -49$ solve $130x + 61y = 1$. Check: $130 \cdot 23 + 61 \cdot (-49) = 2990 - 2989 = 1$.
 
 <ExtendedEuclidVisualizer />
 
@@ -76,11 +73,12 @@ $$
 
 Now look at this equation modulo 61. The second term is a multiple of 61, so it vanishes and leaves $17 \cdot 18 \equiv 1 \pmod{61}$. So the inverse of 17 is 18.
 
-MATLAB returns the coefficients if you ask for three outputs from `gcd`:
+Built-in functions find the inverse in one call:
 
 <CodeTabs>
 
 ```matlab
+% Ask gcd for three outputs to get x and y in a*x + b*y = g
 [g, x, y] = gcd(17, 61)    % g = 1, x = 18, y = -5
 inverse = mod(x, 61)       % 18
 ```
@@ -92,9 +90,7 @@ print(pow(17, -1, 61))  # 18
 
 </CodeTabs>
 
-<Callout tone="sky" label="Negative answers are fine">
-If $x$ comes out negative, take `mod(x, n)`. For example, if $x = -5$ with $n = 18$, the same inverse is $13$.
-</Callout>
+If the coefficient $x$ from the extended Euclidean algorithm comes out negative, reduce it modulo $n$ to get a positive residue between $0$ and $n - 1$. For example, solving $11x \equiv 1 \pmod{26}$ can return $x = -7$ (since $11(-7) + 26(3) = 1$), and $-7 \bmod 26 = 19$.
 
 Division modulo a prime protects sensitive training workflows in machine learning. In **federated learning**, thousands of mobile devices train a shared model without transmitting raw user data. Each device sends only model parameter updates. **Secure aggregation** makes sure the server learns only the sum of these updates, never an individual update. To tolerate devices dropping offline during training, these systems use **Shamir secret sharing**.
 
@@ -125,9 +121,11 @@ print(secret)  # 23
 </CodeTabs>
 
 <Callout tone="orange" label="Common errors">
-- **Seeking an inverse when $\gcd(a, n) \ne 1$:** An inverse exists *only* when $a$ and $n$ are coprime. For instance, $6$ has no inverse modulo $26$ because $\gcd(6, 26) = 2 \ne 1$. In Python, `pow(6, -1, 26)` raises a `ValueError: base is not invertible for the given modulus`.
-- **Sign slips during back-substitution:** When substituting expressions into parentheses, watch for double negatives. For example, $17 - 1(61 - 3 \cdot 17) = 17 - 61 + 3 \cdot 17 = -1(61) + 4(17)$, not $+2(17)$.
-- **Using floating-point division:** Writing `1 / a % n` computes [floating-point](/courses/logic-design/codes-and-floating-point#floating-point-very-large-and-very-small-numbers) division first and destroys integer precision. Always use the extended Euclidean algorithm or `pow(a, -1, n)`.
+An inverse exists *only* when $\gcd(a, n) = 1$. For instance, $6$ has no inverse modulo $26$ because $\gcd(6, 26) = 2 \ne 1$, and asking Python for `pow(6, -1, 26)` raises a `ValueError`.
+
+Watch for sign slips during back-substitution when parentheses have a minus sign in front: $17 - 1(61 - 3 \cdot 17) = 17 - 61 + 3 \cdot 17 = -1(61) + 4(17)$, not $+2(17)$.
+
+Never write `1 / a % n`: that performs [floating-point](/courses/logic-design/codes-and-floating-point#floating-point-very-large-and-very-small-numbers) division and loses integer exactness. Always use the extended Euclidean algorithm or `pow(a, -1, n)`.
 </Callout>
 
 ## Where you'll meet this

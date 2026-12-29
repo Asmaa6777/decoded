@@ -3,7 +3,7 @@ import { DiscreteLogSearch, DiffieHellmanVisualizer } from "@/components/mdx/Num
 
 # Discrete Logarithms
 
-The [previous lesson](/courses/computational-mathematics/fast-exponentiation) showed that $a^k \bmod p$ computes quickly. This lesson examines the inverse problem: finding $k$ when given the result. No fast general algorithm is known on classical computers, and public-key cryptography relies on that one-way gap.
+Computing [$a^k \bmod p$](/courses/computational-mathematics/fast-exponentiation) takes milliseconds even for a 2048-bit prime. Going backward to recover the exponent $k$ from the answer has no known fast algorithm on classical computers, and public-key cryptography relies on that one-way gap.
 
 ## Logarithms, modulo a prime
 
@@ -28,7 +28,7 @@ $$
 
 This exponent $k$ is the **discrete logarithm** of $b$ for the base $a$ modulo $p$, denoted $\log_a(b)$ or the **index** $\operatorname{ind}_a(b)$. (Because $a^0 \equiv a^{p-1} \equiv 1 \pmod p$, discrete logarithms can be chosen from $\{0, 1, \dots, p - 2\}$ or $\{1, 2, \dots, p - 1\}$. Tables often set $\log_a(1) = p - 1$.)
 
-Standard logarithm rules remain valid, but exponents reduce modulo $\phi(p) = p - 1$, [Euler's totient](/courses/computational-mathematics/primality-and-the-totient#eulers-totient-function) of $p$, instead of modulo $p$. Why? Powers cycle every $p - 1$ steps by Fermat's Little Theorem ($a^{p-1} \equiv 1 \pmod p$). Multiplying two values adds their exponents:
+Standard logarithm rules remain valid, though exponents reduce modulo $\phi(p) = p - 1$, [Euler's totient](/courses/computational-mathematics/primality-and-the-totient#eulers-totient-function) of $p$, not modulo $p$. Why? Powers cycle every $p - 1$ steps by Fermat's Little Theorem ($a^{p-1} \equiv 1 \pmod p$). Multiplying two values adds their exponents:
 
 $$
 \begin{aligned}
@@ -85,10 +85,7 @@ Pick a base and a target modulo 19. Chords jump across the circle without a smoo
 
 Modulo 19, the search is small enough to finish by hand. Searching for $b = 11$ with base $a = 2$ gives $2^{12} \equiv 11 \pmod{19}$, so $\log_2(11) = 12$.
 
-For larger numbers, brute force tests successive powers:
-
-- **$\log_3(37) \pmod{101}$:** testing powers of 3 finds $3^{24} \equiv 37 \pmod{101}$, giving the discrete logarithm $k = 24$.
-- **$\log_{63}(1454) \pmod{2017}$:** testing powers of 63 modulo the prime 2017 finds $63^{245} \equiv 1454 \pmod{2017}$, giving $k = 245$.
+For larger numbers, brute force tests successive powers. Testing powers of 3 gives $3^{24} \equiv 37 \pmod{101}$ (so $\log_3(37) = 24$), and testing powers of 63 modulo the prime 2017 gives $63^{245} \equiv 1454 \pmod{2017}$ (so $\log_{63}(1454) = 245$).
 
 For primes with hundreds of digits, [linear search](/courses/algorithm-design-and-analysis/linear-and-binary-search) is impossible. Algorithms like baby-step giant-step and index calculus beat brute force, yet they are still far too slow for cryptographic key sizes.
 
@@ -194,10 +191,7 @@ print(pow(pow(a, y, p), x, p) == pow(pow(a, x, p), y, p))  # True
 
 </CodeTabs>
 
-AI systems depend on this one-way street for protection, even though no model ever computes a discrete log:
-
-- **Secure aggregation.** Phones participating in federated learning use Diffie-Hellman to establish pairwise random masks. Each pair of masks cancels out in the aggregate sum, allowing the server to record the total update without seeing individual contributions.
-- **Signed models.** Downloading pretrained weights requires trusting binary files. A digital signature, built on this asymmetric arithmetic, verifies publisher identity and proves that no one has modified the weights.
+AI systems depend on this one-way street for protection, even though no model ever computes a discrete log. In federated learning, phones use Diffie-Hellman for secure aggregation, cancelling out pairwise masks in the aggregate sum so the server never sees individual updates. Downloading pretrained weights also relies on digital signatures built on this arithmetic to verify the publisher and prove no one altered the model file.
 
 Neural network training works the opposite way. Gradient descent relies on smooth functions where small input adjustments produce small output changes. On the modular ring, powers jump unpredictably without an underlying slope. That absence of smooth gradients prevents continuous optimizers from learning discrete logarithms.
 
@@ -206,9 +200,11 @@ Neural network training works the opposite way. Gradient descent relies on smoot
 There's a second problem of this kind, **integer factorization**: given a [composite](/courses/computational-mathematics/primes-and-the-sieve#prime-and-composite) number $N$, find integers $p$ and $q$ with $p \cdot q = N$. Multiplying is easy, but factoring a product of two large primes is not. RSA depends on this one, in the same way that Diffie-Hellman depends on discrete logs.
 
 <Callout tone="orange" label="Common errors">
-- **Reducing discrete logarithms modulo $p$:** Exponents and logarithms operate in modular arithmetic modulo $\phi(p) = p - 1$, not modulo $p$. For example, adding two discrete logarithms requires reducing modulo $p - 1$.
-- **Attempting continuous logarithms:** Using standard math `log(b) / log(a)` fails completely in modular arithmetic. Continuous logarithms require smooth, monotonic curves; modular powers jump pseudo-randomly over the residues $\{0, 1, \dots, p - 1\}$ (often written $\mathbb{Z}_p$).
-- **Swapping base and target:** In $\log_a(b) = k$, $a$ is the base that is raised to the power $k$, and $b$ is the target value ($a^k \equiv b \pmod p$). Confusing them with $\log_b(a)$ or evaluating $a^b \pmod p$ yields unrelated numbers.
+Exponents and discrete logarithms operate modulo $\phi(p) = p - 1$, not modulo $p$: when adding two discrete logarithms, reduce the sum modulo $p - 1$.
+
+Standard continuous logarithms like `log(b) / log(a)` fail completely here because modular powers jump unpredictably across $\{1, 2, \dots, p - 1\}$ rather than following a smooth curve.
+
+Also keep base and target in order: in $\log_a(b) = k$, $a$ is the base raised to $k$ and $b$ is the target ($a^k \equiv b \pmod p$). Swapping them into $\log_b(a)$ or $a^b \bmod p$ gives unrelated numbers.
 </Callout>
 
 ## Where you'll meet this

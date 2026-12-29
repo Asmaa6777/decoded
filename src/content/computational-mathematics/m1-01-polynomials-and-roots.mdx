@@ -3,7 +3,7 @@ import { PolynomialExplorer } from "@/components/mdx/PolynomialVisualizers";
 
 # Polynomials and Their Roots
 
-MATLAB has no special polynomial type. A polynomial is just a [row vector](/courses/computational-mathematics/matrices-and-matlab#writing-a-matrix-down) of its **coefficients**, the numbers in front of each power of $x$, listed in descending powers: the highest power first, the constant last. So everything from the [matrix module](/courses/computational-mathematics/matrices-and-matlab) applies: a polynomial is data you can store, pass around and do arithmetic on.
+Curves, trajectories, and model outputs often bend rather than follow a straight line. To evaluate them, find where they hit zero, or fit them to data, you can store a polynomial as a [row vector](/courses/computational-mathematics/matrices-and-matlab#writing-a-matrix-down) of its **coefficients**, the numbers in front of each power of $x$, listed from the highest power down to the constant. Because it's just a vector, everything from the [matrix module](/courses/computational-mathematics/matrices-and-matlab) applies.
 
 ## Writing one down
 
@@ -39,19 +39,19 @@ Missing powers still need a place. $x^3 - 2x - 5$ has no $x^2$ term, so its vect
 Leaving out the zero. `[1 -2 -5]` is $x^2 - 2x - 5$, a different polynomial, because every coefficient slides one power down. The length of the vector sets the degree, so it must be one more than the highest power.
 </Callout>
 
-The highest power is the polynomial's **degree**, and a vector of $n + 1$ numbers holds a polynomial of degree $n$. Many books and MATLAB's own help call it the **order** instead, so a "third order polynomial" is a cubic, degree 3. The letter doesn't matter either: $p(x)$ and $p(s)$ are written the same way, and engineering texts often use $s$.
+The highest power is the polynomial's **degree**, and a vector of $n + 1$ numbers holds a polynomial of degree $n$. Many books also call it the **order**, so a "third order polynomial" is a cubic, degree 3. The letter doesn't matter either: $p(x)$ and $p(s)$ are written the same way, and engineering texts often use $s$.
 
-Polynomials are also the oldest way to let a straight-line model follow a curve. A linear model can only fit $y = w_0 + w_1 x$, but add $x^2$ and $x^3$ as extra input columns and it fits a cubic. These **polynomial features** keep the model linear in its weights. The prediction $w_0 + w_1 x + w_2 x^2 + w_3 x^3$ is still each weight times a number, added up, even though its graph is curved. So the same solver still works. It's often the first thing to try when a straight line **underfits**, meaning it's too simple to follow the shape of the data.
+Polynomials are also the oldest way to let a straight-line model follow a curve. A [linear model](/courses/computational-mathematics/multiplying-matrices#the-rule) can only fit $y = w_0 + w_1 x$, yet adding $x^2$ and $x^3$ as extra input columns lets it fit a cubic. These **polynomial features** keep the model linear in its weights. The prediction $w_0 + w_1 x + w_2 x^2 + w_3 x^3$ is still each weight times a number, added up, even though its graph is curved. So the same solver still works. It's often the first thing to try when a straight line **underfits**, meaning it's too simple to follow the shape of the data.
 
 ## Roots
 
-A **root** is a value of $x$ where $p(x) = 0$, which is where the curve crosses the x-axis. `roots` returns them as a [column vector](/courses/computational-mathematics/matrices-and-matlab#writing-a-matrix-down), and `poly` goes the other way:
+A **root** is a value of $x$ where $p(x) = 0$, which is where the curve crosses the x-axis. One function finds the roots from the coefficients, and another rebuilds the polynomial from its roots:
 
 <CodeTabs>
 
 ```matlab
 p = [1 -2 -1 2];
-r = roots(p)      % -1, 2 and 1
+r = roots(p)      % returns a column vector: -1, 2 and 1
 
 p2 = poly(r)      % 1  -2  -1  2
 ```
@@ -67,7 +67,7 @@ print(np.round(np.poly([-1, 2, 1]), 6).tolist())  # [1.0, -2.0, -1.0, 2.0]
 
 </CodeTabs>
 
-These two are inverse functions, up to ordering, scaling and rounding error. Ordering, because `roots` may list the roots in any order. Scaling, because `poly` always returns a polynomial whose first coefficient is 1. The roots of $2x^2 - 2$ are $\pm 1$, but `poly` of those gives back $x^2 - 1$: the same roots, at half the size. Rounding, because the roots are computed in [floating point](/courses/logic-design/codes-and-floating-point#floating-point-very-large-and-very-small-numbers), so `poly` may return 1.9999999 where you expected 2.
+Root finding and polynomial rebuilding undo each other, except for three details: order, scale, and rounding. First, the list of roots can come back in any order. Second, rebuilding from roots always sets the leading coefficient to 1: the roots of $2x^2 - 2$ are $\pm 1$, so rebuilding gives $x^2 - 1$, which has the same roots at half the scale. Third, because roots run in [floating point](/courses/logic-design/codes-and-floating-point#floating-point-very-large-and-very-small-numbers), the rebuilt coefficients can hold tiny rounding noise like 1.9999999 in place of 2.
 
 Not every polynomial crosses the x-axis, though. Drag the sliders and watch the roots move. When the whole curve moves above the axis, the real roots disappear, and `roots` reports a complex pair instead:
 
@@ -81,7 +81,7 @@ Root finding is a central part of training a model, even though it's rarely call
 
 ## Evaluating
 
-`polyval(p, 3)` works out $p(3) = 27 - 18 - 3 + 2 = 8$:
+To compute $p(3) = 27 - 18 - 3 + 2 = 8$:
 
 <CodeTabs>
 
@@ -112,7 +112,7 @@ print(polyval([1, -2, -1, 2], 3))  # 8
 
 ## Evaluating at a matrix
 
-`polyvalm` puts a square matrix where $x$ was. Its powers are [matrix products](/courses/computational-mathematics/multiplying-matrices#the-rule), so $X^3$ means $X \cdot X \cdot X$, not each entry cubed. The constant term has to become a matrix as well, so it's multiplied by the [identity](/courses/computational-mathematics/multiplying-matrices#the-identity-matrix):
+You can also substitute a square matrix $X$ where $x$ was, forming a **matrix polynomial**. Its powers are [matrix products](/courses/computational-mathematics/multiplying-matrices#the-rule), so $X^3$ means $X \cdot X \cdot X$, not each entry cubed. The constant term must become a matrix of the same size, so it's multiplied by the [identity matrix](/courses/computational-mathematics/multiplying-matrices#the-identity-matrix):
 
 $$
 \begin{aligned} p(x) &= x^3 - 2x - 5 \\ \text{becomes}\quad p(X) &= X^3 - 2X - 5I \end{aligned}
@@ -121,6 +121,7 @@ $$
 <CodeTabs>
 
 ```matlab
+% polyvalm(p, X) evaluates the matrix polynomial using matrix powers
 p = [1 0 -2 -5];
 X = [2 4 5; -1 0 3; 7 1 5];
 Y = polyvalm(p, X)
@@ -144,9 +145,13 @@ print(Y.tolist())  # [[377, 179, 439], [111, 81, 136], [490, 253, 639]]
 
 </CodeTabs>
 
-This differs from `polyval(p, X)`, which evaluates the polynomial separately on each entry. With $p(x) = x^2$ and $X = \begin{bmatrix} 1 & 1 \\ 0 & 1 \end{bmatrix}$, `polyvalm` gives $X \cdot X = \begin{bmatrix} 1 & 2 \\ 0 & 1 \end{bmatrix}$, while `polyval` squares each entry and gives $X$ back unchanged, because $1^2 = 1$ and $0^2 = 0$.
+Evaluating a matrix polynomial differs from evaluating $p$ entry by entry on $X$. With $p(x) = x^2$ and $X = \begin{bmatrix} 1 & 1 \\ 0 & 1 \end{bmatrix}$, the matrix polynomial gives $X \cdot X = \begin{bmatrix} 1 & 2 \\ 0 & 1 \end{bmatrix}$, while evaluating entry by entry squares each entry individually and gives $X$ back unchanged, because $1^2 = 1$ and $0^2 = 0$.
 
-Matrices and polynomials meet again in **eigenvalues**, the factors by which a matrix stretches the directions it doesn't turn. They're the roots of a polynomial built from the matrix, its **characteristic polynomial**, which `poly` returns when you give it a square matrix:
+<Callout tone="orange" label="Common mistake">
+Cubing each entry instead of multiplying the matrix by itself, or forgetting the identity matrix $I$ on the constant term. Writing `X.^3 - 2*X - 5` computes entrywise powers and subtracts 5 from every cell, whereas $p(X)$ needs matrix multiplication $X^3$ and subtracts $5I$ only along the main diagonal.
+</Callout>
+
+Matrices and polynomials meet again in **eigenvalues**, the factors by which a matrix stretches the directions it doesn't turn. They're the roots of a polynomial built from the matrix, its **characteristic polynomial**:
 
 <CodeTabs>
 

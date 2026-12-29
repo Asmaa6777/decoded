@@ -18,7 +18,7 @@ export const learningPaths: LearningPath[] = [
   {
     slug: "algorithms",
     title: "Algorithms in depth",
-    description: "From proofs and counting to your first sort and the core data structures, then hashing, balanced trees, dynamic programming and P vs NP.",
+    description: "From proofs and counting to your first sort, core data structures, matrices, number theory and cryptography, then hashing, balanced trees, dynamic programming and P vs NP.",
     courses: ["discrete-mathematics", "algorithm-design-and-analysis", "data-structures", "computational-mathematics", "advanced-algorithms"],
   },
   {

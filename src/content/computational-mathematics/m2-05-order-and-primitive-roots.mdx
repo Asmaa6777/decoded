@@ -19,7 +19,7 @@ $$
 \phi(n) = q \cdot k + r, \qquad 0 \le r < k
 $$
 
-Then $a^{\phi(n)} = a^{qk + r} = (a^k)^q \cdot a^r \equiv 1^q \cdot a^r = a^r \pmod n$. Euler's theorem gives $a^{\phi(n)} \equiv 1 \pmod n$, so $a^r \equiv 1 \pmod n$. Because $k$ is the smallest positive exponent yielding 1, and $0 \le r < k$, the remainder must be zero ($r = 0$). Therefore $k \mid \phi(n)$.
+Then $a^{\phi(n)} = a^{qk + r} = (a^k)^q \cdot a^r \equiv 1^q \cdot a^r = a^r \pmod n$. Euler's theorem gives $a^{\phi(n)} \equiv 1 \pmod n$, so $a^r \equiv 1 \pmod n$. Because $k$ is the smallest positive exponent that gives 1, and $0 \le r < k$, the remainder must be zero ($r = 0$), so $k \mid \phi(n)$.
 
 Other standard names for $\operatorname{ord}_n(a)$ include:
 
@@ -52,7 +52,7 @@ $$
 
 The powers repeat in a cycle of length 3 ($7, 11, 1, 7, 11, \dots$), confirming $\operatorname{ord}_{19}(7) = 3$.
 
-Each power represents a transition on the ring below. The cycle closes once the sequence returns to 1:
+Each power is one step around the ring below. The cycle closes once the sequence returns to 1:
 
 <PowerCycleVisualizer />
 
@@ -133,7 +133,7 @@ $$
 \end{aligned}
 $$
 
-Because $7^{12} \equiv 1 \pmod{45}$, the order of 7 modulo 45 is 12, not 24. Therefore, 7 is not a primitive root of 45. (Modulo 45, no primitive roots exist at all: for every integer $a$ coprime to 45, $a^{12} \equiv 1 \pmod{45}$.)
+Because $7^{12} \equiv 1 \pmod{45}$, the order of 7 modulo 45 is 12, not 24. So 7 is not a primitive root of 45. (Modulo 45, no primitive roots exist at all: for every integer $a$ coprime to 45, $a^{12} \equiv 1 \pmod{45}$.)
 
 When primitive roots exist (such as modulo any prime $p$), there are exactly $\phi(\phi(p)) = \phi(p - 1)$ of them. Why? If $g$ is a primitive root, its power $g^k$ generates the entire cycle if and only if the exponent $k$ shares no common factors with the cycle length $p - 1$. The count of such coprime exponents is $\phi(p - 1)$. Modulo 7, there are $\phi(6) = \phi(2 \cdot 3) = 6 \cdot \frac{1}{2} \cdot \frac{2}{3} = 2$ primitive roots: 3 and 5. Modulo 19, there are $\phi(18) = 18 \cdot \frac{1}{2} \cdot \frac{2}{3} = 6$ primitive roots.
 
@@ -153,7 +153,7 @@ print([pow(5, k, 7) for k in range(1, 7)])  # [5, 4, 6, 2, 3, 1]
 
 </CodeTabs>
 
-That long cycle allows computers to generate pseudorandom numbers. Machine learning relies heavily on pseudorandom sequences: initial model weights, dataset [shuffling](/courses/discrete-mathematics/probability-and-expectation#random-variables-and-expectation), and dropout masks all come from a random number generator. A **Lehmer generator** produces this exact power sequence by repeatedly multiplying by $a$ modulo a prime. Choosing a primitive root for $a$ yields the maximum possible period before values repeat. Modulo 7, the full cycle has length $p - 1 = 6$, so generating 7 steps shows the sequence cycling back to 3:
+That long cycle allows computers to generate pseudorandom numbers. Machine learning relies heavily on pseudorandom sequences: initial model weights, dataset [shuffling](/courses/discrete-mathematics/probability-and-expectation#random-variables-and-expectation), and dropout masks all come from a random number generator. A **Lehmer generator** produces this exact power sequence by repeatedly multiplying by $a$ modulo a prime. Choosing a primitive root for $a$ gives the longest possible period before values repeat. Modulo 7, the full cycle has length $p - 1 = 6$, so generating 7 steps shows the sequence cycling back to 3:
 
 <CodeTabs>
 
@@ -250,12 +250,14 @@ print([a for a in range(1, 19) if order(a, 19) == 18])  # [2, 3, 10, 13, 14, 15]
 
 </CodeTabs>
 
-If $a$ is a primitive root of a prime $p$, the powers $a^1, a^2, \dots, a^{p-1}$ are distinct modulo $p$. They cover each element of $\{1, \dots, p - 1\}$ exactly once. The next lessons rely on this.
+If $a$ is a primitive root of a prime $p$, the powers $a^1, a^2, \dots, a^{p-1}$ are distinct modulo $p$. They cover each element of $\{1, \dots, p - 1\}$ exactly once. Discrete logarithms and Diffie-Hellman key exchange rely on this full cycle.
 
 <Callout tone="orange" label="Common errors">
-- **Testing only $a^{\phi(n)} \equiv 1$:** By Euler's theorem, $a^{\phi(n)} \equiv 1 \pmod n$ for *every* coprime $a$. To prove $a$ is a primitive root, you must verify that no *proper divisor* $d$ of $\phi(n)$ gives $a^d \equiv 1 \pmod n$.
-- **Confusing exponents with values:** If $\operatorname{ord}_n(a) = k$, then $a^x \equiv a^y \pmod n$ if and only if $x \equiv y \pmod k$. Exponents live modulo $k$, while the results live modulo $n$.
-- **Assuming all moduli have primitive roots:** Primitive roots exist only for $n = 2, 4, p^k, 2p^k$ (for odd primes $p$). Moduli like 8, 12, 15, and 45 have no primitive roots.
+Testing only $a^{\phi(n)} \equiv 1$ is not enough: Euler's theorem guarantees $a^{\phi(n)} \equiv 1 \pmod n$ for *every* coprime $a$. To prove $a$ is a primitive root, verify that no *proper divisor* $d$ of $\phi(n)$ gives $a^d \equiv 1 \pmod n$.
+
+Keep exponents and values in their own moduli. If $\operatorname{ord}_n(a) = k$, then $a^x \equiv a^y \pmod n$ exactly when $x \equiv y \pmod k$: exponents reduce modulo $k$, while results reduce modulo $n$.
+
+Finally, not every modulus has a primitive root. Primitive roots exist only for $n = 2, 4, p^k, 2p^k$ (for odd primes $p$), so moduli like 8, 12, 15, and 45 have none.
 </Callout>
 
 ## Where you'll meet this

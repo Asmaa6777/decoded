@@ -3,7 +3,7 @@ import { WaveCycle, ToneButtons, SamplingDemo } from "@/components/mdx/SignalVis
 
 # Project: Sound and Sampling
 
-This module is a project. Over four lessons you will build the math that cleans noise from a voice recording, then run it on your own voice. You do not need any background in audio to start. Everything uses ideas from earlier in this course: [vectors](/courses/computational-mathematics/matrices-and-matlab#writing-a-matrix-down), [norms](/courses/computational-mathematics/norms-and-trace) and [convolution](/courses/computational-mathematics/multiplying-and-dividing#convolution).
+You record a 3-second voice clip on a laptop microphone and hear fan hum and hiss underneath your words. Cleaning that clip without muffling your voice uses [vectors](/courses/computational-mathematics/matrices-and-matlab#writing-a-matrix-down), [norms](/courses/computational-mathematics/norms-and-trace) and [convolution](/courses/computational-mathematics/multiplying-and-dividing#convolution).
 
 <Callout tone="violet" label="The whole project in one question">
 How much noise can a moving-average convolution remove from a real voice recording, and how much does it cost the voice?
@@ -50,10 +50,10 @@ $$
 You must take *more* than 2 samples per cycle of the fastest wave you want to keep. Each cycle rises to a high point (a peak) and falls to a low point (a trough). Catching that up-and-down motion takes at least one sample near the top and one near the bottom. Even $F_s = 2f$ is too slow: if you sample a sine wave at the exact moments it crosses zero, every sample is 0 and the wave disappears.
 
 <Callout tone="orange" label="Common mistake">
-Confusing the wave's frequency $f$ with the sample rate $F_s$, because both are written in Hz. $f$ belongs to the sound in the air and tells how fast the wave vibrates. $F_s$ is set by the recorder and tells how often it measures. A 440 Hz note recorded at $F_s = 44{,}100$ Hz gives $44{,}100 / 440 \approx 100.2$ samples per cycle. Also watch the Nyquist factor of 2: keeping frequencies up to 20,000 Hz requires $F_s > 40{,}000$ Hz, not 20,000 Hz.
+Confusing the wave's frequency $f$ with the sample rate $F_s$, because both are written in Hz. $f$ belongs to the sound in the air and sets how fast the wave vibrates. $F_s$ is set by the recorder and determines how often it measures. A 440 Hz note recorded at $F_s = 44{,}100$ Hz gives $44{,}100 / 440 \approx 100.2$ samples per cycle. Also watch the Nyquist factor of 2: keeping frequencies up to 20,000 Hz requires $F_s > 40{,}000$ Hz, not 20,000 Hz.
 </Callout>
 
-That rule explains the number 44,100. Human hearing stops near 20,000 Hz, so recording it takes more than $2 \times 20{,}000 = 40{,}000$ samples per second. The value $F_s = 44{,}100$ Hz leaves a transition band for the analog filter that blocks frequencies above 20 kHz before sampling, and historically matched early digital tape mastering formats (which stored 3 samples per video line on 25 Hz PAL and 30 Hz NTSC gear). Most audio files still use 44,100 or 48,000 Hz.
+That rule explains the number 44,100. Human hearing stops near 20,000 Hz, so recording it takes more than $2 \times 20{,}000 = 40{,}000$ samples per second. The value $F_s = 44{,}100$ Hz leaves a transition band for the analog filter that blocks frequencies above 20 kHz (20,000 Hz) before sampling, and historically matched early digital tape mastering formats (which stored 3 samples per video line on 25 Hz PAL and 30 Hz NTSC gear). Most audio files still use 44,100 or 48,000 Hz.
 
 | | Value | Why |
 |---|---|---|
@@ -63,15 +63,16 @@ That rule explains the number 44,100. Human hearing stops near 20,000 Hz, so rec
 
 ## A recording is a vector
 
-Once a sound is a list of numbers, it is a [vector](/courses/computational-mathematics/matrices-and-matlab#writing-a-matrix-down): a column vector in MATLAB, or a 1D array of shape `(N,)` in NumPy, which behaves as a vector without needing a column dimension. Every vector tool in this course now works on audio: [adding vectors](/courses/computational-mathematics/matrices-and-matlab#adding-and-subtracting), [scaling them](/courses/computational-mathematics/matrices-and-matlab#multiplying-by-a-scalar), measuring their length with a norm, and `conv`.
+Once a sound is a list of numbers, it is a [vector](/courses/computational-mathematics/matrices-and-matlab#writing-a-matrix-down), so every vector tool in this course now works on audio: [adding vectors](/courses/computational-mathematics/matrices-and-matlab#adding-and-subtracting), [scaling them](/courses/computational-mathematics/matrices-and-matlab#multiplying-by-a-scalar), measuring their length with a norm, and convolving them.
 
-In the project you will load a real recording with `audioread` (MATLAB) or `soundfile.read` (Python). A **mono** recording has one microphone channel and loads as a single column of samples. A **stereo** recording has left and right channels and loads as a 2-column matrix. Below, a 440 Hz sine wave replaces the audio file so the code runs anywhere.
+A **mono** recording has one microphone channel and loads as a single column or 1D vector of samples, while a **stereo** recording has left and right channels and loads as a 2-column matrix. Below, a 440 Hz sine wave replaces the audio file so the code runs anywhere.
 
-Why `sin(2*pi*440*t)`? Trigonometric functions like $\sin(\theta)$ evaluate angles in radians, where a full $360^\circ$ circle is $2\pi$ radians (about $6.283$). Multiplying the time $t$ in seconds by $2\pi \cdot 440$ converts $440$ cycles per second into radians per second, making the wave complete 440 cycles each second. Sample $n$ (indexed from $n = 0$ at time $t = 0$) happens at time $t = n / F_s$ seconds. In MATLAB, array indices start at 1, so sample $n$ is stored in `x(n + 1)`. In Python, indices start at 0, so sample $n$ is `x[n]`. For $n = 0, 1, 2$, those times are $0$, $1/44{,}100 \approx 22.7\ \mu\text{s}$ and $2/44{,}100 \approx 45.4\ \mu\text{s}$. Plotting the first 400 samples shows $400 / 44{,}100 \approx 0.00907$ seconds (about 9 ms), which holds $440 \times 0.00907 \approx 4$ cycles of the tone:
+Why `sin(2*pi*440*t)`? Trigonometric functions like $\sin(\theta)$ evaluate angles in radians, where a full $360^\circ$ circle is $2\pi$ radians (about $6.283$). Multiplying the time $t$ in seconds by $2\pi \cdot 440$ converts $440$ cycles per second into radians per second, making the wave complete 440 cycles each second. Sample $n$ (indexed from $n = 0$ at time $t = 0$) happens at time $t = n / F_s$ seconds. For $n = 0, 1, 2$, those times are $0$, $1/44{,}100 \approx 22.7\ \mu\text{s}$ and $2/44{,}100 \approx 45.4\ \mu\text{s}$. Plotting the first 400 samples shows $400 / 44{,}100 \approx 0.00907$ seconds (about 9 ms), which holds $440 \times 0.00907 \approx 4$ cycles of the tone:
 
 <CodeTabs>
 
 ```matlab
+% MATLAB counts from 1, so sample n is x(n + 1)
 Fs = 44100;                      % samples per second
 t = (0:3*Fs-1)' / Fs;            % 132300 sample times from 0 to ~3 s, as a column
 x = sin(2*pi*440*t);             % a 440 Hz tone, one column vector
@@ -94,6 +95,7 @@ plot(t(1:400), x(1:400))         % the first 9 ms (~4 cycles)
 ```python
 import numpy as np
 
+# NumPy counts from 0 (so sample n is x[n]) and uses a 1D array of shape (N,)
 Fs = 44100                       # samples per second
 t = np.arange(3 * Fs) / Fs       # 132300 sample times from 0 to ~3 s
 x = np.sin(2 * np.pi * 440 * t)  # a 440 Hz tone, one vector
@@ -108,10 +110,8 @@ print(np.round(x[:3], 4).tolist())  # [0.0, 0.0626, 0.1251]
 
 </CodeTabs>
 
-Check the second sample ($n = 1$, stored in `x(2)` in MATLAB and `x[1]` in Python) by hand: at $t = 1/44{,}100$ s, the angle is $2\pi \times 440 / 44{,}100 \approx 0.06269$ radians, and $\sin(0.06269) \approx 0.0626$.
+Check sample $n = 1$ (the second value in the array) by hand: at $t = 1/44{,}100$ s, the angle is $2\pi \times 440 / 44{,}100 \approx 0.06269$ radians, and $\sin(0.06269) \approx 0.0626$.
 
-<Callout tone="sky" label="Where this goes in AI">
-Speech models such as Whisper start the same way: a recording becomes a vector of samples, usually resampled to $F_s = 16{,}000$ Hz. By the Nyquist rule, 16,000 samples per second keeps frequencies up to $16{,}000 / 2 = 8{,}000$ Hz. That range covers human speech while cutting the vector to about a third of its CD length. The machine learning model learns everything about your voice from that list of numbers.
-</Callout>
+Speech models such as Whisper start the same way: a recording becomes a vector of samples, usually resampled to $F_s = 16{,}000$ Hz. By the Nyquist rule, 16,000 samples per second keeps frequencies up to $16{,}000 / 2 = 8{,}000$ Hz. That range covers human speech while cutting the vector to about a third of its CD length, and the machine learning model learns everything about your voice from that list of numbers.
 
 The [next lesson](/courses/computational-mathematics/noise-and-averaging) adds what every real recording has on top of the voice: noise.

@@ -87,7 +87,7 @@ Back in cryptography, because XOR is self-inverting ($(c \oplus k) \oplus k = c 
 
 <XorStreamVisualizer />
 
-When encrypting real text, a computer groups bits into 8-bit bytes (`uint8` in MATLAB, `bytes` in Python) and XORs all 8 bits of each byte at once. For the two-letter message `'HI'`:
+When encrypting real text, a computer groups bits into 8-bit bytes and XORs all 8 bits of each byte at once. For the two-letter message `'HI'`:
 
 - `'H'` is ASCII $72 = \text{01001000}_2$ in [binary](/courses/logic-design/number-systems#decimal-to-another-base), and `'I'` is ASCII $73 = \text{01001001}_2$.
 - Use key bytes $90 = 5 \times 16 + 10 = \text{0x5A} = \text{01011010}_2$ and $195 = 12 \times 16 + 3 = \text{0xC3} = \text{11000011}_2$, where `0x` marks [hexadecimal](/courses/logic-design/number-systems#why-programmers-love-hex) (with $A = 10, C = 12$). Bitwise XOR gives $\text{01001000}_2 \oplus \text{01011010}_2 = \text{00010010}_2 = 18$ for the first byte, and $\text{01001001}_2 \oplus \text{11000011}_2 = \text{10001010}_2 = 138$ for the second.
@@ -128,21 +128,22 @@ print(bytes(t ^ s for t, s in zip(cipher, key)))  # b'HI'
 </CodeTabs>
 
 <Callout tone="orange" label="Usual mistakes: never reuse a key stream, and watch your XOR operator">
-Two traps show up regularly with stream ciphers:
+Never reuse a key stream across two messages. If two messages $m_1$ and $m_2$ share the same key stream $k$, an eavesdropper who intercepts $c_1 = m_1 \oplus k$ and $c_2 = m_2 \oplus k$ can XOR them together:
 
-1. **Reusing a key stream.** Suppose two messages $m_1$ and $m_2$ use the same key stream $k$. An eavesdropper who intercepts $c_1 = m_1 \oplus k$ and $c_2 = m_2 \oplus k$ can XOR the two ciphertexts together:
-   $$
-   \begin{aligned}
-   c_1 \oplus c_2 &= (m_1 \oplus k) \oplus (m_2 \oplus k) \\
-   &= m_1 \oplus m_2 \oplus (k \oplus k) \\
-   &= m_1 \oplus m_2
-   \end{aligned}
-   $$
-   The unknown key $k$ cancels completely. Wherever the attacker guesses a common word or header in $m_1$, XORing that guess with $m_1 \oplus m_2$ reveals the corresponding characters of $m_2$. WEP, an early Wi-Fi security standard, was broken partly because its key streams repeated.
-2. **Mixing up logical `xor` and bitwise `bitxor` in MATLAB (or `^` in MATLAB vs Python).** In MATLAB, `xor(72, 90)` treats every non-zero number as logical `true`, returning `xor(true, true) = 0`. In contrast, `bitxor(72, 90)` XORs their 8-bit binary forms to give `18`. Also, `^` is bitwise XOR in Python, but exponentiation in MATLAB.
+$$
+\begin{aligned}
+c_1 \oplus c_2 &= (m_1 \oplus k) \oplus (m_2 \oplus k) \\
+&= m_1 \oplus m_2 \oplus (k \oplus k) \\
+&= m_1 \oplus m_2
+\end{aligned}
+$$
+
+The unknown key $k$ cancels completely. Wherever the attacker guesses a common word or header in $m_1$, XORing that guess with $m_1 \oplus m_2$ reveals the matching characters of $m_2$. WEP, an early Wi-Fi security standard, was broken partly because its key streams repeated.
+
+Also watch your XOR operator in code. In MATLAB, `xor(72, 90)` treats any non-zero number as logical `true` and returns `0`, whereas `bitxor(72, 90)` XORs their 8-bit binary forms to give `18`. And `^` means bitwise XOR in Python, while in MATLAB it means exponentiation.
 </Callout>
 
-The generator in this visualizer is a toy: a 16-bit linear-feedback [shift register](/courses/logic-design/registers#shift-registers) (LFSR). At each step, it shifts its bits by one position and feeds back the XOR of a few fixed positions as the new bit. Because XOR is linear modulo 2, the generator is predictable. An attacker who sees 32 consecutive output bits (twice the register's 16-bit length) can solve a system of linear equations modulo 2. That reveals the register's internal state and predicts every future bit. Real systems require far stronger generators.
+The generator in this visualizer is a toy: a 16-bit **linear-feedback [shift register](/courses/logic-design/registers#shift-registers)** (**LFSR**). At each step, it shifts its bits by one position and feeds back the XOR of a few fixed positions as the new bit. Because XOR is linear modulo 2, the generator is predictable. An attacker who sees 32 consecutive output bits (twice the register's 16-bit length) can solve a system of linear equations modulo 2. That reveals the register's internal state and predicts every future bit. Real systems require far stronger generators.
 
 Machine learning uses random numbers too, but for different goals. Shuffling data and initializing weights require numbers that are fast and statistically even. A stream cipher needs numbers that no one can predict, even after seeing millions of earlier outputs. That is a much stronger requirement, so ciphers use a **cryptographically secure** generator. Swapping one generator for the other is a classic security bug.
 

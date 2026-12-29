@@ -3,21 +3,25 @@ import { LinearMapGrid, InverseVisualizer } from "@/components/mdx/MatrixVisuali
 
 # Determinants and Inverses
 
-Every square matrix has one number that tells you whether its map can be undone. That number is the **determinant**, and undoing the map is the job of the **inverse**.
+Every square matrix has one number that tells you whether its [map](/courses/computational-mathematics/multiplying-matrices#why-the-rule-looks-like-that) can be undone. That number is the **determinant**, and undoing the map is the job of the **inverse**.
 
 ## What the determinant measures
 
-Only square matrices have a determinant. It's written $\det(A)$ or $|A|$. The straight bars look like an absolute value, but a determinant can be negative. The smallest case is easy: a 1-by-1 matrix $(a)$ has $\det(a) = a$.
+Only square matrices have a determinant, written $\det(A)$ or $|A|$. In pictures, it's the number the map multiplies area by, with a minus sign if space gets flipped over. A diagonal matrix $\begin{bmatrix} a & 0 \\ 0 & d \end{bmatrix}$ stretches width by $a$ and height by $d$, so the unit square becomes an $a$-by-$d$ rectangle with area $ad$. The straight bars look like an absolute value, yet a determinant can be negative or zero. The smallest case is a 1-by-1 matrix $(a)$, which has $\det(a) = a$.
 
-For a 2-by-2 matrix, the formula is still short:
+For a 2-by-2 matrix, the formula multiplies the main diagonal and subtracts the other:
 
 $$
 \det\begin{bmatrix} a & b \\ c & d \end{bmatrix} = ad - bc
 $$
 
-For example, $\det\begin{bmatrix} 3 & 1 \\ 2 & 4 \end{bmatrix} = (3)(4) - (1)(2) = 10$. A common mistake is in the second product. It's $b$ times $c$, the other diagonal, and it's subtracted.
+For example, $\det\begin{bmatrix} 3 & 1 \\ 2 & 4 \end{bmatrix} = (3)(4) - (1)(2) = 10$. For a diagonal matrix this gives $ad - 0 = ad$, matching the rectangle area.
 
-In pictures, it's the number the map multiplies area by, with a minus sign if space gets flipped over. A diagonal matrix $\begin{bmatrix} a & 0 \\ 0 & d \end{bmatrix}$ shows why. It stretches width by $a$ and height by $d$, so the unit square becomes an $a$-by-$d$ rectangle with area $ad$. The formula gives the same: $ad - 0 = ad$. Press Squash below and watch the square collapse into a line. After that, many points land in the same place, so nothing can send them back:
+<Callout tone="orange" label="Common mistake">
+Adding $bc$ instead of subtracting it, or subtracting $ad$ from $bc$. Always start at the top-left corner ($a \cdot d$) and subtract the other diagonal ($b \cdot c$).
+</Callout>
+
+Press Squash below and watch the square collapse into a line. After that, many points land in the same place, so nothing can send them back:
 
 <LinearMapGrid start="squash" />
 
@@ -44,7 +48,12 @@ print(np.linalg.matrix_rank(X))  # 1
 
 ## Larger determinants
 
-A $3$-by-$3$ determinant breaks into three 2-by-2 ones, using the entries of the first row with alternating signs:
+To find the determinant of a $3$-by-$3$ or larger matrix, break it into smaller pieces:
+
+- The **minor** $M_{ij}$ is the determinant left after deleting row $i$ and column $j$.
+- The **cofactor** $C_{ij} = (-1)^{i+j} M_{ij}$ is the minor with a checkerboard sign. When $i + j$ is even the sign is $+$, and when it's odd the sign is $-$. This gives the pattern $\begin{smallmatrix} + & - & + \\ - & + & - \\ + & - & + \end{smallmatrix}$ starting with $+$ in the top-left corner.
+
+Expanding across the first row gives $\det(A) = a_{11}C_{11} + a_{12}C_{12} + a_{13}C_{13}$: each entry of the first row times its cofactor:
 
 $$
 \begin{aligned}
@@ -54,12 +63,9 @@ $$
 \end{aligned}
 $$
 
-Each smaller determinant has a name:
+The alternating signs are the first row of the checkerboard. You may expand along any row or column the same way and get the same answer, so pick one with zeros in it to save work.
 
-- The **minor** $M_{ij}$ is the determinant left after deleting row $i$ and column $j$.
-- The **cofactor** $C_{ij} = (-1)^{i+j} M_{ij}$ is the minor with a checkerboard sign. When $i + j$ is even the sign is $+$, and when it's odd the sign is $-$. This gives the pattern $\begin{smallmatrix} + & - & + \\ - & + & - \\ + & - & + \end{smallmatrix}$ starting with $+$ in the top-left corner.
-
-So the formula above is $\det(A) = a_{11}C_{11} + a_{12}C_{12} + a_{13}C_{13}$: each entry of the first row times its cofactor. The alternating signs are just the first row of the checkerboard. You may expand along any row or column the same way and get the same answer, so pick one with zeros in it to save work.
+Two shortcuts follow directly from this formula. First, scaling every entry of an $n$-by-$n$ matrix by $k$ multiplies each of its $n$ rows by $k$, so $\det(kA) = k^n \det(A)$. Doubling a 3-by-3 matrix multiplies its determinant by $2^3 = 8$, not $2$. Second, for any upper or lower triangular matrix, every off-diagonal term drops out during expansion, leaving the determinant equal to the product of the entries on its main diagonal.
 
 For example, take
 
@@ -137,7 +143,7 @@ Step through the stages. The first preset is the example you just worked by hand
 
 <InverseVisualizer />
 
-In MATLAB, `det` and `inv` do the whole job:
+Software libraries compute both the determinant and the inverse directly:
 
 <CodeTabs>
 
@@ -164,7 +170,7 @@ print(np.round(np.linalg.inv(A)).astype(int).tolist())  # [[3, -3, 1], [-3, 5, -
 
 </CodeTabs>
 
-The same two commands check the hand example above. They also handle sizes too big to do by hand. `magic(5)` has determinant 5,070,000, far from zero, so it has an inverse:
+The same commands check the hand example above and handle sizes too big to do by hand. A 5-by-5 magic square has determinant 5,070,000, far from zero, so it has an inverse:
 
 <CodeTabs>
 
@@ -196,7 +202,7 @@ print(round(np.linalg.det(M5)))  # 5070000
 </CodeTabs>
 
 <Callout tone="orange" label="Computers round">
-`magic(4)` is singular, so its determinant is exactly 0. MATLAB's `det(magic(4))` returns a tiny value around $-1.45 \times 10^{-12}$ instead, because it works in [floating point](/courses/logic-design/codes-and-floating-point#floating-point-very-large-and-very-small-numbers). It stores each number to about 16 significant digits, so every step rounds a little, and the small errors don't cancel out exactly. Don't test `det(A) == 0` in real code. Use `rank`, which counts directions with a tolerance, or `cond`, the **condition number**, which says how much the matrix can magnify small errors. A huge condition number means the matrix is singular or nearly so.
+The 4-by-4 magic square from the last lesson is singular, so its exact determinant is 0. On a computer, its determinant comes out around $-1.45 \times 10^{-12}$ instead, because calculations run in [floating point](/courses/logic-design/codes-and-floating-point#floating-point-very-large-and-very-small-numbers). Storing each number to about 16 significant digits adds small rounding errors that don't cancel out exactly. Never test `det(A) == 0` in real code. Use `rank` (which counts directions with a tolerance) or the **condition number** (`cond`), which says how much the matrix can magnify small errors. A huge condition number means the matrix is singular or nearly so.
 </Callout>
 
 ## Don't use `inv` to solve equations
@@ -215,11 +221,12 @@ $$
 
 because each row of the matrix times the column $(x, y)$ gives the left side of one equation. This is written $Ax = b$, and solving it means finding the column $x$ that makes it true, here $x = 1$, $y = 2$. If $A$ has an inverse, multiplying both sides by $A^{-1}$ gives $x = A^{-1}b$.
 
-To solve $Ax = b$ on a computer, write `x = A \ b` instead of `x = inv(A) * b`. The backslash solves the system directly. It first splits the matrix into [triangular](/courses/computational-mathematics/special-matrices#triangular-and-diagonal-matrices) pieces (a factorization), which is faster and usually more accurate. The cost of the cofactor method also [grows extremely fast](/courses/algorithm-design-and-analysis/counting-steps) as the matrix gets bigger, so use it to understand the idea and for small examples.
+To solve $Ax = b$ on a computer, use a direct linear solver rather than computing $A^{-1} b$ explicitly. A direct solver splits the matrix into [triangular](/courses/computational-mathematics/special-matrices#triangular-and-diagonal-matrices) pieces (a factorization), which is faster and usually more accurate. The cost of the cofactor method also [grows extremely fast](/courses/algorithm-design-and-analysis/counting-steps#growth-is-what-matters) as the matrix gets bigger, so use it to understand the idea and for small examples.
 
 <CodeTabs>
 
 ```matlab
+% Write x = A \ b instead of x = inv(A) * b
 A = [1 2 3; 0 1 4; 5 6 0];
 b = [14; 14; 17];
 x = A \ b
@@ -248,11 +255,12 @@ $$
 w = (X^T X)^{-1} X^T y
 $$
 
-but libraries never form that inverse. They give the problem to a [least-squares](/courses/computational-mathematics/derivatives-and-curve-fitting#fitting-a-curve-to-data) solver, which in MATLAB is the same backslash. When there are more equations than unknowns, there's usually no exact answer, and least squares finds the one that makes the errors as small as possible. Here a column of ones lets the line have an intercept (the point where it crosses the $y$-axis), and the data fits $y = 1 + 2x$:
+but libraries never form that inverse. They hand the problem to a [least-squares](/courses/computational-mathematics/derivatives-and-curve-fitting#fitting-a-curve-to-data) solver directly. When there are more equations than unknowns, there's usually no exact answer, and least squares finds the one that makes the errors as small as possible. Here a column of ones lets the line have an intercept (the point where it crosses the $y$-axis), and the data fits $y = 1 + 2x$:
 
 <CodeTabs>
 
 ```matlab
+% MATLAB's backslash automatically runs least squares on a tall matrix
 X = [1 1; 1 2; 1 3];
 y = [3; 5; 7];
 w = X \ y      % X is tall: more rows (equations) than columns (unknowns)

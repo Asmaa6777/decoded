@@ -3,7 +3,7 @@ import { ConvolutionStepper } from "@/components/mdx/SignalVisualizers";
 
 # Project: Averaging Is Convolution
 
-"Convolution" sounds like a big idea, but it's three small ones stacked on top of each other. Take them one at a time.
+Averaging one group of samples gave one cleaned number. To clean an entire recording, you slide that weighted average across every sample, an operation called **convolution**.
 
 ## Step 1: multiply and add
 
@@ -34,14 +34,14 @@ $$
 Averaging 3 numbers is a weighted sum with the kernel $[\tfrac13,\ \tfrac13,\ \tfrac13]$. Every number gets the same weight, and the three weights add up to $\tfrac13 + \tfrac13 + \tfrac13 = 1$.
 
 <Callout tone="orange" label="Common mistake">
-Forgetting to divide the kernel by $M$, so the weights do not add up to 1. Convolving with $[1,\ 1,\ 1]$ adds three neighbours without dividing by 3, which triples the volume ($\text{sum} = 3$). A sum of weights greater than 1 amplifies the signal; a sum less than 1 attenuates it. To keep the volume of a steady signal unchanged ($1.0 \times$), the weights in `h` must add up to 1, as in `ones(1, M) / M` or $[\tfrac14,\ \tfrac12,\ \tfrac14]$.
+Forgetting to divide the weights by $M$, so they do not add up to 1. Using weights $[1,\ 1,\ 1]$ adds three neighbours without dividing by 3, which triples the volume ($\text{sum} = 3$). Weights summing to more than 1 amplify the signal; weights summing to less than 1 weaken it. To keep the volume of a steady signal unchanged ($1.0 \times$), the weights must add up to 1, as in $[1/M, \dots, 1/M]$ or $[\tfrac14,\ \tfrac12,\ \tfrac14]$.
 </Callout>
 
 ## Step 3: a window that slides
 
 A signal is a long list of numbers, while the kernel here has only 3 weights. Look at 3 numbers at a time through a **window** centered on the current sample $n$, reaching one sample to the left ($n-1$) and one to the right ($n+1$). Take the weighted sum of what is inside, write down the answer, then move the window one step to the right and repeat.
 
-Each window position gives one output number. The full list of outputs is the **convolution** of the signal with the kernel. At the first and last positions, the window extends past the ends of the signal. Because a kernel of odd length $M$ reaches $(M-1)/2$ samples to each side (here $(3-1)/2 = 1$ sample), we pad the signal with one zero at each end (the dashed cells) so every window holds 3 numbers.
+Each window position gives one output number. The full list of outputs is the **convolution** of the signal with the kernel. At the first and last positions, the window extends past the ends of the signal. Because a kernel of odd length $M$ reaches $(M-1)/2$ samples to each side (here $(3-1)/2 = 1$ sample), we pad the signal with one zero at each end so every window holds 3 numbers.
 
 For the noisy signal $[3\ 1\ 3\ 1\ 3]$, padding with a zero on the left and right gives $[0\ 3\ 1\ 3\ 1\ 3\ 0]$. Sliding the 3-weight average kernel $[\tfrac13,\ \tfrac13,\ \tfrac13]$ across all five window positions produces:
 
@@ -89,7 +89,13 @@ $$
 
 Here $\sum_k$ means "add up over every index $k$ in the kernel". Multiply each weight $h(k)$ by the signal value $y(n-k)$ it lines up with, then add the products. Why $n - k$ with a minus sign? It comes from [multiplying polynomials](/courses/computational-mathematics/multiplying-and-dividing#convolution), where the coefficient at position $n$ collects every pair of indices $k$ and $n - k$ that add up to $n$. As $k$ moves left to right across the kernel, $n - k$ moves right to left across the signal. That minus sign means the kernel is **flipped** (read backward) before sliding. Our kernels ($[\tfrac13,\ \tfrac13,\ \tfrac13]$, $[\tfrac14,\ \tfrac12,\ \tfrac14]$ and $[0,\ 1,\ 0]$) are symmetric, so flipping them changes nothing.
 
-An uneven kernel shows the flip clearly. Take $h = [1,\ 2,\ 3]$ with weights indexed $k = -1, 0, 1$, so $h(-1) = 1$, $h(0) = 2$ and $h(1) = 3$. In the formula, $h(1)$ multiplies $y(n - 1)$ and $h(-1)$ multiplies $y(n + 1)$. Viewed left to right across the window $[y(n-1), y(n), y(n+1)]$, the weights applied are $[h(1), h(0), h(-1)] = [3, 2, 1]$, the kernel reversed. On the spike $[0\ 0\ 6\ 0\ 0]$ where the 6 sits at index 3, at $n = 2$ the window $[0, 0, 6]$ meets weights $[3, 2, 1]$, giving $3(0) + 2(0) + 1(6) = 6$. At $n = 3$, $[0, 6, 0]$ gives $2(6) = 12$. At $n = 4$, $[6, 0, 0]$ gives $3(6) = 18$. The output is $[0\ 6\ 12\ 18\ 0]$. On polynomial coefficients, `conv([1 2], [1 3])` returns `[1 5 6]` because $(s + 2)(s + 3) = s^2 + 5s + 6$. Smoothing a recording and multiplying polynomials use the same operation.
+An uneven kernel shows the flip clearly. Take $h = [1,\ 2,\ 3]$ with weights indexed $k = -1, 0, 1$, so $h(-1) = 1$, $h(0) = 2$ and $h(1) = 3$. In the formula, $h(1)$ multiplies $y(n - 1)$ and $h(-1)$ multiplies $y(n + 1)$, so left to right across the window $[y(n-1), y(n), y(n+1)]$, the weights applied are $[h(1), h(0), h(-1)] = [3, 2, 1]$, the kernel reversed. Running this on the spike $[0\ 0\ 6\ 0\ 0]$ (where 6 sits at index 3):
+
+- At $n = 2$, the window $[0, 0, 6]$ meets weights $[3, 2, 1]$, giving $3(0) + 2(0) + 1(6) = 6$.
+- At $n = 3$, the window $[0, 6, 0]$ meets $[3, 2, 1]$, giving $2(6) = 12$.
+- At $n = 4$, the window $[6, 0, 0]$ meets $[3, 2, 1]$, giving $3(6) = 18$.
+
+The output is $[0\ 6\ 12\ 18\ 0]$. On polynomial coefficients, `conv([1 2], [1 3])` returns `[1 5 6]` because $(s + 2)(s + 3) = s^2 + 5s + 6$: smoothing a recording and multiplying polynomials use the same operation.
 
 ## In code
 
@@ -144,8 +150,6 @@ print(np.convolve([1, 2], [1, 3]).tolist())  # [1, 5, 6]
 Leaving out `'same'` returns $N + M - 1$ samples instead of $N$. Subtracting `x - x_hat` in the next lesson will then fail with a size error. Also, NumPy's `np.convolve(x, h, mode="same")` differs from MATLAB when the kernel length $M$ is even. On `x = [1, 2, 3, 4]` and `h = [1, 1]`, the full convolution is `[1, 3, 5, 7, 4]`. MATLAB's `'same'` takes `[3, 5, 7, 4]` (starting at index `len(h) // 2 = 1`), while NumPy's `mode="same"` takes `[1, 3, 5, 7]`. The helper `conv_same` above matches MATLAB for every kernel length.
 </Callout>
 
-<Callout tone="sky" label="The same operation, learned">
-A [convolutional neural network](/courses/computational-mathematics/multiplying-and-dividing#convolution) does the same operation, except nobody chooses the kernel by hand. The network learns the weights from data. A 1D convolution layer in a speech model slides learned kernels along the audio samples just as `conv` does here. Its first layers often learn smoothing and edge-finding kernels like the ones in the stepper.
-</Callout>
+A [convolutional neural network](/courses/computational-mathematics/multiplying-and-dividing#convolution) runs the same sliding operation, except nobody chooses the kernel by hand. A 1D convolution layer in a speech model learns its own kernels from data and slides them along the audio samples just as `conv` does here; its first layers often learn smoothing and edge-finding kernels like the ones in the stepper.
 
 One question is left: how much better is the cleaned signal, as a number? The [next lesson](/courses/computational-mathematics/measuring-the-trade-off) measures it.

@@ -45,13 +45,13 @@ $$
 A = \begin{bmatrix} 1 & -7 \\ -2 & -3 \end{bmatrix}
 $$
 
-- **1-norm.** The absolute column sums are $1 + 2 = 3$ and $7 + 3 = 10$, so $\|A\|_1 = 10$.
-- **Infinity-norm.** The absolute row sums are $1 + 7 = 8$ and $2 + 3 = 5$, so $\|A\|_\infty = 8$.
-- **Euclidean norm.** $\|A\|_E = \sqrt{1^2 + (-7)^2 + (-2)^2 + (-3)^2} = \sqrt{1 + 49 + 4 + 9} = \sqrt{63} \approx 7.937$.
+- 1-norm: the absolute column sums are $1 + 2 = 3$ and $7 + 3 = 10$, so $\|A\|_1 = 10$.
+- Infinity-norm: the absolute row sums are $1 + 7 = 8$ and $2 + 3 = 5$, so $\|A\|_\infty = 8$.
+- Euclidean norm: $\|A\|_E = \sqrt{1^2 + (-7)^2 + (-2)^2 + (-3)^2} = \sqrt{1 + 49 + 4 + 9} = \sqrt{63} \approx 7.937$.
 
 Take the absolute value before adding. Adding the column $(-7, -3)$ as it stands gives $-10$, and a norm is never negative.
 
-The formulas here are written for a square $n$-by-$n$ matrix, but all three work the same way on a rectangular one, and MATLAB's `norm` accepts either.
+The formulas here are written for a square $n$-by-$n$ matrix, though all three work the same way on a rectangular one.
 
 The tool below uses one matrix for all three, and they give different answers. There's no single true size, so you choose the norm that fits the problem:
 
@@ -112,18 +112,18 @@ $$
 
 </details>
 
-<Callout tone="orange" label="Watch the name in MATLAB">
-Many books call the Euclidean norm the Frobenius norm, and so does MATLAB: use `norm(A, 'fro')`. Plain `norm(A)` computes something else, the 2-norm. It's the most that $A$ can stretch any vector: the vector's length after multiplying by $A$, divided by its length before. Books call it the largest **singular value** of $A$. This course doesn't need it, but it's what you get if you forget the `'fro'`.
+<Callout tone="orange" label="Watch the default norm">
+Many books call the Euclidean norm the **Frobenius norm**, so both libraries use `"fro"` when you ask for it explicitly. Without that second argument, MATLAB's `norm(A)` computes the 2-norm instead: the most $A$ can stretch any vector (its largest singular value, which this course doesn't need). Pass `'fro'` whenever you want the Euclidean norm of a matrix.
 </Callout>
 
-Machine learning uses norms to keep a model under control while it trains:
+Machine learning uses norms to keep a model under control while it trains. In **regularization**, a model with huge weights tends to memorise its training data rather than learn the underlying pattern. **Weight decay** adds the squared Euclidean norm of the weights to the loss so large weights cost more, while **Lasso** adds the sum of their absolute values to push unhelpful weights to zero.
 
-- **Regularization.** A model with huge weights tends to memorise its training data instead of learning the pattern. **Weight decay** adds the squared Euclidean norm of the weights to the loss, so large weights make the loss worse. **Lasso** adds the sum of the weights' absolute values instead, which tends to push unhelpful weights to exactly zero.
-- **Gradient clipping.** Sometimes a gradient comes out enormous, and one step that size would destroy the weights learned so far. So if the gradient's norm goes over a limit, the gradient is scaled down to that length. Its direction stays the same. Large language models are trained with this turned on. For a vector like `g`, plain `norm(g)` is simply its length, $\sqrt{g_1^2 + g_2^2 + \cdots}$, which is the Euclidean norm, so here there's no 2-norm surprise.
+During **gradient clipping**, if a gradient's norm grows past a limit, the gradient is scaled down to that length while keeping its direction. Large language models train with this turned on. For a vector, its norm is simply its length $\sqrt{g_1^2 + g_2^2 + \cdots}$, so both defaults agree:
 
 <CodeTabs>
 
 ```matlab
+% For a vector g, plain norm(g) is always the Euclidean length
 g = [30 40];
 limit = 5;
 
@@ -153,7 +153,11 @@ $$
 \begin{aligned} \operatorname{tr}(A) &= \sum_{i=1}^{n} a_{ii} \\ &= a_{11} + a_{22} + \cdots + a_{nn} \end{aligned}
 $$
 
-Only square matrices have a trace, because only they have a full diagonal from the top-left corner to the bottom-right. For the small matrix above, $\operatorname{tr}(A) = 1 + (-3) = -2$. Unlike a norm, the trace can be negative. For `magic(4)`, `trace` returns $16 + 11 + 6 + 1 = 34$, which is also what every row and column of that matrix adds up to.
+Only square matrices have a trace, because only they have a full diagonal from the top-left corner to the bottom-right. For the small matrix $A$ above, $\operatorname{tr}(A) = 1 + (-3) = -2$. For the 4-by-4 magic square below, the diagonal sums to $16 + 11 + 6 + 1 = 34$, matching every row and column.
+
+<Callout tone="orange" label="Common mistake">
+Expecting the trace to stay positive, or adding the wrong diagonal. Unlike a norm, the trace can be negative or zero because entries keep their signs, and it always uses the main diagonal from top-left to bottom-right ($a_{11}, a_{22}, \dots$), never the opposite corner.
+</Callout>
 
 <CodeTabs>
 
@@ -173,7 +177,7 @@ print(np.trace(M))  # 34
 
 </CodeTabs>
 
-The trace is used in data science too. The **variance** of a feature is the average squared distance of its values from their [mean](/courses/discrete-mathematics/probability-and-expectation#random-variables-and-expectation). A feature whose values are spread far apart has a large variance. A covariance matrix has one row and one column per feature. Its diagonal holds the variance of each feature, so its trace is the **total variance** of the data. **PCA** (principal component analysis), a method that compresses data down to its most important directions, splits that total into parts and reports how much of it each of its components explains. That's how you decide how many dimensions you can safely remove.
+The trace is used in data science too. The **variance** of a feature is the average squared distance of its values from their [mean](/courses/discrete-mathematics/probability-and-expectation#random-variables-and-expectation). A feature whose values are spread far apart has a large variance. A [covariance matrix](/courses/computational-mathematics/transpose-and-products#one-pair-of-vectors-two-products) has one row and one column per feature. Its diagonal holds the variance of each feature, so its trace is the **total variance** of the data. **PCA** (principal component analysis), a method that compresses data down to its most important directions, splits that total into parts and reports how much of it each of its components explains. That's how you decide how many dimensions you can safely remove.
 
 ## Where you'll meet this
 

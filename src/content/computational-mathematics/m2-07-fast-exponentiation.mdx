@@ -45,7 +45,7 @@ For $25^{193} \bmod 469$, the binary form of the exponent is $193 = (11000001)_2
 | $e_1$ | 0 | square | $15^2 = 225 < 469$ | 225 |
 | $e_0$ | 1 | square, multiply | $225^2 \equiv 442 \equiv -27$; $(-27) \cdot 25 = -675 \equiv 263$ | 263 |
 
-Therefore $25^{193} \equiv 263 \pmod{469}$. Reducing between the square and the multiplication keeps numbers small: instead of computing $225^2 \cdot 25 = 1265625$, reducing $225^2 \equiv 442 \equiv -27$ allows computing $(-27) \cdot 25 = -675 \equiv 263 \pmod{469}$ by hand.
+So $25^{193} \equiv 263 \pmod{469}$. Reducing between the square and the multiplication keeps numbers small, avoiding $225^2 \cdot 25 = 1265625$ because $225^2 \equiv 442 \equiv -27$ lets you compute $(-27) \cdot 25 = -675 \equiv 263 \pmod{469}$ by hand.
 
 Step through the calculation below to see each squaring and multiplication animate:
 
@@ -87,7 +87,7 @@ print(pow(25, 193, 469))  # 263
 
 ## How much it saves
 
-The number of multiplications scales with the binary length of $m$, roughly $\log_2 m$, instead of $m$ itself. A 2048-bit exponent takes at most about 4,096 multiplications, avoiding a 600-digit number of operations. Advanced Algorithms analyses this strategy as [divide and conquer](/courses/advanced-algorithms/divide-and-conquer), applying it to matrices to compute Fibonacci numbers.
+The number of multiplications scales with the binary length of $m$, roughly [$\log_2 m$](/courses/algorithm-design-and-analysis/counting-steps#the-three-notations), not $m$ itself. A 2048-bit exponent takes at most about 4,096 multiplications, avoiding a 600-digit number of operations. Advanced Algorithms analyses this strategy as [divide and conquer](/courses/advanced-algorithms/divide-and-conquer), applying it to matrices to compute Fibonacci numbers.
 
 Repeated squaring applies to any associative multiplication, including square matrices in machine learning. A **Markov chain** transitions between discrete states with specified probabilities recorded in a **transition matrix** $P$. The power $P^k$ gives the state distribution after $k$ steps, and high powers reveal the stationary distribution. Google's original **PageRank** algorithm used this stationary share. Computing 64 steps requires only 6 squarings:
 
@@ -113,13 +113,14 @@ print(np.round(np.linalg.matrix_power(P, 64)[0], 4).tolist())  # [0.8333, 0.1667
 
 </CodeTabs>
 
-Both rows converge to identical distributions: regardless of starting state, the chain spends five-sixths of its time in state 1. **Diffusion models** use an analogous shortcut. Image generation trains across hundreds of noise steps. Instead of stepping through every noise level one by one, a closed-form equation jumps straight to any chosen timestep.
+Both rows converge to identical distributions: regardless of starting state, the chain spends five-sixths of its time in state 1. **Diffusion models** use an analogous shortcut. Image generation trains across hundreds of noise steps, so a closed-form equation jumps straight to any chosen timestep and skips stepping through every intermediate noise level one by one.
 
 <Callout tone="orange" label="Common errors">
-- **Forgetting to square on bit 1:** A common mistake assumes bit 0 means square and bit 1 means multiply. Every bit after the first requires squaring. A bit value of 1 adds a multiplication by $a$ right after the squaring step.
-- **Processing bits in the wrong direction:** Left-to-right square-and-multiply begins at the most significant bit and multiplies into the squared total. Right-to-left begins at the least significant bit and squares the base into an accumulator. Mixing the two produces incorrect results.
-- **Reducing exponents modulo $n$:** Exponents do not reduce modulo $n$ ($a^m \bmod n \ne a^{m \bmod n} \bmod n$).
-- **Writing `mod(a^m, n)` in code:** In MATLAB, `mod(25^193, 469)` is incorrect. The value `25^193` overflows double-precision floats, discarding lower digits before `mod` executes. Use `powermod(25, 193, 469)` or reduce at each step. In Python, prefer `pow(a, m, n)` over `a**m % n`.
+Don't forget to square on bit 1. Every bit after the first requires squaring; when the bit is 1, you multiply by $a$ right after squaring.
+
+Keep left-to-right and right-to-left bits separate. Left-to-right square-and-multiply starts at the most significant bit and multiplies into the squared accumulator; right-to-left starts at the least significant bit and squares the base into an accumulator. Mixing the two gives wrong answers.
+
+Exponents do not reduce modulo $n$ ($a^m \bmod n \ne a^{m \bmod n} \bmod n$). Also avoid computing `a^m` before taking the modulus (`mod(25^193, 469)` or `25**193 % 469`): the full power either overflows floating-point precision or wastes huge memory, so use `powermod(a, m, n)`, `pow(a, m, n)`, or reduce modulo $n$ at every step.
 </Callout>
 
 ## Where you'll meet this
