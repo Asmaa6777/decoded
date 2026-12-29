@@ -13,14 +13,14 @@ Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** H
   - [x] M4
   - [x] M5
   - [x] M5 additions
-- [ ] 3. Depth
+- [x] 3. Depth
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
   - [x] M5
-  - [ ] M5 additions
+  - [x] M5 additions
 - [ ] 4. Plain language
   - [x] M0
   - [x] M1
@@ -811,5 +811,37 @@ Checked both new lectures slide by slide against m5-00 and m5-04. Where a slide 
 - the slide listing the primes below 200.
 
 **Checked in Python:** the key counts in the brute-force table ($2^{32} \approx 4.3 \times 10^9$, and so on); all other numbers were checked in round 1.
+
+**Tests:** the course test and lesson-links pass. No browser check.
+
+### Round 3, depth: M5 additions (software security, RSA)
+
+Added the steps a student would get stuck on, and the reason behind each rule.
+
+**m5-00:**
+- **A worked threat table for the results page:** five threats, each with its goal and a concrete mechanism. It also explains why naming threats turns "make it secure" into requirements you can test.
+- **SQL injection step by step:** the glued-together query, the `' OR '1'='1` input and the query it produces, why it returns every row, and the parameterized fix.
+- **Integer overflow step by step:** 2,147,483,647 + 1 wraps to −2,147,483,648, with the near-free order example and the fix.
+- **A second Common mistake callout:** "fixing" SQL injection by stripping quote marks.
+
+**m5-04:**
+- **Finding d with the extended Euclidean algorithm,** instead of guessing: 160 = 22 × 7 + 6, then 7 = 6 + 1, so 1 = 23 × 7 − 160.
+- **88⁷ mod 187 by repeated squaring,** as a table: 77, 132, 66, 11. It says why the numbers stay small.
+- **Why gcd(e, φ(N)) must be 1,** shown with e = 4 and φ = 160.
+- **A new "Signing with RSA" section:** S = M^d mod N, checked with S^e. With M = 42, S = 168 and 168⁷ mod 187 = 42. I chose M = 42 because with M = 88 the signature equals the ciphertext, 11, which would confuse a reader.
+- **The proof's gcd(M, N) = 1 condition:** RSA still works for every M below N. Python checked all 187 messages.
+- **The factoring attack:**
+  - done by hand on 187 (trial division up to 13 finds 11);
+  - why it fails at 2048 bits ($N$ has 617 digits, $\sqrt N$ about 309);
+  - the RSA-250 factorization of 2020, about 2,700 core-years.
+- **Textbook RSA is deterministic,** and real systems add random padding.
+- **A second Common mistake callout:** a message of N or more. With N = 187, 200 comes back as 13.
+
+**Checked in Python:**
+- every step of the squaring table and the Euclid steps;
+- the signature: 42²³ mod 187 = 168, and 168⁷ mod 187 = 42;
+- the round trip for all M below 187;
+- 200 → 13;
+- the digit counts of a 2048-bit number and of its square root.
 
 **Tests:** the course test and lesson-links pass. No browser check.

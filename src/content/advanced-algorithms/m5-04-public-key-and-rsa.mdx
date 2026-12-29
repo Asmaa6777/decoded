@@ -85,6 +85,13 @@ The message must be smaller than $N$. A longer message is split into blocks, eac
 2. $N = 17 \times 11 = 187$, and $\varphi(N) = 16 \times 10 = 160$.
 3. Choose $e = 7$: $\gcd(7, 160) = 1$.
 4. Find $d$ with $7d \equiv 1 \pmod{160}$ and $d < 160$: $d = 23$, since $7 \times 23 = 161 = 1 \times 160 + 1$.
+
+   You don't have to guess $d$. The extended Euclidean algorithm finds it. Divide until the remainder is 1:
+
+   - $160 = 22 \times 7 + 6$
+   - $7 = 1 \times 6 + 1$
+
+   Then work back up, replacing each remainder: $1 = 7 - 6 = 7 - (160 - 22 \times 7) = 23 \times 7 - 160$. So $23 \times 7 \equiv 1 \pmod{160}$, and $d = 23$.
 5. Public key $KU = \{7, 187\}$, private key $KR = \{23, 17, 11\}$.
 
 For the message $M = 88$ (less than 187):
@@ -92,7 +99,26 @@ For the message $M = 88$ (less than 187):
 - encryption: $C = 88^7 \bmod 187 = 11$;
 - decryption: $M = 11^{23} \bmod 187 = 88$.
 
+Nobody computes $88^7$ in full and then divides. Reduce after every multiplication, building the power from squares. Since $7 = 4 + 2 + 1$, $88^7 = 88^4 \times 88^2 \times 88$:
+
+| Step | Product | mod 187 |
+| --- | --- | --- |
+| $88^2$ | $88 \times 88 = 7744$ | 77 |
+| $88^4 = (88^2)^2$ | $77 \times 77 = 5929$ | 132 |
+| $88^4 \times 88^2$ | $132 \times 77 = 10164$ | 66 |
+| $\times 88$ | $66 \times 88 = 5808$ | 11 |
+
+The numbers never grow past $186^2$, however large the exponent. Real RSA does the same with 2048-bit numbers, and it takes only about as many steps as the exponent has bits.
+
 <RsaVisualizer />
+
+Why must $\gcd(e, \varphi(N))$ be 1? Try $e = 4$ with $\varphi(N) = 160$. Every multiple of 4 is even, and so is every multiple of 160, so $4d - 160k$ is always even and can never equal 1. No $d$ exists, and the message could never be decrypted.
+
+### Signing with RSA
+
+The same keys work in the other direction. To **sign** a message, the owner uses the private key: $S = M^d \bmod N$. Anyone can **verify** the signature with the public key: compute $S^e \bmod N$ and check that it gives $M$.
+
+With the keys above and $M = 42$: $S = 42^{23} \bmod 187 = 168$. A reader checks $168^7 \bmod 187 = 42$, which matches, so the signature is genuine. Only the holder of $d = 23$ could have produced 168.
 
 ### Why RSA works
 
@@ -101,6 +127,8 @@ Because $e$ and $d$ are inverses modulo $\varphi(N)$, $e \cdot d = 1 + k\,\varph
 $$C^d = (M^e)^d = M^{1 + k\varphi(N)} = M \cdot \left(M^{\varphi(N)}\right)^k \equiv M \cdot 1^k = M \pmod N,$$
 
 using Euler's theorem, $M^{\varphi(N)} \equiv 1 \pmod N$.
+
+Euler's theorem needs $\gcd(M, N) = 1$. The rare message that shares a factor with $N$ (a multiple of $p$ or $q$) decrypts correctly too, by a slightly longer argument, so RSA works for every $M$ from 0 to $N - 1$. You can check that on the small example: all 187 messages come back unchanged.
 
 ### Key generation in practice
 
@@ -113,6 +141,16 @@ using Euler's theorem, $M^{\varphi(N)} \equiv 1 \pmod N$.
 - **Brute-force key search:** infeasible at these sizes.
 - **Mathematical attacks:** compute $\varphi(N)$, which in practice means factoring $N$. Anyone who finds $p$ and $q$ gets $\varphi(N)$, and then $d$ from $e$.
 
+On the small example the attack is instant. To factor 187, try each prime up to $\sqrt{187} \approx 13.7$: 2, 3, 5 and 7 don't divide it, 11 does, and $187 = 11 \times 17$. Then $\varphi(N) = 160$, and the extended Euclidean algorithm gives $d = 23$ from $e = 7$. The whole private key falls out.
+
+At real sizes the same attack is hopeless. A 2048-bit $N$ has 617 digits, and $\sqrt N$ has about 309, far too many primes to try. The best known factoring methods are much faster than trying divisors, but still slow: the largest RSA challenge number factored so far, RSA-250 (829 bits), took about 2,700 years of computer time spread over many machines in 2020. Each extra bit makes it harder, which is the easy-against-hard gap from the start of this lesson.
+
+Textbook RSA, as shown here, has one more weakness. The same message always gives the same ciphertext, so an attacker who guesses "yes" or "no" can encrypt both with the public key and compare. Real systems add random padding to the message before encrypting, so each encryption looks different.
+
 <Callout tone="orange" label="Common mistake">
 Computing $d$ as the inverse of $e$ modulo $N$. It is the inverse modulo $\varphi(N)$. With $N = 187$, $\varphi(N) = 160$, $e = 7$, the right answer is $d = 23$.
+</Callout>
+
+<Callout tone="orange" label="Common mistake">
+Encrypting a message larger than $N$. RSA works modulo $N$, so $M = 200$ with $N = 187$ comes back as $200 \bmod 187 = 13$, not 200. Split the message into blocks smaller than $N$ first.
 </Callout>

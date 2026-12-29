@@ -101,6 +101,18 @@ Good prevention doesn't make detection and reaction unnecessary. No lock is perf
 | spoofing (pretending to be someone else) | authentication |
 | unauthorized access | access control |
 
+**Worked example.** Go through the results page threat by threat, and pick a mechanism for each:
+
+| Threat to the results page | Goal | A mechanism |
+| --- | --- | --- |
+| a student reads a classmate's grade | confidentiality | check that the logged-in student owns the record |
+| someone edits a grade in transit | integrity | HTTPS, which detects any change on the way |
+| a flood of requests takes the page down on results day | availability | rate limits and a firewall |
+| someone logs in with a stolen password | authentication | a second factor, such as a code sent to a phone |
+| a student opens the staff "edit grades" page | access control | a role check on every staff action |
+
+Each line of the table becomes a requirement the developers can test. That is the point of naming threats first: "make it secure" can't be tested, but "a student can't open another student's record" can.
+
 ## Common software weaknesses
 
 Most attacks on software exploit a small set of programming mistakes. The **CWE** list (Common Weakness Enumeration) is a public catalogue of them, kept by the security community. Tools and teams use it as a shared vocabulary, and OWASP (the Open Web Application Security Project) publishes a similar list for web applications. Ten of the most common:
@@ -118,6 +130,30 @@ Most attacks on software exploit a small set of programming mistakes. The **CWE*
 | missing authentication for a critical function | an important action, such as deleting accounts, needs no login |
 | missing encryption of sensitive data | passwords or personal data are stored or sent as plain text |
 
+**SQL injection, step by step.** The results page looks a student up with code like this, gluing the typed ID into the query:
+
+```sql
+SELECT * FROM results WHERE student_id = '<what the user typed>';
+```
+
+A student who types `1042` gets their own row. An attacker who types `' OR '1'='1` produces this query:
+
+```sql
+SELECT * FROM results WHERE student_id = '' OR '1'='1';
+```
+
+`'1'='1'` is true for every row, so the page prints every student's results. The quote mark the attacker typed ended the string early, and the rest ran as part of the query. The fix is a **parameterized query**: the query is sent with a placeholder, and the database treats the input only as a value, never as code.
+
+```sql
+SELECT * FROM results WHERE student_id = ?;
+```
+
+**Integer overflow, step by step.** A 32-bit signed integer holds at most 2,147,483,647. Add 1 and it wraps round to −2,147,483,648. If a shop computes `price × quantity` in such an integer, a huge quantity can wrap the total round to a small or negative number, and the order goes through almost free. The fix is to check the range before calculating, or use a type large enough for every possible result.
+
 <Callout tone="orange" label="Common mistake">
 Judging security by "nothing bad has happened". A system with no visible attacks may be secure, or may be broken in a way nobody has noticed yet. That is why detection matters even when prevention seems to work.
+</Callout>
+
+<Callout tone="orange" label="Common mistake">
+Fixing SQL injection by removing quote marks from the input. Attackers find other characters and encodings that slip past a hand-made filter, and the filter also breaks real names such as O'Brien. Use parameterized queries, so input is never treated as code.
 </Callout>
