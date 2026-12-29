@@ -30,7 +30,7 @@ Assuming each standard gate (AND, OR) contributes a propagation delay of $\tau$,
 - The final carry $C_n$ emerges after $2n\tau$.
 - The final sum bit $S_{n-1}$ requires one additional XOR delay ($2\tau$) after $C_{n-1}$ arrives.
 
-For an $n$-bit ripple-carry adder, the worst-case propagation delay scales linearly:
+For an $n$-bit ripple-carry adder, the worst-case propagation delay scales linearly ([Big-O notation](/courses/algorithm-design-and-analysis/counting-steps)):
 $$
 t_{\text{RCA}} \approx 2n\tau = O(n)
 $$
@@ -63,7 +63,7 @@ $$
 C_{i+1} = G_i + P_i C_i
 $$
 
-<Callout tone="sky" label="Why $A_i \oplus B_i$ is used for Propagate instead of $A_i + B_i$">
+<Callout tone="violet" label="Why hardware uses A_i ⊕ B_i for Propagate">
 In pure Boolean algebra, either $P_i = A_i + B_i$ or $P_i = A_i \oplus B_i$ produces identical carry equations because when $A_i = B_i = 1$, the generate term $G_i = 1$ dominates ($1 + 1\cdot C_i = 1$).
 
 Hardware designers prefer $P_i = A_i \oplus B_i$ because the XOR output is already needed to compute the sum bit:
@@ -137,18 +137,18 @@ A 4-bit carry-lookahead adder operates in three distinct, highly parallel stages
 
 1. **Stage 1 (Bit Generate and Propagate):**
    All $P_i = A_i \oplus B_i$ and $G_i = A_i B_i$ are generated simultaneously for all $i \in \{0, 1, 2, 3\}$.
-   *Latency: $1\tau_{\text{gate}}$ for $G_i$, $1\tau_{\text{XOR}}$ (or $2\tau$) for $P_i$.*
+   *Latency: $1\tau$ for $G_i$, $2\tau$ for XOR-based $P_i$.*
 
 2. **Stage 2 (Carry-Lookahead Generator, CLAG):**
    The specialized CLAG logic block evaluates the expanded equations for $C_1, C_2, C_3, C_4$ in parallel using two levels of gates (one level of multi-input AND gates feeding one multi-input OR gate per carry).
-   *Latency: $2\tau_{\text{gate}}$ (1 AND level + 1 OR level).*
+   *Latency: $2\tau$ (1 AND level + 1 OR level).*
 
 3. **Stage 3 (Sum Generation):**
    All sum bits are computed simultaneously once the carries emerge:
    $$
    S_0 = P_0 \oplus C_0, \quad S_1 = P_1 \oplus C_1, \quad S_2 = P_2 \oplus C_2, \quad S_3 = P_3 \oplus C_3
    $$
-   *Latency: $1\tau_{\text{XOR}}$ (or $2\tau$).*
+   *Latency: $2\tau$ (one XOR).*
 
 Total propagation delay through the entire 4-bit CLA:
 $$
@@ -158,7 +158,11 @@ This delay is constant: $C_4$ arrives at the same instant as $C_1$.
 
 <CarryRace />
 
-Test the interactive simulation above. With $15 + 1$ ($1111_2 + 0001_2$), the ripple adder takes 4 sequential steps as the carry ripples through every stage. In contrast, the look-ahead adder completes in a single step regardless of the operands.
+With $15 + 1$ ($1111_2 + 0001_2$), the ripple adder takes 4 sequential steps as the carry ripples through every stage, while the look-ahead adder finishes in one step regardless of the operands.
+
+<Callout tone="orange" label="Mistake students make">
+**Dropping $C_0$ or thinking CLA sums finish alongside carries.** The trailing term $P_3 P_2 P_1 P_0 C_0$ in $C_4$ is required whenever adders cascade or subtract ($C_0 = 1$), and sum bits $S_i = P_i \oplus C_i$ still add one XOR delay ($2\tau$) after carries arrive.
+</Callout>
 
 ## The Physical Limit: Fan-in and Silicon Complexity
 
@@ -196,12 +200,12 @@ $$
 
 | Adder Block | Bit Range | Block Outputs ($P_G, G_G$) | Fast Carry Received from 74182 |
 | :--- | :---: | :---: | :--- |
-| **Block 0** | Bits 3–0 | $P_{G0}, G_{G0}$ | $C_0$ (system carry-in) |
-| **Block 1** | Bits 7–4 | $P_{G1}, G_{G1}$ | $C_4 = G_{G0} + P_{G0} C_0$ |
-| **Block 2** | Bits 11–8 | $P_{G2}, G_{G2}$ | $C_8 = G_{G1} + P_{G1} C_4$ |
-| **Block 3** | Bits 15–12 | $P_{G3}, G_{G3}$ | $C_{12} = G_{G2} + P_{G2} C_8$ |
+| **Block 0** | Bits 3 to 0 | $P_{G0}, G_{G0}$ | $C_0$ (system carry-in) |
+| **Block 1** | Bits 7 to 4 | $P_{G1}, G_{G1}$ | $C_4 = G_{G0} + P_{G0} C_0$ |
+| **Block 2** | Bits 11 to 8 | $P_{G2}, G_{G2}$ | $C_8 = G_{G1} + P_{G1} C_4$ |
+| **Block 3** | Bits 15 to 12 | $P_{G3}, G_{G3}$ | $C_{12} = G_{G2} + P_{G2} C_8$ |
 
-A second-level lookahead unit, such as the classic **74182 Look-Ahead Carry Generator** IC, takes the $(P_G, G_G)$ pairs from four 4-bit adder blocks (such as 74181 or 74283 adders) and computes the block carries $C_4, C_8, C_{12}, C_{16}$ simultaneously:
+A second-level lookahead unit, such as the classic **74182 Look-Ahead Carry Generator** IC, takes the $(P_G, G_G)$ pairs from four 4-bit adder blocks (such as 74181 ALUs or 74281/74381 adders, which expose group $P_G, G_G$ pins) and computes the block carries $C_4, C_8, C_{12}, C_{16}$ simultaneously:
 
 $$
 \begin{aligned}
@@ -216,7 +220,7 @@ In a hierarchical CLA, propagation delay scales logarithmically:
 $$
 t_{\text{Hierarchical CLA}} = O(\log n)
 $$
-For a 64-bit adder, delay drops from 128 gate delays in ripple carry to approximately 10 gate delays in a 3-level CLA tree.
+For a 64-bit adder, delay drops from $128\tau$ ($128$ gate delays in ripple carry) to $14\tau$ for the final sum (and $12\tau$ to the carry-out) in a 3-level CLA tree.
 
 ## Alternative Fast Adder Topologies
 
@@ -224,40 +228,30 @@ Hardware designers use several other fast adder architectures depending on trade
 
 ### 1. Carry-Skip Adder (Carry-Bypass Adder)
 A carry-skip adder divides an $n$-bit adder into blocks of $k$ bits. Inside each block, standard ripple carry is used, while an AND gate computes $P_{\text{block}} = P_0 P_1 \cdots P_{k-1}$ in parallel.
-- If $P_{\text{block}} = 1$, a 2-to-1 multiplexer skips the carry directly around the block to the next stage, bypassing the $k$ ripple stages.
+- If $P_{\text{block}} = 1$, a [2-to-1 multiplexer](/courses/logic-design/multiplexers#2-to-1-multiplexer) skips the carry directly around the block to the next stage, bypassing the $k$ ripple stages.
 - Delay scales with $O(\sqrt{n})$ while requiring very little additional hardware.
 
 ### 2. Carry-Select Adder (CSA)
 A carry-select adder speculatively duplicates hardware:
 - For each $k$-bit block, two separate additions are performed simultaneously: one assuming $C_{\text{in}} = 0$, and one assuming $C_{\text{in}} = 1$.
-- When the actual carry arrives from the preceding block, a 2-to-1 multiplexer simply selects the correct pre-computed sum.
+- When the actual carry arrives from the preceding block, a [2-to-1 multiplexer](/courses/logic-design/multiplexers#2-to-1-multiplexer) selects the pre-computed sum.
 - Eliminates the carry calculation delay in exchange for approximately 100% more silicon area.
 
-### 3. Parallel Prefix Adders (Tree Adders)
+### 3. Parallel Prefix Adders and Manchester Carry Chains
 Modern high-frequency 64-bit processors (such as x86 and ARM Cortex-A) use parallel prefix architectures:
-- **Kogge-Stone Adder:** Minimum logic depth ($O(\log_2 n)$), uniform fan-out, but high wiring congestion.
-- **Brent-Kung Adder:** Minimal wiring and area with slightly higher logic depth ($2\log_2 n - 2$).
+- **Kogge-Stone Adder:** Minimum logic depth ($O(\log_2 n)$), at the cost of dense lateral wiring congestion and cell count.
+- **Brent-Kung Adder:** Minimal cell count and wiring area with slightly higher logic depth ($2\log_2 n - 2$).
+- **Manchester Carry Chain:** In custom CMOS silicon, a dynamic **Manchester carry chain** precharges each carry node HIGH and chains nMOS pass transistors controlled by $P_i$ (with pull-downs controlled by $G_i$) so carries propagate in a single compact pass-transistor string.
 
 <Callout tone="neon" label="The Cost of Speed">
-Faster adders always consume more silicon area and more dynamic power. Ripple-carry adders require $O(n)$ gates and minimum wiring; Carry-Lookahead adders require $O(n \log n)$ gates; Kogge-Stone adders require substantial interconnect area. In low-power IoT microcontrollers, ripple adders are often chosen specifically to save energy and chip area.
+Faster adders always consume more silicon area and more dynamic power. Ripple-carry adders require $O(n)$ gates and minimum wiring; Carry-Lookahead adders require $O(n \log n)$ gates; Kogge-Stone adders require substantial interconnect area. In low-power IoT microcontrollers, ripple adders are often chosen to save energy and chip area.
 </Callout>
 
 <FastAdderLab />
 
-## Common exam pitfalls and student mistakes
-
-When working with fast arithmetic circuits, students often make these six mistakes:
-
-1. **Confusing Generate ($G_i$) and Propagate ($P_i$):** Mistaking $G_i = A_i B_i$ with $P_i = A_i \oplus B_i$. Generate is an unconditional AND: if $A_i = B_i = 1$, a carry is produced regardless of incoming carries. Propagate is an XOR (or OR): if $A_i \oplus B_i = 1$, an incoming carry will pass through to the next stage.
-2. **Dropping the Initial Carry ($C_0$) from the Carry-Lookahead Equations:** Forgetting the trailing product term ($P_3 P_2 P_1 P_0 C_0$) in $C_4$. Students often mistakenly assume $C_0 = 0$ is fixed, which causes the lookahead equations to fail completely when adders are cascaded or used in subtraction mode where $C_0 = 1$.
-3. **Underestimating Ripple-Carry Propagation Delay:** Calculating the delay of an $n$-bit ripple-carry adder as $n\tau$ instead of $2n\tau$. In each standard full adder, the carry-out passes through an AND gate and an OR gate (2 gate levels: $2\tau$ per stage). The final sum bit $S_{n-1}$ also requires an extra XOR delay after carry $C_{n-1}$ arrives.
-4. **Assuming CLA Sum Bits Appear Simultaneously with Carry Bits:** While the lookahead generator produces carries $C_1, C_2, C_3, C_4$ in parallel in 2 gate delays ($t_{\text{CLAG}} = 2\tau$), the sum bits require an additional XOR operation ($S_i = P_i \oplus C_i$). The sum outputs stabilize one XOR delay ($2\tau$) *after* the carries are valid.
-5. **Group Generate ($G_G$) Notation and Indexing Errors:** Forgetting that the most significant stage's generate signal ($G_3$) in a 4-bit block has no propagate signal multiplying it. The block generate is $G_G = G_3 + P_3 G_2 + P_3 P_2 G_1 + P_3 P_2 P_1 G_0$. A frequent exam mistake is writing $P_3 G_3$ or omitting the standalone $G_3$.
-6. **The "Infinite Single-Level CLA" Fallacy:** Believing that carry-lookahead adders can be built to arbitrary word lengths (e.g. 64 bits) in two gate levels. In real silicon, gate fan-in is physically bounded to 4 or 5 inputs due to quadratic RC delay degradation ($\tau \propto N^2$). Wide adders must use hierarchical multilevel lookahead trees or tree adders, which scale as $O(\log n)$ instead of $O(1)$.
-
 ## Practice problems
 
-### Problem 1: Delay calculation: 32-bit Ripple vs 32-bit Multilevel CLA
+### Part 1: Written exam practice
 
 Assume elementary gates (AND, OR, NAND, NOR) have a propagation delay of $\tau = 1\text{ ns}$, and 2-input XOR gates have a delay of $2\tau = 2\text{ ns}$.
 1. Calculate the worst-case propagation delay of a 32-bit Ripple-Carry Adder.
@@ -281,7 +275,6 @@ Assume elementary gates (AND, OR, NAND, NOR) have a propagation delay of $\tau =
      Accumulated time: $2\tau + 2\tau = 4\tau$.
    - **Step 3:** The lower 74182 generator receives $(P_G, G_G)$ from blocks 0 to 3 and computes block carries $C_4, C_8, C_{12}, C_{16}$ in $2\tau$ ($4\tau + 2\tau = 6\tau$). When cascading the two 74182 ICs, $C_{16}$ enters the carry-in of the upper 74182 (covering blocks 4 to 7). Because the upper $(P_G, G_G)$ terms are already pre-computed and stable at $4\tau$, propagating $C_{16}$ through the upper 74182 to produce $C_{28}$ takes one 2-level gate delay ($2\tau$):
      $$\text{Accumulated time to block carry } C_{28} = 6\tau + 2\tau = 8\tau = 8\text{ ns}$$
-     *(Note: If a third top-level lookahead generator evaluates $C_{16}$ and $C_{28}$ in parallel, this step completes at $6\tau$)*.
    - **Step 4:** The internal CLAG of the final 4-bit block (bits 28 to 31) generates internal carry $C_{31}$ using $C_{28}$:
      $$t_{\text{CLAG1}} = 2\text{ gate levels} = 2\tau$$
      Accumulated time to $C_{31}$: $8\tau + 2\tau = 10\tau$.
@@ -289,7 +282,7 @@ Assume elementary gates (AND, OR, NAND, NOR) have a propagation delay of $\tau =
      $$t_{\text{sum}} = t_{XOR} = 2\tau$$
      Total critical path delay:
      $$t_{\text{H-CLA}} = 10\tau + 2\tau = 12\tau = 12\text{ ns}$$
-     *(or $10\tau = 10\text{ ns}$ in a balanced 3-level tree)*.
+     *(For a 64-bit 3-level tree, a top-level 74182 adds one extra $2\tau$ level to compute group carries, giving $14\tau = 14\text{ ns}$.)*
 
 The hierarchical lookahead adder is over **5 times faster** than the ripple-carry adder ($12\text{ ns}$ vs $64\text{ ns}$).
 </ModelAnswer>
@@ -360,7 +353,7 @@ Compare the Carry-Select Adder (CSA) and Carry-Lookahead Adder (CLA) across thre
    - **CSA:** High area overhead. Duplicates the ripple adder hardware for each block (one adder for $C_{in}=0$ and one for $C_{in}=1$), plus a bank of 2-to-1 multiplexers for sum and carry selection. Consumes roughly 80% to 100% more area than a ripple adder.
 
 2. **Propagation Delay Scaling:**
-   - **CLA:** Logarithmic scaling $O(\log n)$ when using multilevel hierarchical lookahead trees. Offers the highest speed for wide words (32-bit and 64-bit).
+   - **CLA:** Logarithmic scaling $O(\log n)$ with multilevel hierarchical lookahead trees, reaching the highest speed among the two for wide 32-bit and 64-bit words.
    - **CSA:** Sub-linear scaling $O(\sqrt{n})$ when block sizes are tuned uniformly or progressively. Slightly slower than CLA for large word sizes, but significantly faster than ripple carry.
 
 3. **Design Layout Modularity and Routing:**
@@ -391,8 +384,8 @@ The circuit specifications are:
    - The carry enters the final block (Block 3), where it cannot skip (at least one $P_i = 0$), forcing the carry to ripple through all $m$ bits of the final block to compute the final sum bit $S_{15}$.
 
    The total delay formula is:
-   $$t_{\text{worst}} = t_{\text{gen, block 0}} + (m_0 - 1)t_{carry} + (k - 2)t_{\text{skip}} + (m_{k-1})t_{carry} + t_{XOR}$$
-   Here $t_{\text{gen, block 0}} = t_{carry} = 1.0\text{ ns}$ (or $m_0 t_{carry} = 4.0\text{ ns}$ through Block 0).
+   $$t_{\text{worst}} = t_{\text{gen, block 0}} + (m_0 - 1)t_{carry} + (k - 2)t_{\text{skip}} + (m_{k-1} - 1)t_{carry} + t_{XOR}$$
+   Here $t_{\text{gen, block 0}} = t_{carry} = 1.0\text{ ns}$ (so $m_0 t_{carry} = 4.0\text{ ns}$ through Block 0).
 
 2. **Numerical Calculation:**
    - Time for Block 0 to generate and ripple carry $C_4$:
@@ -471,7 +464,7 @@ $$(G_{b:a}, P_{b:a}) = (G_b, P_b) \circ (G_a, P_a) = (G_b + P_b G_a, \, P_b P_a)
 |:---|:---|:---|
 | **Logic Levels (Tree Depth)** | $\lceil \log_2(32) \rceil = 5$ levels (fastest possible prefix tree) | $2\log_2(32) - 2 = 8$ levels (forward tree + inverse distribution tree) |
 | **Prefix Cell Count** | High: $n \log_2 n - n + 1 = 32 \times 5 - 32 + 1 = 129$ cells | Low: $2n - 2 - \log_2 n = 64 - 2 - 5 = 57$ cells |
-| **Wiring Fan-out and Congestion** | High fan-out (2 at each level) and dense overlapping lateral tracks | Low fan-out (maximum fan-out = 2) and sparse, tree-like non-overlapping routing |
+| **Wiring Fan-out and Congestion** | Uniform fan-out 2 per node, but dense lateral tracks ($\log_2 n$ long wires crossing each bit) | Sparse, non-overlapping tree routing (at most one long span per bit; max internal node fan-out $\log_2 n$) |
 | **Silicon Area & Power** | Large area, high dynamic routing power | Minimal area, low switching power |
 | **Primary Industrial Use** | High-performance CPU execution units where raw clock cycle time dominates | Low-power mobile and embedded processors where silicon footprint and power are critical |
 
@@ -493,25 +486,25 @@ Students often claim that Brent-Kung is faster because it uses fewer cells. Fewe
       id: "fc-p1",
       prompt: "In carry-lookahead adder theory, how are the carry generate (G_i) and carry propagate (P_i) signals defined, and what do they physically represent?",
       options: [
-        { id: "a", text: "G_i = A_i B_i (stage generates a carry unconditionally), and P_i = A_i ⊕ B_i (stage propagates an incoming carry C_i to C_(i+1))" },
-        { id: "b", text: "G_i = A_i + B_i and P_i = A_i B_i" },
-        { id: "c", text: "G_i = A_i ⊕ B_i and P_i = A_i' B_i" },
+        { id: "a", text: "G_i = A_i + B_i and P_i = A_i B_i" },
+        { id: "b", text: "G_i = A_i ⊕ B_i and P_i = A_i' B_i" },
+        { id: "c", text: "G_i = A_i B_i (stage generates a carry unconditionally), and P_i = A_i ⊕ B_i (stage propagates an incoming carry C_i to C_(i+1))" },
         { id: "d", text: "G_i = (A_i B_i)' and P_i = A_i + B_i + C_i" },
       ],
-      correctOptionId: "a",
-      explanation: "Generate G_i = A_i B_i is 1 when both inputs are 1, forcing an outgoing carry regardless of incoming carry C_i. Propagate P_i = A_i ⊕ B_i is 1 when exactly one input is 1, causing an incoming carry C_i to propagate directly through the stage to C_(i+1). In hardware, P_i = A_i ⊕ B_i is preferred over A_i + B_i because the intermediate XOR output is reused to compute Sum S_i = P_i ⊕ C_i without extra gates. Option b swaps generate and propagate; option c gives XOR for generate; option d is mathematically meaningless.",
+      correctOptionId: "c",
+      explanation: "Generate G_i = A_i B_i is 1 when both inputs are 1 (forcing an outgoing carry), and Propagate P_i = A_i ⊕ B_i is 1 when one input is 1 (passing incoming carry C_i), allowing Sum S_i = P_i ⊕ C_i to reuse the XOR gate (option c). Option a swaps generate and propagate; option b puts XOR in generate; option d inverts generate and includes C_i in propagate.",
     },
     {
       id: "fc-p2",
       prompt: "Why is a single-level unrolled Carry-Lookahead Adder impractical for word sizes greater than 4 bits (such as 16 or 32 bits) in CMOS VLSI?",
       options: [
-        { id: "a", text: "Gate fan-in limits: the equation for carry C_k requires an AND gate with k+1 inputs and an OR gate with k+1 inputs, causing prohibitive propagation delay degradation from series transistor stacks" },
-        { id: "b", text: "Lookahead equations become mathematically non-linear for k > 4" },
-        { id: "c", text: "Two's complement overflow cannot be detected in lookahead adders wider than 4 bits" },
-        { id: "d", text: "CMOS technology does not support XOR gates beyond 4 bits" },
+        { id: "a", text: "Lookahead equations become mathematically non-linear for k > 4" },
+        { id: "b", text: "Two's complement overflow cannot be detected in lookahead adders wider than 4 bits" },
+        { id: "c", text: "CMOS technology does not support XOR gates beyond 4 bits" },
+        { id: "d", text: "Gate fan-in limits: the equation for carry C_k requires an AND gate with k+1 inputs and an OR gate with k+1 inputs, causing prohibitive propagation delay degradation from series transistor stacks" },
       ],
-      correctOptionId: "a",
-      explanation: "In an unrolled CLA, carry C_k requires product terms with up to k+1 inputs (e.g. C_16 needs a 17-input AND gate and a 17-input OR gate). In static CMOS, an n-input gate requires n transistors in series, increasing gate resistance and RC delay as O(n²). Practically, fan-in is constrained to 4 or 5 inputs, requiring hierarchical multi-level lookahead units. Option b is false because lookahead equations are strictly linear Boolean Sum of Products; option c is false because overflow V = C_n ⊕ C_(n-1) holds for any width; option d is nonsensical.",
+      correctOptionId: "d",
+      explanation: "Carry C_k needs gates with up to k + 1 inputs, and static CMOS gates with many series transistors degrade delay as O(n²), capping practical fan-in at 4 or 5 inputs (option d). Option a is false because lookahead equations remain two-level Sum of Products; option b is false because V = C_n ⊕ C_(n-1) works for any width; option c is false because XOR gates work at any word width.",
     },
     {
       id: "fc-p3",
@@ -523,43 +516,43 @@ Students often claim that Brent-Kung is faster because it uses fewer cells. Fewe
         { id: "d", text: "G_G = G_3 ⊕ G_2 ⊕ G_1 ⊕ G_0, and P_G = P_3 ⊕ P_2 ⊕ P_1 ⊕ P_0" },
       ],
       correctOptionId: "a",
-      explanation: "Block generate G_G asserts if a carry is produced within the 4-bit block and exits the block without needing initial carry C_0. Block propagate P_G asserts only when all 4 stages propagate (P_3 P_2 P_1 P_0 = 1), so an incoming carry C_0 passes entirely through the block: C_4 = G_G + P_G C_0. Option b ignores stage propagation conditions; option c requires all stages to generate simultaneously (impossible since inputs cannot generate and propagate simultaneously); option d uses XOR.",
+      explanation: "Block generate G_G asserts if a carry generated anywhere in the block propagates to the block output, while block propagate P_G asserts when all 4 stages propagate (P_3 P_2 P_1 P_0) (option a). Option b omits stage propagate conditions; option c demands all stages generate at once; option d uses XOR instead of AND/OR carry logic.",
     },
     {
       id: "fc-p4",
       prompt: "How does the asymptotic delay scaling of an n-bit Ripple-Carry Adder compare with an n-bit Hierarchical Carry-Lookahead Adder?",
       options: [
-        { id: "a", text: "Ripple-carry scales as O(n) (linear), whereas hierarchical lookahead scales as O(log n) (logarithmic)" },
-        { id: "b", text: "Both scale linearly as O(n), but lookahead has a smaller constant factor" },
+        { id: "a", text: "Both scale linearly as O(n), but lookahead has a smaller constant factor" },
+        { id: "b", text: "Ripple-carry scales as O(n) (linear), whereas hierarchical lookahead scales as O(log n) (logarithmic)" },
         { id: "c", text: "Ripple-carry scales as O(log n), whereas lookahead scales as O(1)" },
         { id: "d", text: "Ripple-carry scales as O(n²), whereas lookahead scales as O(√n)" },
       ],
-      correctOptionId: "a",
-      explanation: "In an RCA, carry ripples stage-by-stage: delay grows linearly with bit width as t = O(n). In a multilevel hierarchical CLA, carry lookahead units form a tree of constant-branching-factor blocks, reducing tree height to t = O(log n). For a 64-bit adder, this reduces delay from 64 ripple steps to approximately 6 tree levels. Option b ignores tree depth reduction; option c and d reverse or distort the scaling exponents.",
+      correctOptionId: "b",
+      explanation: "In an RCA, carry ripples stage by stage in O(n), whereas a hierarchical CLA forms a constant-fan-in tree of height O(log n) (option b). Option a misses the tree depth speedup; options c and d invert or misstate the exponents.",
     },
     {
       id: "fc-p5",
       prompt: "Under what specific condition can a 4-bit block in a Carry-Skip (Bypass) Adder bypass its internal carry ripple chain via its skip multiplexer?",
       options: [
-        { id: "a", text: "When every bit in the block has propagate P_i = 1 (P_0 P_1 P_2 P_3 = 1)" },
-        { id: "b", text: "When every bit in the block has generate G_i = 1" },
-        { id: "c", text: "When the block sum equals zero (S_3 S_2 S_1 S_0 = 0000₂)" },
+        { id: "a", text: "When every bit in the block has generate G_i = 1" },
+        { id: "b", text: "When the block sum equals zero (S_3 S_2 S_1 S_0 = 0000₂)" },
+        { id: "c", text: "When every bit in the block has propagate P_i = 1 (P_0 P_1 P_2 P_3 = 1)" },
         { id: "d", text: "When initial carry-in C_0 = 0" },
       ],
-      correctOptionId: "a",
-      explanation: "A block bypasses internal ripple addition only if an incoming carry is guaranteed to propagate through all 4 bit positions unchanged. This requires every stage propagate condition to be satisfied: P_G = P_3 · P_2 · P_1 · P_0 = 1. A single 4-input AND gate evaluates this condition to steer the 2-to-1 skip MUX. Option b is impossible because adjacent bits cannot all have G_i = 1 and propagate an external carry; option c confuses sum equality with carry propagation; option d is irrelevant to the block bypass decision.",
+      correctOptionId: "c",
+      explanation: "A block skips internal rippling when an incoming carry passes through all 4 bits unchanged, which happens when P_3 P_2 P_1 P_0 = 1 (option c). Option a forces internal carries rather than skipping; option b checks sum bits rather than propagate signals; option d does not depend on the block's operands.",
     },
     {
       id: "fc-p6",
       prompt: "How does a Carry-Select Adder (CSA) achieve high-speed addition, and what is its primary engineering trade-off?",
       options: [
-        { id: "a", text: "It duplicates addition hardware by calculating two speculative sums in parallel (one assuming C_in = 0 and one assuming C_in = 1), using a multiplexer to select the correct result once C_in arrives; trade-off is ~80% greater silicon area" },
-        { id: "b", text: "It replaces all transistors with dynamic optical waveguides; trade-off is high thermal dissipation" },
-        { id: "c", text: "It converts binary operands to residue number system format; trade-off is complex decimal decoding" },
-        { id: "d", text: "It eliminates carry propagation entirely by storing sums in Gray code; trade-off is loss of arithmetic precision" },
+        { id: "a", text: "It replaces all transistors with dynamic optical waveguides; trade-off is high thermal dissipation" },
+        { id: "b", text: "It converts binary operands to residue number system format; trade-off is complex decimal decoding" },
+        { id: "c", text: "It eliminates carry propagation entirely by storing sums in Gray code; trade-off is loss of arithmetic precision" },
+        { id: "d", text: "It duplicates addition hardware by calculating two speculative sums in parallel (one assuming C_in = 0 and one assuming C_in = 1), using a multiplexer to select the correct result once C_in arrives; trade-off is ~80% greater silicon area" },
       ],
-      correctOptionId: "a",
-      explanation: "A carry-select adder speculatively evaluates both possibilities (C_in = 0 and C_in = 1) concurrently using twin adder blocks. When the true incoming carry arrives from the preceding block, it acts as the select line for a bank of 2-to-1 MUXes, instantly choosing the valid sum in a single MUX delay. The trade-off is roughly double the transistor count and layout area. Options b, c, and d describe unrelated optical, residue, or Gray code systems.",
+      correctOptionId: "d",
+      explanation: "A carry-select adder precomputes both C_in = 0 and C_in = 1 sums in parallel and picks between them with a 2-to-1 MUX, trading roughly 80% to 100% extra silicon area for speed (option d). Options a, b, and c describe unrelated technologies.",
     },
     {
       id: "fc-p7",
@@ -571,19 +564,19 @@ Students often claim that Brent-Kung is faster because it uses fewer cells. Fewe
         { id: "d", text: "A parity-check matrix implemented on a field-programmable gate array" },
       ],
       correctOptionId: "a",
-      explanation: "A Manchester carry chain is a compact VLSI circuit implementation of the carry-lookahead principle. It precharges carry nodes and uses series NMOS pass transistors driven by propagate signals P_i and pull-down transistors driven by generate signals G_i. If P_i is high, the pass transistor switches ON, propagating carry voltage across the chain with minimal transistor count. Option b describes a bit-serial adder; options c and d are entirely unrelated.",
+      explanation: "A Manchester carry chain precharges carry nodes and uses nMOS pass transistors driven by P_i (and pull-downs driven by G_i) so carries pass rapidly across a compact chain (option a). Option b describes a bit-serial adder; options c and d describe unrelated systems.",
     },
     {
       id: "fc-p8",
       prompt: "Among parallel prefix tree architectures, what distinguishes the Kogge-Stone adder from the Brent-Kung adder?",
       options: [
-        { id: "a", text: "Kogge-Stone achieves minimal logic depth ⌈log₂ n⌉ for maximum speed at the cost of high wiring congestion and maximum cell count, whereas Brent-Kung minimizes cell count and wiring at the cost of nearly double the logic depth" },
-        { id: "b", text: "Kogge-Stone operates only on unsigned integers, whereas Brent-Kung supports floating-point" },
+        { id: "a", text: "Kogge-Stone operates only on unsigned integers, whereas Brent-Kung supports floating-point" },
+        { id: "b", text: "Kogge-Stone achieves minimal logic depth ⌈log₂ n⌉ for maximum speed at the cost of high wiring congestion and maximum cell count, whereas Brent-Kung minimizes cell count and wiring at the cost of nearly double the logic depth" },
         { id: "c", text: "Brent-Kung has lower latency than Kogge-Stone for 64-bit addition" },
         { id: "d", text: "Kogge-Stone does not require propagate signals" },
       ],
-      correctOptionId: "a",
-      explanation: "The Kogge-Stone prefix tree has the lowest possible logic depth (⌈log₂ n⌉ = 5 levels for 32 bits), making it the fastest parallel adder design. The trade-off is that lateral interconnects at every level create high wiring congestion and high power. Brent-Kung builds a forward reduction tree followed by an inverse distribution tree (2 log₂ n - 2 = 8 levels for 32 bits), halving the cell count and simplifying wiring at the expense of extra delay. Option b is false because both compute standard binary carries; option c is false because Kogge-Stone is faster; option d is false because both rely on prefix G and P signals.",
+      correctOptionId: "b",
+      explanation: "Kogge-Stone reaches the minimum depth ⌈log₂ n⌉ at the expense of dense wiring and 129 cells in 32 bits, while Brent-Kung uses 57 cells and sparse routing at 2 log₂ n - 2 depth (option b). Option a is false because both handle standard binary carries; option c reverses their latencies; option d is false because both use G and P prefix pairs.",
     },
   ]}
 />

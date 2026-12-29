@@ -4,9 +4,9 @@ import { DebouncerLab, TimingDiagram } from "@/components/mdx/LogicVisualizers";
 
 # The SR Latch: How a Circuit Remembers
 
-Every circuit studied in combinational logic has no memory. Change the inputs, and within a few nanoseconds, the old output is gone. But a computer needs to store data, hold intermediate results, and track its place in a program. A digital circuit must remember a bit long after the input pulse that set it has vanished.
+Combinational circuits have no memory: change their inputs, and within a few nanoseconds the old output is gone. A **sequential circuit** must remember a bit long after the input pulse that wrote it has vanished, holding intermediate values in memory and tracking program state.
 
-How can a network of simple logic gates hold onto a value without any moving parts? The answer is **feedback**.
+How can a network of logic gates hold onto a value without moving parts? The answer is **feedback**.
 
 ## The Bistable Element: Two Inverters in a Loop
 
@@ -24,11 +24,11 @@ A cross-coupled inverter loop holds a bit as long as power is on, but it has a l
 
 ## The NOR SR Latch (Active-HIGH)
 
-Replacing the two inverters with 2-input [NOR gates](/courses/logic-design/logic-gates#nand-and-nor-gates) creates the **SR latch**. One input of each NOR gate receives feedback from the other gate's output, while the remaining inputs serve as external control terminals:
+Replacing the two inverters with 2-input [NOR gates](/courses/logic-design/logic-gates#nand-and-nor-gates) creates the **SR latch**. One input of each NOR gate receives feedback from the other gate's output, while the remaining inputs are external control terminals:
 - **$S$ (Set):** An active-HIGH input that commands the latch to store a binary 1 ($Q \to 1$).
 - **$R$ (Reset):** An active-HIGH input that commands the latch to store a binary 0 ($Q \to 0$).
-- **$Q$:** The primary normal output representing the stored bit.
-- **$Q'$ (or $\bar{Q}$):** The complementary output, which should always hold the logical inverse of $Q$.
+- **$Q$:** The primary output representing the stored bit.
+- **$Q'$ (or $\bar{Q}$):** The complementary output, which holds the logical inverse of $Q$ during valid operation.
 
 Recall the governing rule of a NOR gate: **any 1 on any input forces the output to 0**. Conversely, an output can be 1 only if *all* inputs are 0.
 
@@ -40,13 +40,13 @@ The circuit below is fully interactive. Click **Press Set** to trace the signal 
 
 Starting from an initial reset state where $Q = 0$ and $Q' = 1$:
 
-1. **Quiescent Hold ($S = 0, R = 0$):**
+1. **Idle Hold ($S = 0, R = 0$):**
    The top gate (NOR 1) sees inputs $R = 0$ and $Q' = 1$. Because $Q' = 1$, the output is forced to $Q = 0$.
-   The bottom gate (NOR 2) sees inputs $S = 0$ and $Q = 0$. Because both inputs are 0, its output is $Q' = 1$. The circuit is in static equilibrium, holding $Q = 0$.
+   The bottom gate (NOR 2) sees inputs $S = 0$ and $Q = 0$. Because both inputs are 0, its output is $Q' = 1$. The circuit stays in static equilibrium, holding $Q = 0$.
 
 2. **Applying the Set Pulse ($S = 1, R = 0$):**
    - At $t = 0$, $S$ rises to 1.
-   - After one gate propagation delay ($t_{pd}$), the bottom gate reacts. Because its input $S = 1$, its output drops: $Q' \to 0$.
+   - After one gate [propagation delay](/courses/logic-design/logic-gates#propagation-delay-and-transition-times) ($t_{pd}$), the bottom gate reacts. Because its input $S = 1$, its output drops: $Q' \to 0$.
    - After a second propagation delay, the top gate reacts to the change on $Q'$. It now sees $R = 0$ and $Q' = 0$. Because both inputs are 0, its output rises: $Q \to 1$.
    - The new $Q = 1$ feeds back to the bottom gate, holding its output at $Q' = 0$ regardless of what happens to $S$.
 
@@ -128,11 +128,13 @@ What happens if both $S = 1$ and $R = 1$ are applied at the same time?
 
 Because digital circuits need predictable behavior, the input combination $S = R = 1$ is **forbidden**.
 
----
+<Callout tone="orange" label="Trap: Simultaneous Release from the Forbidden State">
+Nothing explodes while $S = R = 1$ is held, even though $Q = Q' = 0$ breaks complementarity. The real hazard hits when both inputs return to Hold $(0, 0)$ at the same instant: both NOR gates race to switch from $0$ to $1$ and can oscillate or settle into an unpredictable state.
+</Callout>
 
 ## The NAND version
 
-You can also build an SR latch from cross-coupled NAND gates. It works the same way but on inverted signals, because any 0 going into a NAND forces its output to 1. So its inputs rest at 1, and you pull one down to 0 to act on it. A signal that does its job at 0 is called **active low**. Its control inputs are designated **$\bar{S}$** and **$\bar{R}$**.
+You can also build an SR latch from cross-coupled NAND gates. It works the same way on inverted signals, because any 0 going into a NAND forces its output to 1. Its inputs rest at 1, and pulling one down to 0 triggers the latch. A signal that triggers on 0 is **active-LOW**. Its control inputs are designated **$\bar{S}$** and **$\bar{R}$**.
 
 <SrLatchNand />
 
@@ -140,7 +142,7 @@ You can also build an SR latch from cross-coupled NAND gates. It works the same 
 
 | $\bar{S}$ | $\bar{R}$ | $Q(t+1)$ | $Q'(t+1)$ | Operation / Description |
 |:---:|:---:|:---:|:---:|:---|
-| 1 | 1 | $Q(t)$ | $Q'(t)$ | Hold / Quiescent state ($Q_{next} = Q$) |
+| 1 | 1 | $Q(t)$ | $Q'(t)$ | Hold state ($Q_{next} = Q$) |
 | 0 | 1 | 1 | 0 | Set ($Q_{next} = 1$) |
 | 1 | 0 | 0 | 1 | Reset ($Q_{next} = 0$) |
 | 0 | 0 | 1 | 1 | Forbidden / Invalid ($Q = Q' = 1$) |
@@ -179,11 +181,7 @@ The standard industrial solution is the **SR latch switch debouncer**:
 5. All subsequent mechanical bounces on terminal A toggle the latch between Set ($\bar{S} = 0$) and Hold ($\bar{S} = 1$). In both states, $Q = 1$.
 6. The latch will never reset to 0 until the switch travels all the way across to make contact with terminal B, pulling $\bar{R} \to 0$.
 
-The output $Q$ produces a clean, bounce-free signal that can safely drive digital logic.
-
-<Callout tone="neon" label="Hardware Foundation">
-Cross-coupled storage is the foundation of high-speed processor registers and on-chip caches. The 6-transistor (6T) [SRAM](/courses/computer-organization/ram-and-rom) cell used in modern L1 and L2 caches is a microscopic CMOS implementation of this cross-coupled loop, holding billions of bits simultaneously.
-</Callout>
+The output $Q$ produces a clean, bounce-free signal that can safely drive digital logic. Cross-coupled storage is also the foundation of high-speed processor registers and on-chip caches: the 6-transistor (6T) [SRAM](/courses/computer-organization/ram-and-rom) cell used in modern L1 and L2 caches is a microscopic CMOS cross-coupled inverter loop holding billions of bits.
 
 ## Common exam pitfalls and student mistakes
 
@@ -194,9 +192,7 @@ When working with latches and memory elements, students often make these six mis
 3. **Overlooking the Simultaneous Release Hazard:** Neglecting what happens when returning from the forbidden state back to the hold state. If inputs transition simultaneously from $(1, 1) \to (0, 0)$ in a NOR latch (or $(0, 0) \to (1, 1)$ in a NAND latch), both gates enter a race condition. Because both gates attempt to switch at the same time, the outputs oscillate or settle into an unpredictable state governed by microscopic transistor imbalances and thermal noise (metastability).
 4. **Violating Minimum Pulse Width ($t_{w(min)}$):** Applying an input pulse shorter than the loop propagation delay ($t_w < 2t_{pd}$). A narrow pulse terminates before feedback can reinforce the new state, leaving the latch in its original state or inducing analog metastability.
 5. **Confusing Transparent Latches with Edge-Triggered Flip-Flops:** Assuming that an SR latch only changes state on a clock transition. Latches are level-sensitive: they react continuously to their inputs as long as the inputs are asserted.
-6. **Misinterpreting Don't-Care ($\text{X}$) Entries in Excitation Tables:** Believing that an $\text{X}$ in an excitation table means the pin may float. In logic design, $\text{X}$ gives a choice during Karnaugh map simplification. In a real circuit, the input pin must still connect to logic 0 or logic 1.
-
----
+6. **Misinterpreting Don't-Care ($\text{X}$) Entries in Excitation Tables:** Believing that an $\text{X}$ in an excitation table means the pin may float. In logic design, $\text{X}$ gives a choice during [Karnaugh map](/courses/logic-design/karnaugh-maps) simplification. In a real circuit, the input pin must still connect to logic 0 or logic 1.
 
 ## Past-Exam Practice
 
@@ -212,18 +208,17 @@ An active-HIGH NOR SR latch has identical gates, each with a propagation delay o
 1. **Timing Trace:**
    - At $t = 10\text{ ns}$: $S$ rises to 1. The input to NOR 2 is now $S = 1, Q = 0$.
    - At $t = 11\text{ ns}$: $S$ falls back to 0, *before* the propagation delay of NOR 2 ($t_{pd} = 2\text{ ns}$) has elapsed.
-   - At $t = 12\text{ ns}$: The output of NOR 2 begins responding to the earlier input state. Because $S$ was only high for $1\text{ ns}$, which is shorter than the gate's propagation delay ($t_{pd} = 2\text{ ns}$), the input returns to 0 before the gate can complete its transition. The internal node capacitance does not charge fully past the logic threshold. At $t = 12\text{ ns}$ both $S = 0$ and $Q = 0$, so NOR 2 immediately pulls $Q'$ back to 1.
-   - The signal never reaches the threshold required to trigger NOR 1. Therefore, $Q$ remains at 0 and $Q'$ remains at 1.
-   - The latch **fails to set**. The narrow pulse is rejected as an incomplete glitch.
+   - At $t = 12\text{ ns}$: If NOR 2 is modeled as an ideal inertial gate, an input pulse of width $1\text{ ns} \lt t_{pd} = 2\text{ ns}$ returns to 0 before the output node charges past the logic threshold, so the pulse is filtered out as a glitch and $Q'$ stays near 1. Even if a real CMOS gate produces a partial voltage dip on $Q'$, it recovers toward 1 before NOR 1 can flip $Q$.
+   - Output $Q$ remains at 0 and $Q'$ stays at 1. The latch **fails to set**.
 
 2. **Minimum Pulse Width Requirement:**
-   - To guarantee a permanent state change, the input pulse on $S$ must remain active until the feedback loop closes and becomes self-sustaining.
+   - To guarantee a permanent state change, the input pulse on $S$ must remain active long enough for the change to traverse both gates in the feedback loop and become self-sustaining.
    - $S = 1$ causes $Q'$ to fall to 0 (takes $1 \times t_{pd}$).
    - $Q' = 0$ causes $Q$ to rise to 1 (takes a second $1 \times t_{pd}$).
-   - Once $Q = 1$, that 1 feeds back to NOR 2, locking $Q' = 0$ independently of $S$.
-   - Therefore, the minimum input pulse width must equal at least one gate delay, and safely two gate delays:
+   - Once $Q = 1$ reaches NOR 2, it holds $Q' = 0$ even after $S$ returns to 0.
+   - Therefore, the minimum input pulse width is two gate delays:
      $$t_{w(min)} \ge 2 \times t_{pd} = 2 \times 2\text{ ns} = 4\text{ ns}$$
-     (In physical design, $t_{w(min)}$ must strictly exceed the loop closure time to avoid entering a metastable state).
+     (In physical design, $t_{w(min)}$ must slightly exceed $2 t_{pd}$ to keep the loop away from metastability.)
 </ModelAnswer>
 
 ### Problem 2: NAND Debouncer Logic Verification
@@ -288,11 +283,18 @@ A digital circuit designer creates an active-HIGH interface for an active-LOW cr
 3. Suppose external inputs are driven to the forbidden state ($S = 1, R = 1$) for $100\text{ ns}$ and then released simultaneously to the hold state ($S = 0, R = 0$). Gate delay for NAND 1 (producing $Q$) is $t_1 = 2.4\text{ ns}$ and for NAND 2 (producing $Q'$) is $t_2 = 1.9\text{ ns}$. Trace the race condition and determine the final stable state of the latch.
 
 <ModelAnswer>
-1. **Truth Table with Inverted Inputs:**
-   - External $S = 0 \implies \bar{S} = 1$; external $R = 0 \implies \bar{R} = 1$. The internal NAND latch sees $(1, 1)$, which is **Hold** ($Q(t+1) = Q(t), Q'(t+1) = Q'(t)$).
-   - External $S = 0, R = 1 \implies \bar{S} = 1, \bar{R} = 0$. Internal NAND sees $(1, 0)$, which is **Reset** ($Q(t+1) = 0, Q'(t+1) = 1$).
-   - External $S = 1, R = 0 \implies \bar{S} = 0, \bar{R} = 1$. Internal NAND sees $(0, 1)$, which is **Set** ($Q(t+1) = 1, Q'(t+1) = 0$).
-   - External $S = 1, R = 1 \implies \bar{S} = 0, \bar{R} = 0$. Internal NAND sees $(0, 0)$, which forces both outputs high: $Q = 1$ and $Q' = 1$ (**Forbidden**).
+1. **Truth Table with Inverted Inputs ($\bar{S} = S', \bar{R} = R'$):**
+
+   | $S$ | $R$ | $Q(t)$ | $\bar{S}$ | $\bar{R}$ | $Q(t+1)$ | $Q'(t+1)$ | Mode |
+   |:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---|
+   | 0 | 0 | 0 | 1 | 1 | 0 | 1 | Hold |
+   | 0 | 0 | 1 | 1 | 1 | 1 | 0 | Hold |
+   | 0 | 1 | 0 | 1 | 0 | 0 | 1 | Reset |
+   | 0 | 1 | 1 | 1 | 0 | 0 | 1 | Reset |
+   | 1 | 0 | 0 | 0 | 1 | 1 | 0 | Set |
+   | 1 | 0 | 1 | 0 | 1 | 1 | 0 | Set |
+   | 1 | 1 | 0 | 0 | 0 | 1 | 1 | Forbidden |
+   | 1 | 1 | 1 | 0 | 0 | 1 | 1 | Forbidden |
 
 2. **Hold and Forbidden Conditions:**
    - **Hold state:** $S = 0, R = 0$.
@@ -323,7 +325,7 @@ $$Q(t+1) = S + R' Q(t) \quad \text{subject to} \quad S \cdot R = 0$$
 
 1. Formulate the simultaneous Boolean feedback equations for the two NOR gates.
 2. Eliminate the internal intermediate variable $Q'(t)$ using algebraic substitution and De Morgan's laws.
-3. Show how applying the forbidden-state prevention constraint $S \cdot R = 0$ simplifies the expression into standard sum-of-products form.
+3. Show how applying the forbidden-state prevention constraint $S \cdot R = 0$ simplifies the expression into standard [sum-of-products](/courses/logic-design/sop-and-pos#standard-sop-and-pos-vs-canonical-forms) form.
 4. Construct the 3-variable Karnaugh map for $Q(t+1)$ over variables $S, R, Q(t)$ treating the illegal states $S = R = 1$ as don't-cares ($\text{X}$), and derive the minimal SOP expression.
 
 <ModelAnswer>
@@ -417,7 +419,7 @@ Analyze the CMOS transistor implementation of a 2-gate active-HIGH NOR SR latch:
   questions={[
     {
       id: "sr-p1",
-      prompt: "What are the quiescent (holding) input combinations for an active-HIGH NOR SR latch and an active-LOW NAND SR latch, respectively?",
+      prompt: "What are the holding input combinations for an active-HIGH NOR SR latch and an active-LOW NAND SR latch, respectively?",
       options: [
         { id: "a", text: "NOR: (S=0, R=0); NAND: (/S=1, /R=1)" },
         { id: "b", text: "NOR: (S=1, R=1); NAND: (/S=0, /R=0)" },
@@ -425,7 +427,7 @@ Analyze the CMOS transistor implementation of a 2-gate active-HIGH NOR SR latch:
         { id: "d", text: "NOR: (S=0, R=0); NAND: (/S=0, /R=0)" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: A NOR gate outputs 1 only when both inputs are 0, so (0, 0) permits feedback to sustain the existing state without forcing a change. In a NAND gate, any 0 input forces the output to 1, so the inactive hold state requires both inputs to rest at 1 (/S=1, /R=1). Option (b) specifies the forbidden inputs for both gates. Option (c) describes the reset states for both latches. Option (d) erroneously assumes both circuits hold on (0, 0), failing to account for the active-LOW inversion of NAND gates.",
+      explanation: "A NOR gate outputs 1 only when both inputs are 0, so (0, 0) lets feedback hold the existing state. In a NAND gate, any 0 input forces the output to 1, so the inactive hold state keeps both inputs at 1 (/S=1, /R=1). Option (b) gives the forbidden inputs for both latches; option (c) gives the reset inputs; option (d) misses the active-LOW polarity of the NAND latch.",
     },
     {
       id: "sr-p2",
@@ -437,19 +439,19 @@ Analyze the CMOS transistor implementation of a 2-gate active-HIGH NOR SR latch:
         { id: "d", text: "The outputs oscillate continuously at the gate propagation frequency" },
       ],
       correctOptionId: "b",
-      explanation: "Option (b) is correct: In a NOR gate, any input of 1 unconditionally drives the output to 0. When S=1 and R=1, both NOR gates are forced to output 0 simultaneously (Q = 0 and Q' = 0), destroying the complementary relationship Q' = NOT(Q). Option (a) describes the normal Set state. Option (c) describes the forbidden state of an active-LOW NAND latch (where any 0 forces outputs to 1). Option (d) confuses the static forbidden condition with the dynamic race condition that occurs *after* inputs are simultaneously released back to (0, 0).",
+      explanation: "In a NOR gate, any input of 1 forces the output to 0. When S=1 and R=1, both NOR gates are forced to 0 at the same time (Q = 0 and Q' = 0), breaking the complementary relation Q' = NOT(Q). Option (a) is the Set state; option (c) is the forbidden state of an active-LOW NAND latch; option (d) confuses the static forbidden state with the race that happens when both inputs return to (0, 0) together.",
     },
     {
       id: "sr-p3",
       prompt: "Why is a simultaneous transition from (S=1, R=1) to (S=0, R=0) in a NOR SR latch dangerous in digital circuits?",
       options: [
         { id: "a", text: "It causes thermal runaway in the silicon substrate due to excessive static current" },
-        { id: "b", text: "Both gates attempt to switch from 0 to 1 simultaneously, leading to a race condition that causes oscillation or unpredictable metastability" },
-        { id: "c", text: "It permanently destroys the pull-down NMOS transistors" },
-        { id: "d", text: "It causes the latch to convert irreversibly into a transparent D latch" },
+        { id: "b", text: "It permanently destroys the pull-down NMOS transistors" },
+        { id: "c", text: "Both gates attempt to switch from 0 to 1 simultaneously, leading to a race condition that causes oscillation or unpredictable metastability" },
+        { id: "d", text: "It causes the latch to convert into a transparent D latch" },
       ],
-      correctOptionId: "b",
-      explanation: "Option (b) is correct: During S=1, R=1, both outputs are 0. When both inputs drop to 0 simultaneously, both NOR gates see inputs (0, 0) and attempt to drive their outputs high at the same instant. As each output rises, it feeds into the other gate, attempting to drive it back low. The two gates enter a race condition, oscillating until microscopic transistor imbalances, noise, or delay differences resolve the conflict into an unpredictable state (metastability). Option (a) is incorrect because static current remains low in CMOS. Option (c) is false because no physical damage occurs. Option (d) is nonsensical as circuit topologies do not physically alter themselves.",
+      correctOptionId: "c",
+      explanation: "During S=1, R=1, both outputs sit at 0. When both inputs drop to 0 together, both NOR gates see (0, 0) and try to drive their outputs to 1 at the same instant, then drive each other back to 0, creating a race or metastable resolution into an unknown state. Option (a) is false because CMOS static current stays near zero; option (b) is false because no electrical overstress occurs; option (d) describes an unrelated topology change.",
     },
     {
       id: "sr-p4",
@@ -457,23 +459,23 @@ Analyze the CMOS transistor implementation of a 2-gate active-HIGH NOR SR latch:
       options: [
         { id: "a", text: "t_w ≥ 0.5 × t_pd" },
         { id: "b", text: "t_w ≥ 1 × t_pd" },
-        { id: "c", text: "t_w ≥ 2 × t_pd" },
-        { id: "d", text: "t_w ≥ 4 × t_pd" },
+        { id: "c", text: "t_w ≥ 4 × t_pd" },
+        { id: "d", text: "t_w ≥ 2 × t_pd" },
       ],
-      correctOptionId: "c",
-      explanation: "Option (c) is correct: To latch data permanently, the state change must traverse the entire feedback loop: S=1 causes Q' to drop to 0 (takes 1 t_pd), and Q'=0 causes Q to rise to 1 (takes a second 1 t_pd). Only after 2 t_pd has elapsed is the 1 on Q fed back to NOR 2 to sustain Q'=0 independently of S. Therefore, t_w(min) ≥ 2 t_pd. Option (a) and Option (b) will cause the input pulse to vanish before the loop closes, resulting in glitch rejection or metastability. Option (d) is safe but exceeds the theoretical minimum.",
+      correctOptionId: "d",
+      explanation: "To latch permanently, the change must cross both gates in the feedback loop: S=1 drives Q' to 0 in 1 t_pd, and Q'=0 drives Q to 1 in a second t_pd, closing the loop at 2 t_pd. Options (a) and (b) release S before Q rises to 1, rejecting the pulse or risking metastability; option (c) adds extra margin beyond the 2 t_pd theoretical minimum.",
     },
     {
       id: "sr-p5",
       prompt: "In a mechanical switch debouncer using an active-LOW cross-coupled NAND latch, what happens when the switch wiper bounces off contact A into open air?",
       options: [
-        { id: "a", text: "The latch resets to Q = 0" },
-        { id: "b", text: "The pull-up resistor pulls /S to 1, placing the latch in the Hold state (/S=1, /R=1) so Q remains stably at 1" },
+        { id: "a", text: "The pull-up resistor pulls /S to 1, placing the latch in the Hold state (/S=1, /R=1) so Q remains stably at 1" },
+        { id: "b", text: "The latch resets to Q = 0" },
         { id: "c", text: "The latch enters the forbidden state (/S=0, /R=0)" },
         { id: "d", text: "Output Q oscillates until the wiper touches ground again" },
       ],
-      correctOptionId: "b",
-      explanation: "Option (b) is correct: When the wiper makes initial contact with A, /S is pulled to GND (0), setting Q = 1. When the wiper bounces off A into the air, the pull-up resistor pulls terminal A back to Vcc (1). The latch inputs are now /S = 1 and /R = 1, which is the quiescent Hold state, so output Q remains locked at 1. Every subsequent bounce alternates between Set (0, 1) and Hold (1, 1), producing zero glitches on Q. Option (a) is incorrect because /R is never grounded during bounces on contact A. Option (c) is incorrect because an open circuit is pulled HIGH, not LOW. Option (d) is incorrect because the latch holds steady.",
+      correctOptionId: "a",
+      explanation: "First contact with A pulls /S to 0 and sets Q = 1. When the contact bounces open, the pull-up resistor restores /S = 1 while /R = 1, putting the latch in Hold so Q stays at 1. Option (b) would require grounding /R on contact B; option (c) is wrong because an open terminal pulls HIGH, not LOW; option (d) misses that Hold keeps Q constant.",
     },
     {
       id: "sr-p6",
@@ -485,7 +487,7 @@ Analyze the CMOS transistor implementation of a 2-gate active-HIGH NOR SR latch:
         { id: "d", text: "Q(t+1) = S ⊕ Q(t)" },
       ],
       correctOptionId: "b",
-      explanation: "Option (b) is correct: The feedback equation is Q(t+1) = (R + Q')' = R'(S + Q) = S R' + R' Q. Under the legal condition S · R = 0, S R' simplifies directly to S, giving Q(t+1) = S + R' Q(t). If S=1 (and R=0), Q(t+1) = 1. If R=1 (and S=0), Q(t+1) = 0. If S=R=0, Q(t+1) = Q(t). Option (a) forgets to multiply Q(t) by R', meaning it would never reset if Q(t) were 1. Option (c) uses active-LOW polarity. Option (d) is the characteristic equation of a T flip-flop, not an SR latch.",
+      explanation: "From the NOR feedback equation Q(t+1) = (R + Q')' = R'(S + Q) = S R' + R' Q, applying S · R = 0 reduces S R' to S, giving Q(t+1) = S + R' Q(t). Option (a) omits R' on Q(t), so R=1 would fail to clear Q=1; option (c) inverts polarities; option (d) describes a T flip-flop.",
     },
     {
       id: "sr-p7",
@@ -497,7 +499,7 @@ Analyze the CMOS transistor implementation of a 2-gate active-HIGH NOR SR latch:
         { id: "d", text: "S = 0, R = X" },
       ],
       correctOptionId: "c",
-      explanation: "Option (c) is correct: To maintain Q at 1, the circuit can either be explicitly Set (S = 1, R = 0) or simply Kept in Hold (S = 0, R = 0). In both valid cases, R must strictly be 0 (to prevent resetting), while S can be either 0 or 1. Hence, S = X (don't care) and R = 0. Option (a) is unnecessarily restrictive because holding (0, 0) also achieves the transition. Option (b) is also unnecessarily restrictive. Option (d) describes the transition 0 → 0, where S must be 0 and R is don't-care.",
+      explanation: "To keep Q at 1, the latch can either Set (S = 1, R = 0) or Hold (S = 0, R = 0), so R must stay 0 while S can be 0 or 1 (X). Options (a) and (b) cover only one of the two valid cases and drop the don't-care optimization; option (d) is the excitation for 0 → 0.",
     },
     {
       id: "sr-p8",
@@ -505,15 +507,13 @@ Analyze the CMOS transistor implementation of a 2-gate active-HIGH NOR SR latch:
       options: [
         { id: "a", text: "4 transistors (2 PMOS, 2 NMOS)" },
         { id: "b", text: "6 transistors (2 PMOS, 4 NMOS)" },
-        { id: "c", text: "8 transistors (4 PMOS, 4 NMOS)" },
-        { id: "d", text: "12 transistors (6 PMOS, 6 NMOS)" },
+        { id: "c", text: "12 transistors (6 PMOS, 6 NMOS)" },
+        { id: "d", text: "8 transistors (4 PMOS, 4 NMOS)" },
       ],
-      correctOptionId: "c",
-      explanation: "Option (c) is correct: A static CMOS 2-input NOR gate consists of 2 PMOS transistors in series (pull-up network) and 2 NMOS transistors in parallel (pull-down network), totaling 4 transistors per gate. The SR latch uses two cross-coupled NOR gates, requiring 2 × 4 = 8 transistors (4 PMOS and 4 NMOS). Option (a) is the transistor count for a cross-coupled inverter bistable element. Option (b) is the count for a 6T SRAM memory cell. Option (d) overestimates the count, including redundant pass transistors.",
+      correctOptionId: "d",
+      explanation: "Each static CMOS 2-input NOR gate uses 2 PMOS transistors in series and 2 NMOS transistors in parallel (4 transistors), so two cross-coupled NOR gates need 8 transistors (4 PMOS, 4 NMOS). Option (a) counts only cross-coupled inverters; option (b) is a 6T SRAM cell; option (c) adds 4 extra transistors not present in a basic NOR SR latch.",
     },
   ]}
 />
 
----
-
-While the SR latch successfully stores data, it reacts immediately to changes on its inputs whenever they occur. In complex digital systems containing millions of memory elements, state transitions must occur synchronously under the command of a common control signal. The [next lesson](/courses/logic-design/d-latch-and-clock) introduces control gating and the D latch.
+While the SR latch stores a bit, it reacts immediately whenever its inputs change. Larger systems use a shared clock or enable line so memory only updates during controlled windows. The [next lesson](/courses/logic-design/d-latch-and-clock) introduces control gating and the D latch.

@@ -3,11 +3,9 @@ import { AdcSampler, VoltageBands, BusContentionVisualizer, ClockExplorer, Seria
 
 # Signals: Why Computers Use Only Two Values
 
-In electronic hardware, an electric **signal** is a physical quantity, specifically an electric voltage or current, that varies over time to carry data or instructions through a [circuit](/courses/computer-architecture/demystifying-circuit-schematics).
+When a microphone picks up your voice or a sensor reads room temperature, the wire carries a smooth voltage that changes continuously. Yet a computer chip operates on clean `1`s and `0`s. An electric **signal** is a [voltage](/courses/logic-design/voltage-current-and-switches#the-three-players-voltage-current-and-resistance) or current that varies over time to carry data or instructions through a [circuit](/courses/computer-architecture/demystifying-circuit-schematics), measured relative to the shared zero-volt [ground](/courses/logic-design/voltage-current-and-switches#what-ground-means) ($\text{GND}$).
 
-**Voltage** (measured in volts, $\text{V}$) is the electrical potential difference between two conductors, which is the difference in electric charge concentration that creates electrical pressure pushing electrons through a wire. In digital systems, every voltage is measured relative to a common zero-volt reference line called **ground** ($\text{GND}$, $0\text{ V}$). While electrical power grids connect to the physical earth for lightning protection, inside a battery-powered device like a smartphone or laptop, "ground" simply means the shared negative return wire that serves as the agreed zero-volt baseline for every measurement.
-
-A dimmer switch moves smoothly across a continuous range of brightness levels, from completely off to fully bright. A standard wall switch has only two stable positions: ON and OFF.
+A dimmer switch moves smoothly across a continuous range of brightness levels, from off to full brightness. A standard wall switch has only two stable positions: ON and OFF.
 
 An **analog** signal works like the dimmer switch: it changes continuously over time and can take any value within a range. When sound waves hit a microphone, its flexible membrane (diaphragm) vibrates, producing a smooth, changing voltage that mirrors the continuous air pressure waves.
 
@@ -24,12 +22,12 @@ Most electronic systems use both:
 - A **DAC** (digital-to-analog converter) turns stored bits into a smooth voltage that drives headphones or a loudspeaker.
 - An **ADC** (analog-to-digital converter) converts continuous analog voltages into digital numbers in two steps:
   1. **Sampling:** Measuring the analog voltage at regular time intervals. You can explore how audio signals are converted in [sampling](/courses/computational-mathematics/sound-and-sampling#sampling-what-44100-per-second-means).
-  2. **Quantization:** Rounding each measured analog voltage to the nearest allowable binary value. An $N$-bit converter divides the voltage range into $2^N$ discrete steps (such as $2^3 = 8$ levels for a 3-bit ADC), so the bit resolution determines how finely the converter slices the voltage.
+  2. **Quantization:** Rounding each measured analog voltage to the nearest allowable binary value. An $N$-bit converter divides the full-scale voltage span $V_{FS}$ into $2^N$ discrete steps (such as $2^3 = 8$ levels for a 3-bit ADC), giving step size $Q = V_{FS} / 2^N$ and peak rounding error $\pm Q / 2$. Its **bit resolution** $N$ sets how finely the converter slices the voltage, and adding one bit doubles the levels, adding roughly $6.02\text{ dB}$ of dynamic range.
 
 <AdcSampler />
 
 <Callout tone="orange" label="Mistake students make">
-**Assuming digital signals are ideal square waves with zero noise.** In real circuits, the voltage along a copper wire is always an analog waveform with rounded edges and electrical noise. Digital circuits do not remove noise from the wire. Instead, they ignore it by grouping continuous voltage ranges into two logical states.
+**Assuming digital signals are ideal square waves with zero noise.** In real circuits, the voltage along a copper wire is always an analog waveform (a wave alternating cleanly between flat levels in the ideal case, a **square wave**, but rounded in real hardware) with electrical noise on top. Digital circuits do not remove noise from the wire; they ignore it by grouping continuous voltage ranges into two logical states.
 </Callout>
 
 ## Why two values?
@@ -39,13 +37,13 @@ Why did computer engineers build computing machines out of only two values inste
 Electricity in real circuits is noisy. In electronics, **noise** is an unwanted electrical fluctuation added to a signal. Real circuits suffer from several physical noise sources:
 - **Thermal noise (Johnson-Nyquist noise):** Random movement of electrons inside copper wires and silicon resistors caused by heat.
 - **Electromagnetic interference (EMI):** Wires act as antennas, picking up electromagnetic radiation from $50\text{ Hz}$ or $60\text{ Hz}$ AC power lines, radio signals, electric motors, and power supplies.
-- **Capacitive and inductive coupling (crosstalk):** Electric and magnetic fields from rapidly switching signals on neighboring copper traces on a **printed circuit board** (PCB), an insulating board with copper pathways connecting components, induce unwanted voltage spikes in adjacent signal lines.
+- **Capacitive and inductive coupling (crosstalk):** Rapidly switching signals on neighboring copper traces create changing electric and magnetic fields. On a **printed circuit board** (PCB), an insulating board with copper pathways connecting components, those fields induce unwanted voltage spikes in adjacent signal lines.
 
 Because of this interference, the voltage arriving at the receiving end of a wire rarely matches the exact voltage sent by the transmitter.
 
 ### The fragility of decimal hardware
 
-If a circuit represented the ten decimal digits $0$ through $9$ using ten voltage steps between $0.0\text{ V}$ and $5.0\text{ V}$, each step would sit only $0.5\text{ V}$ apart:
+If a circuit represented the ten decimal digits $0$ through $9$ using ten $0.5\text{ V}$ steps from $0.0\text{ V}$ to $4.5\text{ V}$ within a $5.0\text{ V}$ supply:
 - Digit 0: $0.0\text{ V}$
 - Digit 1: $0.5\text{ V}$
 - Digit 2: $1.0\text{ V}$
@@ -54,7 +52,7 @@ If a circuit represented the ten decimal digits $0$ through $9$ using ten voltag
 - ...
 - Digit 9: $4.5\text{ V}$
 
-The decision boundary between digit 3 and digit 4 would sit halfway between their nominal voltages:
+The decision boundary between digit 3 and digit 4 would sit halfway between their **nominal** (target, noise-free) voltages:
 
 $$V_{threshold} = \frac{1.5\text{ V} + 2.0\text{ V}}{2} = 1.75\text{ V}$$
 
@@ -64,28 +62,28 @@ $$\Delta V_{tolerance} = V_{threshold} - V_{nominal} = 1.75\text{ V} - 1.50\text
 
 A small voltage spike of $+0.26\text{ V}$ lifts the wire to $1.76\text{ V}$, passing $1.75\text{ V}$. The receiving gate misreads the digit as 4 instead of 3. In a computer running billions of operations every second, calculations would quickly corrupt.
 
-| Decimal 10-Level System ($5.0\text{ V}$) | Binary 2-Band System ($3.3\text{ V}$ LVCMOS) |
+| Decimal 10-Level System ($5.0\text{ V}$) | Binary 2-Band System ($3.3\text{ V}$ low-voltage CMOS) |
 | :--- | :--- |
-| **$4.5\text{ V}$:** Digit 9 | **$2.0\text{ V} - 3.3\text{ V}$:** Valid HIGH (Logic 1) |
+| **$4.5\text{ V}$:** Digit 9 | **$2.0\text{ V}$ to $3.3\text{ V}$:** Valid HIGH (Logic 1) |
 | **$4.0\text{ V}$:** Digit 8 | |
 | **$3.5\text{ V}$:** Digit 7 | |
 | **$3.0\text{ V}$:** Digit 6 | |
 | **$2.5\text{ V}$:** Digit 5 | |
 | **$2.0\text{ V}$:** Digit 4 *(Threshold at $1.75\text{ V}$; a $0.26\text{ V}$ noise spike flips 3 to 4)* | |
-| **$1.5\text{ V}$:** Digit 3 | **$0.8\text{ V} - 2.0\text{ V}$:** Forbidden Region (Undefined) |
+| **$1.5\text{ V}$:** Digit 3 | **$0.8\text{ V}$ to $2.0\text{ V}$:** Forbidden Region (Undefined) |
 | **$1.0\text{ V}$:** Digit 2 | |
 | **$0.5\text{ V}$:** Digit 1 | |
-| **$0.0\text{ V}$:** Digit 0 | **$0.0\text{ V} - 0.8\text{ V}$:** Valid LOW (Logic 0) |
+| **$0.0\text{ V}$:** Digit 0 | **$0.0\text{ V}$ to $0.8\text{ V}$:** Valid LOW (Logic 0) |
 
 By restricting the system to only two values, engineers establish wide buffer zones called **logic levels**. A circuit does not have to measure an exact voltage; it only needs to detect whether a voltage falls into the upper band or the lower band.
 
 <Callout tone="orange" label="Mistake students make">
-**Assuming binary was chosen because base-2 math is mathematically superior.** Ternary (base-3) arithmetic is slightly more efficient in theory, and working decimal computers have existed. Binary became standard because of transistor physics. Building a [transistor](/courses/computer-organization/whats-inside#the-idea-that-makes-it-all-work) that acts as a simple ON/OFF switch is much simpler, cheaper, and less sensitive to heat or manufacturing differences than building a switch with three or ten distinct levels.
+**Assuming binary was chosen because base-2 math is mathematically superior.** [Ternary (base-3)](/courses/logic-design/number-systems#positional-number-representation-and-the-radix) arithmetic is slightly more efficient in theory, and working decimal computers have existed. Binary became standard because of transistor physics. Building a [transistor](/courses/computer-organization/whats-inside#the-idea-that-makes-it-all-work) that acts as a simple ON/OFF switch is much simpler, cheaper, and less sensitive to heat or manufacturing differences than building a switch with three or ten distinct levels.
 </Callout>
 
 ## Logic levels and threshold voltages
 
-Every digital **integrated circuit** (IC), a network of transistors, diodes, and resistors built onto a single silicon chip, defines voltage boundaries for inputs and outputs.
+Every digital **integrated circuit** (IC), a network of transistors, diodes (one-way current valves), and resistors built onto a single silicon chip, defines voltage boundaries for inputs and outputs.
 
 Four standard parameters govern these boundaries:
 
@@ -94,29 +92,29 @@ Four standard parameters govern these boundaries:
 3. **$V_{IH(min)}$ (Voltage Input High Minimum):** The lowest input voltage guaranteed to be recognized as a valid logic 1 by a receiving gate.
 4. **$V_{IL(max)}$ (Voltage Input Low Maximum):** The highest input voltage guaranteed to be recognized as a valid logic 0 by a receiving gate.
 
-The positive power supply connected to the chip is labeled $V_{CC}$ (in bipolar and TTL circuits) or $V_{DD}$ (in CMOS circuits). The repeated letters identify the transistor terminal receiving the supply voltage: $V_{CC}$ connects to the **C**ollector of bipolar transistors, while $V_{DD}$ connects to the **D**rain of field-effect transistors. A single-letter subscript such as $V_C$ or $V_D$ refers to the voltage measured at that specific pin on a single transistor, whereas the doubled letter denotes the overall power supply rail feeding that terminal across the entire chip. Similarly, the zero-volt reference line is labeled $\text{GND}$ ($0\text{ V}$), or sometimes $V_{EE}$ (**E**mitter) in bipolar logic and $V_{SS}$ (**S**ource) in CMOS.
+The positive power supply connected to the chip is labeled $V_{CC}$ (in bipolar transistor-transistor logic, **TTL**, circuits) or $V_{DD}$ (in complementary metal-oxide-semiconductor, **CMOS**, circuits). The repeated letters identify the transistor terminal receiving the supply voltage: $V_{CC}$ connects to the collector of bipolar junction transistors (BJTs), while $V_{DD}$ connects to the drain of field-effect transistors (MOSFETs). A single-letter subscript such as $V_C$ or $V_D$ means the voltage measured at that pin on a single transistor, whereas the doubled letter denotes the overall power supply rail across the entire chip. Similarly, the zero-volt reference line is labeled $\text{GND}$ ($0\text{ V}$), or sometimes $V_{EE}$ (emitter) in bipolar logic and $V_{SS}$ (source) in CMOS.
 
 | Voltage Region | Transmitter Output | Receiver Input | Logical Interpretation |
 | :--- | :--- | :--- | :--- |
 | **Valid HIGH** | $V_{OH(min)} \dots V_{CC}$ | $V_{IH(min)} \dots V_{CC}$ | Reliable Logic 1 |
-| **Output Margin ($V_{NH}$)** | $V_{IH(min)} \dots V_{OH(min)}$ | — | High noise tolerance budget |
-| **Forbidden Region** | — | $V_{IL(max)} \dots V_{IH(min)}$ | Indeterminate / Undefined |
-| **Output Margin ($V_{NL}$)** | $V_{OL(max)} \dots V_{IL(max)}$ | — | Low noise tolerance budget |
+| **High Noise Margin ($V_{NH}$)** | $V_{IH(min)} \dots V_{OH(min)}$ | None | High noise tolerance budget |
+| **Forbidden Region** | None | $V_{IL(max)} \dots V_{IH(min)}$ | Indeterminate / Undefined |
+| **Low Noise Margin ($V_{NL}$)** | $V_{OL(max)} \dots V_{IL(max)}$ | None | Low noise tolerance budget |
 | **Valid LOW** | $\text{GND} \dots V_{OL(max)}$ | $\text{GND} \dots V_{IL(max)}$ | Reliable Logic 0 |
 
 ### The forbidden region and shoot-through current
 
 The gap between $V_{IL(max)}$ and $V_{IH(min)}$ is called the **transition region**, **indeterminate region**, or **forbidden region**. If an input voltage sits in this zone, the gate's behavior is electrically undefined.
 
-In **CMOS** (Complementary Metal-Oxide-Semiconductor) chips, logic gates are built from pairs of transistors acting as electrical switches:
+In [CMOS](/courses/logic-design/logic-gates) chips, logic gates are built from pairs of MOSFET transistors acting as electrical switches:
 - A **PMOS** pull-up transistor connects the output to the positive supply rail ($V_{DD}$) when the input is LOW. Because PMOS gates conduct when their gate voltage is pulled low relative to their source, a LOW input turns the switch ON.
 - An **NMOS** pull-down transistor connects the output to ground ($\text{GND}$) when the input is HIGH. An NMOS transistor needs a positive gate voltage to attract electrons into its channel and turn ON, so a HIGH input pulls the output to $0\text{ V}$.
 
-Under normal operation, the two types work in lockstep as complements: exactly one transistor is ON while the other is completely OFF, drawing almost no DC current from the power supply.
+Under normal operation, the two types operate in opposite phases: one transistor is ON while the other is OFF, drawing almost no DC current from the power supply.
 
 If an input signal sits in the forbidden middle region near $V_{DD}/2$, both the PMOS and NMOS transistors turn partly on at once. This creates a low-resistance path straight from $V_{DD}$ to $\text{GND}$. The resulting surge of current is called **shoot-through current** (or crowbar current). It drains power, drops the supply voltage, and heats the silicon chip enough to damage it permanently.
 
-<Callout tone="sky" label="Why unused CMOS pins must never float">
+<Callout tone="orange" label="Why unused CMOS pins must never float">
 Because CMOS inputs draw almost no current, an unconnected (floating) input pin acts like a tiny antenna. Stray electric fields charge the pin to a voltage in the forbidden region. This turns both transistors partly on, causing shoot-through current and erratic oscillations. Connect every unused CMOS input directly to $V_{DD}$ or $\text{GND}$.
 </Callout>
 
@@ -148,15 +146,15 @@ A digital line must carry both 0s and 1s reliably. If $V_{NL} = 0.4\text{ V}$ an
 
 Different chip technologies use different supply voltages and tolerate different amounts of noise:
 
-| Logic Family | Technology Type | Supply Voltage ($V_{CC}$) | $V_{OH(min)}$ | $V_{OL(max)}$ | $V_{IH(min)}$ | $V_{IL(max)}$ | $V_{NH}$ | $V_{NL}$ | Overall Margin ($V_N$) |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Logic Family | Technology Type | Supply ($V_{CC}$ or $V_{DD}$) | $V_{OH(min)}$ | $V_{OL(max)}$ | $V_{IH(min)}$ | $V_{IL(max)}$ | $V_{NH}$ | $V_{NL}$ | Overall Margin ($V_N$) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **5V Standard TTL** | Bipolar (BJT) | $5.0\text{ V}$ | $2.4\text{ V}$ | $0.4\text{ V}$ | $2.0\text{ V}$ | $0.8\text{ V}$ | $0.4\text{ V}$ | $0.4\text{ V}$ | **$0.4\text{ V}$** |
 | **5V CMOS (74HC)** | CMOS (MOSFET) | $5.0\text{ V}$ | $4.4\text{ V}$ | $0.1\text{ V}$ | $3.5\text{ V}$ | $1.5\text{ V}$ | $0.9\text{ V}$ | $1.4\text{ V}$ | **$0.9\text{ V}$** |
 | **3.3V LVCMOS** | Low-Voltage CMOS | $3.3\text{ V}$ | $2.4\text{ V}$ | $0.4\text{ V}$ | $2.0\text{ V}$ | $0.8\text{ V}$ | $0.4\text{ V}$ | $0.4\text{ V}$ | **$0.4\text{ V}$** |
 
 5V CMOS provides more than double the noise immunity of 5V TTL ($0.9\text{ V}$ compared to $0.4\text{ V}$). CMOS outputs pull nearly all the way to the supply rails ($4.4\text{ V}$ and $0.1\text{ V}$), while bipolar TTL outputs drop voltage across internal transistors, limiting $V_{OH}$ to roughly $2.4\text{ V}$ to $2.7\text{ V}$.
 
-<Callout tone="mint" label="Interfacing mismatched families: 74HCT">
+<Callout tone="orange" label="Interfacing mismatched families: 74HCT">
 Connecting a 5V TTL output directly to a 5V 74HC CMOS input causes problems:
 - The TTL output guarantees $V_{OH(min)} = 2.4\text{ V}$.
 - The 74HC input requires $V_{IH(min)} = 3.5\text{ V}$ ($0.7 \times V_{CC}$).
@@ -173,21 +171,18 @@ Consider a standard 5V TTL driver connected to a receiving gate over a circuit b
 **Case 1: Negative noise spike on a HIGH line**
 1. The driver outputs a nominal HIGH of $V_{OH} = 2.7\text{ V}$.
 2. Electromagnetic coupling induces a negative noise spike of $\Delta V = -0.5\text{ V}$.
-3. Voltage arriving at the receiver:
-   $$V_{in} = V_{OH} + \Delta V = 2.7\text{ V} - 0.5\text{ V} = 2.2\text{ V}$$
-4. Result: Because $2.2\text{ V} \ge V_{IH(min)} = 2.0\text{ V}$, the receiver reads a clean logic 1. The data is preserved.
+3. Voltage arriving at the receiver is $V_{in} = V_{OH} + \Delta V = 2.7\text{ V} - 0.5\text{ V} = 2.2\text{ V}$.
+4. Because $2.2\text{ V} \ge V_{IH(min)} = 2.0\text{ V}$, the receiver reads a clean logic 1.
 
 **Case 2: Positive noise spike on a LOW line**
 1. The driver outputs a nominal LOW of $V_{OL} = 0.3\text{ V}$.
 2. Inductive coupling induces a positive noise spike of $\Delta V = +0.35\text{ V}$.
-3. Voltage arriving at the receiver:
-   $$V_{in} = V_{OL} + \Delta V = 0.3\text{ V} + 0.35\text{ V} = 0.65\text{ V}$$
-4. Result: The guaranteed worst-case low noise margin is $V_{NL} = 0.8\text{ V} - 0.4\text{ V} = 0.4\text{ V}$. Because this specific driver outputs $0.3\text{ V}$ (better than the $0.4\text{ V}$ maximum limit), this trace has $0.8\text{ V} - 0.3\text{ V} = 0.5\text{ V}$ of real headroom. The $+0.35\text{ V}$ spike stays inside that budget, and because $0.65\text{ V} \le V_{IL(max)} = 0.8\text{ V}$, the receiver reads a clean logic 0.
+3. Voltage arriving at the receiver is $V_{in} = V_{OL} + \Delta V = 0.3\text{ V} + 0.35\text{ V} = 0.65\text{ V}$.
+4. The guaranteed worst-case low noise margin is $V_{NL} = 0.8\text{ V} - 0.4\text{ V} = 0.4\text{ V}$. Because this driver outputs $0.3\text{ V}$ (better than the $0.4\text{ V}$ maximum limit), this trace has $0.8\text{ V} - 0.3\text{ V} = 0.5\text{ V}$ of headroom. The $+0.35\text{ V}$ spike stays inside that budget, and because $0.65\text{ V} \le V_{IL(max)} = 0.8\text{ V}$, the receiver reads a clean logic 0.
 
 **Case 3: Excessive noise causing failure**
-1. If the positive noise spike on the LOW line increases to $\Delta V = +0.65\text{ V}$:
-   $$V_{in} = 0.3\text{ V} + 0.65\text{ V} = 0.95\text{ V}$$
-2. Result: The $+0.65\text{ V}$ spike exceeds the line's $0.5\text{ V}$ headroom. Because $0.95\text{ V} > V_{IL(max)} = 0.8\text{ V}$, the voltage enters the forbidden region ($0.8\text{ V} < 0.95\text{ V} < 2.0\text{ V}$). The receiver output is unpredictable, and data is corrupted.
+1. If the positive noise spike on the LOW line increases to $\Delta V = +0.65\text{ V}$, the received voltage is $V_{in} = 0.3\text{ V} + 0.65\text{ V} = 0.95\text{ V}$.
+2. The $+0.65\text{ V}$ spike exceeds the line's $0.5\text{ V}$ headroom. Because $0.95\text{ V} > V_{IL(max)} = 0.8\text{ V}$, the voltage enters the forbidden region ($0.8\text{ V} < 0.95\text{ V} < 2.0\text{ V}$). The receiver output is unpredictable, and data is corrupted.
 
 <Callout tone="orange" label="Mistake students make">
 **Inverting the low-level noise margin formula.** Students often write $V_{NL} = V_{OL(max)} - V_{IL(max)}$, which gives a negative number like $0.4\text{ V} - 0.8\text{ V} = -0.4\text{ V}$. Noise margins are always positive tolerances: subtract the driver limit from the receiver threshold ($V_{NL} = V_{IL(max)} - V_{OL(max)} > 0$). Calculating $V_{OH} - V_{OL}$ is also a mistake; that measures the total output voltage swing, not the noise margin.
@@ -210,38 +205,36 @@ In digital electronics, the relationship between electrical voltages and binary 
 
 Here **asserted** means the signal is actively doing its job (such as commanding a reset or enabling a write), while **unasserted** (or deasserted) means the line is idle. In positive logic, asserting a line means driving it HIGH; in negative logic, asserting it means pulling it LOW.
 
-Digital design defaults to positive logic unless stated otherwise, though active-LOW signals are common for control lines such as system resets ($\overline{\text{RESET}}$ or `RESET_N`), chip selects ($\overline{\text{CS}}$ or `CS#`), and write enables ($\overline{\text{WE}}$). On circuit schematic diagrams, an active-LOW pin is marked by an **inversion bubble** (a small circle) on the gate input or chip pin.
+Digital design defaults to positive logic unless stated otherwise, though [active-LOW](/courses/logic-design/logic-gates#active-high-vs-active-low-logic) signals are common for control lines such as system resets ($\overline{\text{RESET}}$ or `RESET_N`), chip selects ($\overline{\text{CS}}$ or `CS#`), and write enables ($\overline{\text{WE}}$). On circuit schematic diagrams, an active-LOW pin is marked by an **inversion bubble** (a small circle) on the gate input or chip pin.
 
 ### Push-pull vs open-drain outputs and pull-up resistors
 
 Active-LOW signals are widely used because of how output circuits are built:
 
 1. **Push-pull outputs (totem pole):** Use an active pull-up transistor and an active pull-down transistor, stacked vertically like a totem pole between power and ground. Connecting two push-pull outputs directly together is forbidden. If Gate A outputs HIGH ($5\text{ V}$) while Gate B outputs LOW ($0\text{ V}$), current flows directly from $V_{CC}$ to $\text{GND}$ through the chips. This short circuit is called **bus contention**, and it burns out the transistors.
-2. **Open-drain outputs:** Omit the upper pull-up transistor entirely. The chip can only pull the wire to $\text{GND}$ (LOW) or turn OFF completely, entering a **high-impedance state (Hi-Z)**. In Hi-Z, the output switch is open: it neither drives voltage nor sinks current, acting like a disconnected wire so other chips can safely control the line.
-3. **Pull-up resistor:** A single external resistor (typically $2.2\text{ k}\Omega$ to $10\text{ k}\Omega$) connects the shared wire to $V_{CC}$.
-   - When all chips on the bus are idle (switches open in Hi-Z), the resistor gently pulls the wire up to $V_{CC}$ (inactive state).
-   - If any chip on the bus acts, it turns its NMOS transistor ON, pulling the wire down to $0\text{ V}$ (active-LOW).
+2. **Open-drain outputs:** Omit the upper pull-up transistor entirely. The chip can only pull the wire to $\text{GND}$ (LOW) or turn OFF completely, entering a **high-impedance state (Hi-Z)**. In Hi-Z, the output switch is open: it neither drives voltage nor sinks current (absorbs current down to ground), acting like a disconnected wire so other chips can safely control the line.
+3. **Pull-up resistor:** A single external resistor (typically $2.2\text{ k}\Omega$ to $10\text{ k}\Omega$, where $1\text{ k}\Omega = 1,000\ \Omega$) connects the shared wire to $V_{CC}$. When all chips on the bus are idle (switches open in Hi-Z), the resistor gently pulls the wire up to $V_{CC}$ (inactive state). If any chip on the bus acts, it turns its NMOS transistor ON, pulling the wire down to $0\text{ V}$ (active-LOW).
 
-This hardware configuration creates a **wired-AND** (or wired-OR) connection. Engineers call it wired-AND from a voltage perspective because the wire stays HIGH only if Gate 1 AND Gate 2 AND Gate 3 all release it. From a functional active-LOW perspective, it acts as a wired-OR because Device 1 OR Device 2 can pull the line LOW to trigger the action. Multiple chips, such as a CPU, a manual push button, and a power monitor, can all drive the same $\overline{\text{RESET}}$ line without damaging each other.
+This hardware configuration creates a [**wired-AND**](/courses/logic-design/logic-gates#and-and-or-gates) (or **wired-OR**) connection. Engineers call it wired-AND from a voltage perspective because the wire stays HIGH only if Gate 1 AND Gate 2 AND Gate 3 all release it. From a functional active-LOW perspective, it acts as a wired-OR because Device 1 OR Device 2 can pull the line LOW to trigger the action. Multiple chips, such as a [CPU](/courses/computer-organization/inside-the-cpu), a manual push button, and a power-monitoring supervisor chip, can all drive the same $\overline{\text{RESET}}$ line without damaging each other.
 
 <BusContentionVisualizer />
 
-<Callout tone="mint" label="Fail-safe power-on property">
+<Callout tone="violet" label="Fail-safe power-on property">
 Active-LOW reset lines provide a natural physical fail-safe. When a computer turns on, power supply voltages take milliseconds to ramp up, and unpowered chips sit near $0\text{ V}$. An active-LOW reset line holds the CPU in reset until $V_{CC}$ stabilizes and the pull-up resistor lifts the line to HIGH, preventing accidental instruction execution during power brownouts.
 </Callout>
 
 <Callout tone="orange" label="Mistake students make">
-**Confusing active-LOW signals with negative voltages.** Active-LOW signals do not use negative supply rails like $-5\text{ V}$. All voltages remain positive, between $0\text{ V}$ and $+5\text{ V}$ or $+3.3\text{ V}$. "LOW" simply means electrical ground ($0\text{ V}$). Another common lab error is omitting the pull-up resistor on an open-drain bus like I2C. Without the resistor, the line can be pulled LOW, but it floats when released and never returns to HIGH.
+**Confusing active-LOW signals with negative voltages.** Active-LOW signals do not use negative supply rails like $-5\text{ V}$. All voltages remain positive, between $0\text{ V}$ and $+5\text{ V}$ or $+3.3\text{ V}$. "LOW" simply means electrical ground ($0\text{ V}$). Another common lab error is omitting the pull-up resistor on an open-drain bus like I2C (a common two-wire chip-to-chip serial bus). Without the resistor, the line can be pulled LOW, but it floats when released and never returns to HIGH.
 </Callout>
 
 ## Bits, nibbles, bytes, and words
 
 A single binary digit is called a **bit** (short for *binary digit*), coined by mathematician John Tukey in 1946. Bits are grouped to represent quantities, characters, and instructions:
 
-- **Bit:** 1 binary digit ($0$ or $1$). Can represent $2^1 = 2$ states.
-- **Nibble:** A group of 4 bits. Can represent $2^4 = 16$ states ($0$ through $15$), which corresponds to one hexadecimal digit ($0\text{ to }\text{F}$).
-- **Byte (or octet):** A group of 8 bits. Can represent $2^8 = 256$ states ($0$ through $255$). The byte became the universal standard because 256 combinations provide enough room to encode the full [ASCII](/courses/computer-organization/bits-and-bytes#letters-are-numbers) character set (letters, digits, punctuation, and control symbols) with room for international characters or error-detecting parity bits, while conveniently aligning to powers of two ($2^3 = 8$). The byte is the standard addressable unit of memory in modern computer architectures.
-- **Word:** The natural data unit processed by a computer CPU **datapath** (the internal network of registers, ALU, and buses) in a single instruction cycle. On an older 16-bit processor, a word is 16 bits (2 bytes). On a 32-bit processor, a word is 32 bits (4 bytes). On 64-bit architectures, a quadword is 64 bits (8 bytes).
+- **Bit:** 1 binary digit ($0$ or $1$), representing $2^1 = 2$ states.
+- **Nibble:** A group of 4 bits ($2^4 = 16$ states, $0$ through $15$), which corresponds to one [hexadecimal](/courses/logic-design/number-systems#why-programmers-love-hex) digit ($0\text{ to }\text{F}$).
+- **Byte (or octet):** A group of 8 bits ($2^8 = 256$ states, $0$ through $255$), enough to encode the [ASCII](/courses/computer-organization/bits-and-bytes#letters-are-numbers) character set with room for extra symbols or [parity bits](/courses/logic-design/codes-and-floating-point#parity-bits-for-error-detection).
+- **Word:** The natural data unit processed by a CPU's **datapath** (the internal network of [registers](/courses/logic-design/registers), [ALU](/courses/logic-design/adders), and buses) in a single instruction cycle: 16 bits on older microcontrollers, 32 bits or 64 bits on modern CPUs.
 
 ### Positional notation: MSB and LSB
 
@@ -256,7 +249,7 @@ For example, in the 8-bit unsigned byte `10000001`:
 
 An $n$-bit register can represent $2^n$ unique states. When representing unsigned non-negative integers, the values range from $0$ to $2^n - 1$.
 
-The full rules for translating patterns of bits into integers, negative numbers, and text are explored in the [number systems lesson](/courses/logic-design/number-systems#positional-number-representation-and-the-radix).
+The full rules for translating patterns of bits into integers, negative numbers, and text are in the [number systems lesson](/courses/logic-design/number-systems#positional-number-representation-and-the-radix).
 
 <Callout tone="orange" label="Mistake students make">
 **Confusing total state count ($2^n$) with maximum value ($2^n - 1$).** An 8-bit byte can represent $2^8 = 256$ distinct combinations, but because counting starts at 0, the maximum representable value is $255$. Confusing $256$ with $255$ causes off-by-one errors and integer overflow bugs in device drivers and hardware counters.
@@ -264,7 +257,7 @@ The full rules for translating patterns of bits into integers, negative numbers,
 
 ## The clock
 
-Most digital systems follow a repeating pulse train called the **clock**. The clock coordinates when gates evaluate and when storage elements capture new bits.
+Most digital systems follow a repeating pulse train called the **clock**. The clock coordinates when gates evaluate and when [storage elements](/courses/logic-design/sr-latch) capture new bits.
 
 <TimingDiagram
   signals={[
@@ -292,10 +285,10 @@ Working with digital hardware requires fast, fluent conversion between clock fre
 
 | Frequency ($f$) | Period ($T$) | Common Application |
 | :--- | :--- | :--- |
-| **$1\text{ kHz}$** ($10^3\text{ Hz}$) | **$1\text{ ms}$** ($10^{-3}\text{ s}$) | Keyboard matrix scanning, switch debounce timers |
+| **$1\text{ kHz}$** ($10^3\text{ Hz}$) | **$1\text{ ms}$** ($10^{-3}\text{ s}$) | Keyboard matrix scanning, [switch debounce](/courses/logic-design/sr-latch#practical-application-switch-debouncing) timers |
 | **$1\text{ MHz}$** ($10^6\text{ Hz}$) | **$1\ \mu\text{s}$** ($10^{-6}\text{ s}$) | Microcontroller peripherals, I2C fast mode |
-| **$10\text{ MHz}$** ($10^7\text{ Hz}$) | **$100\text{ ns}$** ($10^{-7}\text{ s}$) | Ethernet (10BASE-T), SPI buses |
-| **$100\text{ MHz}$** ($10^8\text{ Hz}$) | **$10\text{ ns}$** ($10^{-8}\text{ s}$) | FPGA system clocks, SDRAM |
+| **$10\text{ MHz}$** ($10^7\text{ Hz}$) | **$100\text{ ns}$** ($10^{-7}\text{ s}$) | Ethernet (10BASE-T), SPI serial buses |
+| **$100\text{ MHz}$** ($10^8\text{ Hz}$) | **$10\text{ ns}$** ($10^{-8}\text{ s}$) | Programmable logic (FPGA) system clocks, SDRAM |
 | **$1\text{ GHz}$** ($10^9\text{ Hz}$) | **$1\text{ ns}$** ($10^{-9}\text{ s}$) | Modern CPU clock cycles, DDR memory |
 | **$2.5\text{ GHz}$** ($2.5 \times 10^9\text{ Hz}$) | **$0.4\text{ ns}$** ($400\text{ ps}$) | Modern CPU cores, PCIe gen 1 |
 
@@ -308,11 +301,11 @@ A quick mental rule pairs reciprocal metric prefixes: $\frac{1}{\text{kHz}} = \t
 
 ### Real edges: rise time and fall time
 
-In circuit diagrams, clock transitions look like vertical lines. In physical hardware, voltages cannot change instantly because wires, connector pins, and transistor gates carry parasitic capacitance and inductance that resist sudden changes:
-- **Parasitic capacitance ($C$):** Unintended capacitance between wires and ground charges and discharges through line resistance $R$, producing a sloped exponential ramp governed by time constant $\tau = RC$ (where resistance in ohms multiplied by capacitance in farads gives seconds: $\Omega \times \text{F} = \text{s}$).
-- **Parasitic inductance ($L$):** Stray magnetic loops in wires and chip leads generate an opposing voltage whenever electric current switches rapidly ($\Delta V = L \frac{di}{dt}$, where $\frac{di}{dt}$ is the rate of change of current over time), producing sudden voltage spikes called inductive kickback or ground bounce.
+In circuit diagrams, clock transitions look like vertical lines. In physical hardware, voltages cannot change instantly because wires, connector pins, and transistor gates carry stray (parasitic) capacitance and inductance that resist sudden changes:
+- **Parasitic capacitance ($C$):** Charge stored unintentionally between wires and ground charges and discharges through line resistance $R$, producing a sloped curve with time constant $\tau = RC$ (ohms times farads equals seconds: $\Omega \times \text{F} = \text{s}$).
+- **Parasitic inductance ($L$):** Stray magnetic loops in wires and chip leads oppose sudden current changes ($\Delta V = L \frac{di}{dt}$), producing sudden voltage spikes called inductive kickback or ground bounce.
 
-Two timing parameters quantify how quickly a real signal switches (which you can observe directly in the "Real Pulse" tab of the Clock Explorer below):
+Two timing parameters quantify how quickly a real signal switches (you can inspect them in the "Real Pulse" tab of the Clock Explorer above):
 
 - **Rise time ($t_r$):** The time required for the pulse to transition from $10\%$ to $90\%$ of its steady-state amplitude.
 - **Fall time ($t_f$):** The time required for the pulse to transition from $90\%$ to $10\%$ of its steady-state amplitude.
@@ -325,10 +318,7 @@ Transitions are categorized by direction:
 
 These fast transitions govern edge-triggered circuits. In sequential logic, [flip-flops](/courses/logic-design/flip-flops#clock-edge-terminology-and-circuit-symbols) sample their inputs exclusively during one of these edges.
 
-High-speed signals that transition in fractions of a nanosecond can run into signal integrity issues:
-- **Overshoot:** The signal surges beyond the steady-state HIGH voltage before settling. Excessive overshoot can puncture the thin gate oxide layer of nanoscale MOSFET transistors or trigger parasitic thyristors in CMOS silicon, causing a destructive short circuit called latch-up.
-- **Undershoot:** The signal dips below ground ($0\text{ V}$) upon falling. Severe undershoot forward-biases silicon substrate junctions, injecting spurious charge that can corrupt neighboring memory cells or registers.
-- **Ringing:** Damped oscillatory voltage ripples following a transition. Much like a water surge reflecting backwards when slamming into a closed canal gate, fast electrical pulses travel down wires as high-frequency electromagnetic waves. If the receiver's electrical resistance (impedance) does not match the wire's characteristic impedance, part of the wave energy reflects back toward the sender, producing ripples that can falsely cross logic thresholds.
+High-speed signals that transition in fractions of a nanosecond can also suffer from **overshoot** (surging briefly above $V_{DD}$, which stresses transistor gate insulation), **undershoot** (dipping below $0\text{ V}$), and **ringing** (damped ripples when a fast pulse reflects off an impedance mismatch at the end of a wire).
 
 <Callout tone="orange" label="Mistake students make">
 **Prefix errors in frequency and period calculations.** Students frequently invert frequency incorrectly, writing $T = 1 / (50\text{ MHz}) = 20\ \mu\text{s}$ instead of $20\text{ ns}$ ($1 / (50 \times 10^6) = 2 \times 10^{-8}\text{ s} = 20\text{ ns}$). Another common error is calculating duty cycle as $t_{low} / T$, or forgetting that period $T$ is the sum of HIGH time and LOW time ($T = t_w + t_{low} = t_{high} + t_{low}$).
@@ -336,37 +326,26 @@ High-speed signals that transition in fractions of a nanosecond can run into sig
 
 ## Moving bits: serial and parallel transmission
 
-When binary data moves between two chips or across a network, two architectures transport the bits: **serial transmission** (sending bits sequentially one after another over a single line) and **parallel transmission** (sending all bits simultaneously across multiple lines in a single clock cycle). Step through and compare both architectures in the interactive simulator below.
+When binary data moves between two chips or across a network, two architectures transport the bits: **serial transmission** (sending bits one after another over a single line) and **parallel transmission** (sending all bits simultaneously across multiple lines in one clock cycle). Compare both in the interactive simulator below.
 
-*Note on Ground:* In both serial and parallel transmission, a common ground reference line is strictly required. Voltage is an electrical potential difference between two conductors. Without a shared ground return line, the receiver cannot measure incoming voltage and current cannot loop back to complete the circuit.
+Both architectures require a shared ground wire so the receiver can measure incoming voltage relative to the sender's baseline.
 
 ### Serial transmission
-Bits are sent sequentially, one after another, over a single conductor (plus a shared ground reference line).
-- **Advantages:** Requires only one signal wire (or one differential pair), keeping cables thin, connectors compact, pin counts low, and circuit boards uncrowded.
-- **Disadvantages:** At equal clock rates, transmitting an 8-bit byte requires eight sequential [clock cycles](/courses/computer-organization/machine-cycle#keeping-time-with-the-clock).
+Bits are sent sequentially, one after another, over a single conductor (plus a shared ground reference line). Serial links need only one signal wire (or one **differential pair**, a twisted pair of wires carrying opposite voltages $D+$ and $D-$), keeping cables thin and circuit boards uncrowded. The trade-off is that at equal clock rates, sending an 8-bit byte takes eight [clock cycles](/courses/computer-organization/machine-cycle#keeping-time-with-the-clock).
 
 ### Parallel transmission
-All bits of a byte or word are sent simultaneously across multiple physical conductors, with one bit assigned to each wire.
-- **Advantages:** A full byte or word transfers in a single clock cycle, providing high throughput at modest clock rates.
-- **Disadvantages:** Requires many physical wires, large connectors, and runs into two physical bottlenecks at higher frequencies:
-  1. **Clock skew:** Light travels at $30\text{ cm/ns}$ in a vacuum, but in standard fiberglass circuit boards (FR-4 material), electrical signals slow down to roughly $15\text{ cm/ns}$ (about $6.7\text{ ps/mm}$). Microscopic differences in trace lengths cause bits launched at the same instant to arrive at receiving registers at slightly different times.
-  2. **Crosstalk:** Rapid current pulses on one parallel trace induce capacitive and inductive voltage spikes on adjacent wires.
+All bits of a byte or word are sent simultaneously across multiple physical conductors, with one bit assigned to each wire. A full byte or word transfers in one clock cycle, giving high throughput at low clock rates, at the cost of many wires and two physical limits at higher frequencies:
+1. **Clock skew:** Light travels at $30\text{ cm/ns}$ in a vacuum, but in standard fiberglass circuit boards (FR-4 material), electrical signals slow down to roughly $15\text{ cm/ns}$ (about $6.7\text{ ps/mm}$). Small differences in trace lengths cause bits launched at the same instant to arrive at receiving registers at different times.
+2. **Crosstalk:** Rapid current pulses on one parallel trace induce voltage spikes on adjacent wires.
 
 <SerialParallel />
 
-<Callout tone="sky" label="Why modern high-speed technology went serial">
+<Callout tone="violet" label="Why modern high-speed technology went serial">
 For decades, wide parallel buses connected most computer parts: 40-pin and 80-conductor ribbon cables ran to hard drives (IDE), and 32-bit or 64-bit slots connected expansion cards (PCI).
 
-When clock speeds passed $100\text{ MHz}$, clock skew and crosstalk made wide parallel transmission unreliable over distances longer than a few centimeters. The industry replaced wide parallel ribbons with fast point-to-point serial links:
-- IDE was replaced by **SATA** (Serial ATA).
-- PCI was replaced by **PCI Express** (PCIe).
-- Parallel printer ports were replaced by **USB** (Universal Serial Bus).
+When clock speeds passed $100\text{ MHz}$, clock skew and crosstalk made wide parallel transmission unreliable over distances longer than a few centimeters. The industry replaced wide parallel ribbons with fast point-to-point serial links: IDE became **SATA**, PCI became **PCI Express** (PCIe), and parallel printer ports became **USB**.
 
-Modern serial interfaces rely on two techniques:
-1. **Differential signaling:** Bits are sent over a twisted pair of complementary wires ($D+$ and $D-$). The receiver measures the voltage difference $(V_{D+} - V_{D-})$. External noise hits both wires equally (common-mode noise) and cancels out completely upon subtraction.
-2. **Clock recovery:** The clock is embedded directly into the data stream using line encodings (such as 8b/10b or 128b/130b). Line encodings map groups of bits into larger symbols that guarantee frequent voltage transitions, allowing the receiver to lock onto the incoming pulse train without needing a separate clock wire, removing inter-line skew entirely.
-
-Because serial links carry data over a single lane without inter-line clock skew, they can run at tens of gigahertz (such as PCIe 5.0 at 32 GT/s, meaning 32 billion transfers per second before line-coding overhead), delivering vastly higher total bandwidth than wide parallel ribbons ever achieved.
+Modern serial links pair **differential signaling** (measuring $V_{D+} - V_{D-}$ so external noise hitting both wires cancels out) with **clock recovery** (encoding the data with line codes like 8b/10b so the receiver locks onto transitions without a separate clock wire). Because a single lane has no inter-line skew, links like PCIe 5.0 can run at $32\text{ GT/s}$ ($16\text{ GHz}$ clock) and deliver far more bandwidth than wide parallel ribbons ever did.
 </Callout>
 
 ### Worked example: comparing transfer durations
@@ -386,27 +365,25 @@ Suppose we need to transfer a $4\text{ KB}$ block of data ($4,096\text{ bytes} =
    - Clock cycles needed: $32,768\text{ cycles}$.
    - Total transmission time:
      $$t_{serial} = 32,768\text{ cycles} \times 40\text{ ns/cycle} = 1,310,720\text{ ns} = 1,310.72\ \mu\text{s} \approx 1.31\text{ ms}$$
-   - At identical clock rates, the serial line is exactly 8 times slower than the 8-bit parallel bus:
+   - At identical clock rates, the serial line is 8 times slower than the 8-bit parallel bus:
      $$\frac{t_{serial}}{t_{parallel}} = \frac{1,310.72\ \mu\text{s}}{163.84\ \mu\text{s}} = 8.0$$
 
 3. **Over a modern high-speed serial link running at $5\text{ Gbps}$ (USB 3.0):**
    - Transmits $5 \times 10^9\text{ bits per second}$:
      $$t_{usb} = \frac{32,768\text{ bits}}{5 \times 10^9\text{ bits/s}} = 6.5536 \times 10^{-6}\text{ s} = 6.5536\ \mu\text{s}$$
    - Speedup comparison:
-     $$\frac{t_{parallel}}{t_{usb}} = \frac{163.84\ \mu\text{s}}{6.5536\ \mu\text{s}} \approx 25.0\times$$
-   Because the serial link eliminates clock skew, it can run 200 times faster than the parallel bus ($5\text{ GHz}$ compared to $25\text{ MHz}$), completing the transfer 25 times faster despite using only one data lane.
+     $$\frac{t_{parallel}}{t_{usb}} = \frac{163.84\ \mu\text{s}}{6.5536\ \mu\text{s}} = 25.0\times$$
+   Because the serial link eliminates inter-line skew, it can run at a $5\text{ Gbps}$ bit rate compared to $25\text{ MHz}$ on the parallel bus, finishing 25 times faster over a single lane.
 
-Data moves inside the CPU along internal [buses](/courses/computer-organization/buses#buses-the-computers-roads) connecting registers, the ALU, and the cache.
+Data moves inside the CPU along internal [buses](/courses/computer-organization/buses#buses-the-computers-roads) connecting registers, the ALU, and the [cache](/courses/computer-organization/memory-hierarchy#cache-the-desk-next-to-the-cpu).
 
 <Callout tone="orange" label="Mistake students make">
-**Assuming more parallel wires always means more bandwidth.** Students often think that a 32-bit or 64-bit parallel bus will always transmit data 32 or 64 times faster than a single serial line. In practice, parallel buses hit a frequency wall at roughly $100\text{ MHz}$ to $133\text{ MHz}$ due to clock skew and crosstalk. A differential serial line clocked at $10\text{ GHz}$ or $32\text{ GHz}$ transfers dramatically more data per second than a wide parallel bus ever could.
+**Assuming more parallel wires always means more bandwidth.** Students often think that a 32-bit or 64-bit parallel bus will always transmit data 32 or 64 times faster than a single serial line. In practice, parallel buses hit a frequency wall at roughly $100\text{ MHz}$ to $133\text{ MHz}$ due to clock skew and crosstalk. A differential serial link transferring $10\text{ GT/s}$ or $32\text{ GT/s}$ moves far more data per second than a wide parallel bus ever could.
 </Callout>
 
 ---
 
 ## Practice from past exams
-
-Review these hand-worked problems and practice questions to reinforce your grasp of signal levels, noise margins, timing parameters, and transmission methods.
 
 ### Part 1: Written exam & lab problems
 
@@ -499,13 +476,13 @@ Two integrated circuits on a printed circuit board are connected by an 8-bit par
    - Clock period $T = \frac{1}{33 \times 10^6\text{ Hz}} \approx 30.3\text{ ns} = 30,300\text{ ps}$.
    - Fraction of period consumed by skew:
      $$\text{Fraction} = \frac{\Delta t}{T} = \frac{0.20\text{ ns}}{30.3\text{ ns}} \times 100\% \approx 0.66\%$$
-   - Conclusion: The $200\text{ ps}$ skew consumes less than $1\%$ of the clock period. The receiving flip-flops have ample time to satisfy their setup and hold timing constraints. The bus operates reliably.
+   - Conclusion: The $200\text{ ps}$ skew consumes less than $1\%$ of the clock period. The receiving [flip-flops](/courses/logic-design/flip-flops#dynamic-timing-constraints-and-maximum-clock-frequency) have ample time to satisfy their [setup and hold timing constraints](/courses/logic-design/flip-flops#dynamic-timing-constraints-and-maximum-clock-frequency). The bus operates reliably.
 
 3. **Skew impact at $2.5\text{ GHz}$:**
    - Clock period $T = \frac{1}{2.5 \times 10^9\text{ Hz}} = 0.40\text{ ns} = 400\text{ ps}$.
    - Fraction of period consumed by skew:
      $$\text{Fraction} = \frac{\Delta t}{T} = \frac{200\text{ ps}}{400\text{ ps}} \times 100\% = 50\%$$
-   - Conclusion: Skew consumes half of the entire clock cycle. When you add the flip-flop's required setup time (typically $50\text{ to }100\text{ ps}$), bits launched during clock cycle $N$ on trace 7 arrive during clock cycle $N+1$ relative to trace 0. The receiver captures bits from two different bytes simultaneously, corrupting all data.
+   - Conclusion: Skew consumes half of the entire clock cycle. Once you include trace propagation delay and the flip-flop's required [setup time](/courses/logic-design/flip-flops#dynamic-timing-constraints-and-maximum-clock-frequency) (often $50\text{ to }100\text{ ps}$), bits launched during clock cycle $N$ on trace 7 easily miss the cycle-$N$ capture window and get captured in cycle $N+1$ relative to trace 0, mixing bits from two different words.
 </ModelAnswer>
 
 <Callout tone="orange" label="Common exam pitfall">
@@ -592,7 +569,7 @@ Remember that CMOS inputs draw virtually zero DC current ($1\ \mu\text{A}$), mea
 
 An environmental monitoring station uses an analog vibration sensor. The sensor outputs a continuous signal with frequency content from DC ($0\text{ Hz}$) up to a maximum cutoff frequency of $f_{max} = 24\text{ kHz}$. An analog-to-digital converter (ADC) samples this signal over a full-scale voltage span of $0.0\text{ V}$ to $4.096\text{ V}$ ($V_{FS} = 4.096\text{ V}$).
 
-1. According to the Nyquist-Shannon sampling theorem, what is the absolute minimum sampling frequency $f_s$ required to digitize this signal without aliasing distortion?
+1. According to the [Nyquist-Shannon sampling theorem](/courses/computational-mathematics/sound-and-sampling#sampling-what-44100-per-second-means), what is the absolute minimum sampling frequency $f_s$ required to digitize this signal without aliasing distortion?
 2. If the station uses an 8-bit ADC ($N = 8$), calculate:
    - The total number of discrete quantization levels.
    - The quantization step size (voltage resolution $Q$) in millivolts ($\text{mV}$).
@@ -647,37 +624,37 @@ Do not confuse sampling rate (how often you measure in time, measured in samples
       id: "q1",
       prompt: "An analog temperature sensor outputs a continuous voltage between 0.0 V and 5.0 V. A 10-bit analog-to-digital converter (ADC) digitizes this signal. What is the voltage resolution (quantization step size Q) of this ADC, and what is the maximum quantization error introduced when rounding an analog sample to the nearest discrete digital level?",
       options: [
-        { id: "a", text: "Q ≈ 4.88 mV, and maximum quantization error is ±2.44 mV" },
-        { id: "b", text: "Q ≈ 9.77 mV, and maximum quantization error is ±4.88 mV" },
+        { id: "a", text: "Q ≈ 9.77 mV, and maximum quantization error is ±4.88 mV" },
+        { id: "b", text: "Q ≈ 4.88 mV, and maximum quantization error is ±2.44 mV" },
         { id: "c", text: "Q ≈ 4.88 mV, and maximum quantization error is ±4.88 mV" },
         { id: "d", text: "Q ≈ 5.00 mV, and maximum quantization error is ±2.50 mV" },
       ],
-      correctOptionId: "a",
-      explanation: "A 10-bit ADC partitions the voltage range into 2¹⁰ = 1024 discrete quantization intervals. Across a 5.0 V full-scale span, the step size is Q = 5.0 V / 1024 ≈ 0.0048828 V ≈ 4.88 mV. (Calculating Q as 5.0 V / 1023 between extreme code centers yields 4.8876 mV, which also rounds to 4.88 mV). When samples are rounded to the nearest integer level, the maximum distance between any continuous voltage and its assigned code is half of one step: ±Q / 2 ≈ ±4.88 mV / 2 = ±2.44 mV. Option (b) mistakenly uses 2⁹ = 512 levels. Option (c) confuses peak error (±Q/2) with the full step size Q. Option (d) incorrectly approximates 2¹⁰ as 1000 instead of 1024.",
+      correctOptionId: "b",
+      explanation: "A 10-bit ADC partitions the voltage range into 2¹⁰ = 1024 discrete quantization intervals. Across a 5.0 V full-scale span, the step size is Q = 5.0 V / 1024 ≈ 0.0048828 V ≈ 4.88 mV (option b). When samples are rounded to the nearest integer level, the maximum distance between any continuous voltage and its assigned code is half of one step: ±Q / 2 ≈ ±4.88 mV / 2 = ±2.44 mV. Option (a) mistakenly uses 2⁹ = 512 levels. Option (c) confuses peak error (±Q/2) with the full step size Q. Option (d) approximates 2¹⁰ as 1000 instead of 1024.",
     },
     {
       id: "q2",
       prompt: "A 5V digital logic family specifies V_OH(min) = 4.2 V, V_OL(max) = 0.5 V, V_IH(min) = 3.2 V, and V_IL(max) = 1.2 V. What are the high-level noise margin (V_NH), low-level noise margin (V_NL), and overall noise margin (V_N) of this logic family?",
       options: [
-        { id: "a", text: "V_NH = 1.0 V, V_NL = 0.7 V, and overall V_N = 0.7 V" },
-        { id: "b", text: "V_NH = 0.7 V, V_NL = 1.0 V, and overall V_N = 0.7 V" },
-        { id: "c", text: "V_NH = 1.0 V, V_NL = 0.7 V, and overall V_N = 1.0 V" },
+        { id: "a", text: "V_NH = 0.7 V, V_NL = 1.0 V, and overall V_N = 0.7 V" },
+        { id: "b", text: "V_NH = 1.0 V, V_NL = 0.7 V, and overall V_N = 1.0 V" },
+        { id: "c", text: "V_NH = 1.0 V, V_NL = 0.7 V, and overall V_N = 0.7 V" },
         { id: "d", text: "V_NH = 2.7 V, V_NL = 0.7 V, and overall V_N = 0.7 V" },
       ],
-      correctOptionId: "a",
-      explanation: "The high-level noise margin is V_NH = V_OH(min) - V_IH(min) = 4.2 V - 3.2 V = 1.0 V. The low-level noise margin is V_NL = V_IL(max) - V_OL(max) = 1.2 V - 0.5 V = 0.7 V. The overall noise margin is the smaller of the two: V_N = min(V_NH, V_NL) = min(1.0 V, 0.7 V) = 0.7 V. Option (b) inverts the definitions of V_NH and V_NL. Option (c) takes the maximum margin instead of the limiting minimum. Option (d) erroneously calculates V_NH as V_OH - V_IL = 4.2 - 1.2 = 3.0 V.",
+      correctOptionId: "c",
+      explanation: "The high-level noise margin is V_NH = V_OH(min) - V_IH(min) = 4.2 V - 3.2 V = 1.0 V, and the low-level noise margin is V_NL = V_IL(max) - V_OL(max) = 1.2 V - 0.5 V = 0.7 V. The overall noise margin is the smaller of the two: V_N = min(1.0 V, 0.7 V) = 0.7 V (option c). Option (a) swaps V_NH and V_NL. Option (b) takes the maximum margin instead of the limiting minimum. Option (d) computes V_NH incorrectly as V_IH - V_OL = 3.2 - 0.5 = 2.7 V instead of V_OH - V_IH.",
     },
     {
       id: "q3",
       prompt: "What physical consequence occurs inside a CMOS logic gate when an unused input pin is left floating (unconnected) and drifts to an intermediate voltage near V_DD / 2?",
       options: [
-        { id: "a", text: "Both the PMOS pull-up and NMOS pull-down transistors turn partially ON simultaneously, establishing a low-resistance path between V_DD and GND that causes excessive shoot-through current and overheating" },
-        { id: "b", text: "Both PMOS and NMOS transistors shut completely OFF, placing the output pin into a permanent high-impedance (Hi-Z) state" },
-        { id: "c", text: "The logic gate detects the indeterminate input voltage and asserts an internal fault flag on its power rail" },
-        { id: "d", text: "The output settles cleanly at exactly V_DD / 2 without drawing any DC current from the power supply" },
+        { id: "a", text: "Both PMOS and NMOS transistors shut completely OFF, placing the output pin into a permanent high-impedance (Hi-Z) state" },
+        { id: "b", text: "The logic gate detects the indeterminate input voltage and asserts an internal fault flag on its power rail" },
+        { id: "c", text: "The output settles cleanly at exactly V_DD / 2 without drawing any DC current from the power supply" },
+        { id: "d", text: "Both the PMOS pull-up and NMOS pull-down transistors turn partially ON simultaneously, establishing a low-resistance path between V_DD and GND that causes excessive shoot-through current and overheating" },
       ],
-      correctOptionId: "a",
-      explanation: "In CMOS gates, the PMOS conducts when the gate is LOW and NMOS conducts when the gate is HIGH. Under normal operation, only one network is active at a time, drawing negligible static DC current. When an input sits midway in the forbidden region near V_DD / 2, the gate-to-source voltages of both transistors exceed their conduction thresholds, turning both ON simultaneously. This creates a low-resistance crowbar path straight from V_DD to GND, producing heavy shoot-through current that overheats the silicon and drains power. Gates have no fault detection circuitry, making option (c) incorrect.",
+      correctOptionId: "d",
+      explanation: "When an input sits midway in the forbidden region near V_DD / 2, both the PMOS pull-up and NMOS pull-down transistors exceed their conduction thresholds and turn ON at once, forming a low-resistance crowbar path from V_DD to GND that causes heavy shoot-through current and overheating (option d). Option (a) is wrong because at V_DD / 2 both transistors are partly ON rather than OFF (and standard push-pull gates lack Hi-Z). Option (b) is wrong because basic logic gates have no fault-reporting pin or flag. Option (c) is wrong because partial conduction draws substantial DC current through both transistors instead of letting the output float cleanly at zero current.",
     },
     {
       id: "q4",
@@ -689,43 +666,43 @@ Do not confuse sampling rate (how often you measure in time, measured in samples
         { id: "d", text: "TTL uses negative logic conventions while 74HC CMOS exclusively uses positive logic" },
       ],
       correctOptionId: "a",
-      explanation: "5V 74HC CMOS gates require an input voltage of at least V_IH(min) = 0.7 × V_CC = 3.5 V to guarantee recognition of a logic 1. Standard 5V TTL outputs guarantee only V_OH(min) = 2.4 V (because TTL totem-pole upper stages use an NPN emitter follower and series diode that drop roughly 1.4 V from the 5V rail). Because 2.4 V is well below 3.5 V, a TTL HIGH lands directly in the 74HC indeterminate transition region (1.5 V to 3.5 V), causing erratic switching or oscillations. On the LOW side, TTL V_OL(max) = 0.4 V easily satisfies the 74HC V_IL(max) = 1.5 V requirement. Option (c) is wrong because CMOS inputs draw virtually no current (high input impedance).",
+      explanation: "5V 74HC CMOS gates require V_IH(min) = 0.7 × V_CC = 3.5 V to guarantee a logic 1, whereas standard 5V TTL guarantees only V_OH(min) = 2.4 V, leaving a TTL HIGH inside the 74HC forbidden region (option a). Option (b) is wrong because 74HC V_IL(max) is 1.5 V, so TTL V_OL(max) = 0.4 V easily meets the LOW threshold. Option (c) is wrong because CMOS inputs have insulated gates that draw negligible DC current. Option (d) is wrong because both 74LS TTL and 74HC CMOS use standard positive logic unless a pin specifies active-LOW.",
     },
     {
       id: "q5",
       prompt: "An oscilloscope measurement of a periodic digital clock signal indicates that the pulse remains HIGH for t_w = 4.0 ns and remains LOW for 12.0 ns during each cycle. What are the frequency and duty cycle of this clock signal?",
       options: [
-        { id: "a", text: "Frequency = 62.5 MHz, and duty cycle = 25%" },
-        { id: "b", text: "Frequency = 62.5 MHz, and duty cycle = 50%" },
+        { id: "a", text: "Frequency = 62.5 MHz, and duty cycle = 50%" },
+        { id: "b", text: "Frequency = 62.5 MHz, and duty cycle = 25%" },
         { id: "c", text: "Frequency = 16.0 MHz, and duty cycle = 25%" },
         { id: "d", text: "Frequency = 250.0 MHz, and duty cycle = 25%" },
       ],
-      correctOptionId: "a",
-      explanation: "The total period is T = t_HIGH + t_LOW = 4.0 ns + 12.0 ns = 16.0 ns = 16.0 × 10⁻⁹ s. The clock frequency is f = 1 / T = 1 / (16.0 × 10⁻⁹ s) = 62.5 × 10⁶ Hz = 62.5 MHz. The duty cycle is (t_HIGH / T) × 100% = (4.0 ns / 16.0 ns) × 100% = 25%. Option (b) mistakenly assumes all digital clocks have a 50% duty cycle. Option (c) inverts units improperly. Option (d) computes frequency using the pulse width alone (1 / 4.0 ns = 250 MHz) instead of the full repeating period T.",
+      correctOptionId: "b",
+      explanation: "The total period is T = t_HIGH + t_LOW = 4.0 ns + 12.0 ns = 16.0 ns, giving frequency f = 1 / (16.0 × 10⁻⁹ s) = 62.5 MHz and duty cycle (4.0 ns / 16.0 ns) × 100% = 25% (option b). Option (a) assumes a symmetric 50% duty cycle. Option (c) takes the 16.0 ns period directly as the frequency in MHz instead of computing 1 / T. Option (d) computes frequency using only the pulse width (1 / 4.0 ns = 250 MHz) instead of the full period T.",
     },
     {
       id: "q6",
       prompt: "How are the rise time (t_r) and fall time (t_f) of a physical digital signal formally measured on an oscilloscope according to standard IEEE/JEDEC engineering conventions?",
       options: [
-        { id: "a", text: "The time required for the signal edge to transition between the 10% and 90% points of the steady-state voltage amplitude" },
-        { id: "b", text: "The time required for the signal to transition between exactly 0.0 V and the supply rail V_CC (0% to 100%)" },
-        { id: "c", text: "The time delay between the 50% midpoint of the input transition and the 50% midpoint of the output transition" },
+        { id: "a", text: "The time required for the signal to transition between exactly 0.0 V and the supply rail V_CC (0% to 100%)" },
+        { id: "b", text: "The time delay between the 50% midpoint of the input transition and the 50% midpoint of the output transition" },
+        { id: "c", text: "The time required for the signal edge to transition between the 10% and 90% points of the steady-state voltage amplitude" },
         { id: "d", text: "The total duration of damped ringing oscillations following an edge transition" },
       ],
-      correctOptionId: "a",
-      explanation: "Physical voltage transitions on circuit traces are exponential RC curves that approach 0% and 100% asymptotically, making the exact 0% and 100% boundary points noisy and difficult to measure consistently. Industry standards therefore define rise time (t_r) and fall time (t_f) between the 10% and 90% steady-state voltage points. Option (c) describes gate propagation delay (t_pdLH or t_pdHL), not edge transition time. Option (d) describes settling time.",
+      correctOptionId: "c",
+      explanation: "Physical edges curve slowly near 0% and 100%, where noise makes exact crossings unreliable, so standards measure rise time (t_r) and fall time (t_f) between the 10% and 90% steady-state voltage points (option c). Option (a) fails because exponential RC tails near 0% and 100% make 0%-to-100% points noisy and ill-defined. Option (b) describes gate propagation delay, not edge transition time. Option (d) describes settling time after ringing.",
     },
     {
       id: "q7",
       prompt: "Why did modern high-speed computer architectures transition from wide parallel buses (such as 32-bit PCI and 80-conductor IDE/PATA) to point-to-point differential serial links (such as PCIe, SATA, and USB 3.0)?",
       options: [
-        { id: "a", text: "Microscopic PCB trace length discrepancies cause clock skew across parallel lines that consumes a catastrophic fraction of the clock period at high frequencies, whereas serial links embed the clock in the data stream" },
-        { id: "b", text: "Serial links require far fewer silicon transistors inside the microprocessor die than parallel bus interfaces" },
-        { id: "c", text: "Parallel buses cannot transmit binary 0s at frequencies above 100 MHz" },
-        { id: "d", text: "Copper traces can only carry high-frequency AC signals, which parallel interfaces are incapable of generating" },
+        { id: "a", text: "Serial links require far fewer silicon transistors inside the microprocessor die than parallel bus interfaces" },
+        { id: "b", text: "Parallel buses cannot transmit binary 0s at frequencies above 100 MHz" },
+        { id: "c", text: "Copper traces can only carry high-frequency AC signals, which parallel interfaces are incapable of generating" },
+        { id: "d", text: "Small PCB trace length differences cause clock skew across parallel lines that consumes a destructive fraction of the clock period at high frequencies, whereas serial links embed the clock in the data stream" },
       ],
-      correctOptionId: "a",
-      explanation: "On a printed circuit board, signals travel at roughly 15 cm/ns (6.67 ps/mm). A tiny routing length difference of 15 mm causes 100 ps of clock skew. At 33 MHz (period ~30.3 ns), 100 ps represents less than 0.5% of the cycle, which is easily tolerated. At 2.5 GHz (period = 400 ps), that same 100 ps skew consumes 25% of the entire clock cycle, violating setup times and corrupting multi-bit words. High-speed serial links transmit along a single differential pair and embed the clock directly into the bitstream, eliminating inter-line skew entirely and allowing multi-gigahertz clocking. Option (b) is incorrect because high-speed SerDes (Serializer/Deserializer) transceivers and PLL clock recovery circuits actually require substantial transistor complexity.",
+      correctOptionId: "d",
+      explanation: "On a printed circuit board, signals travel at roughly 15 cm/ns (6.67 ps/mm), so a 15 mm routing mismatch causes 100 ps of skew: negligible at 33 MHz, but 25% of a 400 ps period at 2.5 GHz. High-speed serial links send data along one differential pair with an embedded clock, eliminating inter-line skew (option d). Option (a) is wrong because SerDes transceivers and clock-recovery PLLs take significant silicon complexity. Option (b) is wrong because parallel traces can carry both 0s and 1s above 100 MHz, though skew and crosstalk corrupt multi-wire word alignment. Option (c) is wrong because copper traces carry both DC and high-frequency transitions, and parallel wires generate the same fast edges.",
     },
     {
       id: "q8",
@@ -737,7 +714,7 @@ Do not confuse sampling rate (how often you measure in time, measured in samples
         { id: "d", text: "Active-LOW signals operate with negative voltage relative to ground, reducing energy consumption" },
       ],
       correctOptionId: "a",
-      explanation: "In push-pull circuits, connecting two outputs together leads to destructive bus contention if one drives HIGH while the other drives LOW. In open-drain (or open-collector) configurations, drivers can only pull the wire LOW (to GND) or float in high-impedance (Hi-Z). Multiple devices (manual reset button, watchdog timer, power supervisor) can safely share one wire: if any single device asserts LOW, the bus is safely pulled LOW (wired-OR / wired-AND). When all release, the pull-up resistor restores HIGH. During power-up before supply voltages stabilize, unpowered devices also sit near 0 V, safely holding the CPU in reset until power is clean. Option (b) is wrong because open-drain rising edges are actually slower, limited by the RC time constant.",
+      explanation: "Open-drain drivers only pull LOW or float in Hi-Z, so multiple reset sources can share one pull-up wire without bus contention, and unpowered chips sitting near 0 V naturally hold the system in reset at power-up (option a). Option (b) is wrong because open-drain rising edges are slower than push-pull, limited by the RC pull-up time constant. Option (c) is wrong because the pull-up resistor and every chip on the board still require a positive V_DD rail. Option (d) is wrong because active-LOW signals still switch between 0 V (GND) and positive V_DD, not negative voltage.",
     },
   ]}
 />

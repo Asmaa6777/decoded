@@ -801,7 +801,7 @@ export const courses: Course[] = [
         title: "Electricity and Signals",
         blurb: "What electricity and current physically are, how voltage becomes a switch, and why digital hardware settles for two values.",
         lessons: [
-          { slug: "what-is-electricity", title: "What Electricity Actually Is", duration: "10 min", Component: LdElectricity },
+          { slug: "what-is-electricity", title: "What Electricity Is", duration: "10 min", Component: LdElectricity },
           { slug: "voltage-current-and-switches", title: "Voltage, Current, Resistance and the First Switch", duration: "10 min", Component: LdVoltageSwitches },
           { slug: "signals", title: "Signals: Why Computers Use Only Two Values", duration: "9 min", Component: LdSignals },
         ],

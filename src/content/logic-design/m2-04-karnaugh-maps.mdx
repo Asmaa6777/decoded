@@ -30,7 +30,7 @@ Every step in Gray code ordering, including the circular wrap-around from the la
 
 ## Geometry and coordinate layouts
 
-The physical geometry of a K-map depends on the number of variables:
+The grid layout of a K-map depends on the number of variables:
 
 ### 2-variable map ($2 \times 2$, 4 cells)
 Variables $A$ (rows) and $B$ (columns):
@@ -71,9 +71,13 @@ Click the cells in the interactive 3-variable map below to explore how groupings
 
 <KMapExplorer />
 
+<Callout tone="orange" label="Mistake students make">
+**Indexing K-map rows or columns in binary order (`00, 01, 10, 11`).** That skips a 2-bit change between `01` and `10`, breaking adjacency. Always swap the third and fourth labels (`00, 01, 11, 10`), and remember that a 4-variable map wraps around both edges and across all four corners ($m_0, m_2, m_8, m_{10}$).
+</Callout>
+
 ## Grouping rules
 
-On **Karnaugh maps**, grouping adjacent cells simplifies switching functions by eliminating redundant literals to find the minimal sum-of-products (SOP) expression:
+On a Karnaugh map, grouping adjacent cells simplifies switching functions by eliminating redundant literals to find the minimal sum-of-products (SOP) expression:
 
 1. **Powers of 2:** Group sizes must strictly equal $1, 2, 4, 8, 16, \dots$ ($2^k$) cells. You cannot group 3, 5, or 6 cells.
 2. **Rectangular geometry:** Every group must form a rectangle or square on the toroidal grid. Diagonal groupings are illegal.
@@ -103,11 +107,11 @@ Standard switching theory defines strict classifications for K-map groups:
 
 ## Step-by-step minimization algorithm
 
-1. **Step 1:** Plot all minterms (1s) and don't-cares ($X$) onto the K-map grid.
-2. **Step 2:** Identify all prime implicants (find all maximal rectangles of sizes $16, 8, 4, 2, 1$).
-3. **Step 3:** Inspect each 1-cell. If a 1-cell is covered by only one prime implicant, circle that prime implicant as an **Essential Prime Implicant**.
-4. **Step 4:** Add all EPIs to the minimal SOP equation.
-5. **Step 5:** If any 1s remain uncovered, select the minimal combination of non-essential prime implicants that covers all remaining 1s.
+1. Plot all minterms (1s) and don't-cares ($X$) onto the K-map grid.
+2. Identify all prime implicants (maximal rectangles of sizes $16, 8, 4, 2, 1$).
+3. Inspect each 1-cell. If a 1-cell is covered by only one prime implicant, circle that prime implicant as an **Essential Prime Implicant**.
+4. Add all EPIs to the minimal SOP equation.
+5. If any 1s remain uncovered, select the smallest set of non-essential prime implicants that covers them.
 
 ## Minimizing Product of Sums (POS) with K-maps
 
@@ -127,9 +131,9 @@ Read the 0-groups directly as sum terms:
 
 For example, if an 8-cell group of 0s on a 4-variable map keeps $B=0$ and $D=1$ constant, its sum term is $(B + D')$.
 
-## Don't-Care conditions in K-maps
+## Don't-care conditions in K-maps
 
-When simplifying functions with don't-care conditions ($d$ or $X$):
+When simplifying functions with [don't-care conditions](/courses/logic-design/sop-and-pos#incompletely-specified-functions-dont-care-conditions) ($d$ or $X$):
 - Treat an $X$ as **1** if doing so allows you to form a larger group (reducing literals) or fewer total groups.
 - Treat an $X$ as **0** (leave it uncircled) if it does not help expand a group of 1s.
 - **Never create a group consisting entirely of don't-cares.** Doing so adds an unnecessary AND gate to the circuit without covering any required 1s.
@@ -140,7 +144,7 @@ In ideal switching theory, gates switch instantaneously. In physical hardware, s
 
 1. **Static-1 Hazard:** An output that is expected to remain steadily at logic 1 experiences a momentary glitch to logic 0 during an input transition. Static-1 hazards occur in Sum-of-Products (AND-OR) networks.
 2. **Static-0 Hazard:** An output that is expected to remain steadily at logic 0 experiences a momentary spike to logic 1 during an input transition. Static-0 hazards occur in Product-of-Sums (OR-AND) networks.
-3. **Dynamic Hazard:** An output that is supposed to undergo a clean, single transition ($0 \to 1$ or $1 \to 0$) oscillates multiple times ($0 \to 1 \to 0 \to 1$) before reaching steady state. **Dynamic hazards can occur only in multi-level circuits** (circuits with 3 or more logic levels) where a changing signal travels along three or more parallel paths with differing delays. Two-level SOP and POS circuits cannot experience dynamic hazards because when a single input transitions, each first-level gate switches at most once, and the second-level gate receives monotonic inputs that settle in a single step.
+3. **Dynamic Hazard:** An output that is supposed to undergo a clean, single transition ($0 \to 1$ or $1 \to 0$) oscillates multiple times ($0 \to 1 \to 0 \to 1$) before reaching steady state. **Dynamic hazards can occur only in multi-level circuits** (circuits with 3 or more logic levels) where a changing signal travels along three or more parallel paths with differing delays. Two-level SOP and POS circuits cannot experience dynamic hazards because when a single input transitions, each first-level gate switches at most once, and the second-level gate receives **monotonic** inputs (signals changing in at most one direction, never toggling back) that settle in one step.
 
 ### The Static-1 Hazard analyzed
 
@@ -172,17 +176,9 @@ Observe the static-1 hazard glitch and see how adding the consensus term bridges
 
 <HazardLab />
 
-## Common exam pitfalls and student mistakes
-
-When minimizing logic on Karnaugh maps, students frequently make these seven errors:
-
-1. **Non-Power-of-Two Grouping:** Attempting to circle groups of 3, 5, or 6 cells. Group sizes must be integer powers of two ($1, 2, 4, 8, 16$) because only powers of two correspond to the complement cancellation $xy + xy' = x$.
-2. **Diagonal Grouping:** Grouping cells that touch only at their corners. Adjacency on a K-map is strictly horizontal or vertical (including wraparound edges). Diagonal neighbors differ by two variables ($d_H = 2$) and cannot eliminate any literal.
-3. **Binary Axis Numbering:** Labeling coordinate columns as $00, 01, 10, 11$. This destroys spatial adjacency between columns 1 and 2 ($d_H = 2$). The axes must follow Gray code: $00, 01, 11, 10$.
-4. **Circling Pure Don't-Care Groups:** Creating a group that contains only $X$s. Don't-cares are only circled if they help enlarge a group of real 1s (or 0s in POS). Circling a group of pure $X$s adds an entirely useless physical gate to the circuit.
-5. **Overlooking Four-Corner Adjacency:** Failing to recognize that the four corners of a 4-variable map ($m_0, m_2, m_8, m_{10}$) are geometrically adjacent on a torus, forming a valid 4-cell group that reduces to $B'D'$.
-6. **Omitting Essential Prime Implicants:** Greedily circling arbitrary large groups instead of systematically searching for **distinguished minterms** first. If a 1-cell can only be covered by one prime implicant, that prime implicant is essential and must be selected before any other implicants.
-7. **Assuming Minimal SOP is Glitch-Free:** Believing that an algebraically minimal circuit is automatically hazard-free. Eliminating hazards requires adding redundant prime implicants (consensus terms) to bridge across boundary cells.
+<Callout tone="orange" label="Mistake students make">
+**Stopping at non-Power-of-Two groups or forgetting Essential Prime Implicants.** Only groups of $1, 2, 4, 8, 16$ cells eliminate variables, diagonal neighbors cannot pair, and circling big groups greedily before picking Essential Prime Implicants leaves redundant terms. Also remember that a minimal SOP is not automatically glitch-free: bridging adjacent 1-cells in separate groups with a consensus term removes static hazards.
+</Callout>
 
 ## Practice problems
 
@@ -291,7 +287,7 @@ in both minimal SOP and minimal POS forms.
    F = (F')' = (z' + wy')' = (z')' \cdot (wy')' = z(w' + y)
    $$
 
-   The minimal POS expression $F = z(w' + y)$ requires only 3 literals and 2 logic gates, offering a much cheaper hardware implementation than the minimal SOP form ($w'x' + yz$, 4 literals).
+   The minimal POS expression $F = z(w' + y)$ uses only 3 literals and 2 logic gates, compared with 4 literals and 3 gates for the minimal SOP form ($w'x' + yz$).
 
 <Callout tone="orange" label="Common exam pitfall">
 Notice that don't-cares $m_0$ and $m_2$ were treated as $1$ in the SOP minimization, but treated as $0$ in the POS minimization. Don't-cares can take whichever value minimizes the specific hardware form under design.
@@ -330,7 +326,7 @@ A combinational logic network implements $F(A, B, C) = A'C + AB$.
    When $B=1$ and $C=1$, $BC$ remains continuously at 1, holding the output steady at 1 regardless of switching transients on $A$ and $A'$.
 
 <Callout tone="orange" label="Common exam pitfall">
-Static hazards can only occur when a single input variable transitions between adjacent 1-cells. Transitions changing two or more variables simultaneously (e.g. from $001 \to 110$) are dynamic multiple-input transitions where race conditions are unpredictable.
+Static hazards apply when a single input variable switches between adjacent 1-cells. Transitions changing two or more inputs at once (such as $001 \to 110$) are simultaneous multi-input transitions where timing races between signals can also cause glitches.
 </Callout>
 </ModelAnswer>
 
@@ -339,11 +335,11 @@ Static hazards can only occur when a single input variable transitions between a
 Minimize $F(A, B, C, D, E) = \sum m(0, 2, 4, 6, 9, 11, 13, 15, \allowbreak 16, 18, 20, 22, 25, 27, 29, 31)$ using two 4-variable maps.
 
 <ModelAnswer>
-A 5-variable function uses two 4-variable maps: Map 0 for $A=0$ (minterms 0 to 15) and Map 1 for $A=1$ (minterms 16 to 31). Minterms with the same $(B,C,D,E)$ coordinates in both maps are adjacent along the third dimension ($A$).
+A 5-variable function uses two 4-variable maps: Map 0 for $A=0$ (minterms 0 to 15) and Map 1 for $A=1$ (minterms 16 to 31), each with rows $BC$ and columns $DE$. Minterms with the same $(B,C,D,E)$ coordinates in both maps are adjacent along the third dimension ($A$).
 
 1. **Analyze Map 0 ($A=0$):**
-   - 1s are at: $m_0, m_2, m_4, m_6$ (row $BC=00, 01$ in columns $00, 10 \implies B'E'$).
-   - 1s are at: $m_9, m_{11}, m_{13}, m_{15}$ (row $BC=10, 11$ in columns $01, 11 \implies BE$).
+   - 1s are at: $m_0, m_2, m_4, m_6$ (rows $BC = 00, 01$ in columns $DE = 00, 10 \implies B'E'$).
+   - 1s are at: $m_9, m_{11}, m_{13}, m_{15}$ (rows $BC = 10, 11$ in columns $DE = 01, 11 \implies BE$).
 
 2. **Analyze Map 1 ($A=1$):**
    - 1s are at: $m_{16}, m_{18}, m_{20}, m_{22}$ (identical coordinates as $m_0, m_2, m_4, m_6$).
@@ -471,37 +467,37 @@ A static-1 hazard in SOP produces an unwanted glitch to 0; a static-0 hazard in 
       id: "km-p1",
       prompt: "Why are the rows and columns of a Karnaugh map labeled in Gray code sequence (00, 01, 11, 10)?",
       options: [
-        { id: "a", text: "To ensure that adjacent cells differ by exactly 1 bit (Hamming distance 1), translating physical adjacency into the algebraic rule xy + xy' = x" },
-        { id: "b", text: "To match the numerical order of binary counting" },
+        { id: "a", text: "To match the numerical order of binary counting" },
+        { id: "b", text: "To ensure that adjacent cells differ by exactly 1 bit (Hamming distance 1), translating physical adjacency into the algebraic rule xy + xy' = x" },
         { id: "c", text: "To minimize the propagation delay of the input signals" },
         { id: "d", text: "Because Gray code requires fewer transistors to decode than binary" },
       ],
-      correctOptionId: "a",
-      explanation: "Gray code guarantees that adjacent coordinates differ by a single bit flip. This allows two geometrically adjacent 1-cells to combine algebraically as xy + xy' = x(y + y') = x, eliminating the changing variable. Option b is false because Gray code intentionally deviates from standard binary order (00, 01, 10, 11); options c and d confuse map layout notation with physical transistor hardware.",
+      correctOptionId: "b",
+      explanation: "Gray code guarantees that adjacent coordinates differ by a single bit flip, letting geometrically adjacent 1-cells combine as xy + xy' = x (option b). Option a is false because Gray code intentionally swaps 10 and 11 out of binary counting order; options c and d confuse map labeling notation with transistor hardware.",
     },
     {
       id: "km-p2",
       prompt: "Which of the following group sizes is STRICTLY FORBIDDEN when grouping 1s on a Karnaugh map?",
       options: [
-        { id: "a", text: "A group of 6 cells, because valid groups must have sizes that are integer powers of two (2^k)" },
-        { id: "b", text: "A group of 4 cells (quad)" },
-        { id: "c", text: "A group of 8 cells (octet)" },
+        { id: "a", text: "A group of 4 cells (quad)" },
+        { id: "b", text: "A group of 8 cells (octet)" },
+        { id: "c", text: "A group of 6 cells, because valid groups must have sizes that are integer powers of two (2^k)" },
         { id: "d", text: "A group of 2 cells (pair)" },
       ],
-      correctOptionId: "a",
-      explanation: "Every group of 2^k cells eliminates exactly k variables. A group of 6 cells cannot eliminate an integer number of variables because 6 is not a power of two (6 ≠ 2^k), so it violates Boolean algebra laws. Options b, c, and d are valid groups corresponding to 2², 2³, and 2¹ cells respectively.",
+      correctOptionId: "c",
+      explanation: "Every group of 2^k cells eliminates k variables. Six is not a power of two, so a 6-cell group cannot simplify to a single product term (option c). Options a, b, and d are valid groups of 2², 2³, and 2¹ cells.",
     },
     {
       id: "km-p3",
       prompt: "In a 4-variable K-map (AB × CD), what product term is obtained by grouping the four outer corner cells (m₀, m₂, m₈, m₁₀)?",
       options: [
-        { id: "a", text: "B' D', because B = 0 and D = 0 across all four corners" },
-        { id: "b", text: "A' C', representing the upper-left 2×2 block" },
-        { id: "c", text: "B D, representing the inner center 4 cells" },
-        { id: "d", text: "A' B' C' D', representing only cell m₀" },
+        { id: "a", text: "A' C', representing the upper-left 2×2 block" },
+        { id: "b", text: "B D, representing the inner center 4 cells" },
+        { id: "c", text: "A' B' C' D', representing only cell m₀" },
+        { id: "d", text: "B' D', because B = 0 and D = 0 across all four corners" },
       ],
-      correctOptionId: "a",
-      explanation: "The four corners are m₀(0000), m₂(0010), m₈(1000), and m₁₀(1010). Across these cells: A changes (0, 1), B remains 0 (B'), C changes (0, 1), and D remains 0 (D'). Grouping all 4 eliminates A and C, yielding B'D'. Option b is m₀, m₁, m₄, m₅; option c is m₅, m₇, m₁₃, m₁₅; option d is a 1-cell term without minimization.",
+      correctOptionId: "d",
+      explanation: "The four corners are m₀(0000), m₂(0010), m₈(1000), and m₁₀(1010): A and C change while B = 0 and D = 0 stay fixed, giving B'D' (option d). Option a is m₀, m₁, m₄, m₅; option b is m₅, m₇, m₁₃, m₁₅; option c is a single unmerged cell.",
     },
     {
       id: "km-p4",
@@ -513,43 +509,43 @@ A static-1 hazard in SOP produces an unwanted glitch to 0; a static-0 hazard in 
         { id: "d", text: "It does not contain any don't-care conditions" },
       ],
       correctOptionId: "a",
-      explanation: "An Essential Prime Implicant must be included in every minimal SOP expression because it is the sole implicant covering at least one distinguished minterm. Option b is false because large groups may be redundant if all their 1s are covered by other EPIs; options c and d are incidental properties that do not define essentiality.",
+      explanation: "An Essential Prime Implicant must appear in every minimal SOP expression because it is the sole prime implicant covering at least one distinguished minterm (option a). Option b is false because large groups can be redundant if other EPIs cover all their 1s; options c and d do not define essentiality.",
     },
     {
       id: "km-p5",
       prompt: "When minimizing a function containing don't-care conditions (X), what is the correct optimization strategy?",
       options: [
-        { id: "a", text: "Treat an X as 1 only if it enlarges an existing group of 1s or reduces the total number of groups; leave all remaining Xs uncovered" },
-        { id: "b", text: "Circle every X on the map to ensure all input combinations are defined" },
+        { id: "a", text: "Circle every X on the map to ensure all input combinations are defined" },
+        { id: "b", text: "Treat an X as 1 only if it enlarges an existing group of 1s or reduces the total number of groups; leave all remaining Xs uncovered" },
         { id: "c", text: "Form separate groups that consist purely of X cells" },
         { id: "d", text: "Treat all Xs strictly as 0 to avoid unintended outputs" },
       ],
-      correctOptionId: "a",
-      explanation: "Don't-cares represent input combinations that never occur or whose outputs are ignored. They should be assigned 1 only when doing so reduces circuit cost (larger groups or fewer terms). Grouping all Xs (option b) or grouping Xs alone (option c) adds unnecessary physical gates. Treating all Xs as 0 (option d) misses valid algebraic simplifications.",
+      correctOptionId: "b",
+      explanation: "Assigning an X to 1 is useful only when it expands a group of real 1s or cuts the number of groups (option b). Grouping all Xs (option a) or pure-X groups (option c) adds extra gates, while treating every X as 0 (option d) misses valid simplifications.",
     },
     {
       id: "km-p6",
       prompt: "In a two-level AND-OR circuit, what visual condition on a K-map indicates the presence of a static-1 timing hazard?",
       options: [
-        { id: "a", text: "Two adjacent 1-cells covered by separate prime implicants without an overlapping group covering both" },
-        { id: "b", text: "A single isolated 1-cell that has no adjacent 1s" },
-        { id: "c", text: "A group containing both 1s and Xs" },
+        { id: "a", text: "A single isolated 1-cell that has no adjacent 1s" },
+        { id: "b", text: "A group containing both 1s and Xs" },
+        { id: "c", text: "Two adjacent 1-cells covered by separate prime implicants without an overlapping group covering both" },
         { id: "d", text: "Two adjacent 0-cells in the Product of Sums map" },
       ],
-      correctOptionId: "a",
-      explanation: "When an input transition moves between adjacent 1-cells belonging to different prime implicants, unequal gate delays can cause the first AND gate to turn off before the second turns on, causing a momentary glitch to 0. Overlapping them with a redundant consensus term keeps the output high throughout the switch. Option b is an irreducible minterm, not a hazard; option c is a valid minimization group; option d relates to static-0 hazards in POS.",
+      correctOptionId: "c",
+      explanation: "Moving between adjacent 1-cells in separate prime implicants can briefly turn both AND gates off during unequal delays, producing a glitch to 0 unless bridged by a consensus group (option c). Option a is an isolated minterm; option b is a normal don't-care group; option d describes static-0 hazards in POS.",
     },
     {
       id: "km-p7",
       prompt: "How is a minimal Product of Sums (POS) expression derived from a Karnaugh map?",
       options: [
-        { id: "a", text: "Group the 0-cells to find the minimal SOP for F', then apply De Morgan's laws to obtain F = (F')'" },
-        { id: "b", text: "Group the 1-cells and swap all AND and OR operations" },
-        { id: "c", text: "Invert all minterm indices and read off the 1-cells" },
-        { id: "d", text: "Circle diagonal patterns of 1s across the map" },
+        { id: "a", text: "Group the 1-cells and swap all AND and OR operations" },
+        { id: "b", text: "Invert all minterm indices and read off the 1-cells" },
+        { id: "c", text: "Circle diagonal patterns of 1s across the map" },
+        { id: "d", text: "Group the 0-cells to find the minimal SOP for F', then apply De Morgan's laws to obtain F = (F')'" },
       ],
-      correctOptionId: "a",
-      explanation: "The 0-cells on a K-map represent where F = 0, which is where F' = 1. Grouping 0s produces minimal SOP for F'. Taking the complement via De Morgan's laws: (F')' = F yields the minimal POS directly. Option b creates an invalid Boolean function; option c misinterprets duality; option d violates power-of-two rectangular grouping rules.",
+      correctOptionId: "d",
+      explanation: "The 0-cells mark where F' = 1, so grouping 0s gives minimal SOP for F', and De Morgan's laws give F = (F')' in minimal POS (option d). Option a produces the dual F^D rather than F; option b reverses the truth table rather than complementing operations; option c breaks power-of-two rectangular grouping.",
     },
     {
       id: "km-p8",
@@ -561,7 +557,7 @@ A static-1 hazard in SOP produces an unwanted glitch to 0; a static-0 hazard in 
         { id: "d", text: "5-variable maps cannot be merged; they must be minimized independently" },
       ],
       correctOptionId: "a",
-      explanation: "In a 5-variable K-map, the two 4-variable sub-maps represent the third dimension (variable A). Cells with the identical row and column coordinates have identical (B, C, D, E) values and differ only in A, making them Hamming distance 1 apart. Merging these cells eliminates variable A. Options b, c, and d contradict multi-dimensional K-map theory.",
+      explanation: "Cells at identical (B, C, D, E) coordinates in the A = 0 and A = 1 maps differ only in A (Hamming distance 1) and merge to eliminate A (option a). Option b allows merging cells that differ in multiple variables; option c misses interior stacked cells; option d fails to eliminate variable A.",
     },
   ]}
 />
