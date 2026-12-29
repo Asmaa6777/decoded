@@ -46,14 +46,14 @@ Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** H
   - [x] M5
   - [x] M5 additions
 - [x] 7. Connections (whole course)
-- [ ] 8. Student read-through
+- [x] 8. Student read-through
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
   - [x] M5
-  - [ ] M5 additions
+  - [x] M5 additions
 - [ ] 9. Real readers (whole course)
 
 **Done before this checklist, informally (not to the round's full bar):** the course was linked to Algorithm Design and Analysis, Discrete Mathematics and Logic Design (round 7, partly).
@@ -958,3 +958,31 @@ Linked the new lessons to what the site already teaches, at the first use of eac
 **Tests:**
 - lesson-links, the tools tests (badges and mentions), the course test and computational-math pass;
 - every link-preview check passes. The 8 failures in that file are the known fixture tests.
+
+### Round 8, student read-through: M5 additions (software security, RSA)
+
+I read m5-00 and m5-04 top to bottom as someone meeting the topics for the first time. As with M5, this was done in the session that wrote the lessons and without a subagent, so round 9 (real readers) matters more than usual.
+
+**Fixed in m5-04:**
+- **Undefined terms:** "session key" is now defined where it first appears, and the first ≡ says how to read it ("congruent to … mod 10: both leave the same remainder").
+- **A gap in the examples:** Fermat's theorem had no example; it now has 2⁶ mod 7 = 1. φ(21) now shows the 3 × 7.
+- **Unexplained choices:**
+  - the key setup now explains the names KU and KR, and why the private key keeps p and q (faster decryption, and they would give away d);
+  - the e = 4 argument now says first that finding d means solving 4d − 160k = 1, so "always even" follows.
+- **The signing section** didn't say the message travels with its signature. It now does, so it's clear what the check compares.
+
+**Fixed in m5-00:**
+- **Undefined terms:** SQL itself, and what the example query asks for (`*`, the matching `student_id`). Rate limits are now defined in the threat table.
+- **Code:** `price × quantity` in code font became `price * quantity`, as real code would write it.
+- **A sentence fragment:** "Four A's:" now reads "The goals are reached with four A's:".
+
+**Checked and kept:** the order of sections, the visualizers' placement after the step-by-step text they demonstrate, and every worked number (Python again: 2⁶ mod 7).
+
+**Full checks:**
+- **Test suite:** 12 failures, all known ones:
+  - 8 lesson-preview fixtures;
+  - 2 question-bank Windows path tests;
+  - the home-page quotes test (Windows line endings);
+  - exam-page, which passes when run alone and times out only under the full load.
+- **Production build:** succeeds.
+- **Not checked:** no browser check.

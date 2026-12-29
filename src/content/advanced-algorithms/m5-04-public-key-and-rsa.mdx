@@ -69,7 +69,7 @@ Its uses fall into three groups:
 | --- | --- |
 | encryption and decryption | secrecy |
 | digital signatures | authentication |
-| key exchange (agreeing on a session key) | a shared private key for a faster cipher |
+| key exchange (agreeing on a **session key**, a private key used for one conversation only) | a shared private key for a faster cipher |
 
 Some algorithms do all three (RSA does); others do only one. [Diffie-Hellman](/courses/computational-mathematics/discrete-logarithms#a-one-way-street), for example, only exchanges keys.
 
@@ -90,9 +90,9 @@ Each fact below is taught in full, with proofs and more examples, in Computation
 - A **prime** has [no divisors](/courses/computational-mathematics/primes-and-the-sieve#prime-and-composite) except 1 and itself: 2, 3, 5, 7 are prime; 4, 6, 8, 9, 10 aren't. (1 isn't prime.)
 - The **prime factorization** of a number writes it as a product of primes: $91 = 7 \times 13$, $3600 = 2^4 \times 3^2 \times 5^2$. Multiplying primes together is easy. Factoring the result back is hard.
 - Two numbers are **relatively prime** when their only common divisor is 1. For example, 8 (divisors 1, 2, 4, 8) and 15 (divisors 1, 3, 5, 15). The [greatest common divisor](/courses/computational-mathematics/divisibility-and-euclid#greatest-common-divisor) comes from the factorizations, by taking each prime to its lower power: $300 = 2^2 \times 3 \times 5^2$ and $18 = 2 \times 3^2$, so $\gcd(18, 300) = 2 \times 3 = 6$.
-- **Fermat's theorem** ([Fermat's little theorem](/courses/computational-mathematics/primality-and-the-totient#fermats-little-theorem)): if $p$ is prime and $\gcd(a, p) = 1$, then $a^{p-1} \bmod p = 1$.
-- **Euler's totient** $\varphi(n)$ ([Euler's totient function](/courses/computational-mathematics/primality-and-the-totient#eulers-totient-function)) counts the numbers from 1 to $n$ that are relatively prime to $n$. For $n = 10$ they are 1, 3, 7, 9, so $\varphi(10) = 4$. For a prime, $\varphi(p) = p - 1$, and for two different primes, $\varphi(pq) = (p - 1)(q - 1)$: $\varphi(37) = 36$, $\varphi(21) = 2 \times 6 = 12$.
-- **Euler's theorem** ([the Euler-Fermat theorem](/courses/computational-mathematics/primality-and-the-totient#the-euler-fermat-theorem)) extends Fermat's to any $N$: if $\gcd(a, N) = 1$, then $a^{\varphi(N)} \bmod N = 1$. For example, $3^4 = 81 \equiv 1 \pmod{10}$, and $2^{10} = 1024 \equiv 1 \pmod{11}$.
+- **Fermat's theorem** ([Fermat's little theorem](/courses/computational-mathematics/primality-and-the-totient#fermats-little-theorem)): if $p$ is prime and $\gcd(a, p) = 1$, then $a^{p-1} \bmod p = 1$. For example, with $p = 7$ and $a = 2$: $2^6 = 64 = 9 \times 7 + 1$, so $2^6 \bmod 7 = 1$.
+- **Euler's totient** $\varphi(n)$ ([Euler's totient function](/courses/computational-mathematics/primality-and-the-totient#eulers-totient-function)) counts the numbers from 1 to $n$ that are relatively prime to $n$. For $n = 10$ they are 1, 3, 7, 9, so $\varphi(10) = 4$. For a prime, $\varphi(p) = p - 1$, and for two different primes, $\varphi(pq) = (p - 1)(q - 1)$: $\varphi(37) = 36$, $\varphi(21) = \varphi(3 \times 7) = 2 \times 6 = 12$.
+- **Euler's theorem** ([the Euler-Fermat theorem](/courses/computational-mathematics/primality-and-the-totient#the-euler-fermat-theorem)) extends Fermat's to any $N$: if $\gcd(a, N) = 1$, then $a^{\varphi(N)} \bmod N = 1$. For example, $3^4 = 81 \equiv 1 \pmod{10}$, and $2^{10} = 1024 \equiv 1 \pmod{11}$. (Read $81 \equiv 1 \pmod{10}$ as "81 is congruent to 1 mod 10": both leave the same remainder when divided by 10.)
 
 ### Key setup
 
@@ -103,6 +103,8 @@ Each user makes a key pair:
 3. Choose the encryption key $e$ at random, with $1 < e < \varphi(N)$ and $\gcd(e, \varphi(N)) = 1$.
 4. Solve $e \cdot d \equiv 1 \pmod{\varphi(N)}$ for the decryption key $d$, with $0 < d < \varphi(N)$.
 5. Publish the public key $KU = \{e, N\}$. Keep the private key $KR = \{d, p, q\}$ secret.
+
+$KU$ and $KR$ are the usual short names for the public and private key. The private key keeps $p$ and $q$ as well as $d$: they make decryption faster, and anyone who learns them can rebuild $d$, so they must stay secret too.
 
 ### Encrypting and decrypting
 
@@ -149,11 +151,11 @@ The numbers never grow past $186^2$, however large the exponent. Real RSA does t
 
 <RsaVisualizer />
 
-Why must $\gcd(e, \varphi(N))$ be 1? Try $e = 4$ with $\varphi(N) = 160$. Every multiple of 4 is even, and so is every multiple of 160, so $4d - 160k$ is always even, whatever whole numbers $d$ and $k$ you pick, and can never equal 1. No $d$ exists, and the message could never be decrypted.
+Why must $\gcd(e, \varphi(N))$ be 1? Try $e = 4$ with $\varphi(N) = 160$. Finding $d$ means finding whole numbers $d$ and $k$ with $4d - 160k = 1$. Every multiple of 4 is even, and so is every multiple of 160, so $4d - 160k$ is always even and can never equal 1. No $d$ exists, and the message could never be decrypted.
 
 ### Signing with RSA
 
-The same keys work in the other direction. To **sign** a message, the owner uses the private key: $S = M^d \bmod N$. Anyone can **verify** the signature with the public key: compute $S^e \bmod N$ and check that it gives $M$.
+The same keys work in the other direction. To **sign** a message, the owner uses the private key: $S = M^d \bmod N$. The owner sends $M$ and $S$ together. Anyone can **verify** the signature with the public key: compute $S^e \bmod N$ and check that it gives the $M$ that came with it.
 
 With the keys above and $M = 42$: $S = 42^{23} \bmod 187 = 168$. A reader checks $168^7 \bmod 187 = 42$, which matches, so the signature is genuine. Only the holder of $d = 23$ could have produced 168.
 
