@@ -216,3 +216,19 @@ export function rsaRoundTrip(setup: RsaSetup, m: number): { c: number; back: num
   const c = modPow(m, setup.e, setup.n);
   return { c, back: modPow(c, setup.d, setup.n) };
 }
+
+export type FactorAttack = { tried: number[]; p: number; q: number; phi: number; d: number | null } | null;
+
+/** The attacker's side: factor N by trial division, then rebuild φ(N) and d from the public key. */
+export function rsaFactorAttack(n: number, e: number): FactorAttack {
+  const tried: number[] = [];
+  for (let k = 2; k * k <= n; k++) {
+    tried.push(k);
+    if (n % k === 0) {
+      const p = k, q = n / k;
+      const phi = (p - 1) * (q - 1);
+      return { tried, p, q, phi, d: gcd(e, phi) === 1 ? inverseMod(e, phi) : null };
+    }
+  }
+  return null;
+}

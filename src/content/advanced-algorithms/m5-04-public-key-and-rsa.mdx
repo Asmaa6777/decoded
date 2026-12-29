@@ -1,5 +1,6 @@
 import { Callout } from "@/components/mdx/MdxComponents";
-import { RsaVisualizer } from "@/components/mdx/CipherVisualizers";
+import { RsaVisualizer, RsaFactorAttack } from "@/components/mdx/CipherVisualizers";
+import { DiagramTabs } from "@/components/mdx/SoftwareEngineeringVisualizers";
 
 # Public-Key Cryptography and RSA
 
@@ -20,6 +21,40 @@ The two keys are used in two directions:
 
 - **For secrecy,** Alice encrypts with Bob's public key. Only Bob's private key decrypts it, so only Bob can read it.
 - **For authentication,** Alice signs with her own private key. Anyone can check the signature with Alice's public key, and only Alice could have made it.
+
+<DiagramTabs
+  title="Two keys, two directions"
+  tabs={[
+    {
+      label: "Secrecy",
+      width: 640,
+      height: 160,
+      nodes: [
+        { id: "a", label: "Alice\nplaintext", x: 70, y: 60, w: 100, h: 44, tone: "sky" },
+        { id: "enc", label: "encrypt with\nBob's public key", x: 230, y: 60, w: 140, h: 44, tone: "mint" },
+        { id: "c", label: "ciphertext", x: 390, y: 60, w: 110, h: 34, tone: "orange" },
+        { id: "dec", label: "decrypt with\nBob's private key", x: 550, y: 60, w: 140, h: 44, tone: "violet" },
+        { id: "eve", label: "an eavesdropper sees only this", x: 390, y: 130, w: 210, h: 30, kind: "note" },
+      ],
+      edges: [{ from: "a", to: "enc" }, { from: "enc", to: "c" }, { from: "c", to: "dec" }, { from: "c", to: "eve", dashed: true }],
+      caption: "Anyone can lock a message for Bob with his public key. Only Bob's private key unlocks it.",
+    },
+    {
+      label: "Signature",
+      width: 640,
+      height: 160,
+      nodes: [
+        { id: "a", label: "Alice\nmessage", x: 70, y: 60, w: 100, h: 44, tone: "sky" },
+        { id: "sign", label: "sign with\nAlice's private key", x: 230, y: 60, w: 140, h: 44, tone: "violet" },
+        { id: "s", label: "message +\nsignature", x: 390, y: 60, w: 110, h: 44, tone: "orange" },
+        { id: "ver", label: "verify with\nAlice's public key", x: 550, y: 60, w: 140, h: 44, tone: "mint" },
+        { id: "any", label: "anyone can check; only Alice can sign", x: 390, y: 130, w: 250, h: 30, kind: "note" },
+      ],
+      edges: [{ from: "a", to: "sign" }, { from: "sign", to: "s" }, { from: "s", to: "ver" }, { from: "s", to: "any", dashed: true }],
+      caption: "Alice locks with her private key, so the message isn't secret. What it proves is who sent it, and that nobody changed it.",
+    },
+  ]}
+/>
 
 ## Why public-key cryptography?
 
@@ -141,7 +176,9 @@ Euler's theorem needs $\gcd(M, N) = 1$. A few messages share a factor with $N$: 
 - **Brute-force key search:** infeasible at these sizes.
 - **Mathematical attacks:** compute $\varphi(N)$, which in practice means factoring $N$. Anyone who finds $p$ and $q$ gets $\varphi(N)$, and then $d$ from $e$.
 
-On the small example the attack is instant. To factor 187, try each prime up to $\sqrt{187} \approx 13.7$: 2, 3, 5 and 7 don't divide it, 11 does, and $187 = 11 \times 17$. Then $\varphi(N) = 160$, and the extended Euclidean algorithm gives $d = 23$ from $e = 7$. The attacker now has the whole private key.
+On the small example the attack is instant. To factor 187, try each prime up to $\sqrt{187} \approx 13.7$: 2, 3, 5 and 7 don't divide it, 11 does, and $187 = 11 \times 17$. Then $\varphi(N) = 160$, and the extended Euclidean algorithm gives $d = 23$ from $e = 7$. The attacker now has the whole private key. Try it on the example's key and a few others:
+
+<RsaFactorAttack />
 
 At real sizes the same attack is hopeless. A 2048-bit $N$ has 617 digits, and $\sqrt N$ has about 309, far too many primes to try. The best known factoring methods are much faster than trying divisors, but still slow. RSA-250, an 829-bit number published as a public challenge, was factored in 2020. It took about 2,700 years of computer time, spread over many machines. Each extra bit makes it harder, which is the easy-against-hard gap from the start of this lesson.
 

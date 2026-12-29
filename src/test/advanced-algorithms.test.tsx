@@ -391,3 +391,27 @@ describe("RSA (public-key lecture)", () => {
     expect(rsaRoundTrip(rsaSetup(17, 11, 7), 187)).toBeNull();
   });
 });
+
+describe("software security models", () => {
+  it("shows what each input does to the pasted query", async () => {
+    const { runInjected, runParameterized, wrapInt32 } = await import("@/lib/security");
+    expect(runInjected("1042").rows?.map((r) => r.name)).toEqual(["Omar"]);
+    expect(runInjected("' OR '1'='1").rows).toHaveLength(4);
+    expect(runInjected("' OR 1=1 --").rows).toHaveLength(4);
+    expect(runInjected("O'Brien").error).toMatch(/syntax error/);
+    expect(runInjected("x' AND grade = '91").rows).toEqual([]);
+    expect(runInjected("1041' OR name = 'Sara").rows?.map((r) => r.name)).toEqual(["Lina", "Sara"]);
+    expect(runParameterized("' OR '1'='1").rows).toEqual([]);
+    expect(runParameterized("1043").rows?.map((r) => r.name)).toEqual(["Sara"]);
+    expect(wrapInt32(2147483647 + 1)).toBe(-2147483648);
+    expect(wrapInt32(50 * 100000000)).toBe(705032704);
+    expect(wrapInt32(-5)).toBe(-5);
+  });
+
+  it("factors the lecture's modulus and rebuilds the private key", async () => {
+    const { rsaFactorAttack } = await import("@/lib/ciphers");
+    const a = rsaFactorAttack(187, 7);
+    expect(a && [a.p, a.q, a.phi, a.d, a.tried.length]).toEqual([11, 17, 160, 23, 10]);
+    expect(rsaFactorAttack(13, 5)).toBeNull();
+  });
+});

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Panel, Stepper, Toggle, btn, inputCls, useTween } from "@/components/mdx/vizKit";
-import { rsaRoundTrip, rsaSetup, affineDecrypt, affineEncrypt, affineTable, ALPHABET, groupsOfFive, inversePermutation, isPermutation, lettersOnly, polyShift, transposeBlocks, bitsToText, findPeakLetter, FLOW_CODE, flowFrames, keystream, letterCounts, letterFrequencies, MATLAB_XOR, shiftDecrypt, shiftEncrypt, textToBits, validAffineKey, xorBits, xorFrames } from "@/lib/ciphers";
+import { rsaFactorAttack, rsaRoundTrip, rsaSetup, affineDecrypt, affineEncrypt, affineTable, ALPHABET, groupsOfFive, inversePermutation, isPermutation, lettersOnly, polyShift, transposeBlocks, bitsToText, findPeakLetter, FLOW_CODE, flowFrames, keystream, letterCounts, letterFrequencies, MATLAB_XOR, shiftDecrypt, shiftEncrypt, textToBits, validAffineKey, xorBits, xorFrames } from "@/lib/ciphers";
 import { gcd, inverseMod } from "@/lib/numberTheory";
 
 /* ------------------------------ secret-key flow ----------------------------- */
@@ -762,6 +762,44 @@ export function RsaVisualizer({ p: p0 = 17, q: q0 = 11, e: e0 = 7, m: m0 = 88 }:
       ) : (
         <div className="font-mono text-[13px] text-orange">The message must be a number from 0 to n − 1 = {s.n - 1}.</div>
       ))}
+    </Panel>
+  );
+}
+
+/* ------------------------------ RSA: the attack ----------------------------- */
+
+const ATTACK_PRESETS: [number, number][] = [[187, 7], [33, 7], [55, 3], [35, 5], [3233, 17]];
+
+export function RsaFactorAttack({ n: n0 = 187, e: e0 = 7 }: { n?: number; e?: number }) {
+  const [[n, e], setKey] = useState<[number, number]>([n0, e0]);
+  const a = rsaFactorAttack(n, e);
+  return (
+    <Panel title="Breaking RSA by factoring N" legend={[["bg-mint", "public key, known to the attacker"], ["bg-orange", "trial divisions"], ["bg-violet", "the private key, recovered"]]}>
+      <div className="flex flex-wrap items-center gap-2 font-mono text-sm">
+        <span className="text-[12px] text-muted-foreground">intercepted public key:</span>
+        {ATTACK_PRESETS.map(([pn, pe]) => (
+          <button type="button" key={pn} className={`${btn} ${pn === n ? "border-mint text-mint" : ""}`} onClick={() => setKey([pn, pe])}>{"{"}e = {pe}, N = {pn}{"}"}</button>
+        ))}
+      </div>
+      {a ? (
+        <div className="flex flex-col gap-2 font-mono text-[13px]">
+          <div className="flex flex-wrap gap-1">
+            {a.tried.map((k) => (
+              <span key={k} className={`rounded-sm px-1.5 py-0.5 ${k === a.p ? "bg-orange/25 text-orange font-semibold" : "bg-secondary text-muted-foreground"}`}>
+                {n} ÷ {k}{k === a.p ? ` = ${a.q}` : " ✗"}
+              </span>
+            ))}
+          </div>
+          <div>N = {a.p} × {a.q}, found after {a.tried.length} division{a.tried.length === 1 ? "" : "s"} (every k up to √N ≈ {Math.sqrt(n).toFixed(1)} would do).</div>
+          <div>φ(N) = ({a.p} − 1)({a.q} − 1) = {a.phi}</div>
+          <div className="text-violet font-semibold">d = {e}⁻¹ mod {a.phi} = {a.d ?? "none"}: the private key</div>
+          <div className="text-[12px] text-muted-foreground">
+            A 2048-bit N would need trial divisions up to a number with about 309 digits. That is why RSA's security rests on factoring being hard.
+          </div>
+        </div>
+      ) : (
+        <div className="font-mono text-[13px] text-orange">N is prime, so it isn't an RSA modulus.</div>
+      )}
     </Panel>
   );
 }

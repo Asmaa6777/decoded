@@ -29,14 +29,14 @@ Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** H
   - [x] M4
   - [x] M5
   - [x] M5 additions
-- [ ] 5. Visualizations
+- [x] 5. Visualizations
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
   - [x] M5
-  - [ ] M5 additions
+  - [x] M5 additions
 - [ ] 6. Practice
   - [x] M0
   - [x] M1
@@ -866,3 +866,25 @@ Reread m5-00 and m5-04 in full, and ran a scan for em-dashes, the guide's banned
 **Not run:** the writing guide asks for a humanizer pass, but that skill isn't installed in this environment. The scan and the full reread stood in for it.
 
 **Tests:** the course test and lesson-links pass.
+
+### Round 5, visualizations: M5 additions (software security, RSA)
+
+**New in m5-00:**
+- **`SqlInjectionDemo`** (new `SecurityVisualizers.tsx`). The typed ID is pasted into the query and run on a four-student table, by a small WHERE-clause evaluator in the new `src/lib/security.ts`. That evaluator handles strings with `''`, numbers, the columns, `=` and `<>`, AND, OR, brackets and `--` comments.
+  - The four presets show the honest lookup, `' OR '1'='1` and `' OR 1=1 --` (both return every row), and `O'Brien`, an honest name that causes a syntax error.
+  - A toggle switches to the parameterized query, where the same inputs match nothing.
+  - The table lights up the rows the page would show.
+- **`IntegerOverflowCalculator`:** price × quantity, the true total against what a 32-bit signed integer holds. For example, 50 × 100,000,000 is stored as 705,032,704, and 1 × 2,147,483,648 as −2,147,483,648.
+
+**New in m5-04:**
+- **`DiagramTabs` "Two keys, two directions":** a Secrecy tab (encrypt with Bob's public key, decrypt with his private key) and a Signature tab (sign with Alice's private key, verify with her public key), each with what an outsider can and can't do.
+- **`RsaFactorAttack`:** given an intercepted public key, it shows every trial division until a factor appears, then rebuilds φ(N) and d. Presets: {7, 187}, the exercises' keys, and {17, 3233}.
+
+**Kept:** `RsaVisualizer` from round 1 sits after the worked example. m5-00's owners-and-attackers `BoxDiagram` stays.
+
+**Tests:**
+- **New:** the injection model (each preset, a two-row OR, the parameterized mode, and `wrapInt32` at the boundary), and the factor attack (187 → 11 × 17, φ = 160, d = 23 after 10 divisions; a prime N returns nothing).
+- **Checked in Python:** every attack preset.
+- **Lessons render:** the course test renders every lesson, so the new components render without throwing.
+
+**Not checked:** no browser check.
