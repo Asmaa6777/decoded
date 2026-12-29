@@ -45,7 +45,7 @@ Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** H
   - [x] M4
   - [x] M5
   - [x] M5 additions
-- [ ] 7. Connections (whole course; the M5 additions are pending)
+- [x] 7. Connections (whole course)
 - [ ] 8. Student read-through
   - [x] M0
   - [x] M1
@@ -914,3 +914,47 @@ No past midterm or final asks about these topics, so each lesson's Practice sect
 **Checked in Python:** every hand calculation and every computed MCQ answer, including the wrong options' remainders.
 
 **Tests:** the course test, lesson-links, generated-questions and lint pass. question-bank shows only its 2 known Windows failures, and neither message names the new lessons.
+
+### Round 7, connections: M5 additions (software security, RSA)
+
+Linked the new lessons to what the site already teaches, at the first use of each idea, and linked back from those lessons.
+
+**From m5-04 (RSA):**
+- **Computational Mathematics, for each piece of number theory** (with a line saying the proofs are there):
+  - primes;
+  - the greatest common divisor;
+  - Fermat's little theorem;
+  - Euler's totient function;
+  - the Euler-Fermat theorem;
+  - the extended Euclidean algorithm (for d);
+  - square and multiply (for 88⁷);
+  - Miller-Rabin (the probabilistic primality test);
+  - why trial division stops at √N;
+  - Diffie-Hellman (the "key exchange only" example).
+- **Computer Networks:** HTTPS and TLS, with a new sentence saying RSA signatures check site certificates.
+- **Within this course:** P and NP (factoring is believed hard, not proven hard), and m5-01's kinds of cipher systems ("the earlier lessons").
+
+**From m5-00 (software security):**
+- the RSA lesson's signing section (for non-repudiation);
+- the rest of this module (encryption as the tool for confidentiality);
+- HTTPS (in the worked threat table);
+- Logic Design's signed overflow (for integer overflow).
+
+**m5-01 corrected and linked:** "Every cipher in this module is private-key" and the diagram caption ("this module covers the left half") stopped being true once RSA joined the module. Both now mention public-key ciphers and RSA, and link to it. The lesson also links back to m5-00's goals, and its digital signature bullet links to signing with RSA.
+
+**Back-links:**
+- **Computational Mathematics:**
+  - primality-and-the-totient, "How RSA decrypts", links to the full RSA example;
+  - modular-inverses, "Building an RSA private key", links to finding d by hand;
+  - discrete-logarithms, "Integer factorization", links to breaking a small RSA key.
+- **Advanced Algorithms p-and-np:** "Cryptography relies on hardness" links to the RSA attack.
+
+**Tools:**
+- **Encryption** now lists public-key-and-rsa.
+- **New entry, "Prepared statements and SQL injection":** points to software-security. Its badges are OWASP, PostgreSQL and SQLite.
+
+**Paths:** `paths.ts` already lists the course, and nothing there changed.
+
+**Tests:**
+- lesson-links, the tools tests (badges and mentions), the course test and computational-math pass;
+- every link-preview check passes. The 8 failures in that file are the known fixture tests.

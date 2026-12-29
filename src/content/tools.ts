@@ -148,6 +148,11 @@ export const tools: Tool[] = [
     ],
   },
   {
+    name: "Prepared statements and SQL injection",
+    what: "Why pasting user input into a query lets an attacker read every row, and how parameterized queries stop it.",
+    lessons: [{ course: "advanced-algorithms", lesson: "software-security", mentions: "parameterized" }],
+  },
+  {
     name: "Encryption",
     what: "The number theory that secures HTTPS and RSA.",
     lessons: [
@@ -159,6 +164,7 @@ export const tools: Tool[] = [
       { course: "computer-networks", lesson: "http-and-https", mentions: "TLS" },
       { course: "advanced-algorithms", lesson: "divide-and-conquer", mentions: "RSA" },
       { course: "advanced-algorithms", lesson: "p-and-np", mentions: "RSA" },
+      { course: "advanced-algorithms", lesson: "public-key-and-rsa", mentions: "RSA" },
       { course: "algorithm-design-and-analysis", lesson: "euclid-gcd", mentions: "RSA" },
     ],
   },
