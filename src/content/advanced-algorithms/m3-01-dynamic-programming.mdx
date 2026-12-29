@@ -5,12 +5,12 @@ import { FibCallTree } from "@/components/mdx/DesignVisualizers";
 
 # Dynamic Programming
 
-Write the Fibonacci numbers as a recursive function, straight from their definition, and ask it for $f(40)$. It makes **331,160,281 calls**. Ask for $f(50)$ and it makes over 40 billion. The function isn't doing anything hard: it adds two numbers. It is doing the **same** additions again and again, because nobody wrote the answers down.
+Write the [Fibonacci numbers](/courses/advanced-algorithms/divide-and-conquer#fibonacci-numbers) as a recursive function, straight from their definition, and ask it for $f(40)$. It makes **331,160,281 calls**. Ask for $f(50)$ and it makes over 40 billion. The function isn't doing anything hard: it adds two numbers. It is doing the **same** additions again and again, because nobody wrote the answers down.
 
 **Dynamic programming** (DP) is the fix. It is a general technique for designing algorithms, invented by the American mathematician **Richard Bellman** in the 1950s to solve [optimization problems](/courses/advanced-algorithms/greedy-algorithms#optimization-problems). "Programming" here means **planning**, in the sense of filling in a schedule or a table, not writing code. Bellman later said he also liked the name because it sounded harmless: his work was paid for by people who didn't like the word "research".
 
 <Callout tone="violet" label="The main idea">
-1. Set up a **recurrence** that relates the solution of a larger instance to solutions of some **smaller instances**.
+1. Set up a **[recurrence](/courses/advanced-algorithms/solving-recurrences)** that relates the solution of a larger instance to solutions of some **smaller instances**.
 2. Solve each smaller instance **once**.
 3. **Record** the solutions in a **table**.
 4. **Extract** the solution to the original instance from that table.
@@ -71,7 +71,7 @@ long long f(int n) {
 }
 ```
 
-Switch the visualizer above to **with a memo table**. The tree collapses into a single path down the left side. Each value from $f(n)$ down to $f(0)$ is computed once, and every right-hand call after the first is answered from the table in one step. That's $2n - 1$ calls in total, so $\Theta(n)$ time.
+Switch the visualizer above to **with a memo table**. The tree collapses into a single path down the left side. Each value from $f(n)$ down to $f(0)$ is computed once, and every right-hand call after the first is answered from the table in one step. For $n \ge 1$, that's $2n - 1$ calls in total (and 1 call for $n = 0$), so $\Theta(n)$ time.
 
 ### Bottom-up (tabulation)
 
@@ -126,7 +126,7 @@ There's a row of $n$ coins whose values are positive integers $c_1, c_2, \dots, 
 
 **Example:** for `5, 1, 2, 10, 6, 2`, the best selection is 5, 10, 2, giving the maximum amount of **17**.
 
-**Why not try every selection?** The allowed selections of $n$ coins (no two neighbours) are counted by Fibonacci numbers again: each valid subset from $n$ coins either skips $c_n$ (leaving $n - 1$ coins) or takes $c_n$ and skips $c_{n-1}$ (leaving $n - 2$ coins), so the count follows the Fibonacci rule shifted by 2, giving $f(n+2)$ choices. Six coins allow 21 selections, which is easy, but 60 coins allow over 4 trillion. We need something smarter.
+**Why not try every selection?** The allowed selections of $n$ coins (no two neighbors) are counted by Fibonacci numbers again: each valid subset either skips $c_n$ (leaving $n - 1$ coins) or takes $c_n$ and skips $c_{n-1}$ (leaving $n - 2$ coins), giving $f(n+2)$ choices. Six coins allow 21 selections, which is easy, yet 60 coins allow over 4 trillion, so brute force is out.
 
 ### The DP solution
 
@@ -134,8 +134,8 @@ There's a row of $n$ coins whose values are positive integers $c_1, c_2, \dots, 
 
 **Step 2, the recurrence.** Look at the last coin, $c_i$. Every allowed selection from the first $i$ coins either leaves it or takes it, so split all the selections into those two groups:
 
-- **Selections without the last coin.** They are exactly the allowed selections from the first $i - 1$ coins. The best of them is worth $F(i-1)$.
-- **Selections with the last coin.** Taking $c_i$ rules out its neighbour $c_{i-1}$. What's left to choose from is the first $i - 2$ coins, with the same rule. The best is $c_i + F(i-2)$.
+- **Selections without the last coin.** They are the allowed selections from the first $i - 1$ coins. The best of them is worth $F(i-1)$.
+- **Selections with the last coin.** Taking $c_i$ rules out its neighbor $c_{i-1}$. What's left to choose from is the first $i - 2$ coins, with the same rule. The best is $c_i + F(i-2)$.
 
 The best selection overall is the better of the two groups' best:
 
@@ -173,7 +173,7 @@ Step through it, including the backtrace at the end:
 The coins are $c_1, c_4, c_6 = 5 + 10 + 2 = 17$.
 
 <Callout tone="orange" label="The usual slip: grabbing the biggest coin">
-A greedy rule, "take the largest coin left, then cross out its neighbours", fails. On `2 10 11 10` it takes 11, which knocks out both 10s, then takes 2: total 13. The DP finds $10 + 10 = 20$. Taking one coin changes what its neighbours are worth, and only the table keeps track of that.
+A greedy rule, "take the largest coin left, then cross out its neighbors", fails. On `2 10 11 10` it takes 11, which knocks out both 10s, then takes 2: total 13. The DP finds $10 + 10 = 20$. Taking one coin changes what its neighbors are worth, and only the table keeps track of that.
 </Callout>
 
 | | |
@@ -271,12 +271,12 @@ where $c_{ij} = 1$ if there's a coin in cell $(i, j)$ and 0 otherwise.
 
 A few cells by hand. Row 1 has one coin, at column 5, so row 1 reads $0, 0, 0, 0, 1, 1$: the robot can't go back up, so everything after the coin carries the 1 along. In row 2, cell $(2, 2)$ has a coin: $\max\{F(1,2), F(2,1)\} + 1 = \max\{0, 0\} + 1 = 1$. Cell $(2, 4)$ also has a coin: $\max\{F(1,4), F(2,3)\} + 1 = \max\{0, 1\} + 1 = 2$. Cell $(2, 5)$ has no coin, and it reads $\max\{F(1,5), F(2,4)\} = \max\{1, 2\} = 2$: the coin at $(1, 5)$ and the two coins in row 2 can't all be on one route.
 
-The bottom-right cell ends at **5 coins**. To find a route, backtrack from $(5, 6)$: at each cell, step to whichever neighbour (above or left) holds the larger value, because that's where the maximum came from (if both hold the same value, either direction gives an optimal route).
+The bottom-right cell ends at **5 coins**. To find a route, backtrack from $(5, 6)$: at each cell, step to whichever neighbor (above or left) holds the larger value, because that's where the maximum came from (if both hold the same value, either direction gives an optimal route).
 
 **Time efficiency:** $\Theta(nm)$, one $\max$ per cell. **Space efficiency:** $\Theta(nm)$.
 
 <Callout tone="orange" label="The usual slip: forgetting the coin in the current cell">
-The recurrence picks the better neighbour **and then adds** $c_{ij}$. Leaving out $+\,c_{ij}$ gives a table of zeros. Adding it to the neighbours instead, $\max\{F(i-1,j) + c_{ij},\ F(i,j-1)\}$, counts the coin on only one of the two ways in, which is also wrong. The coin belongs to the cell, so it's added once, whichever way the robot arrived.
+The recurrence picks the better neighbor **and then adds** $c_{ij}$. Leaving out $+\,c_{ij}$ gives a table of zeros. Adding it to the neighbors instead, $\max\{F(i-1,j) + c_{ij},\ F(i,j-1)\}$, counts the coin on only one of the two ways in, which is also wrong. The coin belongs to the cell, so it's added once, whichever way the robot arrived.
 </Callout>
 
 ## Longest common subsequence (LCS)
@@ -330,7 +330,7 @@ Some cells, worked out:
 - Row C, column A: C ≠ A, so take the larger of the cell above (1) and the cell to the left (2): 2.
 - The last cell: B = B, so $len(3, 4) + 1 = 2 + 1 = 3$.
 
-**What is the corresponding LCS?** The table only stores *lengths*. To get the letters, use the **backtracing algorithm**: start at $len(m, n)$ and walk back. On a match, take the letter and move diagonally. Otherwise move to the neighbour (above or left) that holds the same value. Here:
+**What is the corresponding LCS?** The table only stores *lengths*. To get the letters, use the **backtracing algorithm**: start at $len(m, n)$ and walk back. On a match, take the letter and move diagonally. Otherwise move to the neighbor (above or left) that holds the same value. Here:
 
 1. Last cell: B = B. Take **B**, move diagonally to row C, column A.
 2. C ≠ A. The cell to the left holds 2, the same value, so move left to row C, column C.
@@ -338,7 +338,7 @@ Some cells, worked out:
 4. B ≠ D. The cell to the left holds 1, the same value, so move left to row B, column B.
 5. B = B. Take **B**, move diagonally into row A, column 0. That's the edge: stop.
 
-The letters came out backwards: B, C, B. Reversed, the LCS is **BCB**, length 3. When both neighbours hold the same value, either way is correct, and the choice can give a different LCS of the same length (for example, choosing between **algm** and **algt** on `"algorithm"` and `"alignment"`). Below, step through `"president"` and `"providence"` to see **priden** built in the table:
+The letters came out backwards: B, C, B. Reversed, the LCS is **BCB**, length 3. When both neighbors hold the same value, either way is correct, and the choice can give a different LCS of the same length (for example, choosing between **algm** and **algt** on `"algorithm"` and `"alignment"`). Below, step through `"president"` and `"providence"` to see **priden** built in the table:
 
 <DPVisualizer problem="lcs" a="president" b="providence" />
 
@@ -348,10 +348,10 @@ The letters came out backwards: B, C, B. Reversed, the LCS is **BCB**, length 3.
 
 Given $n$ items with
 
-- integer **weights** $w_1, w_2, \dots, w_n$,
+- positive integer **weights** $w_1, w_2, \dots, w_n$,
 - **values** $v_1, v_2, \dots, v_n$,
 
-and a knapsack of **capacity** $W$, find the most valuable subset of the items that fits into the knapsack. "0-1" means each item is either taken whole (1) or left (0). You can't take half of one.
+and a knapsack of **capacity** $W$, find the highest-value subset of the items that fits into the knapsack. "0-1" means each item is either taken whole (1) or left (0). You can't take half of one.
 
 **Why not try every subset?** $n$ items have [$2^n$ subsets](/courses/discrete-mathematics/sets#power-sets). Four items give 16, which is fine. Forty items give over a trillion.
 
@@ -359,8 +359,8 @@ and a knapsack of **capacity** $W$, find the most valuable subset of the items t
 
 **The recurrence.** Look at the last item, item $i$. Every subset of the first $i$ items either leaves it out or puts it in:
 
-- **Without item $i$:** the best is the best you can do with the first $i - 1$ items and the same capacity, $V[i-1, j]$.
-- **With item $i$:** only possible if it fits, $w_i \le j$. It uses $w_i$ of the capacity and adds $v_i$. The rest of the knapsack, $j - w_i$, should be filled as well as possible from the first $i - 1$ items: $v_i + V[i-1, j - w_i]$.
+- Without item $i$, the best value comes from the first $i - 1$ items and the same capacity: $V[i-1, j]$.
+- With item $i$ (possible only if $w_i \le j$), we spend $w_i$ of the capacity for $v_i$ and fill the remaining $j - w_i$ as well as possible from the first $i - 1$ items: $v_i + V[i-1, j - w_i]$.
 
 $$
 V[i, j] =
@@ -481,7 +481,7 @@ The midterms didn't ask about dynamic programming beyond Fibonacci, which is in 
 
 ### Part 2: Final exam questions
 
-**1.** *(Exam-examples sheet)* Find the maximum amount of money you can pick up from the coin row $5, 1, 2, 10, 6, 2$, with no two adjacent coins, using dynamic programming.
+**1.** Find the maximum amount of money you can pick up from the coin row $5, 1, 2, 10, 6, 2$, with no two adjacent coins, using dynamic programming.
 
 <ModelAnswer>
 $F(n) = \max\{c_n + F(n-2),\; F(n-1)\}$, with $F(0) = 0$ and $F(1) = c_1$:
@@ -494,7 +494,7 @@ $F(n) = \max\{c_n + F(n-2),\; F(n-1)\}$, with $F(0) = 0$ and $F(1) = c_1$:
 The maximum is **17**. Backtracking: $F(6) = 2 + F(4)$ takes coin 6; $F(4) = 10 + F(2)$ takes coin 4; $F(2) = F(1)$ skips coin 2 and takes coin 1. The coins are $5 + 10 + 2$. Time and space $\Theta(n)$.
 </ModelAnswer>
 
-**2.** *(Finals 2018, and an exam-examples sheet)* Coins are placed in cells of a $5 \times 6$ board, at (row, column) $(1,5)$, $(2,2)$, $(2,4)$, $(3,4)$, $(3,6)$, $(4,3)$, $(4,6)$, $(5,1)$ and $(5,5)$. A robot starts at the top-left cell, moves only right or down, and ends at the bottom-right cell. Design a DP algorithm for the most coins it can collect, give its time and space, and apply it to this board.
+**2.** *(Final 2018)* Coins are placed in cells of a $5 \times 6$ board, at (row, column) $(1,5)$, $(2,2)$, $(2,4)$, $(3,4)$, $(3,6)$, $(4,3)$, $(4,6)$, $(5,1)$ and $(5,5)$. A robot starts at the top-left cell, moves only right or down, and ends at the bottom-right cell. Design a DP algorithm for the most coins it can collect, give its time and space, and apply it to this board.
 
 <ModelAnswer>
 $F(i, j) = \max\{F(i-1, j),\; F(i, j-1)\} + c_{ij}$, where $c_{ij} = 1$ if cell $(i, j)$ has a coin, and $F = 0$ outside the board. Fill the table row by row:
@@ -507,7 +507,7 @@ $F(i, j) = \max\{F(i-1, j),\; F(i, j-1)\} + c_{ij}$, where $c_{ij} = 1$ if cell 
 | **4** | 0 | 1 | 2 | 3 | 3 | 5 |
 | **5** | 1 | 1 | 2 | 3 | 4 | 5 |
 
-The robot can collect **5 coins**, for example along $(2,2) \to (2,4) \to (3,4) \to (3,6) \to (4,6)$: backtrack from $(5,6)$, each time moving to whichever neighbour (above or left) gave the maximum. Time $\Theta(nm)$, space $\Theta(nm)$.
+The robot can collect **5 coins**, collecting the coins at $(2,2), (2,4), (3,4), (3,6), (4,6)$: backtrack from $(5,6)$, each time moving to whichever neighbor (above or left) gave the maximum. Time $\Theta(nm)$, space $\Theta(nm)$.
 </ModelAnswer>
 
 <Quiz
@@ -525,11 +525,11 @@ The robot can collect **5 coins**, for example along $(2,2) \to (2,4) \to (3,4) 
         { id: "d", text: "To get the minimum weight in the knapsack" },
       ],
       correctOptionId: "a",
-      explanation: "Choose items of greatest total value whose total weight fits the capacity W. Weight is the limit, value is the goal.",
+      explanation: "Choose items of greatest total value whose total weight fits the capacity W. Weight is the capacity constraint (maximizing or minimizing weight ignores item values), and minimizing value is the opposite of the goal.",
     },
     {
       id: "f2",
-      prompt: "(Final 2022) The 0/1 knapsack problem is solved optimally with:",
+      prompt: "(Final 2022) The 0/1 knapsack problem is solved optimally in O(nW) time with:",
       options: [
         { id: "a", text: "The greedy method" },
         { id: "b", text: "Branch and bound" },
@@ -537,7 +537,7 @@ The robot can collect **5 coins**, for example along $(2,2) \to (2,4) \to (3,4) 
         { id: "d", text: "Divide and conquer" },
       ],
       correctOptionId: "c",
-      explanation: "The V[i, j] table gives the optimum in O(nW). Greedy by value per kilo can fail when items can't be split.",
+      explanation: "The V[i, j] DP table solves integer-weight 0/1 knapsack optimally in O(nW). Greedy by value per kilo fails when items can't be split, divide and conquer repeats overlapping subproblems without a table, and branch and bound can explore an exponential search tree in the worst case.",
     },
     {
       id: "f3",
@@ -549,11 +549,11 @@ The robot can collect **5 coins**, for example along $(2,2) \to (2,4) \to (3,4) 
         { id: "d", text: "O(N)" },
       ],
       correctOptionId: "b",
-      explanation: "One table cell per pair of prefixes, (M + 1)(N + 1) cells, each filled in O(1).",
+      explanation: "The DP fills (M + 1)(N + 1) prefix-pair cells in O(1) each, giving O(MN). Factorials count brute-force permutations instead of table cells, and O(N) misses the dependency on M.",
     },
     {
       id: "f4",
-      prompt: "(Finals, undated) What is the name of the technique that stores computed values for later lookup, rather than recomputing them?",
+      prompt: "(Finals, undated) What is the name of the technique that stores computed values for later lookup instead of recomputing them?",
       options: [
         { id: "a", text: "Recursion tree" },
         { id: "b", text: "Topological sort" },
@@ -561,7 +561,7 @@ The robot can collect **5 coins**, for example along $(2,2) \to (2,4) \to (3,4) 
         { id: "d", text: "Dynamic programming" },
       ],
       correctOptionId: "d",
-      explanation: "Solve each smaller instance once, record it in a table, and look it up when it's needed again. (Top-down, this is called memoization.)",
+      explanation: "Dynamic programming solves each smaller instance once, records it in a table (top-down memoization or bottom-up tabulation), and looks it up later. Recursion trees and amortized analysis are analysis tools, and topological sort orders a DAG.",
     },
     {
       id: "f5",

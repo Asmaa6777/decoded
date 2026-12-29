@@ -28,7 +28,7 @@ These terms show up in almost every graph algorithm:
 - In an undirected graph, the **degree** $\deg(v)$ of a vertex $v$ is the number of edges touching it. A vertex with degree $0$ has no edges and is an **isolated** vertex.
 - In a directed graph, we split the count by direction: the **in-degree** $\deg^-(v)$ counts arrows pointing into $v$, and the **out-degree** $\deg^+(v)$ counts arrows leaving $v$.
 - A **walk** is any sequence of vertices $(v_0, v_1, \dots, v_k)$ where an edge joins each consecutive pair (following arrow directions in a digraph). Its **length** is $k$, the number of edges it crosses. A walk can revisit vertices and reuse edges.
-- A **simple path** (often just called a **path**) is a walk that never visits any vertex twice. For example, $A - B - C$ in an undirected graph (or $A \to B \to C$ in a digraph) has 3 vertices and length 2.
+- A **simple path** (often called a **path**) is a walk that never visits any vertex twice. For example, $A - B - C$ in an undirected graph (or $A \to B \to C$ in a digraph) has 3 vertices and length 2.
 - A **cycle** is a walk of length at least 1 that starts and ends at the same vertex ($v_0 = v_k$) without repeating any other vertex or reusing any edge. In a simple undirected graph, a cycle must have length at least 3, because you cannot go from $u$ to $v$ and back to $u$ without reusing the same edge $\{u, v\}$. In a directed graph, $u \to v \to u$ uses two distinct arrows, $(u, v)$ and $(v, u)$, so it is a valid directed cycle of length 2.
 - An undirected graph is **connected** if there is a path between every pair of vertices. In a directed graph, arrows can block the return trip, so connectedness splits into two cases. A digraph is **weakly connected** if it is connected when you ignore arrow directions, and **strongly connected** if every vertex has a directed path to every other vertex.
 
@@ -86,7 +86,7 @@ An **adjacency matrix** is an $n \times n$ grid $A$ with a $1$ in row $u$, colum
 
 An **adjacency list** stores, for each vertex $u$, a list of its neighbours (for a digraph, the vertices $v$ such that $(u, v) \in E$; for a weighted graph, `(neighbour, weight)` pairs). In Python, a dictionary mapping each vertex to a list of neighbours is the standard setup.
 
-Click a vertex below to highlight its row in the matrix and its entry in the list. Switch to "Directed" and watch the matrix lose its symmetry.
+Click a vertex below to show its row in the matrix and its entry in the list. Switch to "Directed" and watch the matrix lose its symmetry.
 
 <GraphRepresentations />
 
@@ -99,10 +99,10 @@ Click a vertex below to highlight its row in the matrix and its entry in the lis
 
 Why does an undirected adjacency list use $n + 2m$ slots instead of $n + m$? You store $n$ lists, one per vertex. Each undirected edge $\{u, v\}$ appears in both $u$'s list and $v$'s list, so by the handshake lemma the lengths of all those lists add up to $\sum \deg(v) = 2m$. In a directed graph, $(u, v)$ appears only in $u$'s outgoing list, so the list entries sum to $m$.
 
-A graph is **dense** when $m$ is close to the maximum possible number of edges (a large fraction of $n^2$), and **sparse** when $m$ is much smaller than $n^2$ (for example, when average degree stays small as $n$ grows). Most real graphs are sparse. A social network with $n = 10^9$ users and about 200 friends per user has degree sum $2 \times 10^{11}$, so by the handshake lemma it has $m \approx 10^{11}$ edges: an adjacency list needs space proportional to $n + 2m \approx 2 \times 10^{11}$ entries, whereas a matrix needs $n^2 = 10^{18}$ cells. That is also why graph traversal algorithms such as [BFS and DFS](/courses/algorithm-design-and-analysis/bfs-and-dfs) use adjacency lists and run in [$O(n + m)$](/courses/algorithm-design-and-analysis/counting-steps#the-three-notations) time instead of scanning empty matrix cells in $O(n^2)$.
+A graph is **dense** when $m$ is close to the maximum possible number of edges (a large fraction of $n^2$). It is **sparse** when $m$ is much smaller than $n^2$, for example when average degree stays small as $n$ grows. Most real graphs are sparse. A social network with $n = 10^9$ users and about 200 friends per user has degree sum $2 \times 10^{11}$, so by the handshake lemma it has $m \approx 10^{11}$ edges. An adjacency list needs space proportional to $n + 2m \approx 2 \times 10^{11}$ entries, whereas a matrix needs $n^2 = 10^{18}$ cells. That is also why graph traversal algorithms such as [BFS and DFS](/courses/algorithm-design-and-analysis/bfs-and-dfs) use adjacency lists and run in [$O(n + m)$](/courses/algorithm-design-and-analysis/counting-steps#the-three-notations) time instead of scanning empty matrix cells in $O(n^2)$.
 
 <Callout tone="orange" label="An adjacency matrix explodes on sparse graphs">
-Choosing an adjacency matrix just for its $O(1)$ edge check is a common scaling mistake. Even at $n = 100{,}000$ vertices, a matrix takes $10^{10}$ entries (gigabytes of memory) even if each vertex only has 3 neighbours. Use an adjacency list unless $n$ is small or the graph is dense.
+Choosing an adjacency matrix only for its $O(1)$ edge check is a common scaling mistake. Even at $n = 100{,}000$ vertices, a matrix takes $10^{10}$ entries (gigabytes of memory) even if each vertex only has 3 neighbours. Use an adjacency list unless $n$ is small or the graph is dense.
 </Callout>
 
 Here is the undirected graph from the diagram above stored as a Python adjacency list, checking the handshake lemma directly from the list lengths:
@@ -127,7 +127,7 @@ There are 6 undirected edges, and the total length of all neighbour lists is $2 
 Three graph families come up constantly in proofs and data structures:
 
 - The **complete graph** $K_n$ has an edge between every pair of its $n$ vertices. Each vertex connects to the other $n - 1$ vertices, so $\deg(v) = n - 1$ for all $n$ vertices. By the handshake lemma, $2m = n(n - 1)$, so $m = \frac{n(n-1)}{2} = \binom{n}{2}$ edges (the same count as [choosing 2 endpoints](/courses/discrete-mathematics/permutations-and-combinations#combinations)). For example, $K_5$ has $\frac{5 \times 4}{2} = 10$ edges. Since $K_n$ has every possible edge of a simple undirected graph, $m \le \frac{n(n-1)}{2} = O(n^2)$ always holds.
-- A **bipartite** graph splits its vertices into two [disjoint](/courses/discrete-mathematics/sets#set-operations) groups, $U$ and $W$, such that every edge has one endpoint in $U$ and one in $W$, never inside the same group (for example, students and courses, or users and products). A graph is bipartite if and only if it has no cycle of odd length. If a graph is bipartite, label the two groups Red and Blue: every edge along a cycle alternates Red, Blue, Red, Blue, so an odd-length cycle is impossible because its closing edge would join two vertices of the same colour. (Conversely, when a graph has no odd cycle, alternating Red and Blue outward by distance from any starting vertex always succeeds without a clash.) For example, a triangle $K_3$ has length $3$ and is never bipartite, while a 4-vertex square cycle splits into two opposite corners per group.
+- A **bipartite** graph splits its vertices into two [disjoint](/courses/discrete-mathematics/sets#set-operations) groups, $U$ and $W$, such that every edge joins a vertex in $U$ to one in $W$ (for example, students and courses, or users and products). No edge connects two vertices in the same group. A graph is bipartite if and only if it has no cycle of odd length. If a graph is bipartite, label the two groups Red and Blue: every edge along a cycle alternates Red, Blue, Red, Blue. An odd-length cycle is impossible because its closing edge would join two vertices of the same colour. Conversely, when a graph has no odd cycle, alternating Red and Blue outward by distance from any starting vertex always succeeds without a clash. A triangle $K_3$ has length $3$ and is never bipartite, while a 4-vertex square cycle splits into two opposite corners per group.
 - A **tree** is a connected undirected graph with no cycles. Trees power file systems and search indexes, and get [their own lesson](/courses/discrete-mathematics/trees).
 
 ## Where you'll meet this
@@ -184,12 +184,12 @@ For $K_6$, each of the 6 vertices connects to the other $6 - 1 = 5$ vertices, so
 
 **(b)** Compare the two representations:
 
-- **Adjacency matrix:** Stores $n \times n = 10{,}000 \times 10{,}000 = 100{,}000{,}000$ cells. At 1 byte per cell, that is $100{,}000{,}000$ bytes, or $100\text{ MB}$. Only $2m = 40{,}000$ cells hold a $1$; the other $99{,}960{,}000$ cells ($99.96\%$) are zeros.
-- **Adjacency list:** Stores $n = 10{,}000$ vertex headers plus $\sum \deg(v) = 2m = 40{,}000$ neighbour IDs across all lists, for $n + 2m = 50{,}000$ entries in total. At 4 bytes per entry, that is $50{,}000 \times 4 = 200{,}000$ bytes, or $200\text{ KB}$ ($0.2\text{ MB}$).
+- An adjacency matrix stores $n \times n = 10{,}000 \times 10{,}000 = 100{,}000{,}000$ cells. At 1 byte per cell, that is $100{,}000{,}000$ bytes, or $100\text{ MB}$. Only $2m = 40{,}000$ cells hold a $1$; the other $99{,}960{,}000$ cells ($99.96\%$) are zeros.
+- An adjacency list stores $n = 10{,}000$ vertex headers plus $\sum \deg(v) = 2m = 40{,}000$ neighbour IDs across all lists, for $n + 2m = 50{,}000$ entries in total. At 4 bytes per entry, that is $50{,}000 \times 4 = 200{,}000$ bytes, or $200\text{ KB}$ ($0.2\text{ MB}$).
 
 Even though the adjacency list uses 4-byte entries instead of 1-byte matrix cells, the adjacency matrix still uses $500$ times as much memory ($100\text{ MB}$ versus $0.2\text{ MB}$).
 </ModelAnswer>
 
 <Callout tone="mint" label="What you now have">
-The vocabulary (vertex, edge, directed, weighted, degree, walk, simple path, cycle, connected), why degrees always sum to $2m$, and when to pick an adjacency list over a matrix. The [next lesson](/courses/discrete-mathematics/paths-and-dags) asks what paths and cycles tell you about islands, routes, and build order.
+You now have the graph vocabulary (vertex, edge, directed, weighted, degree, walk, simple path, cycle, connected), why degrees always sum to $2m$, and when to pick an adjacency list over a matrix. The [next lesson](/courses/discrete-mathematics/paths-and-dags) asks what paths and cycles tell you about islands, routes, and build order.
 </Callout>

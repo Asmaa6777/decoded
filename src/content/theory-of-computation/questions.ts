@@ -18,7 +18,7 @@ export const questions: Question[] = [
       { id: "d", text: "Finite automata cannot accept infinite languages" },
     ],
     correctOptionId: "b",
-    explanation: "A k-state finite automaton can distinguish at most k states, so by k + 1 opening brackets two counts must land in the same state and get confused. Finite automata read left to right (not right to left), can use parentheses in Σ, and easily accept infinite regular languages like a*.",
+    explanation: "A k-state finite automaton has only k states, so by k + 1 opening brackets two counts must land in the same state and get confused. Finite automata read left to right (not right to left), can use parentheses in Σ, and easily accept infinite languages such as arbitrary numbers of a's.",
   },
   {
     id: "theory-of-computation/intro/machine-for-nesting",
@@ -32,7 +32,7 @@ export const questions: Question[] = [
       { id: "d", text: "A regular expression with extra anchors" },
     ],
     correctOptionId: "a",
-    explanation: "Adding one LIFO stack turns a finite automaton into a pushdown automaton, which pushes on each opening tag and pops on each closing tag. More accept states, a larger alphabet, or anchors still leave finite memory and fail at deeper nesting.",
+    explanation: "Adding one last-in, first-out stack turns a finite automaton into a pushdown automaton, which pushes on each opening tag and pops on each closing tag. More accept states, a larger alphabet, or position anchors such as ^ and $ still leave finite memory and fail at deeper nesting.",
   },
   {
     id: "theory-of-computation/intro/undecidability-antivirus",
@@ -53,15 +53,15 @@ export const questions: Question[] = [
     lesson: "intro",
     section: "a-concrete-example-why-regex-fails-on-nested-brackets",
     difficulty: 2,
-    prompt: "A DFA has 12 states. After reading 13 opening brackets `(`, why must it accept or reject some wrong string later?",
+    prompt: "A finite automaton has 12 states. After reading 13 opening brackets `(`, why must it accept or reject some wrong string later?",
     options: [
-      { id: "a", text: "After 12 symbols it enters a dead state automatically" },
+      { id: "a", text: "After 12 symbols it enters an error state automatically" },
       { id: "b", text: "By the pigeonhole principle, at least two counts of unclosed `(` share one state, so matching `)` for the smaller count gives the same result for both" },
-      { id: "c", text: "A DFA can only store strings of length 12 or less" },
+      { id: "c", text: "It can only store strings of length 12 or less" },
       { id: "d", text: "The 13th symbol is dropped because Σ has size 2" },
     ],
     correctOptionId: "b",
-    explanation: "Thirteen prefix lengths (1 through 13, or 0 through 12) cannot all sit in distinct states when only 12 exist. Once two depths share a state, appending the right number of closing brackets for one makes the machine treat both identically. DFAs do not drop symbols or reject past length 12.",
+    explanation: "Thirteen prefix lengths (1 through 13, or 0 through 12) cannot all sit in distinct states when only 12 exist. Once two depths share a state, appending the right number of closing brackets for one makes the machine treat both identically. Finite automata do not drop symbols, enter an error state automatically at length 12, or reject past length 12.",
   },
   {
     id: "theory-of-computation/language-of-languages/epsilon-vs-empty-set",
@@ -76,7 +76,7 @@ export const questions: Question[] = [
       { id: "d", text: "∅ contains ε, while {ε} contains nothing" },
     ],
     correctOptionId: "c",
-    explanation: "ε is a string of length 0, so {ε} has size 1 because it contains that one string. ∅ is the empty set with size 0 and contains no strings at all (not even ε).",
+    explanation: "ε is a string of length 0, so {ε} is a language of size 1 because it holds that one string. ∅ is the empty set with size 0 and holds no strings at all (not even ε). That rules out treating them as the same empty language, calling either a string, or thinking ∅ holds ε.",
   },
   {
     id: "theory-of-computation/language-of-languages/empty-star-and-concat",
@@ -91,7 +91,7 @@ export const questions: Question[] = [
       { id: "d", text: "∅* = ∅ and L · ∅ = ∅" },
     ],
     correctOptionId: "b",
-    explanation: "Picking zero strings from ∅ gives ε, so ∅* = {ε} (unlike ∅⁺ = ∅). Language concatenation L · ∅ forms pairs (u, v) with u ∈ L and v ∈ ∅; since no v exists in ∅, zero pairs can be formed, giving ∅ rather than L.",
+    explanation: "Picking zero strings from ∅ gives ε, so ∅* = {ε} (unlike ∅⁺ = ∅). Language concatenation L · ∅ forms pairs (u, v) with u ∈ L and v ∈ ∅; since no v exists in ∅, zero pairs can be formed, giving ∅ instead of L.",
   },
   {
     id: "theory-of-computation/language-of-languages/concatenation-set-size",
@@ -106,7 +106,7 @@ export const questions: Question[] = [
       { id: "d", text: "5" },
     ],
     correctOptionId: "b",
-    explanation: "Pairing every u ∈ X with every v ∈ Y yields aa, aaa, aaa, and aaaa. Because a language is a set, the duplicate aaa counts once, giving XY = {aa, aaa, aaaa} with 3 strings (not 4).",
+    explanation: "Pairing every u ∈ X with every v ∈ Y gives aa, aaa, aaa, and aaaa. Because a language is a set, the duplicate aaa counts once, leaving XY = {aa, aaa, aaaa} with 3 strings (so 4 double-counts aaa, 2 misses aaa and aaaa, and 5 adds a string not in XY).",
   },
   {
     id: "theory-of-computation/language-of-languages/regex-precedence-basic",
@@ -121,7 +121,7 @@ export const questions: Question[] = [
       { id: "d", text: "ε" },
     ],
     correctOptionId: "c",
-    explanation: "Star binds tighter than concatenation, so ab* means a(b*) = {a, ab, abb, ...}. Thus abb is in L(ab*), whereas (ab)* repeats the whole pair and only generates {ε, ab, abab, ...}. Both contain ab; only (ab)* contains ε and abab.",
+    explanation: "Star binds tighter than concatenation, so ab* means a(b*) = {a, ab, abb, ...}. So abb is in L(ab*), whereas (ab)* repeats the whole pair and only generates {ε, ab, abab, ...}. Both contain ab; only (ab)* contains ε and abab.",
   },
   {
     id: "theory-of-computation/grammars/rule-vs-derivation-arrow",
@@ -136,7 +136,7 @@ export const questions: Question[] = [
       { id: "d", text: "The alphabet of the grammar" },
     ],
     correctOptionId: "b",
-    explanation: "Sentential forms can still contain variables like S. Only strings of terminals alone (like aab) belong to L(G). Production rules in P use →, while derivation steps use ⇒.",
+    explanation: "Sentential forms can still contain variables like S. Only strings of terminals alone (like aab) belong to L(G). Production rules in P use →, derivation steps use ⇒, and the grammar's alphabet is just the terminal set {a, b}.",
   },
   {
     id: "theory-of-computation/grammars/missing-base-rule",
@@ -151,7 +151,7 @@ export const questions: Question[] = [
       { id: "d", text: "∅ (the empty language)" },
     ],
     correctOptionId: "d",
-    explanation: "Every right-hand side still contains S, so no derivation can ever eliminate all variables to produce a terminal-only string. Without a stopping rule like S → ε or S → a, the grammar generates no words at all: L(G) = ∅.",
+    explanation: "Every right-hand side still contains S, so no derivation can ever eliminate all variables to produce a terminal-only string. Without a stopping rule like S → ε or S → a, the grammar cannot generate {a, b}⁺, {a, b}*, or alternating strings; it generates no words at all: L(G) = ∅.",
   },
   {
     id: "theory-of-computation/grammars/read-simple-grammar",
@@ -181,7 +181,7 @@ export const questions: Question[] = [
       { id: "d", text: "It has only one variable" },
     ],
     correctOptionId: "c",
-    explanation: "Right-linear Type 3 grammars allow A → aB, A → a, or A → ε (at most one variable at the right edge). Placing terminals on both sides of S lets a derivation nest outer symbols to match inner ones, which is Type 2 (context-free). Using ε or multiple rules for S is fine in Type 3.",
+    explanation: "Right-linear Type 3 grammars allow A → aB, A → a, or A → ε (at most one variable at the right edge). Placing terminals on both sides of S lets a derivation nest outer symbols to match inner ones, which is Type 2 (context-free). Using ε, multiple rules for S, or having only one variable (as in S → aS | b) is fine in Type 3.",
   },
   {
     id: "theory-of-computation/how-to-read-a-machine/empty-string-acceptance",
@@ -196,7 +196,7 @@ export const questions: Question[] = [
       { id: "d", text: "Whenever the machine has at least one accept state anywhere" },
     ],
     correctOptionId: "b",
-    explanation: "Reading ε takes zero transitions, so the DFA finishes where it began, at the start state. Thus ε is accepted if and only if the start state is in the accept set. DFAs have no ε-arrows (unlike NFAs), and other accept states cannot be reached with zero symbols.",
+    explanation: "Reading ε takes zero transitions, so the DFA finishes where it began, at the start state. So ε is accepted if and only if the start state is in the accept set, without consuming any symbol. DFAs have no ε-arrows (unlike NFAs), and other accept states cannot be reached with zero symbols.",
   },
   {
     id: "theory-of-computation/how-to-read-a-machine/mid-string-accept-state",
@@ -241,12 +241,13 @@ export const questions: Question[] = [
       { id: "d", text: "The machine is one symbol away from the trap state" },
     ],
     correctOptionId: "b",
-    explanation: "A DFA state stores only the condition needed for future symbols, not the whole character-by-character history. State q₁ means the most recent symbol was 'a' (not just any earlier 'a', since seeing 'b' next moves to q₂ while another 'a' stays in q₁).",
+    explanation: "A DFA state stores only the condition needed for future symbols, ignoring earlier characters. State q₁ means the most recent symbol was 'a' (not the full prefix, not 'at least one a' since reading 'b' leaves q₁ for q₂ or q₀, and this machine has no trap state).",
   },
   {
     id: "theory-of-computation/finite-automata-quiz/q1",
     quiz: "finite-automata-quiz",
     lesson: "states-symbols-and-transitions",
+    section: "deterministic-finite-automaton-definition",
     difficulty: 1,
     prompt: "In a DFA, what does the transition function δ return?",
     options: [
@@ -256,7 +257,7 @@ export const questions: Question[] = [
       { id: "d", text: "The entire machine state" },
     ],
     correctOptionId: "a",
-    explanation: "In a DFA, δ : Q × Σ → Q returns a single next state. Returning a set of states is an NFA, acceptance is determined by checking whether the final state is in F after reading the whole string, and δ outputs only one state name rather than the full 5-tuple.",
+    explanation: "In a DFA, δ : Q × Σ → Q returns a single next state. Returning a set of states is an NFA, acceptance is determined by checking whether the final state is in F after reading the whole string, and δ outputs one state name, not the full 5-tuple.",
   },
   {
     id: "theory-of-computation/finite-automata-quiz/q2",
@@ -331,12 +332,12 @@ export const questions: Question[] = [
     prompt: "Production regex engines like ripgrep often compile user patterns to a DFA, even though NFAs are easier to design. Why?",
     options: [
       { id: "a", text: "DFAs use less memory" },
-      { id: "b", text: "DFAs run in linear time; NFAs can backtrack exponentially" },
+      { id: "b", text: "DFAs run in linear time; backtracking NFA simulations can blow up exponentially" },
       { id: "c", text: "DFAs are simpler to code" },
       { id: "d", text: "Users prefer DFAs" },
     ],
     correctOptionId: "b",
-    explanation: "A DFA runs in O(m) time on a string of length m with one table lookup per character, whereas a backtracking NFA engine can take exponential time and an active-set simulator over an n-state NFA still takes up to O(nm) time. DFAs actually use up to 2ⁿ states in the worst case (more memory, not less).",
+    explanation: "A DFA runs in O(m) time on a string of length m with one table lookup per character, whereas a backtracking NFA engine can take exponential time and an active-set simulator over an n-state NFA still takes up to O(nm) time. DFAs use up to 2ⁿ states in the worst case (more memory, not less), are not simpler to implement than a small NFA loop, and engine choice depends on worst-case speed instead of user preference.",
   },
   {
     id: "theory-of-computation/finite-automata-quiz/q7",
@@ -352,7 +353,7 @@ export const questions: Question[] = [
       { id: "d", text: "The regex compiler has a bug; upgrade your tool" },
     ],
     correctOptionId: "b",
-    explanation: "This is ReDoS (Regular Expression Denial of Service): ambiguous nested quantifiers like (a+)+$ force a backtracking engine to try 2ⁿ⁻¹ splits on a 25-character failing input, which takes CPU time rather than running out of RAM, happens even on short 25-character strings, and is a property of backtracking rather than a compiler bug. Rewriting to ^a+$ removes the ambiguity.",
+    explanation: "This is ReDoS (Regular Expression Denial of Service): ambiguous nested quantifiers like (a+)+$ force a backtracking engine to try at least 2ⁿ⁻¹ splits on a 25-character failing input. That spends CPU time instead of running out of RAM, happens even on short strings, and comes from backtracking instead of a compiler bug. Rewriting to ^a+$ removes the ambiguity.",
   },
   {
     id: "theory-of-computation/finite-automata-quiz/q8",
@@ -469,6 +470,7 @@ export const questions: Question[] = [
   {
     id: "theory-of-computation/states-symbols-and-transitions/delta-hat-recursive",
     lesson: "states-symbols-and-transitions",
+    section: "the-extended-transition-function-hatdelta",
     difficulty: 2,
     prompt: "In a DFA, what does δ̂(q, wa) equal according to the recursive definition of the extended transition function?",
     options: [
@@ -483,6 +485,7 @@ export const questions: Question[] = [
   {
     id: "theory-of-computation/states-symbols-and-transitions/complete-table-cells",
     lesson: "states-symbols-and-transitions",
+    section: "mapping-diagram-to-tuple",
     difficulty: 1,
     prompt: "A DFA has 4 states and an alphabet Σ of 3 symbols. How many entries must its transition table have?",
     options: [
@@ -497,6 +500,7 @@ export const questions: Question[] = [
   {
     id: "theory-of-computation/states-symbols-and-transitions/dfa-for-zero-accept-states",
     lesson: "states-symbols-and-transitions",
+    section: "deterministic-finite-automaton-definition",
     difficulty: 2,
     prompt: "In the five-tuple M = (Q, Σ, δ, q₀, F), what language does a DFA recognize if F = ∅?",
     options: [
@@ -506,7 +510,7 @@ export const questions: Question[] = [
       { id: "d", text: "It is not a valid DFA because F must be non-empty" },
     ],
     correctOptionId: "c",
-    explanation: "F can be any subset of Q, including ∅. Because no state is in F, δ̂(q₀, w) ∈ F is never true, so every string (including ε) is rejected. {ε} requires q₀ ∈ F, and Σ* requires all reachable states to be in F.",
+    explanation: "F can be any subset of Q, including ∅, so it is a valid DFA. Because no state is in F, δ̂(q₀, w) ∈ F is never true, so every string (including ε) is rejected. {ε} requires q₀ ∈ F, and Σ* requires all reachable states to be in F.",
   },
   {
     id: "theory-of-computation/transition-graphs/tg-multi-start-language",
@@ -551,7 +555,7 @@ export const questions: Question[] = [
       { id: "d", text: "Because Kleene's theorem only allows three states per machine" },
     ],
     correctOptionId: "b",
-    explanation: "For example, in FA1 for (a+b)*a, reading 'b' from x₁ returns to x₁. Marking x₁ final would accept 'b', even though 'b' is not in ((a+b)*a)*. A fresh final start state z₁ accepts Λ while keeping the returned-to x₁ state separate and non-final. Start states can be final in DFAs, and r₁* always contains Λ.",
+    explanation: "For example, in FA1 for (a+b)*a, reading 'b' from x₁ returns to x₁. Marking x₁ final would accept 'b', even though 'b' is not in ((a+b)*a)*. A fresh final start state z₁ accepts Λ while keeping the returned-to x₁ state separate and non-final. Start states can be final in DFAs, r₁* always contains Λ, and Kleene's construction creates as many states as the expression needs instead of capping at three.",
   },
   {
     id: "theory-of-computation/kleenes-theorem/complement-requires-complete-dfa",
@@ -566,12 +570,11 @@ export const questions: Question[] = [
       { id: "d", text: "Because ε-transitions reverse direction when you flip final states" },
     ],
     correctOptionId: "b",
-    explanation: "An NFA accepts a string as soon as any path lands in a final state. For a string with both an accepting path and a non-accepting path, flipping F swaps that non-accepting path into an accepting one, so the string is accepted by both M and its flip. Convert M to a complete DFA first, then flip F.",
+    explanation: "An NFA accepts a string as soon as any path lands in a final state. For a string with both an accepting path and a non-accepting path, flipping F swaps that non-accepting path into an accepting one, so the string is accepted by both M and its flip. Convert M to a complete DFA first, then flip F. Flipping final states keeps Σ unchanged, regular languages are closed under complement, and ε-transitions do not reverse direction.",
   },
   {
     id: "theory-of-computation/kleenes-theorem/kleene-cycle-direction",
     lesson: "kleenes-theorem",
-    section: "building-an-fa-from-a-regular-expression",
     difficulty: 1,
     prompt: "How does Kleene's theorem prove that finite automata, transition graphs, and regular expressions all define the exact same languages?",
     options: [
@@ -581,7 +584,7 @@ export const questions: Question[] = [
       { id: "d", text: "By testing all strings up to length 8" },
     ],
     correctOptionId: "b",
-    explanation: "Every FA is already a TG, state elimination turns any TG into an RE, and Kleene's construction turns any RE into an FA. That closed cycle means any of the three models can be converted into any other. Finite languages alone don't cover infinite regular languages, and CFGs are strictly larger.",
+    explanation: "Every FA is already a TG, state elimination turns any TG into an RE, and Kleene's construction turns any RE into an FA. That closed cycle means any of the three models can be converted into any other. Finite languages alone don't cover infinite regular languages, CFGs are strictly larger, and testing strings up to length 8 never proves equivalence for infinite languages.",
   },
   {
     id: "theory-of-computation/regex-playground/anchors-prevent-substring-match",
@@ -596,7 +599,7 @@ export const questions: Question[] = [
       { id: "d", text: "It throws a syntax error because anchors are required" },
     ],
     correctOptionId: "b",
-    explanation: "Without ^ and $, tool regex engines search for any matching substring inside the input, so \"234-5678\" inside \"1234-5678\" succeeds. Adding ^\\d{3}-\\d{4}$ forces whole-string matching like a finite automaton.",
+    explanation: "Without ^ and $, tool regex engines search for any matching substring inside the input, so \"234-5678\" inside \"1234-5678\" matches (it does not reject, cause backtracking, or throw a syntax error because anchors are optional). Adding ^\\d{3}-\\d{4}$ forces whole-string matching like a finite automaton.",
   },
   {
     id: "theory-of-computation/regex-playground/textbook-plus-vs-tool-plus",
@@ -611,7 +614,7 @@ export const questions: Question[] = [
       { id: "d", text: "(a|b)*bbb" },
     ],
     correctOptionId: "b",
-    explanation: "Textbook union + becomes | in tools (since + means 'one or more' in tools, ruling out a and c), and ^...$ ensures the whole string matches rather than just a substring (ruling out d).",
+    explanation: "Textbook union + becomes | in tools (since + means 'one or more' in tools, ruling out a and c), and ^...$ ensures the whole string matches instead of a substring (ruling out d).",
   },
   {
     id: "theory-of-computation/regex-playground/alphabet-restriction-dot-star",
@@ -626,7 +629,7 @@ export const questions: Question[] = [
       { id: "d", text: "Because ab must appear at the start as well as the end" },
     ],
     correctOptionId: "a",
-    explanation: "In regex tools, . matches any character outside newlines rather than restricting to Σ = {a, b}, so \"cab\" matches ^.*ab$. Writing ^[ab]*ab$ or ^(a|b)*ab$ restricts the prefix to {a, b}. .* can match empty strings, and $ anchors to the end.",
+    explanation: "In regex tools, . matches any character outside newlines instead of restricting to Σ = {a, b}, so \"cab\" matches ^.*ab$. Writing ^[ab]*ab$ or ^(a|b)*ab$ restricts the prefix to {a, b}. .* can match empty strings, $ anchors to the end, and ab only needs to appear at the end, not at the start.",
   },
   {
     id: "theory-of-computation/context-free-quiz/q1",
@@ -642,7 +645,7 @@ export const questions: Question[] = [
       { id: "d", text: "Finite automata can only accept finite languages" },
     ],
     correctOptionId: "b",
-    explanation: "With p states, a finite automaton cannot distinguish more than p counts of a's, so pumping the loop in aᵖbᵖ produces an unbalanced string that it still accepts. DFAs easily read b after a (as in a*b*), accept Λ when q₀ ∈ F, and recognize infinite languages like a*.",
+    explanation: "With p states, a finite automaton cannot distinguish more than p counts of a's, so pumping the loop in aᵖbᵖ produces an unbalanced string that it still accepts. DFAs easily read b after a (as in a*b*), accept ε when q₀ ∈ F, and recognize infinite languages like a*.",
   },
   {
     id: "theory-of-computation/context-free-quiz/q2",
@@ -802,7 +805,7 @@ export const questions: Question[] = [
       { id: "d", text: "POP Y and POP Z" },
     ],
     correctOptionId: "b",
-    explanation: "Because a stack is LIFO, Z is pushed first so Y sits on top and gets expanded next in the leftmost derivation. Pushing Y then Z reverses the grammar rules, and READ/POP are for matching terminals or popping variables rather than expanding X → YZ.",
+    explanation: "Because a stack is LIFO, Z is pushed first so Y sits on top and gets expanded next in the leftmost derivation. Pushing Y then Z reverses the grammar rules, and READ/POP match terminals or pop variables instead of expanding X → YZ.",
   },
   {
     id: "theory-of-computation/context-free-quiz/q12",
@@ -833,7 +836,7 @@ export const questions: Question[] = [
       { id: "d", text: "The pumping lemma only applies to finite languages" },
     ],
     correctOptionId: "a",
-    explanation: "The pumping lemma says: if L is regular, then L pumps. Its converse is false, because some non-regular languages satisfy all three pumping conditions too. So the lemma can only prove non-regularity by contradiction; to prove regularity, build a DFA, NFA, or regex.",
+    explanation: "The pumping lemma says: if L is regular, then L pumps. Its converse is false, because some non-regular languages satisfy all three pumping conditions too. So the lemma can only prove non-regularity by contradiction; to prove regularity, build a DFA, NFA, or regex. The lemma only requires i ≥ 0 (not i = −1), applies to all regular languages (not limited to finite ones), and pumping for i = 2 alone never proves regularity.",
   },
   {
     id: "theory-of-computation/limits-of-finite-memory/pumping-adversary-choices",
@@ -842,12 +845,12 @@ export const questions: Question[] = [
     difficulty: 2,
     prompt: "In a pumping-lemma proof against L = {aⁿbⁿ | n ≥ 0}, why must you choose w = aᵖbᵖ instead of a concrete string like a⁵b⁵?",
     options: [
-      { id: "a", text: "Because a⁵b⁵ is not in L" },
-      { id: "b", text: "Because you do not get to pick the pumping length p; if p = 20, a⁵b⁵ is shorter than p so the lemma does not apply" },
+      { id: "a", text: "Because you do not get to pick the pumping length p; if p = 20, a⁵b⁵ is shorter than p so the lemma does not apply" },
+      { id: "b", text: "Because a⁵b⁵ is not in L" },
       { id: "c", text: "Because pumping down with i = 0 requires at least 10 a's" },
       { id: "d", text: "Because the lemma only works when |w| = p" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "a",
     explanation: "The opponent picks p ≥ 1, and you only guarantee |w| ≥ p by writing w in terms of p. Fixing a⁵b⁵ fails whenever p > 10. Note a⁵b⁵ is in L, i = 0 works for any k ≥ 1, and |w| = 2p ≥ p does not require |w| = p.",
   },
   {
@@ -858,12 +861,12 @@ export const questions: Question[] = [
     prompt: "When applying the pumping lemma to w = aᵖbᵖ, which condition forces y to consist only of a's?",
     options: [
       { id: "a", text: "|y| ≥ 1" },
-      { id: "b", text: "|xy| ≤ p" },
-      { id: "c", text: "xyⁱz ∈ L for all i ≥ 0" },
+      { id: "b", text: "xyⁱz ∈ L for all i ≥ 0" },
+      { id: "c", text: "|xy| ≤ p" },
       { id: "d", text: "y = bᵏ for k ≥ 1" },
     ],
-    correctOptionId: "b",
-    explanation: "Because the first p characters of w = aᵖbᵖ are all a's, the condition |xy| ≤ p traps both x and y inside that opening block of a's. |y| ≥ 1 only guarantees y is non-empty, and condition 3 is the property we later contradict.",
+    correctOptionId: "c",
+    explanation: "Because the first p characters of w = aᵖbᵖ are all a's, the condition |xy| ≤ p traps both x and y inside that opening block of a's (ruling out y = bᵏ). |y| ≥ 1 only guarantees y is non-empty, and xyⁱz ∈ L is the property we later contradict.",
   },
   {
     id: "theory-of-computation/pushdown-automata/two-read-boxes-anbn",
@@ -873,12 +876,12 @@ export const questions: Question[] = [
     prompt: "In the PDA for aⁿbⁿ, why does POP on 'b' go to a second READ box (read2) instead of looping back to the first READ box (read1)?",
     options: [
       { id: "a", text: "Because a PDA flowchart cannot have loops back to earlier boxes" },
-      { id: "b", text: "To reject strings like abab where another 'a' arrives after popping b's has started" },
-      { id: "c", text: "Because read1 can only read at most one 'a'" },
-      { id: "d", text: "Because Δ cannot be read from read1" },
+      { id: "b", text: "Because read1 can only read at most one 'a'" },
+      { id: "c", text: "Because Δ cannot be read from read1" },
+      { id: "d", text: "To reject strings like abab where another 'a' arrives after popping b's has started" },
     ],
-    correctOptionId: "b",
-    explanation: "Once the machine sees a 'b' and starts popping, any later 'a' (as in abab) must crash. Keeping a separate read2 with no outgoing 'a'-edge enforces that phase change, whereas looping back to read1 would let 'a' push again. Flowcharts allow loops, and read1 already reads Δ for ε.",
+    correctOptionId: "d",
+    explanation: "Once the machine sees a 'b' and starts popping, any later 'a' (as in abab) must crash. Keeping a separate read2 with no outgoing 'a'-edge enforces that phase change, whereas looping back to read1 would let 'a' push again. Flowcharts allow loops, read1 loops on every 'a' so it reads any count of a's, and read1 already reads Δ for Λ.",
   },
   {
     id: "theory-of-computation/pushdown-automata/pop-is-destructive",
@@ -903,11 +906,11 @@ export const questions: Question[] = [
     prompt: "When running the CNF-to-PDA machine on an accepted non-empty word of length n, how many variable pops (excluding the final pop Δ) does it perform?",
     options: [
       { id: "a", text: "n" },
-      { id: "b", text: "2n − 1" },
-      { id: "c", text: "2n" },
+      { id: "b", text: "2n" },
+      { id: "c", text: "2n − 1" },
       { id: "d", text: "n²" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "c",
     explanation: "Each variable pop applies one rule of the CNF derivation: n − 1 binary rules (X → YZ) and n terminal rules (X → a), totaling 2n − 1 pops. Values n, 2n, and n² miscount the binary vs terminal steps.",
   },
   {
@@ -917,13 +920,13 @@ export const questions: Question[] = [
     difficulty: 3,
     prompt: "Why is adding an S → Λ shortcut loop at the central POP box unsafe when S appears on the right-hand side of another CNF rule?",
     options: [
-      { id: "a", text: "Because a PDA can never accept the empty word Λ" },
-      { id: "b", text: "Because an inner S produced mid-derivation could vanish at the POP box, generating strings not in the language" },
+      { id: "a", text: "Because an inner S produced mid-derivation could vanish at the POP box, corrupting derivations (or generating strings outside the language)" },
+      { id: "b", text: "Because a PDA can never accept the empty word Λ" },
       { id: "c", text: "Because POP boxes cannot have self-loops" },
       { id: "d", text: "Because S would stay on the stack forever" },
     ],
-    correctOptionId: "b",
-    explanation: "Adding an S-loop at POP lets any S on top of the stack disappear without reading input, even an inner S pushed by a rule like V₁ → ST₂. Putting Λ acceptance on a separate branch directly out of START avoids corrupting inner derivations. PDAs can accept Λ, and POP boxes routinely have loops.",
+    correctOptionId: "a",
+    explanation: "Adding an S-loop at POP lets any S on top of the stack disappear without reading input, even an inner S pushed by a rule (for example, erasing S in S → ST_b | a would produce 'b' outside the language, and erasing S in V₁ → ST₂ breaks the 2n − 1 step invariant). Putting Λ acceptance on a separate branch directly out of START avoids corrupting inner derivations. PDAs can accept Λ, POP boxes routinely have loops, and S vanishes instead of staying on the stack forever.",
   },
   {
     id: "theory-of-computation/cfg-equals-pda/anbncn-two-stacks",
@@ -933,12 +936,12 @@ export const questions: Question[] = [
     prompt: "Why can't a pushdown automaton (with one stack) recognize L = {aⁿbⁿcⁿ | n ≥ 0}?",
     options: [
       { id: "a", text: "Because a PDA alphabet can hold at most two symbols" },
-      { id: "b", text: "Because popping a's against b's empties the stack before the c's arrive, and pushing b's on top buries the a's" },
-      { id: "c", text: "Because L is a regular language instead" },
-      { id: "d", text: "Because a PDA can only accept palindromes" },
+      { id: "b", text: "Because L is a regular language instead" },
+      { id: "c", text: "Because a PDA can only accept palindromes" },
+      { id: "d", text: "Because popping a's against b's empties the stack before the c's arrive, and pushing b's on top buries the a's" },
     ],
-    correctOptionId: "b",
-    explanation: "One LIFO stack can compare at most two counts at once: matching a's with b's wipes out the count n before c's arrive, while stacking b's above a's hides the a's underneath. L is context-sensitive (recognized by a linear-bounded automaton, whereas two stacks give full Turing-machine power), not regular or limited to palindromes.",
+    correctOptionId: "d",
+    explanation: "One LIFO stack can compare at most two counts at once: matching a's with b's wipes out the count n before c's arrive, while stacking b's above a's hides the a's underneath. A PDA stack alphabet can hold any finite number of symbols, L is context-sensitive (recognized by a linear-bounded automaton, whereas two stacks give full Turing-machine power), and PDAs recognize many non-palindrome languages such as aⁿbⁿ.",
   },
   {
     id: "theory-of-computation/intro/finite-automata-tool",
@@ -951,7 +954,7 @@ export const questions: Question[] = [
       { id: "d", text: "Public-key cryptography" },
     ],
     correctOptionId: "b",
-    explanation: "Finite automata power regex engines (grep, sed, search bars). Parsers need the extra stack of a pushdown automaton, the CPU is modelled by the Turing machine, and cryptography rests on complexity classes such as P vs NP.",
+    explanation: "Finite automata power regex engines (grep, sed, search bars). Parsers need the extra stack of a pushdown automaton, the CPU is modeled by the Turing machine, and cryptography rests on complexity classes such as P vs NP.",
   },
   {
     id: "theory-of-computation/language-of-languages/concatenate-languages",
@@ -979,7 +982,7 @@ export const questions: Question[] = [
       { id: "d", text: "6" },
     ],
     correctOptionId: "d",
-    explanation: "Σ⁺ is Σ* without ε. Length 1 gives a and b (2 strings) and length 2 gives aa, ab, ba, bb (4 strings), so 6. 7 counts ε as well, which is the answer for Σ*.",
+    explanation: "Σ⁺ is Σ* without ε. Length 1 gives a and b (2 strings) and length 2 gives aa, ab, ba, bb (4 strings), so 6 in total. 2 counts only length 1, 4 counts only length 2, and 7 counts ε as well (which is the answer for Σ*).",
   },
   {
     id: "theory-of-computation/how-to-read-a-machine/trace-abba",
@@ -993,7 +996,7 @@ export const questions: Question[] = [
       { id: "d", text: "q₂, rejected" },
     ],
     correctOptionId: "b",
-    explanation: "a: q₀ → q₁. b: q₁ → q₂. b: q₂ → q₀. a: q₀ → q₁. It ends in q₁, which isn't an accept state, so abba is rejected: it doesn't end in ab. Passing through q₂ in the middle doesn't count; only the final state matters.",
+    explanation: "a: q₀ → q₁. b: q₁ → q₂. b: q₂ → q₀. a: q₀ → q₁. It ends in q₁, which isn't an accept state, so abba is rejected: it doesn't end in ab. Passing through q₂ mid-word doesn't count, q₀ was before the final a, and ending in q₂ would accept.",
   },
   {
     id: "theory-of-computation/how-to-read-a-machine/missing-arrow",
@@ -1007,7 +1010,7 @@ export const questions: Question[] = [
       { id: "d", text: "A DFA, as long as the state isn't an accept state" },
     ],
     correctOptionId: "c",
-    explanation: "Deterministic means exactly one arrow per symbol out of every state, so a missing b-arrow makes the machine incomplete, and it isn't a DFA. A dead state is the usual fix: send the missing b to a state that loops on every symbol.",
+    explanation: "Deterministic means exactly one arrow per symbol out of every state, so a missing b-arrow makes the machine incomplete, and it isn't a DFA. Leaving out a b-arrow does not build a DFA that rejects words with b, and non-accept states still require every symbol's arrow too. A dead state is the usual fix: send the missing b to a state that loops on every symbol.",
   },
   {
     id: "theory-of-computation/how-to-read-a-machine/parking-meter",
@@ -1035,7 +1038,7 @@ export const questions: Question[] = [
       { id: "d", text: "aaab" },
     ],
     correctOptionId: "c",
-    explanation: "Every derivation uses S → aS some number of times, then S → b to finish, so every word is a's followed by exactly one b: the language a*b. ba ends in a, so no derivation reaches it. b uses S → b straight away, and aaab uses S → aS three times.",
+    explanation: "Every derivation uses S → aS some number of times, then S → b to finish, so every word is a's followed by exactly one b: the language a*b. ba ends in a, so no derivation reaches it. b uses S → b straight away, ab uses S → aS once then S → b, and aaab uses S → aS three times.",
   },
   {
     id: "theory-of-computation/grammars/hierarchy-machine",
@@ -1057,13 +1060,13 @@ export const questions: Question[] = [
     section: "a-regular-grammar-is-a-finite-automaton",
     prompt: "Reading a regular grammar as a finite automaton, what does the rule A → aB become?",
     options: [
-      { id: "a", text: "An arrow from B to A labelled a" },
-      { id: "b", text: "An arrow from A to B labelled a" },
+      { id: "a", text: "An arrow from B to A labeled a" },
+      { id: "b", text: "An arrow from A to B labeled a" },
       { id: "c", text: "An accept state called aB" },
-      { id: "d", text: "An arrow from A to an accept state labelled aB" },
+      { id: "d", text: "An arrow from A to an accept state labeled aB" },
     ],
     correctOptionId: "b",
-    explanation: "Variables become states and the rule A → aB becomes an arrow from A to B that reads a. A rule A → a (no variable after the letter) is the one that leads to an accept state. Each derivation step is then one transition.",
+    explanation: "Variables become states and the rule A → aB becomes an arrow from A to B that reads a (not backwards from B to A, and aB is not a state name). A rule A → a (no variable after the letter) is the one that goes to an accept state.",
   },
   {
     id: "theory-of-computation/states-symbols-and-transitions/table-size",
@@ -1091,7 +1094,7 @@ export const questions: Question[] = [
       { id: "d", text: "It's undefined, because δ only takes symbols" },
     ],
     correctOptionId: "a",
-    explanation: "The base case of the definition is δ̂(q, ε) = q: reading the empty string from any state leaves you in that state. The recursive case, δ̂(q, wa) = δ(δ̂(q, w), a), then builds up longer strings one symbol at a time.",
+    explanation: "The base case of the definition is δ̂(q, ε) = q: reading the empty string from any state leaves you in that state q (it does not jump back to q₀, return ∅, or stay undefined, since δ̂ extends δ specifically to strings including ε). The recursive case, δ̂(q, wa) = δ(δ̂(q, w), a), then builds up longer strings one symbol at a time.",
   },
   {
     id: "theory-of-computation/states-symbols-and-transitions/dead-state",
@@ -1105,7 +1108,7 @@ export const questions: Question[] = [
       { id: "d", text: "It goes to a dead state that loops on both letters and isn't accepting" },
     ],
     correctOptionId: "d",
-    explanation: "Once a word starts with b, nothing after it can make it acceptable, so it moves to a non-accepting dead state that loops on every symbol. Leaving out the b-arrow would make the machine incomplete, so not a DFA. Going back to the start would wrongly accept words like ba.",
+    explanation: "Once a word starts with b, nothing after it can make it acceptable, so it moves to a non-accepting dead state that loops on every symbol. Leaving out the b-arrow would make the machine incomplete, so not a DFA. Going back to the start would wrongly accept words like ba, and routing to an accept state would wrongly accept every word starting with b.",
   },
   {
     id: "theory-of-computation/nfa/subset-bound",
@@ -1119,7 +1122,7 @@ export const questions: Question[] = [
       { id: "d", text: "24" },
     ],
     correctOptionId: "c",
-    explanation: "Each DFA state stands for a set of NFA states, and 4 states have 2⁴ = 16 subsets. In practice many subsets are unreachable, so the DFA is often much smaller, but 16 is the worst case. 8 is 2 × 4 and 24 is 4!, neither of which counts subsets.",
+    explanation: "Each DFA state stands for a set of NFA states, and 4 states have 2⁴ = 16 subsets. In practice many subsets are unreachable, so the DFA is often much smaller, but 16 is the worst case. 4 counts only single-state sets instead of all subsets, 8 is 2 × 4, and 24 is 4!, none of which counts subsets.",
   },
   {
     id: "theory-of-computation/nfa/active-states",
@@ -1133,7 +1136,7 @@ export const questions: Question[] = [
       { id: "d", text: "{q₀, q₁, q₂}" },
     ],
     correctOptionId: "a",
-    explanation: "a: {q₀, q₁}. b: q₀ stays, q₁ goes to q₂, so {q₀, q₂}. b: q₀ stays, and q₂ has no arrows, so that copy dies: {q₀}. No active state is final, so abb is rejected, which is right because it ends in bb, not ab.",
+    explanation: "a: {q₀, q₁}. b: q₀ stays, q₁ goes to q₂, so {q₀, q₂}. b: q₀ stays, and q₂ has no arrows, so that copy dies, leaving only {q₀}. That rules out {q₀, q₂} and {q₂} (since q₂ died) and {q₀, q₁, q₂} (since q₁ also moved out). No active state is final, so abb is rejected.",
   },
   {
     id: "theory-of-computation/regular-expressions/third-word",
@@ -1167,7 +1170,7 @@ export const questions: Question[] = [
     id: "theory-of-computation/transition-graphs/rejected-word",
     lesson: "transition-graphs",
     section: "words-on-edges",
-    prompt: "A TG has state 1 (start) looping on a and on b, and an edge labelled bb from 1 to the final state 2. Which word is rejected?",
+    prompt: "A TG has state 1 (start) looping on a and on b, and an edge labeled bb from 1 to the final state 2. Which word is rejected?",
     options: [
       { id: "a", text: "abb" },
       { id: "b", text: "bb" },
@@ -1175,7 +1178,7 @@ export const questions: Question[] = [
       { id: "d", text: "bab" },
     ],
     correctOptionId: "d",
-    explanation: "A word is accepted if it can be cut so that the last piece is bb: the language is every word ending in bb. bab ends in ab, so no cut works. bb takes the bb edge straight away, with zero trips around the loop.",
+    explanation: "A word is accepted if it can be cut so that the last piece is bb: the language is every word ending in bb. bab ends in ab, so no cut works. bb takes the bb edge straight away, abb takes a | bb, and babb takes b | a | bb.",
   },
   {
     id: "theory-of-computation/transition-graphs/elimination-order",
@@ -1189,7 +1192,7 @@ export const questions: Question[] = [
       { id: "d", text: "You should have eliminated the start and final states first" },
     ],
     correctOptionId: "b",
-    explanation: "The order changes how the expression looks, not the language it describes. Check by listing the first few words of each. The start and final states are never eliminated: step 1 adds new ones, and they're the two left at the end.",
+    explanation: "The order changes how the expression looks, not the language it describes. Check by listing the first few words of each. Different elimination orders give different expressions even for deterministic machines, and the start and final states are never eliminated: step 1 adds new ones, and they're the two left at the end.",
   },
   {
     id: "theory-of-computation/kleenes-theorem/intersection",
@@ -1203,13 +1206,13 @@ export const questions: Question[] = [
       { id: "d", text: "Add a new start state with Λ-edges" },
     ],
     correctOptionId: "a",
-    explanation: "Both machines run side by side, so a word ends in a pair of states. It's in both languages exactly when both halves are final. \"Either\" is the union rule. Swapping final and non-final states in one complete DFA gives its complement, not an intersection.",
+    explanation: "Both machines run side by side, so a word ends in a pair of states. It's in both languages exactly when both halves are final. \"Either\" is the union rule, swapping final and non-final states in one complete DFA gives its complement, and adding a start state with Λ-edges combines machines for union instead of intersection.",
   },
   {
     id: "theory-of-computation/kleenes-theorem/star-start",
     lesson: "kleenes-theorem",
     section: "the-three-rules",
-    prompt: "Building an FA for r₁* from FA1, why not just mark FA1's own start state as final so that Λ is accepted?",
+    prompt: "Building an FA for r₁* from FA1, why can't you mark FA1's own start state as final so that Λ is accepted?",
     options: [
       { id: "a", text: "Because r₁* never contains Λ" },
       { id: "b", text: "Because an FA can only have one final state" },
@@ -1217,7 +1220,7 @@ export const questions: Question[] = [
       { id: "d", text: "There's no problem: that shortcut always works" },
     ],
     correctOptionId: "c",
-    explanation: "With r₁ = (a + b)*a, the word b leads from x₁ back to x₁, so the shortcut would accept b, which isn't in r₁*. A new start state that is final fixes it, because nothing leads back into it. r₁* always contains Λ, which is why the start must be final at all.",
+    explanation: "With r₁ = (a + b)*a, the word b leads from x₁ back to x₁, so the shortcut would accept b, which isn't in r₁*. A new start state that is final fixes it, because nothing leads back into it. An FA can have any number of final states, and r₁* always contains Λ, which is why the start must be final at all.",
   },
   {
     id: "theory-of-computation/regex-playground/ends-in-ab",
@@ -1245,7 +1248,7 @@ export const questions: Question[] = [
       { id: "d", text: "The hyphen has to be escaped" },
     ],
     correctOptionId: "c",
-    explanation: "A search succeeds if the pattern matches anywhere, and 234-5678 sits inside 1234-5678. Anchoring with ^ and $ makes the pattern describe the whole string, the way an automaton accepts or rejects the whole input. {3} means exactly 3, and \\d matches only digits.",
+    explanation: "A search succeeds if the pattern matches anywhere, and 234-5678 sits inside 1234-5678. Anchoring with ^ and $ makes the pattern describe the whole string, the way an automaton accepts or rejects the whole input. {3} means exactly 3, \\d matches only digits, and outside [...] a hyphen matches a literal hyphen without escaping.",
   },
   {
     id: "theory-of-computation/limits-of-finite-memory/bracket-depth",
@@ -1259,7 +1262,7 @@ export const questions: Question[] = [
       { id: "d", text: "((())) isn't balanced" },
     ],
     correctOptionId: "a",
-    explanation: "Each state means \"this many brackets are open\", and it can count only up to 2. Adding d₃ fixes ((())) but fails on one more level of nesting, and so on forever: any DFA has finitely many states, and balanced brackets need a count with no limit.",
+    explanation: "Each state means \"this many brackets are open\", and it can count only up to 2. Adding d₃ fixes ((())) but fails on one more level of nesting, and so on forever: any DFA has finitely many states, and balanced brackets need a count with no limit. The machine reads left to right (not right to left), and ((())) is balanced.",
   },
   {
     id: "theory-of-computation/limits-of-finite-memory/y-all-as",
@@ -1273,7 +1276,7 @@ export const questions: Question[] = [
       { id: "d", text: "Because you get to choose how w is split" },
     ],
     correctOptionId: "b",
-    explanation: "The lemma guarantees |xy| ≤ p, so x and y both lie in the first p symbols, which are all a's. So y = aᵏ with k ≥ 1, and pumping it adds a's without b's. The split is the opponent's choice, not yours, and y can be longer than one symbol.",
+    explanation: "The lemma guarantees |xy| ≤ p, so x and y both lie in the first p symbols, which are all a's. So y = aᵏ with k ≥ 1, and pumping it adds a's without b's. The split is the opponent's choice, not yours, y can be longer than one symbol, and y does not have to be the whole first half of w.",
   },
   {
     id: "theory-of-computation/limits-of-finite-memory/pumps-not-regular",
@@ -1287,7 +1290,7 @@ export const questions: Question[] = [
       { id: "d", text: "Nothing certain: some non-regular languages also pump" },
     ],
     correctOptionId: "d",
-    explanation: "The lemma only works one way: every regular language pumps, but pumping doesn't prove a language is regular, because some non-regular languages pass too. That's why the lemma is used to show a language is not regular, by finding a word that fails.",
+    explanation: "The lemma only works one way: every regular language pumps, but pumping doesn't prove a language is regular, because some non-regular languages pass too. You cannot conclude it is non-regular or finite either, since regular and infinite languages also pump. That's why the lemma is used to show a language is not regular, by finding a word that fails.",
   },
   {
     id: "theory-of-computation/context-free-grammars/in-language",
@@ -1315,7 +1318,7 @@ export const questions: Question[] = [
       { id: "d", text: "None: the grammar can't generate it" },
     ],
     correctOptionId: "a",
-    explanation: "Each level handles one operator and lower levels bind tighter, so * is built under T before + combines terms. That gives a single tree, a + (a * a), the way arithmetic works. The ambiguous grammar E → E + E | E * E | (E) | a gives two trees for the same word.",
+    explanation: "Each level handles one operator and lower levels bind tighter, so * is built under T before + combines terms. That gives a single tree for a + a * a, grouped as a + (a * a), the way arithmetic works. Grouping it as (a + a) * a would force + below T, which T cannot produce without parentheses, and the ambiguous grammar E → E + E | E * E | (E) | a gives two trees.",
   },
   {
     id: "theory-of-computation/normal-forms/unit-removal",
@@ -1329,7 +1332,7 @@ export const questions: Question[] = [
       { id: "d", text: "S → aA | b" },
     ],
     correctOptionId: "b",
-    explanation: "S reaches A through the unit rule, so S inherits A's real rules, aA and b, keeps its own ab, and the unit rule S → A is deleted. Just deleting S → A loses words like b; keeping it alongside the new rules leaves a unit production.",
+    explanation: "S reaches A through the unit rule, so S inherits A's real rules, aA and b, keeps its own ab, and the unit rule S → A is deleted. Dropping S → ab loses words like ab, just deleting S → A loses words like b, and keeping S → A alongside the new rules leaves a unit production.",
   },
   {
     id: "theory-of-computation/normal-forms/split-long-rule",
@@ -1357,7 +1360,7 @@ export const questions: Question[] = [
       { id: "d", text: "The machine pushes the symbol back and tries again" },
     ],
     correctOptionId: "b",
-    explanation: "A missing edge means the machine crashes, and a crash is a rejection. Leaving edges out is the normal way to say \"this can't happen in a good word\". Acceptance needs an explicit path to ACCEPT.",
+    explanation: "A missing edge means the machine crashes, and a crash is a rejection. The machine never skips the symbol, accepts on a missing edge, or pushes it back. Leaving edges out is the normal way to say \"this can't happen in a good word\"; acceptance needs an explicit path to ACCEPT.",
   },
   {
     id: "theory-of-computation/pushdown-automata/aab-crash",
@@ -1371,7 +1374,7 @@ export const questions: Question[] = [
       { id: "d", text: "It doesn't reject it: aab is accepted" },
     ],
     correctOptionId: "a",
-    explanation: "Two a's go on the stack and the single b pops one, leaving one a. At the end the tape shows Δ, but the stack doesn't, so there's no edge to follow and the machine crashes. Popping from an empty stack is what happens to abb and ba instead.",
+    explanation: "Two a's go on the stack and the single b pops one, leaving one a. At the end the tape shows Δ, but the stack doesn't, so there's no edge to follow and the machine crashes (so aab is rejected, not accepted). PDAs can read any number of a's in a row, and popping from an empty stack is what happens to abb and ba instead.",
   },
   {
     id: "theory-of-computation/cfg-equals-pda/pop-count",
@@ -1385,7 +1388,7 @@ export const questions: Question[] = [
       { id: "d", text: "5" },
     ],
     correctOptionId: "d",
-    explanation: "Each rule is applied by one POP, and a CNF derivation of a word of length n uses exactly 2n − 1 rules: n of the form A → a and n − 1 of the form A → BC. For n = 3 that's 5. 3 counts only the letter rules.",
+    explanation: "Each rule is applied by one POP, and a CNF derivation of a word of length n uses exactly 2n − 1 rules: n of the form A → a and n − 1 of the form A → BC. For n = 3 that gives 3 + 2 = 5 (3 counts only the letter rules, 6 counts 2n, and 4 miscounts by 1).",
   },
   {
     id: "theory-of-computation/cfg-equals-pda/anbncn",
@@ -1399,6 +1402,6 @@ export const questions: Question[] = [
       { id: "d", text: "Because the alphabet has three letters" },
     ],
     correctOptionId: "c",
-    explanation: "A single stack can compare two counts: push for the a's, pop for the b's. By then it's empty, with no record of n left to compare the c's against. aⁿbⁿcⁿ is context-sensitive, one level up from context-free. PDAs can be nondeterministic, and the size of the alphabet isn't the limit.",
+    explanation: "A single stack can compare two counts: push for the a's, pop for the b's. By then it's empty, with no record of n left to compare the c's against. aⁿbⁿcⁿ is context-sensitive, one level up from context-free (so not regular either). PDAs can be nondeterministic, and the size of the alphabet isn't the limit.",
   },
 ];

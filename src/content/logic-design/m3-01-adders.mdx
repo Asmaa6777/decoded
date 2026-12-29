@@ -4,7 +4,7 @@ import { AdderSubtractorLab, SubtractorLab } from "@/components/mdx/LogicVisuali
 
 # Adders: Teaching Gates to Count
 
-Boolean logic makes decisions, but computation needs arithmetic. The core of a digital computer, the Arithmetic Logic Unit ([ALU](/courses/computer-organization/inside-the-cpu)), is built by combining logic gates into circuits that add, subtract, multiply, and divide binary numbers. The circuit that adds two binary numbers is an **adder**, and this lesson builds one from gates.
+A microprocessor executes arithmetic inside its Arithmetic Logic Unit ([ALU](/courses/computer-organization/inside-the-cpu)), adding, subtracting, multiplying, and dividing binary numbers with nothing more than logic gates. Adding two single bits is straightforward until a carry must travel from bit to bit across an entire word. The circuit that performs this binary addition is an **adder**.
 
 Binary addition works like pencil-and-paper decimal addition: two digits are added together to produce a single-digit sum, and if the sum exceeds what one digit can hold, a carry digit passes to the next column to the left.
 
@@ -89,7 +89,7 @@ Notice that the difference equation ($D = A \oplus B$) is identical to the half 
 
 ## The Full Adder
 
-The half adder is called "half" because it lacks a carry input. It works only for the least significant bit (LSB) column of an addition, where no incoming carry can exist. For all higher columns $i > 0$, the circuit must add three bits: $A_i$, $B_i$, and the incoming carry $C_{in}$ produced by column $i-1$.
+The half adder is called "half" because it lacks a carry input. It works only for the [least significant bit](/courses/logic-design/number-systems#positional-number-representation-and-the-radix) (LSB) column of an addition, where no incoming carry can exist. For all higher columns $i > 0$, the circuit must add three bits: $A_i$, $B_i$, and the incoming carry $C_{in}$ produced by column $i-1$.
 
 A **full adder** accepts three one-bit inputs ($A$, $B$, $C_{in}$) and produces two one-bit outputs: a **Sum** bit ($S$) and an outgoing **Carry** bit ($C_{out}$).
 
@@ -115,7 +115,7 @@ $$
 C_{out} = \sum m(3, 5, 6, 7) = A'BC_{in} + AB'C_{in} + ABC_{in}' + ABC_{in}
 $$
 
-The Sum function is an odd parity function: it equals 1 only when an odd number of inputs are 1. Factoring the algebraic expression:
+The Sum function checks odd [parity](/courses/logic-design/codes-and-floating-point#parity-bits-for-error-detection): it equals 1 only when an odd number of inputs are 1. Factoring the algebraic expression:
 $$
 S = C_{in}'(A'B + AB') + C_{in}(A'B' + AB)
 $$
@@ -236,11 +236,11 @@ The resulting Sum is $S = S_3 S_2 S_1 S_0 = 1000_2$, with final carry $C_4 = 1$.
 
 ## The Controlled Adder-Subtractor Circuit
 
-Processors rarely include a separate hardware subtractor. Instead, systems use [two's complement arithmetic](/courses/logic-design/binary-arithmetic#3-signed-twos-complement), which directly powers the [add and subtract](/courses/microprocessors/arithmetic-and-logic#add-and-subtract) instructions in microprocessor assembly:
+Processors rarely include a separate hardware subtractor. Instead, they use [two's complement arithmetic](/courses/logic-design/binary-arithmetic#3-signed-twos-complement), which powers the [add and subtract](/courses/microprocessors/arithmetic-and-logic#add-and-subtract) instructions in microprocessor assembly:
 $$
 A - B = A + (-B) = A + B' + 1
 $$
-Subtracting $B$ is identical to taking the bitwise complement of $B$ (one's complement), adding 1 (completing two's complement negation), and performing standard binary addition.
+Subtracting $B$ is identical to taking the [one's complement](/courses/logic-design/binary-arithmetic#2-signed-ones-complement) of $B$, adding 1 to complete two's complement negation, and performing standard binary addition.
 
 We can control whether each bit $B_i$ is inverted using the XOR gate's property as a **controlled inverter**:
 $$
@@ -265,12 +265,8 @@ In subtraction mode, the carry-out $C_n$ of the MSB stage directly reports borro
 
 This combined adder-subtractor circuit forms the arithmetic core of microprocessors.
 
-<Callout tone="neon" label="ALU Flag Generation">
-Alongside the sum output, real ALUs generate condition flags from this circuit:
-- **Zero Flag ($Z$):** NOR of all sum bits ($Z = 1$ if all $S_i = 0$).
-- **Sign Flag ($S$ or $N$):** the MSB of the sum ($S_{n-1} = 1$ denotes a negative two's complement value).
-- **Carry Flag ($C$):** $C_{out}$ of the MSB stage ($C_n$, signaling unsigned overflow or borrow).
-- **Overflow Flag ($V$):** signals a signed two's complement overflow ($V = C_n \oplus C_{n-1}$).
+<Callout tone="orange" label="Subtraction Uses Carry-In = 1, Not a Borrow Bit">
+Setting $M = 1$ inverts every $B_i$ bit and feeds $C_0 = 1$ into the LSB stage to form $-B = B' + 1$. Because the hardware still adds $A + (-B)$, $C_{out} = 1$ during subtraction means no borrow occurred ($A \ge B$ unsigned), while $C_{out} = 0$ means a borrow is needed ($A < B$).
 </Callout>
 
 ## Signed Overflow Detection
@@ -304,7 +300,8 @@ If the carry into the sign bit differs from the carry out of the sign bit, an ov
 
 2. **Negative Overflow Case:**
    Add $-6$ ($1010_2$) and $-5$ ($1011_2$):
-   - At bit 2: $0 + 0 + C_2 = 0 + 0 + 0 = 0 \implies C_3 = 0$ (carry into sign bit is 0).
+   - At bit 0 and bit 1: $0 + 1 = 1$ ($C_1 = 0$), then $1 + 1 + 0 = 10_2$ ($S_1 = 0, C_2 = 1$).
+   - At bit 2: $0 + 0 + C_2 = 0 + 0 + 1 = 1 \implies S_2 = 1, C_3 = 0$ (carry into sign bit is 0).
    - At sign bit 3: $A_3 = 1, B_3 = 1, C_3 = 0 \implies S_3 = 0, C_4 = 1$ (carry out is 1).
    - Result: $0101_2 = +5_{10}$ (incorrect).
    - Overflow check: $V = C_4 \oplus C_3 = 1 \oplus 0 = 1$ (overflow correctly asserted).
@@ -318,7 +315,7 @@ If the carry into the sign bit differs from the carry out of the sign bit, an ov
 
 ### Carry flag vs Overflow flag: The key difference
 
-Digital system designers and programmers frequently confuse the **Carry Flag ($C$)** and the **Overflow Flag ($V$)**:
+Real ALUs generate four condition flags from this adder-subtractor: **Zero ($Z$)** is the NOR of all sum bits ($Z = 1$ when every $S_i = 0$); **Sign ($S$ or $N$)** copies the MSB ($S_{n-1} = 1$ for negative two's complement results); **Carry ($C$)** equals $C_n$; and **Overflow ($V$)** equals $C_n \oplus C_{n-1}$. Programmers frequently confuse the **Carry Flag ($C$)** and the **Overflow Flag ($V$)**:
 
 | Attribute | Carry Flag ($C = C_n$) | Overflow Flag ($V = C_n \oplus C_{n-1}$) |
 |:---|:---|:---|
@@ -346,8 +343,8 @@ When working with arithmetic circuits, students often make these six mistakes on
 1. **Confusing Unsigned Carry ($C_n$) with Signed Overflow ($V$):** Assuming that a non-zero carry-out ($C_n = 1$) always indicates overflow in signed arithmetic. For example, adding $-1$ and $-1$ in 4 bits ($1111_2 + 1111_2 = 11110_2$) produces $C_4 = 1$, but $C_3 = 1$ as well. The overflow flag evaluates to $V = C_4 \oplus C_3 = 1 \oplus 1 = 0$, correctly showing that $-2$ is valid and no signed overflow occurred.
 2. **Forgetting $C_0 = M$ in the Controlled Adder-Subtractor:** Connecting mode control $M = 1$ to the XOR inverters on operand $B$ but failing to connect $M$ to initial carry-in $C_0$. If $C_0$ is left grounded, the circuit computes $A + B' = A - B - 1$ (one's complement subtraction) instead of true two's complement subtraction ($A + B' + 1$).
 3. **Attempting to Build Parallel Adders Exclusively from Half Adders:** Believing that an $n$-bit parallel adder can be formed by cascading $n$ half adders. A half adder has only two inputs ($A$ and $B$) and cannot accept an incoming carry bit from a lower-order stage. While stage 0 can use a half adder (if $C_0 = 0$ is guaranteed), all stages $1$ through $n-1$ require full adders.
-4. **Minuend and Subtrahend Polarity Inversion:** Confusing the roles of $A$ and $B$ in subtractor logic. The borrow-out for $A - B$ is $B_{out} = A'B$ (requiring a borrow when $A=0$ and $B=1$). Inverting the wrong input ($AB'$) computes $B - A$, completely corrupting the carry/borrow chain.
-5. **Assuming All Sum and Carry Bits Stabilize Simultaneously:** Overlooking propagation delays in ripple-carry adders. Stage 0 stabilizes first ($S_0$ in $t_{XOR}$, $C_1$ in $2t_{gate}$), while stage $n-1$ cannot stabilize its final sum $S_{n-1}$ until time $2(n-1)t_{gate} + t_{XOR}$. Testing outputs before this propagation window elapses samples transient glitch states.
+4. **Minuend and Subtrahend Polarity Inversion:** Confusing the roles of $A$ and $B$ in subtractor logic. The borrow-out for $A - B$ is $B_{out} = A'B$ (requiring a borrow when $A=0$ and $B=1$). Inverting the wrong input ($AB'$) computes $B - A$, corrupting the carry and borrow chain.
+5. **Assuming All Sum and Carry Bits Stabilize Simultaneously:** Overlooking propagation delays in ripple-carry adders. Defining $t_{\text{gate}}$ as the delay of one two-level AND-OR carry stage ($2t_{\text{gate}}$ per bit), stage 0 stabilizes $S_0$ in up to $2t_{\text{XOR}}$ (two cascaded XOR gates) and $C_1$ in $2t_{\text{gate}}$, while stage $n-1$ cannot stabilize its final sum $S_{n-1}$ until time $2(n-1)t_{\text{gate}} + t_{\text{XOR}}$ when $C_{n-1}$ arrives. Testing outputs before this propagation window elapses samples transient glitch states.
 6. **Assuming XOR is Required to Merge Intermediate Full Adder Carries:** Insisting that $C_{out} = C_1 \oplus C_2$ is required because $C_1$ and $C_2$ are separate carry terms. Because $C_1 = AB$ and $C_2 = (A \oplus B)C_{in}$ are mutually exclusive ($C_1 \cdot C_2 = 0$), an OR gate produces the exact same result while using fewer transistors and operating faster.
 
 ## Practice problems
@@ -530,7 +527,7 @@ A 16-bit ripple-carry adder is constructed from 16 cascaded full adders. In each
      - **Sign Flag ($N$):** $S_{15} = 1 \implies N = 1$ (result is negative).
      - **Carry Flag ($C$):** $C_{16} = 0 \implies C = 0$ (no unsigned overflow; in unsigned math, $32767 + 1 = 32768 \le 65535$).
      - **Overflow Flag ($V$):** $V = C_{16} \oplus C_{15} = 0 \oplus 1 = 1$.
-   - **Conclusion:** Two positive numbers produced a negative sum ($-32768$). Because $+32768$ cannot fit in a 16-bit signed two's complement integer (valid range is $-32768$ to $+32767$), the overflow flag $V = 1$ triggers a hardware arithmetic overflow exception trap.
+   - **Conclusion:** Two positive numbers produced a negative sum ($-32768$). Because $+32768$ cannot fit in a 16-bit signed two's complement integer (valid range is $-32768$ to $+32767$), the overflow flag $V = 1$ allows architectures like MIPS to trigger a hardware arithmetic overflow exception trap (while x86 and ARM record $V = 1$ in the status register for explicit software checks).
 
 <Callout tone="orange" label="Common exam pitfall">
 A frequent error on exams is asserting that the carry flag $C = 1$ because overflow occurred. Carry $C$ checks unsigned wraparound ($> 2^{16}-1$), while $V$ checks signed sign-bit corruption ($C_{16} \oplus C_{15}$). Here, unsigned addition did not wrap around ($C = 0$), but signed addition wrapped into the negative range ($V = 1$).
@@ -539,7 +536,7 @@ A frequent error on exams is asserting that the carry flag $C = 1$ because overf
 
 ### Problem 6: Decimal (BCD) adder architecture and correction logic
 
-In digital telephony and financial calculation processors, arithmetic is performed in Binary Coded Decimal (BCD), where decimal digits $0$ to $9$ are represented by 4-bit codes $0000_2$ to $1001_2$. Codes $1010_2$ to $1111_2$ are invalid.
+In financial calculation and legacy telephony processors, arithmetic is performed in [Binary Coded Decimal](/courses/logic-design/codes-and-floating-point#bcd-decimal-digits-one-at-a-time) (BCD), where decimal digits $0$ to $9$ are represented by 4-bit codes $0000_2$ to $1001_2$. Codes $1010_2$ to $1111_2$ are invalid.
 When two BCD digits ($A, B$) and an incoming carry ($K_{in}$) are added using a standard 4-bit binary adder:
 1. Identify the range of possible decimal sums and explain why sums exceeding $9_{10}$ produce an invalid BCD digit.
 2. Derive the Boolean logic equation for the BCD correction signal $C_{\text{BCD}}$ using the binary adder carry-out $K_4$ and sum bits $Z_3, Z_2, Z_1, Z_0$.
@@ -599,37 +596,37 @@ Students often connect the primary binary carry $K_4$ directly as the decimal ca
       id: "add-p1",
       prompt: "How many 2-input NAND gates are required to construct a complete half adder producing both Sum (A ⊕ B) and Carry (AB) outputs, and why?",
       options: [
-        { id: "a", text: "5 NAND gates, because the intermediate NAND output (AB)' used to synthesize XOR is inverted by a fifth NAND gate to produce Carry" },
-        { id: "b", text: "8 NAND gates, requiring 4 NAND gates for Sum and 4 independent NAND gates for Carry" },
+        { id: "a", text: "8 NAND gates, requiring 4 NAND gates for Sum and 4 independent NAND gates for Carry" },
+        { id: "b", text: "5 NAND gates, because the intermediate NAND output (AB)' used to synthesize XOR is inverted by a fifth NAND gate to produce Carry" },
         { id: "c", text: "2 NAND gates, by wiring inputs directly to open-collector outputs" },
         { id: "d", text: "6 NAND gates, because Carry requires two stages of De Morgan inversion" },
       ],
-      correctOptionId: "a",
-      explanation: "A minimal 2-input NAND XOR gate uses 4 NAND gates where the first gate computes (AB)'. Inverting this exact intermediate signal with a fifth NAND gate yields ((AB)')' = AB = Carry. Sharing this term saves 3 gates compared to building separate circuits. Option b builds separate circuits without sharing terms; option c violates Boolean logic; option d adds an unnecessary inverter.",
+      correctOptionId: "b",
+      explanation: "A minimal 2-input NAND XOR gate uses 4 NAND gates where the first gate computes (AB)'. Inverting this exact intermediate signal with a fifth NAND gate yields ((AB)')' = AB = Carry. Sharing this term saves 3 gates compared to building separate circuits. Option a builds separate circuits without sharing terms; option c violates Boolean logic; option d adds an unnecessary inverter.",
     },
     {
       id: "add-p2",
       prompt: "When combining the two intermediate carries (C1 = AB and C2 = (A ⊕ B)Cin) in a full adder built from two half adders, why is an OR gate mathematically identical to an XOR gate?",
       options: [
-        { id: "a", text: "Because C1 and C2 are mutually exclusive (C1 · C2 = 0), so the condition C1 = C2 = 1 never occurs" },
+        { id: "a", text: "Because C1 is always strictly greater than C2" },
         { id: "b", text: "Because XOR gates consume higher static leakage power than OR gates" },
-        { id: "c", text: "Because C1 is always strictly greater than C2" },
+        { id: "c", text: "Because C1 and C2 are mutually exclusive (C1 · C2 = 0), so the condition C1 = C2 = 1 never occurs" },
         { id: "d", text: "Because full adders operate exclusively on positive two's complement numbers" },
       ],
-      correctOptionId: "a",
-      explanation: "Evaluating C1 · C2 = (AB) · ((A'B + AB')Cin) = (ABA'B + ABAB')Cin = 0. Because C1 = 1 requires A = B = 1, which forces A ⊕ B = 0, C2 is guaranteed to be 0 whenever C1 = 1. Since C1 and C2 are mutually exclusive, C1 + C2 and C1 ⊕ C2 produce identical truth tables. Option b discusses physical power instead of logical equivalence; option c is false because either carry can be 1; option d is irrelevant to bit-level full adder truth tables.",
+      correctOptionId: "c",
+      explanation: "Evaluating C1 · C2 = (AB) · ((A'B + AB')Cin) = (ABA'B + ABAB')Cin = 0. Because C1 = 1 requires A = B = 1, which forces A ⊕ B = 0, C2 is guaranteed to be 0 whenever C1 = 1. Since C1 and C2 are mutually exclusive, C1 + C2 and C1 ⊕ C2 produce identical truth tables. Option a is false because either carry can be 1; option b discusses physical power instead of logical equivalence; option d is irrelevant to bit-level full adder truth tables.",
     },
     {
       id: "add-p3",
       prompt: "In a 4-bit controlled adder-subtractor, what mathematical operation is performed if the mode control line M = 1 is connected to the operand B XOR gates, but the initial carry-in C0 is mistakenly grounded (C0 = 0)?",
       options: [
-        { id: "a", text: "One's complement subtraction: A + B' = A - B - 1, producing a result that is 1 less than the true difference" },
+        { id: "a", text: "Bitwise logical XOR between registers A and B" },
         { id: "b", text: "Standard addition: A + B" },
         { id: "c", text: "Exact two's complement subtraction: A - B" },
-        { id: "d", text: "Bitwise logical XOR between registers A and B" },
+        { id: "d", text: "One's complement subtraction: A + B' = A - B - 1, producing a result that is 1 less than the true difference" },
       ],
-      correctOptionId: "a",
-      explanation: "Two's complement subtraction requires A - B = A + B' + 1. If C0 is grounded to 0 while M = 1 inverts B, the adder computes A + B' + 0 = A + B' = A - B - 1 (one's complement subtraction). The result is off by 1 for all operand combinations. Option b would require M = 0; option c requires C0 = 1; option d describes a bitwise XOR register without carries.",
+      correctOptionId: "d",
+      explanation: "Two's complement subtraction requires A - B = A + B' + 1. If C0 is grounded to 0 while M = 1 inverts B, the adder computes A + B' + 0 = A + B' = A - B - 1 (one's complement subtraction). The result is off by 1 for all operand combinations. Option a describes a bitwise XOR register without carries; option b would require M = 0; option c requires C0 = 1.",
     },
     {
       id: "add-p4",
@@ -647,37 +644,37 @@ Students often connect the primary binary carry $K_4$ directly as the decimal ca
       id: "add-p5",
       prompt: "In an n-bit ripple-carry adder where each full adder has carry propagation delay t_carry and sum delay t_sum (with t_sum > t_carry), what is the formula for the worst-case propagation delay to compute the final sum bit S_(n-1)?",
       options: [
-        { id: "a", text: "t_delay = (n - 1) · t_carry + t_sum" },
-        { id: "b", text: "t_delay = n · (t_carry + t_sum)" },
+        { id: "a", text: "t_delay = n · (t_carry + t_sum)" },
+        { id: "b", text: "t_delay = (n - 1) · t_carry + t_sum" },
         { id: "c", text: "t_delay = n · t_carry" },
         { id: "d", text: "t_delay = t_sum + log₂(n) · t_carry" },
       ],
-      correctOptionId: "a",
-      explanation: "The carry signal must ripple through the first n-1 full adder stages sequentially, taking (n - 1) · t_carry. Once carry C_(n-1) reaches the final stage (n-1), that stage takes t_sum to generate the final sum bit S_(n-1). Total time is (n - 1) · t_carry + t_sum. Option b erroneously sums both delays at every stage; option c calculates only carry-out delay, ignoring the slower sum XOR path; option d describes lookahead adders.",
+      correctOptionId: "b",
+      explanation: "The carry signal must ripple through the first n-1 full adder stages sequentially, taking (n - 1) · t_carry. Once carry C_(n-1) reaches the final stage (n-1), that stage takes t_sum to generate the final sum bit S_(n-1). Total time is (n - 1) · t_carry + t_sum. Option a erroneously sums both delays at every stage; option c calculates only carry-out delay, ignoring the slower sum XOR path; option d describes lookahead adders.",
     },
     {
       id: "add-p6",
       prompt: "When extending a 4-bit signed two's complement integer (such as 1011₂ = -5₁₀) into an 8-bit integer before performing addition in an 8-bit adder, how must the upper 4 bits be filled?",
       options: [
-        { id: "a", text: "Sign extension: replicate the MSB (sign bit) into all upper positions, producing 1111 1011₂" },
+        { id: "a", text: "One's complement extension: invert the 4 lower bits into the upper positions" },
         { id: "b", text: "Zero extension: fill all upper positions with 0s, producing 0000 1011₂" },
-        { id: "c", text: "One's complement extension: invert the 4 lower bits into the upper positions" },
+        { id: "c", text: "Sign extension: replicate the MSB (sign bit) into all upper positions, producing 1111 1011₂" },
         { id: "d", text: "Parity extension: set the MSB to ensure odd parity across the 8-bit word" },
       ],
-      correctOptionId: "a",
-      explanation: "In two's complement, the MSB has weight -2^(n-1). To preserve numerical value when expanding word width, the sign bit must be replicated into all newly added higher bit positions (sign extension): 1111 1011₂ = -128 + 64 + 32 + 16 + 8 + 2 + 1 = -5₁₀. Option b (zero extension) turns -5 into +11₁₀, corrupting signed arithmetic; options c and d are mathematically incorrect for numeric representation.",
+      correctOptionId: "c",
+      explanation: "In two's complement, the MSB has weight -2^(n-1). To preserve numerical value when expanding word width, the sign bit must be replicated into all newly added higher bit positions (sign extension): 1111 1011₂ = -128 + 64 + 32 + 16 + 8 + 2 + 1 = -5₁₀. Option b (zero extension) turns -5 into +11₁₀, corrupting signed arithmetic; options a and d are mathematically incorrect for numeric representation.",
     },
     {
       id: "add-p7",
       prompt: "If an ALU subtracts two identical non-zero numbers (A - A) using an adder-subtractor circuit (A + A' + 1), what are the values of condition code flags Zero (Z), Sign (N), Carry (C), and Overflow (V)?",
       options: [
-        { id: "a", text: "Z = 1, N = 0, C = 1, V = 0" },
+        { id: "a", text: "Z = 1, N = 1, C = 0, V = 1" },
         { id: "b", text: "Z = 1, N = 0, C = 0, V = 0" },
         { id: "c", text: "Z = 0, N = 1, C = 1, V = 1" },
-        { id: "d", text: "Z = 1, N = 1, C = 0, V = 1" },
+        { id: "d", text: "Z = 1, N = 0, C = 1, V = 0" },
       ],
-      correctOptionId: "a",
-      explanation: "A - A = 0, so Z = 1 (result is zero) and N = 0 (MSB is 0). In two's complement subtraction A + A' + 1, adding a number to its one's complement always produces all 1s (e.g. 1010 + 0101 = 1111). Adding the initial carry C0 = 1 produces 1 0000, which generates a carry-out of the MSB stage (C = 1, indicating 'no borrow' in two's complement subtraction). Signed overflow cannot occur when subtracting identical numbers (V = 0). Option b fails to recognize that no-borrow in two's complement subtraction generates C = 1; options c and d incorrectly report non-zero and overflow.",
+      correctOptionId: "d",
+      explanation: "A - A = 0, so Z = 1 (result is zero) and N = 0 (MSB is 0). In two's complement subtraction A + A' + 1, adding a number to its one's complement always produces all 1s (e.g. 1010 + 0101 = 1111). Adding the initial carry C0 = 1 produces 1 0000, which generates a carry-out of the MSB stage (C = 1, indicating 'no borrow' in two's complement subtraction). Signed overflow cannot occur when subtracting identical numbers (V = 0). Option b fails to recognize that no-borrow in two's complement subtraction generates C = 1; options a and c incorrectly report non-zero, negative, or overflow.",
     },
     {
       id: "add-p8",
@@ -689,7 +686,7 @@ Students often connect the primary binary carry $K_4$ directly as the decimal ca
         { id: "d", text: "Invert C4 of chip 0 using an external NOT gate before feeding C0 of chip 1 because carries are active-LOW" },
       ],
       correctOptionId: "a",
-      explanation: "The 74LS283 provides active-HIGH carry-in (C0) and active-HIGH carry-out (C4). Cascading requires directly connecting C4 of the lower 4-bit adder to C0 of the next higher 4-bit adder. For standard addition, C0 of the lowest chip is tied to logic 0 (GND). Option b causes electrical bus contention; option c destroys the parallel operand structure; option d is false because the 74LS283 uses active-HIGH carry polarities, unlike the older 7483.",
+      explanation: "The 74LS283 provides active-HIGH carry-in (C0) and active-HIGH carry-out (C4). Cascading requires directly connecting C4 of the lower 4-bit adder to C0 of the next higher 4-bit adder. For standard addition, C0 of the lowest chip is tied to logic 0 (GND). Option b causes electrical bus contention; option c destroys the parallel operand structure; option d is false because both the 74LS283 and older 7483 use active-HIGH carry polarities.",
     },
   ]}
 />

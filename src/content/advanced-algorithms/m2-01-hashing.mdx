@@ -5,12 +5,10 @@ import { HashFunctions, DoublingCostChart } from "@/components/mdx/AdvancedVisua
 
 Recall the cost of searching:
 
-- In an unsorted **list**, a search takes $O(n)$.
+- In an unsorted [array](/courses/data-structures/arrays-and-memory) or [linked list](/courses/data-structures/linked-lists), a search takes $O(n)$.
 - In a balanced [binary search tree](/courses/data-structures/binary-search-trees#the-ordering-rule), it takes $O(\log n)$ (we'll build [red-black trees](/courses/advanced-algorithms/balanced-search-trees) in this module).
 
-**Is it possible to search even faster?** Yes, with **hashing**.
-
-**Hashing** stores data in an array (a **hash table**) using a **hash function**, which maps a key straight to the slot where its value is kept. Instead of searching *for* the item, you compute *where it is*. How well this works depends on how good the hash function is.
+Can we search even faster? **Hashing** stores data in an array (a **hash table**) using a **hash function**, which maps a key straight to the slot where its value is kept. Instead of searching *for* the item, you compute *where it is*. How well this works depends on how good the hash function is.
 
 | Case | Search time |
 | --- | --- |
@@ -18,7 +16,7 @@ Recall the cost of searching:
 | Average | $O(1)$ |
 | Worst | $O(n)$ |
 
-This lesson covers **hash functions** and the **amortized analysis** that explains why [hash tables](/courses/advanced-algorithms/lab-hashing) stay fast as they grow. The next lesson handles **collisions**: what to do when two keys want the same slot.
+We start with **hash functions**, then use **amortized analysis** to explain why [hash tables](/courses/advanced-algorithms/lab-hashing) stay fast as they grow; [collision resolution](/courses/advanced-algorithms/collision-resolution) handles what happens when two keys want the same slot.
 
 ## Direct hashing
 
@@ -30,8 +28,7 @@ $$
 
 Key 5 goes in slot 5, and key 1234 goes in slot 1234.
 
-- **Advantages:** search, insertion and deletion are all $O(1)$.
-- **Disadvantages:** it consumes a lot of memory. The array has to be as large as the largest possible key, which is very wasteful when only a few keys are used.
+Search, insertion, and deletion are all $O(1)$, though the array has to be as large as the largest possible key, which wastes memory when only a few keys are used.
 
 ## The division method
 
@@ -53,7 +50,11 @@ With **mod 4**:
 | --- | --- | --- | --- | --- | --- |
 | $k \bmod 4$ | 2 | 0 | 2 | 0 | 2 |
 
-Of the four possible values (0, 1, 2, 3), only 0 and 2 are ever used. Every key collides with another. That's bad. More generally, picking a power of 2 ($m = 2^p$) is risky because $k \bmod 2^p$ keeps only the lowest $p$ binary bits of $k$, ignoring all the upper bits: any keys that share the same ending bits collide.
+Of the four possible values (0, 1, 2, 3), only 0 and 2 are ever used, so every key collides with another and half the table sits empty.
+
+<Callout tone="orange" label="Power-of-two table sizes">
+Picking $m = 2^p$ in the division method makes $k \bmod 2^p$ keep only the lowest $p$ binary bits of $k$ and ignore all the upper bits. Any keys sharing the same ending bits collide.
+</Callout>
 
 With the prime **7**:
 
@@ -61,7 +62,7 @@ With the prime **7**:
 | --- | --- | --- | --- | --- | --- |
 | $k \bmod 7$ | 3 | 6 | 2 | 4 | 1 |
 
-No collisions at all. All the keys are multiples of 10, and 10 shares a factor with 4 but none with 7.
+Every key lands in its own slot, because the keys are multiples of 10, and 10 shares a factor with 4 but none with 7.
 
 ## The multiplication method
 
@@ -73,8 +74,7 @@ $$
 
 A standard choice for $A$ (suggested by Knuth) is the golden ratio conjugate $(\sqrt{5} - 1)/2 \approx 0.618033$, which spreads consecutive keys cleanly across the unit interval.
 
-- **Advantage:** the value of $m$ isn't critical. It works well with $m = 2^p$, which makes multiplying by $m$ a fast bit shift in binary.
-- **Disadvantage:** floating-point or fixed-point multiplication plus extracting the fractional part can be slightly slower than a single integer remainder on simple keys.
+The table size $m$ isn't critical here, so it works well with $m = 2^p$ (where multiplying by $m$ is a fast bit shift), though floating-point or fixed-point multiplication plus extracting the fractional part can be slightly slower than one integer remainder on simple keys.
 
 **Examples** with $m = 100$ and $A = 0.618033$:
 
@@ -95,8 +95,7 @@ Square the key and take the **middle $r$ digits** as the hash value. Choose $r$ 
 
 **Example:** key 4567 and a table of size 100, so $r = 2$. Square it: $4567^2 = 20857489$, which has eight digits, 2 0 8 **5 7** 4 8 9. The middle two are the 4th and 5th, so $h(4567) = 57$.
 
-- **Advantage:** far fewer collisions. The middle digits depend on *every* digit of the key.
-- **Disadvantage:** squaring very large keys is hard (they overflow).
+Because the middle digits depend on *every* digit of the key, mid-square avoids many common collisions, though squaring very large keys can overflow standard integer types.
 
 ## The folding method
 
@@ -105,7 +104,7 @@ Split the key $k$ into $r$-digit parts $k_1, k_2, \dots, k_t$, then **add the pa
 - For the key 12345678 and an address of 3 digits, split it into 123, 456, 78 ($123 + 456 + 78 = 657$).
 - For an address of 4 digits, split it into 1234, 5678 ($1234 + 5678 = 6912$).
 
-There are two kinds of folding. Take the key **12345678** and a 2-digit address (0–99), so the parts are 12, 34, 56, 78:
+There are two kinds of folding. Take the key **12345678** and a 2-digit address (0 to 99), so the parts are 12, 34, 56, 78:
 
 - **Fold-shifting:** add the parts as they are. $12 + 34 + 56 + 78 = 180$, and $180 \bmod 100 = 80$.
 - **Fold-boundary:** first reverse the **outer** parts: 21, 34, 56, 87. Then $21 + 34 + 56 + 87 = 198$, and $198 \bmod 100 = 98$.
@@ -116,7 +115,7 @@ Try any key with every method at once:
 
 ## Amortized analysis
 
-A hash table can stay fast only if it grows when it fills up, and growing means copying every item into a bigger table. **Amortized analysis** handles data structures where an *occasional* operation is very slow, but most operations are fast. We analyze a whole **sequence** of $n$ operations and bound the worst-case total cost, giving a tight worst-case cost per operation on average over the sequence.
+A hash table can stay fast only if it grows when it fills up, and growing means copying every item into a bigger table. **Amortized analysis** handles data structures where an *occasional* operation is very slow, while most operations are fast. We bound the worst-case total cost of any **sequence** of $n$ operations, then divide by $n$ to get the worst-case cost per operation across the sequence.
 
 The idea is that a data structure shouldn't be called "costly" just because of one rare, expensive operation.
 
@@ -134,7 +133,7 @@ There are three common ways to argue amortized cost:
 
 How big should a hash table be? There's a **trade-off**. A big table makes searching fast but uses lots of memory. A small table saves memory but fills up.
 
-The solution is to treat the backing array like a **[dynamic array](/courses/data-structures/dynamic-arrays#the-idea-leave-room-and-grow-by-a-lot)** and grow the table whenever it becomes full (for a hash table, moving items into a larger table also recomputes their hashes, called **rehashing**, covered in the next lesson):
+The solution is to treat the backing array like a **[dynamic array](/courses/data-structures/dynamic-arrays#the-idea-leave-room-and-grow-by-a-lot)** and grow the table whenever it becomes full (for a hash table, moving items into a larger table also recomputes their hashes, called **rehashing**, [covered in the next lesson](/courses/advanced-algorithms/collision-resolution#rehashing)):
 
 1. Allocate memory for a **larger** table, typically **twice** the old size.
 2. **Copy** (or rehash) the contents of the old table into the new one.
@@ -144,7 +143,7 @@ If there's space left, insert the new item into a free slot.
 
 **What is the time complexity of $n$ insertions?**
 
-A quick analysis says any single insertion can cost $O(n)$ when it triggers a copy. Multiplying $n$ insertions by $O(n)$ each gives $O(n^2)$. **But that's far too pessimistic.** The expensive copies are rare.
+A quick analysis says any single insertion can cost $O(n)$ when it triggers a copy. Multiplying $n$ insertions by $O(n)$ each gives $O(n^2)$, which overcounts because the expensive copies are rare.
 
 ### The aggregate method
 
@@ -186,7 +185,7 @@ The copies form a **geometric series** $1 + 2 + 4 + \dots$ whose largest term is
 
 When the table doubles from size $m$ to $2m$ (for $m \ge 2$), the $m/2$ items inserted since the last doubling have each saved \$2. That's \$$m$, exactly enough to copy all $m$ items. (For the very first doubling at $m = 1$, that 1 item saved \$2, which pays the \$1 copy with \$1 to spare.)
 
-**Key invariant:** the bank balance **never drops below 0**. So the sum of the amortized costs ($3n$) is an upper bound on the sum of the true costs. The green bars in the chart above show the balance.
+The invariant is that the bank balance **never drops below 0**. So the sum of the amortized costs ($3n$) is an upper bound on the sum of the true costs. The green bars in the chart above show the balance.
 
 ### The potential method
 
@@ -245,11 +244,11 @@ So $n$ insertions cost less than $3n$ in total, and each one costs **$O(1)$ amor
       options: [
         { id: "a", text: "A structure that maps values to keys" },
         { id: "b", text: "A structure that maps keys to values" },
-        { id: "c", text: "A structure used for storage" },
-        { id: "d", text: "A structure used to implement stacks and queues" },
+        { id: "c", text: "A structure that keeps keys in sorted order" },
+        { id: "d", text: "A structure used for stacks and queues" },
       ],
       correctOptionId: "b",
-      explanation: "You give it a key and it finds the value stored with that key, in O(1) time on average. It doesn't map values back to keys, and it doesn't maintain LIFO/FIFO order like stacks and queues.",
+      explanation: "You give a hash table a key and it computes the slot for its value in O(1) time on average. It does not map values back to keys, maintain sorted order like a BST, or enforce LIFO/FIFO order like stacks and queues.",
     },
     {
       id: "f2",
@@ -268,12 +267,12 @@ So $n$ insertions cost less than $3n$ in total, and each one costs **$O(1)$ amor
       prompt: "(Final, undated) What is the hash function in the division method?",
       options: [
         { id: "a", text: "h(k) = k / m" },
-        { id: "b", text: "h(k) = k mod m" },
-        { id: "c", text: "h(k) = m / k" },
-        { id: "d", text: "h(k) = m mod k" },
+        { id: "b", text: "h(k) = m / k" },
+        { id: "c", text: "h(k) = m mod k" },
+        { id: "d", text: "h(k) = k mod m" },
       ],
-      correctOptionId: "b",
-      explanation: "Divide the key by the table size m and keep the remainder, which is always between 0 and m − 1.",
+      correctOptionId: "d",
+      explanation: "Divide the key by the table size m and keep the remainder, which always lands in 0 to m − 1. Using integer division (k / m) exceeds table bounds, while dividing m by k reverses numerator and denominator.",
     },
     {
       id: "f4",
@@ -285,7 +284,7 @@ So $n$ insertions cost less than $3n$ in total, and each one costs **$O(1)$ amor
         { id: "d", text: "2ᵖ" },
       ],
       correctOptionId: "a",
-      explanation: "A prime shares no factor with patterns in the keys (like all multiples of 10). A power of 2 just keeps the key's lowest bits.",
+      explanation: "A prime shares no factor with common key patterns (such as multiples of 10). An even m collides whenever keys share factor 2, 2ᵖ keeps only the lowest p bits, and 2ᵖ − 1 is often composite (for example 2⁴ − 1 = 15) and still shares factors.",
     },
     {
       id: "f5",
@@ -297,31 +296,31 @@ So $n$ insertions cost less than $3n$ in total, and each one costs **$O(1)$ amor
         { id: "d", text: "17" },
       ],
       correctOptionId: "c",
-      explanation: "172 mod 157 = 172 − 157 = 15 (not 19, 72, or 17).",
+      explanation: "172 mod 157 = 172 − 157 = 15. Options 72 and 17 just copy digits from 172, and 19 comes from a subtraction error.",
     },
     {
       id: "f6",
       prompt: "(Final, undated) In the multiplication method, the table size is m = 2ᵖ. What is the table size when p = 7?",
       options: [
         { id: "a", text: "14" },
-        { id: "b", text: "128" },
-        { id: "c", text: "49" },
-        { id: "d", text: "127" },
+        { id: "b", text: "49" },
+        { id: "c", text: "127" },
+        { id: "d", text: "128" },
       ],
-      correctOptionId: "b",
-      explanation: "2⁷ = 128. Unlike the division method, the multiplication method works well with a power of 2.",
+      correctOptionId: "d",
+      explanation: "2⁷ = 128, and unlike the division method, multiplication works well with powers of 2. 14 is 2 × 7, 49 is 7², and 127 is 2⁷ − 1.",
     },
     {
       id: "f7",
       prompt: "(Final, undated) What is direct addressing?",
       options: [
-        { id: "a", text: "A distinct array position for every possible key" },
-        { id: "b", text: "Fewer array positions than keys" },
-        { id: "c", text: "Fewer keys than array positions" },
-        { id: "d", text: "The same array position for all keys" },
+        { id: "a", text: "One slot per possible key" },
+        { id: "b", text: "Fewer slots than keys" },
+        { id: "c", text: "Fewer keys than slots" },
+        { id: "d", text: "All keys share one slot" },
       ],
       correctOptionId: "a",
-      explanation: "h(K) = K: the key is the address. That gives O(1) operations but needs a slot for every possible key.",
+      explanation: "h(K) = K: every possible key has its own dedicated slot in the array. Having fewer slots than keys forces collisions, having extra empty slots happens in ordinary hash tables too, and putting all keys in one slot defeats indexing.",
     },
     {
       id: "f8",
@@ -333,19 +332,19 @@ So $n$ insertions cost less than $3n$ in total, and each one costs **$O(1)$ amor
         { id: "d", text: "O(1)" },
       ],
       correctOptionId: "d",
-      explanation: "The key itself is the index, so one array access answers the question.",
+      explanation: "The key itself is the index, so one array lookup answers the query in O(1). Linear scans take O(n), balanced trees take O(log n), and comparison sorting takes O(n log n).",
     },
     {
       id: "f9",
       prompt: "(Final 2026) What is hashing mainly used for?",
       options: [
         { id: "a", text: "Sorting data" },
-        { id: "b", text: "Searching data efficiently" },
-        { id: "c", text: "Compressing data" },
+        { id: "b", text: "Compressing data" },
+        { id: "c", text: "Searching data efficiently" },
         { id: "d", text: "Encrypting data" },
       ],
-      correctOptionId: "b",
-      explanation: "Hash tables give O(1) average-time insert, delete and lookup. They don't keep keys in order, so they don't help with sorting.",
+      correctOptionId: "c",
+      explanation: "Hash tables give O(1) average-time insert, delete, and lookup. They do not keep keys sorted, shrink data like compression, or protect secrets like reversible encryption.",
     },
   ]}
 />

@@ -10,16 +10,13 @@ Merge sort achieves $O(n \lg n)$ in the worst case, and randomized quicksort ach
 
 Every sorting algorithm we've seen so far is a **comparison sort**: the only way it learns about the order of the elements is by **comparing** two of them. [Insertion sort](/courses/advanced-algorithms/analysis-of-algorithms#insertion-sort), [merge sort](/courses/advanced-algorithms/analysis-of-algorithms#merge-sort-recursion-first) and [quicksort](/courses/advanced-algorithms/quicksort#divide-and-conquer) all work this way (and so does [heapsort](/courses/data-structures/heaps), which sorts using a binary heap).
 
-The best worst-case running time we've seen is $O(n \lg n)$. **Is $O(n \lg n)$ the best we can do?** This lesson answers in two parts:
-
-1. **Yes**, for comparison sorts. We'll prove that *no* comparison sort can beat $n \lg n$, using **decision trees**.
-2. **No**, if we're allowed to do more than compare. **Counting sort** and **radix sort** sort in linear time.
+The best worst-case running time we've seen is $O(n \lg n)$. Is $O(n \lg n)$ the best we can do? **Yes**, if the algorithm learns order only by comparing pairs, which we prove with **decision trees**. **No**, if an algorithm reads key values directly instead of comparing elements, as **counting sort** and **radix sort** do in linear time.
 
 ## Decision trees
 
-A decision tree draws every comparison an algorithm *could* make.
+A **decision tree** draws every comparison an algorithm *could* make.
 
-- Each **internal node** is labelled $i{:}j$ for $i, j \in \{1, 2, \dots, n\}$, meaning "compare $a_i$ with $a_j$".
+- Each **internal node** is labeled $i{:}j$ for $i, j \in \{1, 2, \dots, n\}$, meaning "compare $a_i$ with $a_j$".
 - The **left** subtree shows the comparisons that come next if $a_i \le a_j$.
 - The **right** subtree shows the comparisons that come next if $a_i \ge a_j$.
 - Each **leaf** holds a [permutation](/courses/discrete-mathematics/permutations-and-combinations#permutations) $\langle \pi(1), \pi(2), \dots, \pi(n) \rangle$, meaning the ordering $a_{\pi(1)} \le a_{\pi(2)} \le \dots \le a_{\pi(n)}$ has been established.
@@ -40,7 +37,7 @@ A decision tree can model the execution of **any** comparison sort:
 
 ### The lower bound
 
-<Callout tone="violet" label="Theorem">
+<Callout tone="sky" label="Theorem">
 **Sorting lower bound.** Any decision tree that can sort $n$ elements must have height $\Omega(n \lg n)$.
 </Callout>
 
@@ -58,8 +55,13 @@ $$
 
 ∎
 
-<Callout tone="mint" label="Corollary">
+<Callout tone="sky" label="Corollary">
 **Heapsort and merge sort are asymptotically optimal** comparison sorting algorithms. No comparison sort can do better than $n \lg n$ in the worst case, and they achieve it.
+</Callout>
+
+<Callout tone="orange" label="Two usual slips with the lower bound">
+- **Forgetting $n!$ leaves.** Writing "$n$ leaves gives $h \ge \lg n$" confuses finding one element with ordering all $n$ elements. An algorithm must distinguish all $n!$ permutations.
+- **Applying it to non-comparison sorts.** The $\Omega(n \lg n)$ barrier holds only when each step is a yes/no comparison between keys. Algorithms that inspect digits or array indexes directly can run faster.
 </Callout>
 
 For example, sorting 3 numbers needs at least $\lceil \lg 3! \rceil = \lceil \lg 6 \rceil = 3$ comparisons in the worst case, which is exactly the height of the tree above. Sorting 10 numbers needs at least $\lceil \lg 3{,}628{,}800 \rceil = 22$.
@@ -70,7 +72,7 @@ To beat $n \lg n$, we need to stop comparing elements against each other.
 
 ### Counting sort
 
-**Counting sort makes no comparisons between elements.** It uses the keys directly as **array indexes**.
+**Counting sort** makes no comparisons between elements. It uses the keys directly as **array indexes**.
 
 - **Input:** $A[1 \dots n]$, where every $A[j] \in \{1, 2, \dots, k\}$ (or $0$ to $k - 1$ using 0-based counters `C[0..k-1]`).
 - **Output:** $B[1 \dots n]$, sorted.
@@ -142,7 +144,7 @@ Counting sort needs the keys to be small integers. If $k$ is huge, say keys up t
 
 ### Stable sorting
 
-Counting sort is a **stable** sort: it keeps the input order among equal elements. That's why loop 4 runs from right to left. The *last* 3 in $A$ goes to the *last* slot for 3s.
+Counting sort is a **[stable](/courses/algorithm-design-and-analysis/selection-and-bubble-sort#stability)** sort: it keeps the input order among equal elements. That's why loop 4 runs from right to left. The *last* 3 in $A$ goes to the *last* slot for 3s.
 
 **Exercise:** what other sorts have this property? (Think about insertion sort, merge sort and quicksort from the earlier lessons.)
 
@@ -157,10 +159,7 @@ Counting sort is a **stable** sort: it keeps the input order among equal element
 
 ## Radix sort
 
-- **Origin:** Herman Hollerith's card-sorting machine for the 1890 U.S. Census. (See the appendix.)
-- It's a **digit-by-digit** sort.
-- Hollerith's original (bad) idea was to sort on the **most**-significant digit first.
-- The good idea is to sort on the **least**-significant digit first, using an auxiliary **stable** sort.
+**Radix sort** sorts integers or fixed-length strings digit by digit, using an auxiliary **stable** sort on each column. It grew out of Herman Hollerith's card-sorting machines for the 1890 U.S. Census. Sorting on the **most**-significant digit first forces you to keep every bucket isolated; sorting on the **least**-significant digit first keeps the whole deck in one pile.
 
 Why is most-significant-first bad? Sorting on the first digit splits the cards into 10 piles, and each pile must then be sorted on its own, **without mixing it with the others**. Each of those splits into 10 more, so a 3-digit sort needs up to $10 + 100 + 1000$ separate piles to keep track of. Least-significant-first keeps the whole deck as **one** pile: each pass deals it into 10 bins and stacks them back up in order. Stability is what makes that safe.
 
@@ -182,10 +181,10 @@ Look at the tens pass: 720 and 329 both have tens digit 2, and 720 stays first b
 
 ### Correctness of radix sort
 
-**Induction on the digit position.** Assume the numbers are already sorted by their low-order $t - 1$ digits. Now sort them on digit $t$:
+**[Induction](/courses/discrete-mathematics/induction#the-domino-idea) on the digit position.** Assume the numbers are already sorted by their low-order $t - 1$ digits. Now sort them on digit $t$:
 
 - Two numbers that **differ in digit $t$** end up in the right order, because the sort just put them in order by that digit.
-- Two numbers that are **equal in digit $t$** are kept in the same order as the input, because the sort is *stable*. And by the hypothesis, that input order is already correct for the low $t - 1$ digits. ⇒ correct order.
+- Two numbers that are **equal in digit $t$** are kept in the same order as the input, because the sort is *stable*. By the hypothesis, that input order is already correct for the low $t - 1$ digits, so the list is now ordered across all $t$ low digits.
 
 Stability is required. With an unstable sort per digit, each pass would scramble the work of the passes before it.
 
@@ -209,22 +208,19 @@ $$
 
 ### Choosing $r$
 
-You can minimise $T(n, b)$ with calculus, or simply pick $r$ as large as possible without letting $2^r$ outgrow $n$. **Choosing $r = \lfloor \lg n \rfloor$** keeps $2^r \le n$, so
+You can minimize $T(n, b)$ with calculus, or just pick $r$ as large as possible without letting $2^r$ outgrow $n$. **Choosing $r = \lfloor \lg n \rfloor$** keeps $2^r \le n$, so
 
 $$
 T(n, b) = \Theta\!\left(\frac{b}{\lg n}(n + n)\right) = \Theta\!\left(\frac{bn}{\lg n}\right)
 $$
 
-In general, if you sort $n$ numbers of $d$ digits in base $k$ (each digit in $0 \dots k - 1$) using counting sort per digit, the $d$ passes take $\Theta(d(n + k))$. For numbers in the range $0$ to $n^d - 1$, we have $b = d \lg n$, so **radix sort runs in $\Theta(dn)$ time**. When $d$ is a constant, that's linear.
+In general, if you sort $n$ numbers of $d$ digits in base $k$ (each digit in $0 \dots k - 1$) using counting sort per digit, the $d$ passes take $\Theta(d(n + k))$. For $b$-bit numbers in the range $0$ to $n^d - 1$, we have $b = d \lg n$; picking $r = \lfloor \lg n \rfloor$ bits per digit makes $k = 2^r \le n$ with $\lceil b/r \rceil = \Theta(d)$ passes, so **radix sort runs in $\Theta(dn)$ time**. When $d$ is a constant, that's linear.
 
-## Conclusions
+<Callout tone="mint" label="What you now have">
+Comparison sorts cannot beat $\Omega(n \lg n)$ in the worst case because any decision tree needs at least $n!$ leaves. Non-comparison sorts bypass that limit by indexing directly into key buckets, reaching linear time when the key range or digit count stays small.
+</Callout>
 
-In practice, radix sort is **fast for large inputs**, and simple to code and maintain.
-
-- Example (32-bit numbers): when sorting $n \ge 2000$ numbers, $\lceil \lg 2000 \rceil = 11$, so splitting 32 bits into 11-bit digits needs **at most $\lceil 32 / 11 \rceil = 3$ passes**.
-- Merge sort and quicksort need at least $\lceil \lg 2000 \rceil = 11$ passes.
-
-**Downside:** unlike quicksort, radix sort has little **locality of reference** (it jumps all over memory when distributing into buckets). So a well-tuned quicksort does better on modern processors, which have steep memory hierarchies: fast caches, slow RAM.
+For 32-bit integers with $n \ge 2000$ items, picking 11-bit digits ($2^{11} = 2048 \approx n$, $\lceil \lg 2000 \rceil = 11$) needs **at most $\lceil 32 / 11 \rceil = 3$ passes**, whereas merge sort needs $\lceil \lg 2000 \rceil = 11$ merge levels (and quicksort around 11 or more recursion levels). Unlike quicksort, however, radix sort jumps across memory when scattering keys into buckets, so it has poor **locality of reference** on modern processors with fast [caches](/courses/computer-organization/memory-hierarchy) and slow RAM.
 
 <ApplicationsGrid>
   <PracticalApplication title="Sorting on GPUs" tool="CUDA · CUB">
@@ -237,32 +233,17 @@ In practice, radix sort is **fast for large inputs**, and simple to code and mai
 
 ## Appendix: punched cards
 
-**Herman Hollerith (1860–1929).**
+Herman Hollerith (1860 to 1929) built punched-card tabulating machines after the 1880 U.S. Census took almost 10 years to process. His card sorters let the 1890 census total be reported in 6 weeks. He founded the Tabulating Machine Company in 1896, which merged with other companies in 1911 to form the Computing-Tabulating-Recording Company (renamed **International Business Machines**, or IBM, in 1924).
 
-- The 1880 U.S. Census took almost **10 years** to process.
-- Hollerith built a prototype of punched-card technology.
-- His machines, including a "card sorter", let the 1890 census total be reported in **6 weeks**.
-- He founded the Tabulating Machine Company in 1911, which merged with other companies in 1924 to form **International Business Machines** (IBM).
+On a punched card, each hole encodes a value, and the machine plus its human operator acted as the sorting algorithm. An operator placed a card into the press so pins could reach through the holes into mercury-filled cups beneath, closing an electrical circuit and lifting the lid of one **sorting bin**. Dropping the card into that bin and later collecting all cards in bin order performed **one pass of a stable sort**.
 
-**Punched cards:** a punched card is a data record, and a hole is a value. The "algorithm" was the machine plus a human operator.
-
-**Operation of the sorter:**
-
-- An operator puts a card into the press.
-- Pins on the press reach through the punched holes and touch mercury-filled cups beneath the card, closing an electrical circuit.
-- Whenever a particular digit value is punched, the lid of the matching **sorting bin** lifts.
-- The operator drops the card into that bin and closes the lid.
-- When all the cards are processed, the front panel is opened and the cards are collected in bin order. That's **one pass of a stable sort**.
-
-**Origin of radix sort.** Hollerith's 1889 patent describes a **most**-significant-digit-first sort: sort the cards by the first item, then re-sort each group by the second item, and so on. **Least**-significant-digit-first radix sort seems to have been a folk invention by the machine operators. They found an easier way. After each pass, they collected the bins in order and ran the whole deck through again, one column at a time from the right. That was far simpler than juggling lots of separate groups.
-
-**The "modern" IBM card** had one character per column and 80 columns. That is why text windows and terminals traditionally have 80 columns.
+Hollerith's 1889 patent describes a **most**-significant-digit-first sort: sort by the first column, then re-sort each pile separately by the second column. **Least**-significant-digit-first radix sort emerged as an operator trick: collecting the bins in order after each pass and feeding the entire deck back through one column at a time from the right avoided juggling dozens of separate piles. The later 80-column IBM punched card is also why text terminals and editors kept 80 columns as a standard line width.
 
 <LeetCodeProblems
   note="solve them in C++"
   problems={[
     { id: 1122, title: "Relative Sort Array", slug: "relative-sort-array", why: "Values are at most 1000, so count them instead of comparing them." },
-    { id: 164, title: "Maximum Gap", slug: "maximum-gap", why: "The problem asks for linear time. Radix sort, then scan neighbours.", difficulty: "Medium" },
+    { id: 164, title: "Maximum Gap", slug: "maximum-gap", why: "The problem asks for linear time. Radix sort, then scan neighbors.", difficulty: "Medium" },
     { id: 274, title: "H-Index", slug: "h-index", why: "The citation counts are bounded by n, so counting sort gives O(n).", difficulty: "Medium" },
   ]}
 />

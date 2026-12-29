@@ -4,7 +4,7 @@ import { BitPlayground, CountOnes } from "@/components/mdx/AdvancedVisualizers";
 
 # Lab: Bit Manipulation and Binary Files
 
-Most of the time we think in bytes, or in types built from bytes like `int`, `float` and `double`. Tasks like **data compression** (packing values into fewer bits), **XOR encryption**, and **reading or writing binary files** work one level deeper, directly on individual **bits**. Bit operations are fast, close to the hardware, and can speed up an algorithm noticeably.
+Most code works in bytes or wider types like `int` and `double`, yet tasks from packing flags to scrambling packets with XOR and jumping inside binary files operate directly on individual **bits**. Working at the bit level avoids extra memory and runs directly in single CPU instructions.
 
 These operators are the [logic gates](/courses/logic-design/logic-gates) applied to every bit of a number, written in [binary](/courses/logic-design/number-systems#binary-to-decimal).
 
@@ -20,7 +20,7 @@ $$
 20 = (10100)_2 = 1 \cdot 2^4 + 0 \cdot 2^3 + 1 \cdot 2^2 + 0 \cdot 2^1 + 0 \cdot 2^0
 $$
 
-Characters are stored as their ASCII codes, which are integers too, so they're bits as well.
+Characters are stored as their [ASCII](/courses/computer-organization/bits-and-bytes#letters-are-numbers) codes, which are integers too, so they're bits as well.
 
 ### The operators
 
@@ -47,7 +47,7 @@ The lab's examples use $A = 5 = (101)_2$ and $B = 3 = (011)_2$:
 - $A \,\&\, B = (001)_2 = 1$
 - $A \mid B = (111)_2 = 7$
 - $A \oplus B = (110)_2 = 6$
-- $\sim 5 = \sim(101)_2 = (010)_2 = 2$ if you look at just the lowest 3 bits. On a signed 32-bit `int`, flipping all 32 bits gives `-6` in two's complement; the 8-bit playground below flips 8 bits, giving `250`.
+- $\sim 5 = \sim(101)_2 = (010)_2 = 2$ if you look at just the lowest 3 bits. On a signed 32-bit `int`, flipping all 32 bits gives `-6` in [two's complement](/courses/logic-design/binary-arithmetic#3-signed-twos-complement); the 8-bit playground below flips 8 bits, giving `250`.
 
 Shifts:
 
@@ -62,7 +62,7 @@ Try them all:
 
 A normal shift **loses** the bits that fall off the end. A **circular** shift wraps them around to the other side.
 
-**Circular right shift by $d$:** shift right by $d$, shift the original left by (number of bits − $d$), and OR the two results.
+To perform a **circular right shift by $d$**, shift right by $d$, shift the original left by (number of bits − $d$), and OR the two results.
 
 With the 6-bit number $N = (101001)_2$ and $d = 2$:
 
@@ -70,7 +70,7 @@ With the 6-bit number $N = (101001)_2$ and $d = 2$:
 - $N \ll (6 - 2) = N \ll 4 = 010000$ (keeping 6 bits)
 - $001010 \mid 010000 = (011010)_2$
 
-**Circular left shift by $d$:** it's the mirror image.
+A **circular left shift by $d$** is the mirror image:
 
 - $N \ll 2 = 100100$
 - $N \gg (6 - 2) = N \gg 4 = 000010$
@@ -138,7 +138,7 @@ The playground above shows this check for whatever $A$ you type in.
 Use the same trick in a loop: every `n & (n - 1)` clears one 1-bit, so count how many times you can do it before reaching 0.
 
 ```cpp
-int count_one(int n) {
+int count_one(unsigned int n) {
     int count = 0;
     while (n) {
         n = n & (n - 1);
@@ -172,27 +172,16 @@ bool check(int N, int i) {
 - `x | (1 << i)` sets bit $i$.
 - `x & ~(1 << i)` clears bit $i$.
 - `x ^ (1 << i)` toggles bit $i$.
-- `x ^ x == 0` and `x ^ 0 == x`. This is the idea behind XOR encryption: XOR with a key to scramble the data, then XOR with the same key again to get it back.
+- `x ^ x == 0` and `x ^ 0 == x`. This is the idea behind [XOR encryption](/courses/computational-mathematics/stream-ciphers#how-it-works): XOR with a key to scramble the data, then XOR with the same key again to get it back.
 </Callout>
 
 ## Part II: Binary files
 
-A **binary file** is like an array of structures, except it lives on disk instead of in memory. Because it's on disk:
-
-- it can be huge, limited only by your disk space,
-- it's **permanent** and always available,
-- the downside is that disk access is slow.
-
-Binary files give you two capabilities that text files don't:
-
-- **Random access.** You can jump straight to any record, just like indexing an array.
-- **In-place updates.** You can change any record, anywhere in the file, at any time.
-
-They're also usually faster to read and write than text files. A record's bytes are copied straight from memory to disk (and back), with no converting numbers to and from text.
+A **binary file** stores raw bytes on disk in fixed-size **records** (each `struct` written as its raw memory bytes, without converting numbers to decimal text). Because all records have the same byte width, you can jump straight to any record by multiplying its index by the record size, and you can overwrite one record in place without rewriting the rest of the file.
 
 ### Reading a file bit by bit
 
-You can't read a single bit from a file. The smallest unit is one byte (a `char`). In C++, open the file with `<fstream>` in binary mode (`ios::binary | ios::in`) and pull the bits out of each byte with shifts:
+You can't read a single bit from a file. The smallest unit is one byte (a `char`). In C++, pass `ios::binary | ios::in` to `<fstream>` so the stream reads raw bytes instead of translating line endings (`\r\n` to `\n`), then pull the bits out of each byte with shifts:
 
 ```cpp
 ifstream f(inFile, ios::binary | ios::in);
@@ -207,7 +196,7 @@ For `c = 'A' = 65`, this prints `01000001`.
 
 ### Records: `fwrite`, `fread` and `fseek`
 
-The rest of this section switches from C++ streams to C's `<stdio.h>` record functions (`fopen`, `fread`, `fwrite`, `fseek`), since C treats a file as a flat row of bytes and makes fixed-size record jumps explicit. A **file pointer** marks the current position:
+C's `<stdio.h>` record functions (`fopen`, `fread`, `fwrite`, `fseek`) treat a file as a flat row of bytes and make fixed-size record jumps explicit. A **file pointer** marks the current position:
 
 - When you open the file, the pointer is at record 0.
 - A **read** reads the record the pointer is on, then moves the pointer to the next one.
@@ -285,14 +274,9 @@ The three new functions:
   - `SEEK_CUR`: count from the **current** position,
   - `SEEK_END`: count from the **end** (so use a negative offset).
 
-<Callout tone="orange" label="Five common bugs in bit and binary-file code">
-Watch out for these slips when writing the functions above by hand:
-
-- **Right shift direction:** `>>` shifts toward the right and fills with zeros on the **left** (for `unsigned`), dropping the low bits on the right.
-- **Rotating signed ints or shifting by 32:** `rightRotate` and `leftRotate` need `unsigned` (on a negative `int`, `>>` copies the sign bit) and a `d == 0` guard so `32 - d` doesn't shift by 32.
-- **Uninitialized counters:** `count_one` must start with `int count = 0;`, or it adds onto stack garbage.
-- **Missing bit index parameter:** `check(int N, int i)` needs both the value `N` and the bit position `i`.
-- **Opening binary files in text mode:** `fopen("junk", "w")` opens in text mode, which on Windows converts byte 10 (`\n`) into bytes 13 10 (`\r\n`) and breaks record offsets. Use `"wb"`, `"rb"` and `"r+b"`.
+<Callout tone="orange" label="Two traps in bit and binary-file code">
+- **Rotating signed ints or shifting by 32:** `rightRotate`, `leftRotate`, and `count_one` need `unsigned` (on a negative `int`, `>>` copies the sign bit) and a `d == 0` guard so `32 - d` doesn't shift by 32.
+- **Opening binary files in text mode:** `fopen("junk", "w")` opens in text mode, which on Windows converts byte 10 (`\n`) into bytes 13 10 (`\r\n`) and shifts record offsets. Use `"wb"`, `"rb"`, and `"r+b"`.
 </Callout>
 
 <ApplicationsGrid>
@@ -314,6 +298,6 @@ Watch out for these slips when writing the functions above by hand:
   ]}
 />
 
-## Practice from past exams
-
-None of the past midterms or finals has asked about bit manipulation or binary files. The LeetCode problems above are the best practice for this lab.
+<Callout tone="mint" label="What you now have">
+Bitmasks (`&`, `|`, `^`, `~`, shifts) inspect or pack flags inside a single machine word in constant time, and binary record files extend the same byte-level layout to random-access storage on disk.
+</Callout>

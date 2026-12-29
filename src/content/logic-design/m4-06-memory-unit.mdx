@@ -34,8 +34,8 @@ $$
 
 - An address bus of $k$ bits can uniquely address $2^k$ distinct memory words.
 - In the interactive simulation above, $k = 3$ address lines access $2^3 = 8$ words of $n = 4$ bits each, yielding a capacity of $8 \times 4 = 32$ bits.
-- A memory with 10 address lines and 8-bit words holds $2^{10} \times 8 = 1,024 \text{ bytes}$ ($1\text{ KB}$).
-- A 16-bit address bus accesses $2^{16} = 65,536 \text{ words}$ ($64\text{ KB}$).
+- A memory with 10 address lines and 8-bit words holds $2^{10} = 1,024\text{ words}$, or $1,024 \times 8 = 8,192\text{ bits}$ ($1\text{ KB}$).
+- With 8-bit (1-byte) words, a 16-bit address bus accesses $2^{16} = 65,536\text{ bytes}$ ($64\text{ KB}$).
 - The [8086 processor's 20 address lines](/courses/microprocessors/segments-and-addresses) address $2^{20} = 1,048,576 \text{ bytes}$ ($1\text{ MB}$).
 
 ### The True Meaning of "Random Access"
@@ -59,7 +59,7 @@ At the intersection of each word row and bit column sits an elementary 1-bit **B
 
 The binary cell contains three primary functions:
 1. **Bistable Storage:** A cross-coupled latch or flip-flop that stores the bit.
-2. **Select Line ($Sel$):** Driven by the address decoder. When $Sel = 0$, the cell is completely disconnected from internal data buses. When $Sel = 1$, the cell is activated for a read or write operation.
+2. **Select Line ($Sel$):** Driven by the address decoder. When $Sel = 0$, the cell is disconnected from internal data buses. When $Sel = 1$, the cell is activated for a read or write operation.
 3. **Read/Write Control ($R/W'$):**
    - **Write ($R/W' = 0$):** The input steering gate opens, routing the external data input bit $I$ into the latch.
    - **Read ($R/W' = 1$):** The output tri-state buffer is enabled, driving the stored bit onto the internal output bit line.
@@ -99,9 +99,13 @@ For a 1024-word memory ($k = 10$ address lines):
 
 ## Tri-State Logic and Shared System Buses
 
-In a computer, multiple subsystems (RAM, ROM, CPU, disk controllers, network cards) must exchange data over a common set of shared physical wires called the system [data bus](/courses/computer-organization/buses#width-is-everything).
+In a computer, multiple subsystems (RAM, ROM, CPU, disk controllers, network cards) must exchange data over a common set of shared physical wires called the system [data bus](/courses/computer-organization/buses#buses-the-computers-roads).
 
-If two conventional logic gates were connected to the same wire, and one tried to output logic 1 ($+5\text{ V}$) while the other output logic 0 ($0\text{ V}$), a direct low-resistance short circuit would form. The resulting catastrophic current spike (called **bus contention** or a **bus fight**) would overheat and destroy the semiconductor transistors.
+If two conventional logic gates were connected to the same wire, and one tried to output logic 1 ($+5\text{ V}$) while the other output logic 0 ($0\text{ V}$), a low-resistance short circuit would form. The resulting current spike (called **bus contention** or a **bus fight**) would overheat and damage the transistors.
+
+<Callout tone="orange" label="Trap: Bus Contention and Active-LOW Polarity">
+Two chips driving opposite logic values onto the same wire at once create a direct $V_{DD}$-to-GND short. Ensure address decoding activates at most one chip's `/CS` and `/OE` (both active-LOW, active at `0`) at any instant.
+</Callout>
 
 To share a bus safely, circuits use **tri-state buffers** (three-state logic):
 
@@ -111,10 +115,10 @@ To share a bus safely, circuits use **tri-state buffers** (three-state logic):
 | 1 | 1 | 1 | Driven High ($+V_{DD}$) |
 | 0 | $\times$ | $\text{Hi-Z}$ | High-Impedance (Open Circuit / Disconnected) |
 
-A tri-state buffer has three possible electrical output states:
+A tri-state buffer has three electrical output states:
 1. **Logic 0:** Low voltage ($0\text{ V}$).
 2. **Logic 1:** High voltage ($+3.3\text{ V}$ or $+5\text{ V}$).
-3. **High-Impedance ($\text{Hi-Z}$):** The output transistors are completely switched off. The terminal acts as an open circuit (virtual infinite electrical resistance), disconnecting the device from the wire. $\text{Hi-Z}$ is not a third voltage level like 0 V or 2.5 V: it is an electrical disconnection that draws no current and drives no voltage, allowing whichever device is active to dictate the bus voltage without electrical conflict.
+3. **High-Impedance ($\text{Hi-Z}$):** Both output transistors switch off, disconnecting the pin from the wire like an open switch. A $\text{Hi-Z}$ output draws no current and sets no voltage, letting whichever chip is enabled drive the shared bus.
 
 When a memory chip is not actively being read, its internal tri-state output buffers are placed in $\text{Hi-Z}$. This allows other chips to transmit data across the shared wires without interference.
 
@@ -185,18 +189,9 @@ Engineers routinely combine standard commercial memory ICs to build memory modul
     - Address range `0x800` to `0xBFF`: Decoder selects Chip 2 (/CS2 = 0).
     - Address range `0xC00` to `0xFFF`: Decoder selects Chip 3 (/CS3 = 0).
   - All four chips connect their 8 data pins directly to the shared 8-bit system data bus ($D_7 \dots D_0$).
-  - Because only the single selected chip enables its tri-state buffers, **bus contention is completely avoided**.
+  - Because only the selected chip enables its tri-state buffers, **bus contention is prevented**.
 
 <MemoryExpansionLab />
-
-<Callout tone="neon" label="The Complete Computer Hierarchy">
-Every computer processor is built from these building blocks:
-- **ALU:** [Adders](/courses/logic-design/adders) and logic gates performing math.
-- **Registers:** [Flip-flops](/courses/logic-design/flip-flops) and [multiplexers](/courses/logic-design/multiplexers) holding active operands.
-- **Control Unit:** [Counters](/courses/logic-design/counters) and [decoders](/courses/logic-design/comparators-decoders-encoders) stepping through instructions.
-- **Memory:** Binary cells, decoders, and tri-state buses holding programs and data.
-The [Microprocessors course](/courses/microprocessors/inside-the-8086) explores how these units execute real assembly code.
-</Callout>
 
 ## Common exam pitfalls and student mistakes
 
@@ -207,9 +202,7 @@ When working with computer memory systems, students often make these six mistake
 3. **Misinterpreting Active-LOW Control Signal Polarities (/CS, /WE, /OE):** Assuming control inputs are active-HIGH. In real semiconductor memory, /CS (Chip Select), /WE (Write Enable), and /OE (Output Enable) are active-LOW. Leaving /CS tied HIGH (logic 1) places the chip in disabled standby with all outputs clamped in High-Impedance ($\text{Hi-Z}$). Asserting /WE = 0 initiates a Write, whereas /WE = 1 performs a Read.
 4. **Incorrect Address Partitioning in Memory Expansion:** When combining multiple $1\text{K} \times 8$ chips to build a $4\text{K} \times 8$ memory, wiring high-order address bits to individual chips and low-order bits to the bank decoder. The lowest $k_{chip}$ address bits ($A_9 \dots A_0$) must connect in parallel to all chips to address internal words, while the highest remaining address bits ($A_{11}, A_{10}$) drive the bank decoder.
 5. **Overlooking DRAM Refresh and Destructive Read Characteristics:** Assuming Dynamic RAM (DRAM) retains its stored bits indefinitely like Static RAM (SRAM) as long as power is applied. In DRAM, each 1T-1C cell stores charge on a microscopic capacitor that discharges through semiconductor leakage within milliseconds. DRAM requires periodic refresh cycles, and reading a cell discharges the capacitor, requiring immediate automatic restoration (write-back).
-6. **Neglecting External Decoder Propagation Delay in System Access Time:** Assuming the total memory read access time seen by the CPU is simply the chip datasheet access time $t_{AA}$. In modular memory systems, high-order address bits must first propagate through the chip-select decoder ($t_{decoder}$) before the chip is even enabled: the effective system access time is $\max(t_{AA}, t_{decoder} + t_{CO})$.
-
----
+6. **Neglecting External Decoder Propagation Delay in System Access Time:** Assuming the total memory read access time seen by the CPU is simply the chip datasheet address access time $t_{AA}$. In modular memory systems, high-order address bits must first propagate through the chip-select decoder ($t_{decoder}$) before the chip is even enabled: the effective system access time is $\max(t_{AA}, t_{decoder} + t_{CO})$, where $t_{CO}$ is the chip-select access time.
 
 ## Past-Exam Practice
 
@@ -302,7 +295,7 @@ A Static RAM chip datasheet specifies the following read timing characteristics:
    The CPU latches data on the clock edge at the end of the bus cycle. Data must be valid at least $t_{su(CPU)}$ prior to that edge:
    $$T_{cyc} \ge t_{valid} + t_{su(CPU)} = 12\text{ ns} + 2.5\text{ ns} = 14.5\text{ ns}$$
    The maximum safe operating bus frequency is:
-   $$f_{bus(max)} = 1 / (14.5\text{ ns}) \approx 68.96\text{ MHz}$$
+   $$f_{bus(max)} = 1 / (14.5\text{ ns}) \approx 68.97\text{ MHz}$$
 </ModelAnswer>
 
 ### Problem 4: 6-Transistor CMOS SRAM Cell Read/Write Stability and Sizing Ratios
@@ -310,7 +303,7 @@ A Static RAM chip datasheet specifies the following read timing characteristics:
 A standard CMOS Static RAM (SRAM) cell consists of six transistors: two PMOS pull-up transistors ($P_L, P_R$), two NMOS pull-down driver transistors ($N_L, N_R$), and two NMOS access transistors ($A_L, A_R$) connected to complementary bitlines ($BL, \overline{BL}$) and Wordline ($WL$).
 1. Detail the electrical events during a **Read** operation: bitlines precharged to $V_{DD}$, followed by $WL \to 1$. Why does internal storage node $Q$ (holding logic 0) experience a momentary voltage rise ($V_{bump}$)?
 2. To prevent this read voltage bump from exceeding the switching threshold of the opposing inverter and accidentally flipping the stored bit (read disturb), what transistor width-to-length ratio constraint (the **cell ratio** $\beta$) must be enforced between driver $N_L$ and access transistor $A_L$?
-3. Detail the electrical events during a **Write** operation: strong write drivers pull $BL \to 0$ while $WL \to 1$. What transistor sizing ratio (the **pull-up ratio** $\gamma$) between access transistor $A_R$ and PMOS pull-up $P_R$ is required to force a node holding 1 down to 0?
+3. Detail the electrical events during a **Write** operation (overwriting $Q=0, Q'=1$ to $Q=1, Q'=0$): strong write drivers pull $\overline{BL} \to 0$ and drive $BL \to V_{DD}$ while $WL \to 1$. What transistor sizing ratio (the **pull-up ratio** $\gamma$) between PMOS pull-up $P_R$ and access transistor $A_R$ is required to pull $Q'$ down from 1 to 0?
 
 <ModelAnswer>
 1. **Read Operation and Node Voltage Bump ($V_{bump}$):**
@@ -351,7 +344,7 @@ Each row refresh cycle requires $t_{RC} = 45\text{ ns}$ (Row Cycle Time), during
 <ModelAnswer>
 1. **Total Refresh Time per Interval:**
    All 8192 rows must be refreshed within $64\text{ ms}$:
-   $$t_{refresh(total)} = N_{rows} \times t_{RC} = 8192 \times 45\text{ ns} = 368,640\text{ ns} \approx 368.64\ \mu\text{s}$$
+   $$t_{refresh(total)} = N_{rows} \times t_{RC} = 8192 \times 45\text{ ns} = 368,640\text{ ns} = 368.64\ \mu\text{s}$$
 
 2. **Bandwidth Loss Percentage:**
    The total available time window is $64\text{ ms} = 64,000\ \mu\text{s}$:
@@ -360,7 +353,7 @@ Each row refresh cycle requires $t_{RC} = 45\text{ ns}$ (Row Cycle Time), during
 
 3. **Burst Refresh vs Distributed Refresh:**
    - **Burst Refresh:** The memory controller halts all CPU memory access and performs all 8192 row refresh cycles back-to-back in one unbroken block ($368.64\ \mu\text{s}$).
-     - *Disadvantage:* Freezes the CPU for over 360 microseconds, making it completely unsuitable for real-time systems, audio/video streaming, or interrupt-driven computing.
+     - *Disadvantage:* Freezes the CPU for over 360 microseconds, making it unsuitable for real-time systems, audio/video streaming, or interrupt-driven computing.
    - **Distributed Refresh:** The controller spaces the 8192 refresh cycles evenly across the $64\text{ ms}$ window:
      $$T_{interval} = \frac{64\text{ ms}}{8192} = 7.8125\ \mu\text{s}$$
      Every $7.81\ \mu\text{s}$, a timer triggers the refresh of exactly one row ($45\text{ ns}$ interruption).
@@ -380,7 +373,7 @@ The microprocessor bus provides:
 - Active-LOW Read control ($\overline{RD}$)
 - Active-LOW Write control ($\overline{WR}$)
 
-1. Design the address decoding logic that detects the memory board's address space (`0x8000`–`0x8FFF`).
+1. Design the address decoding logic that detects the memory board's address space (`0x8000` to `0x8FFF`).
 2. Derive the Boolean equations for $\overline{OE}$ and $DIR$ of the 74LS245 transceiver.
 3. Explain why bus transceiver disable timing ($t_{disable}$) must be strictly faster than enable timing ($t_{enable}$) to prevent bus contention during bus turnaround.
 
@@ -425,13 +418,13 @@ The microprocessor bus provides:
       id: "mem-p1",
       prompt: "A memory unit is specified as having capacity 64K × 16. How many address lines and data lines does this chip require?",
       options: [
-        { id: "a", text: "16 address lines and 16 data lines" },
-        { id: "b", text: "64 address lines and 16 data lines" },
-        { id: "c", text: "16 address lines and 64 data lines" },
-        { id: "d", text: "12 address lines and 8 data lines" },
+        { id: "a", text: "64 address lines and 16 data lines" },
+        { id: "b", text: "16 address lines and 64 data lines" },
+        { id: "c", text: "12 address lines and 8 data lines" },
+        { id: "d", text: "16 address lines and 16 data lines" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: Capacity is expressed as 2ᵏ words × m bits per word. Here, 64K = 64 × 1024 = 65,536 words = 2¹⁶ words, requiring k = 16 address lines. Each word is 16 bits wide, requiring m = 16 bidirectional data lines. Option (b) confuses the word count (64K) with literal address pin count. Option (c) inverts address and data. Option (d) describes a 4K × 8 memory.",
+      correctOptionId: "d",
+      explanation: "Capacity is written as 2^k words × m bits per word. Here 64K = 64 × 1024 = 65,536 = 2¹⁶ words, needing k = 16 address lines, and each word is 16 bits wide, needing m = 16 data lines. Option (a) mistakes 64K for pin count; option (b) swaps address and data widths; option (c) corresponds to a 4K × 8 chip.",
     },
     {
       id: "mem-p2",
@@ -443,55 +436,55 @@ The microprocessor bus provides:
         { id: "d", text: "24 address lines" },
       ],
       correctOptionId: "c",
-      explanation: "Option (c) is correct: 1 MB = 1024 × 1024 bytes = 1,048,576 bytes = 2²⁰ bytes. Therefore, 20 address lines (A₁₉..A₀) are required (as found in the classic Intel 8086 architecture). Option (a) addresses 1 KB (2¹⁰). Option (b) addresses 64 KB (2¹⁶). Option (d) addresses 16 MB (2²⁴).",
+      explanation: "1 MB = 1024 × 1024 = 1,048,576 = 2²⁰ bytes, so 20 address lines (A₁₉..A₀) are needed (as in the Intel 8086). Option (a) addresses 1 KB (2¹⁰); option (b) addresses 64 KB (2¹⁶); option (d) addresses 16 MB (2²⁴).",
     },
     {
       id: "mem-p3",
-      prompt: "Why is 2D coincident decoding (row and column decoders) universally preferred over 1D linear decoding in semiconductor memory chips?",
+      prompt: "Why is 2D coincident decoding (row and column decoders) preferred over 1D linear decoding in semiconductor memory chips?",
       options: [
-        { id: "a", text: "It reduces the number and fan-in of decoding gates from 2ᵏ gates down to 2 × 2^(k/2) gates, drastically shrinking silicon chip area" },
-        { id: "b", text: "It doubles the operating voltage of the storage capacitors" },
-        { id: "c", text: "It eliminates the need for address pins entirely" },
-        { id: "d", text: "It converts dynamic RAM into static RAM" },
+        { id: "a", text: "It doubles the operating voltage of the storage capacitors" },
+        { id: "b", text: "It reduces the number and fan-in of decoding gates from 2ᵏ gates down to 2 × 2^(k/2) gates, shrinking silicon chip area" },
+        { id: "c", text: "It eliminates the need for address pins" },
+        { id: "d", text: "It turns dynamic RAM into static RAM" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: In a 1D linear array of 4096 words, a 12-to-4096 decoder would require 4096 separate 12-input AND gates, which is physically impossible to route. By arranging the cells into a 64 × 64 2D matrix, we need only one 6-to-64 row decoder (64 gates) and one 6-to-64 column decoder (64 gates), totaling only 128 gates with 6 inputs each. This achieves an enormous 96.9% reduction in decoding silicon area. Option (b), Option (c), and Option (d) are completely false.",
+      correctOptionId: "b",
+      explanation: "For 4096 words (k = 12), 1D decoding needs 4096 twelve-input AND gates, whereas a 64 × 64 2D array needs only two 6-to-64 decoders (128 six-input gates), cutting decoder area and fan-in sharply. Option (a) misstates bitcell voltage; option (c) is false because external chips still pass all k address bits across rows and columns; option (d) is false because array geometry does not change the 1T-1C storage cell.",
     },
     {
       id: "mem-p4",
       prompt: "To construct a 16K × 8 memory using available 16K × 4 memory chips, how are the chips connected?",
       options: [
         { id: "a", text: "Use 2 chips: wire all 14 address lines in parallel to both chips, and concatenate their 4-bit data pins so chip 0 drives D₃..D₀ and chip 1 drives D₇..D₄" },
-        { id: "b", text: "Use 2 chips: connect an address decoder to chip select pins, while sharing the 4 data lines" },
+        { id: "b", text: "Use 2 chips: connect an address decoder to chip select pins while sharing the 4 data lines" },
         { id: "c", text: "Use 4 chips connected in a ring counter topology" },
-        { id: "d", text: "Use 8 chips with serial bit shift registers" },
+        { id: "d", text: "Use 8 chips chained as serial shift registers" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: This is word-length (bit) expansion: the number of words (16K) is already provided by each chip, but word width must expand from 4 bits to 8 bits. Address lines A₁₃..A₀ and control lines (/WE, /CS) are wired in parallel to both chips. Chip 0 supplies the lower nibble (D₃..D₀) and Chip 1 supplies the upper nibble (D₇..D₄). Option (b) describes word-count (capacity) expansion, not word-length expansion. Option (c) and Option (d) are incorrect.",
+      explanation: "Each chip already supplies 16K words (14 address lines), so word width doubles from 4 to 8 bits by connecting A₁₃..A₀, /WE, and /CS in parallel across 2 chips and assigning D₃..D₀ to chip 0 and D₇..D₄ to chip 1. Option (b) describes word-count expansion on a 4-bit bus (giving 32K × 4); option (c) uses a sequencer circuit rather than parallel RAM expansion; option (d) describes serial shifting instead of parallel word access.",
     },
     {
       id: "mem-p5",
       prompt: "To construct a 64K × 8 memory module using four 16K × 8 RAM chips, how are the 16 address lines (A₁₅..A₀) partitioned?",
       options: [
         { id: "a", text: "All 16 address lines connect directly to all four chips" },
-        { id: "b", text: "The lowest 14 address lines (A₁₃..A₀) connect in parallel to all chips, while the highest 2 address lines (A₁₅, A₁₄) drive a 2-to-4 decoder connected to the active-LOW Chip Select (/CS) pins" },
-        { id: "c", text: "The highest 14 lines connect to the chips and the lowest 2 lines drive the decoder" },
-        { id: "d", text: "The address lines are converted to serial data using an LFSR" },
+        { id: "b", text: "The highest 14 lines connect to the chips and the lowest 2 lines drive the decoder" },
+        { id: "c", text: "The address lines are serialized through an LFSR" },
+        { id: "d", text: "The lowest 14 address lines (A₁₃..A₀) connect in parallel to all chips, while the highest 2 address lines (A₁₅, A₁₄) drive a 2-to-4 decoder wired to /CS" },
       ],
-      correctOptionId: "b",
-      explanation: "Option (b) is correct: This is word-count expansion: each chip holds 16K = 2¹⁴ words, requiring 14 address lines (A₁₃..A₀) connected in parallel to all four chips. The total memory is 64K = 2¹⁶ words, requiring 16 lines. The remaining 2 high-order lines (A₁₅, A₁₄) drive a 2-to-4 decoder whose active-LOW outputs select exactly one chip at a time via /CS, keeping the other three chips in high-impedance (Hi-Z) to prevent data bus contention. Option (a) would short the data buses together. Option (c) inverts address hierarchy. Option (d) is nonsensical.",
+      correctOptionId: "d",
+      explanation: "Each 16K = 2¹⁴ chip uses the lowest 14 address lines (A₁₃..A₀) in parallel for internal word lookup, while the upper 2 address lines (A₁₅, A₁₄) feed a 2-to-4 decoder whose active-LOW outputs assert /CS on one chip at a time and hold the other three in Hi-Z. Option (a) would enable all four chips and cause bus contention; option (b) scrambles contiguous blocks; option (c) misidentifies parallel address decoding.",
     },
     {
       id: "mem-p6",
       prompt: "What is the primary architectural difference between Static RAM (SRAM) and Dynamic RAM (DRAM)?",
       options: [
-        { id: "a", text: "SRAM stores bits using a 6-transistor cross-coupled latch (fast, no refresh), while DRAM stores bits as charge on a 1T-1C capacitor (dense, requires periodic refresh)" },
-        { id: "b", text: "DRAM retains data when power is turned off, while SRAM loses data" },
-        { id: "c", text: "SRAM is fabricated from magnetic ferrite cores, while DRAM uses silicon" },
+        { id: "a", text: "DRAM retains data when power is turned off, while SRAM loses data" },
+        { id: "b", text: "SRAM is fabricated from magnetic ferrite cores, while DRAM uses silicon" },
+        { id: "c", text: "SRAM stores bits using a 6-transistor cross-coupled latch (fast, no refresh), while DRAM stores bits as charge on a 1T-1C capacitor (dense, needs periodic refresh)" },
         { id: "d", text: "DRAM cannot be used for computer main memory" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: SRAM uses a 6T bistable multivibrator that holds its state statically as long as power is on, offering low access times (< 1 ns) at the expense of high silicon area (used in L1/L2 caches). DRAM stores charge on a single capacitor with an access transistor (1T-1C), achieving extreme density at lower cost, but the capacitor discharges within milliseconds, requiring periodic refresh cycles and sense-amp restoration. Option (b) is false because both are volatile. Option (c) describes obsolete 1960s core memory. Option (d) is false because DRAM is the primary technology used in modern computer RAM.",
+      correctOptionId: "c",
+      explanation: "SRAM stores each bit in a static 6T cross-coupled latch (fast, low density, used in caches), whereas DRAM stores charge on a tiny 1T-1C capacitor (high density, cheap, leaks charge and requires periodic refresh). Option (a) is false because both SRAM and DRAM are volatile; option (b) refers to 1960s core memory; option (d) is backward because DRAM makes up main system memory.",
     },
     {
       id: "mem-p7",
@@ -503,22 +496,22 @@ The microprocessor bus provides:
         { id: "d", text: "Both /WE = 1 and /OE = 1" },
       ],
       correctOptionId: "b",
-      explanation: "Option (b) is correct: Memory control lines are active-LOW. To read data: /WE must be HIGH (1) to prevent accidental overwriting of stored data, /CS must be LOW (0) to activate the chip, and /OE must be LOW (0) to turn on the internal tri-state output buffers and drive data onto the system bus. Option (a) initiates a Write operation. Option (c) causes conflicting read/write commands. Option (d) leaves the data bus in High-Impedance (Hi-Z).",
+      explanation: "Control lines are active-LOW. Reading requires /WE = 1 (write disabled), /CS = 0 (chip selected), and /OE = 0 (tri-state drivers enabled onto the bus). Option (a) triggers a Write cycle; option (c) asserts conflicting write and output-drive commands; option (d) leaves the outputs disabled in Hi-Z.",
     },
     {
       id: "mem-p8",
-      prompt: "What is 'Address Access Time' (t_AA) in a Static RAM read timing cycle?",
+      prompt: "What is Address Access Time (t_AA) in a Static RAM read timing cycle?",
       options: [
-        { id: "a", text: "The time elapsed between the presentation of a stable address on the address bus and the appearance of valid data on the data bus" },
+        { id: "a", text: "The time elapsed between stable addresses appearing on the address bus and valid data appearing on the data bus" },
         { id: "b", text: "The time required to write a bit into a 6T SRAM cell" },
-        { id: "c", text: "The duration the power supply must be connected before the chip turns on" },
-        { id: "d", text: "The time the data bus remains in High-Impedance after /CS is deasserted" },
+        { id: "c", text: "The duration the power supply must settle before the chip turns on" },
+        { id: "d", text: "The time the data bus remains driven after /CS is deasserted" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: Address Access Time (t_AA) is the worst-case internal propagation delay through the row/column decoders, wordlines, bitlines, and sense amplifiers: the delay from when address lines first become valid until valid output data is available on the data pins. Option (b) is the write cycle time. Option (c) is power-on reset time. Option (d) is output disable time (t_dis).",
+      explanation: "Address Access Time (t_AA) measures the worst-case delay from stable address inputs through the decoders, wordlines, bitlines, and sense amplifiers until valid output data reaches the pins. Option (b) is write cycle time; option (c) is power-up time; option (d) is output disable time (t_dis).",
     },
   ]}
 />
 
----
+Together, these components map directly onto a computer's processor architecture: [adders](/courses/logic-design/adders) form the ALU, [flip-flops](/courses/logic-design/flip-flops) and [multiplexers](/courses/logic-design/multiplexers) form registers, [counters](/courses/logic-design/counters) and [decoders](/courses/logic-design/comparators-decoders-encoders) drive control, and RAM holds instructions and data. Next, the [Microprocessors course](/courses/microprocessors/inside-the-8086) shows how real machine instructions run across this hardware.
 

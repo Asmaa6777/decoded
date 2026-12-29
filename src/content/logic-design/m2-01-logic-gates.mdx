@@ -4,15 +4,15 @@ import { CmosSwitchVisualizer, PropagationDelayLab, TimingDiagram } from "@/comp
 
 # Logic Gates
 
-A **logic gate** is the basic building block of digital circuits. It takes one or more binary inputs, represented by electric voltages, and produces a single binary output according to a Boolean **switching function** $f: \{0, 1\}^n \to \{0, 1\}$. Every digital system, from a microwave timer to a 64-bit multi-core processor, is built by connecting millions or billions of these gates.
+Suppose a microwave controller must turn the magnetron on only when the door switch is closed, the timer is non-zero, and the start button was pressed. Inside the chip, all three conditions are just high or low voltages on wires. A **logic gate** turns one or more input voltages into a single output voltage according to a Boolean **switching function**, $f: \{0, 1\}^n \to \{0, 1\}$ (taking $n$ binary inputs and outputting one `0` or `1`). Every digital system, from a microwave timer to a 64-bit multi-core processor, is built by connecting millions or billions of these gates.
 
-At the circuit level, gates are built from semiconductor switches called **MOSFETs** (Metal-Oxide-Semiconductor Field-Effect Transistors). Just as [transistors](/courses/computer-organization/whats-inside#the-idea-that-makes-it-all-work) act as voltage-controlled switches in a computer's microarchitecture, each MOSFET has four physical terminals: the **gate** (control input), the **source**, the **drain**, and the **substrate** (body). The voltage applied across the gate terminal creates an electric field that opens or closes a conductive channel between the drain and source. In digital integrated circuits, the substrate is internally connected to the supply rails (to ground $V_{SS}$ for nMOS, and to positive supply $V_{DD}$ for pMOS). Because the substrate is already biased to keep internal diodes reverse-biased, digital circuit schematics omit the substrate terminal and treat MOSFETs as three-terminal voltage-controlled switches.
+At the circuit level, gates are built from [voltage-controlled semiconductor switches](/courses/logic-design/voltage-current-and-switches#from-a-wall-switch-to-a-transistor) called **MOSFETs** (Metal-Oxide-Semiconductor Field-Effect Transistors). Just as [transistors](/courses/computer-organization/whats-inside#the-idea-that-makes-it-all-work) act as switches in a CPU, each MOSFET has four physical terminals: the **gate** (control input), the **source**, the **drain**, and the **substrate** (body). The gate voltage opens or closes a conducting path between drain and source. Because the chip's internal substrate is already connected to the power rails ($V_{SS}$ for nMOS, $V_{DD}$ for pMOS) so no stray current leaks through it, digital schematics omit the substrate terminal and draw MOSFETs as three-terminal switches.
 
-In **CMOS** (Complementary Metal-Oxide-Semiconductor) technology, gates use matched pairs of n-channel (nMOS) and p-channel (pMOS) transistors organized into two complementary networks:
-- **nMOS transistors (Pull-Down Network, PDN):** Conduct electricity between drain and source when their gate terminal receives a high voltage (logic 1, near $V_{DD}$). When driven with a low voltage (logic 0), they turn off. The PDN connects the output node to ground ($V_{SS} = 0\,\text{V}$).
-- **pMOS transistors (Pull-Up Network, PUN):** Conduct electricity when their gate terminal receives a low voltage (logic 0, near $V_{SS}$). When driven with a high voltage (logic 1), they turn off. The PUN connects the positive power rail ($V_{DD}$) to the output node.
+In **CMOS** (Complementary Metal-Oxide-Semiconductor) technology, gates pair n-channel (nMOS) and p-channel (pMOS) transistors into two complementary networks:
+- **nMOS transistors (Pull-Down Network, PDN):** Conduct between drain and source when their gate receives a high voltage (logic 1, near $V_{DD}$), and turn off at logic 0. The PDN connects the output node to ground ($V_{SS} = 0\,\text{V}$).
+- **pMOS transistors (Pull-Up Network, PUN):** Conduct when their gate receives a low voltage (logic 0, near $V_{SS}$), and turn off at logic 1. The PUN connects the positive power rail ($V_{DD}$) to the output node.
 
-Because the nMOS and pMOS networks are duals of each other, in steady state exactly one network is ON while the other is OFF. This complementary switching keeps the output connected to either $V_{DD}$ or $V_{SS}$, but never both at once. If both networks turned on at the same time, such as during slow voltage transitions, a direct path from power to ground would form. That causes a brief current spike called **shoot-through current**. When idle, CMOS circuits draw almost no static DC power.
+Because the nMOS and pMOS networks are duals of each other, in steady state one network is ON while the other is OFF. That keeps the output connected to $V_{DD}$ or $V_{SS}$, never both at once. If both networks turned on together during a slow input transition or an input stuck in the [forbidden region](/courses/logic-design/signals#the-forbidden-region-and-shoot-through-current), a direct path from power to ground would cause [**shoot-through current**](/courses/logic-design/signals#the-forbidden-region-and-shoot-through-current). When idle, CMOS circuits draw almost no static DC power.
 
 Test the complementary switching of pMOS and nMOS networks below, and see what happens when inputs linger at intermediate voltages:
 
@@ -28,16 +28,16 @@ Digital systems rely on eight basic gate types, which directly implement the fun
 
 | Gate | Graphic Symbol | IEEE Rectangular Symbol | Boolean Expression | Output is 1 when |
 |---|---|---|---|---|
-| **NOT** (Inverter) | Triangle with bubble | `1` with right bubble | $Y = A'$ or $\overline{A}$ | Input $A = 0$ |
+| **NOT** (Inverter) | Triangle with bubble | `1` with output bubble | $Y = A'$ or $\overline{A}$ | Input $A = 0$ |
 | **Buffer** | Triangle | `1` | $Y = A$ | Input $A = 1$ |
 | **AND** | Flat back, round front | `&` | $Y = AB$ or $A \cdot B$ | All inputs are 1 |
 | **OR** | Curved back, pointed front | `≥1` | $Y = A + B$ | At least one input is 1 |
-| **NAND** | AND with inversion bubble | `&` with right bubble | $Y = (AB)'$ | Not all inputs are 1 |
-| **NOR** | OR with inversion bubble | `≥1` with right bubble | $Y = (A + B)'$ | All inputs are 0 |
+| **NAND** | AND with inversion bubble | `&` with output bubble | $Y = (AB)'$ | Not all inputs are 1 |
+| **NOR** | OR with inversion bubble | `≥1` with output bubble | $Y = (A + B)'$ | All inputs are 0 |
 | **XOR** | Double-curved back, pointed | `=1` | $Y = A \oplus B = A'B + AB'$ | Exactly one input is 1 (inputs differ) |
-| **XNOR** | XOR with inversion bubble | `=1` with right bubble | $Y = (A \oplus B)' = AB + A'B'$ | Inputs are equal |
+| **XNOR** | XOR with inversion bubble | `=1` with output bubble | $Y = (A \oplus B)' = AB + A'B'$ | Inputs are equal |
 
-The IEEE Std 91 rectangular symbols use qualifying labels that describe the gate's condition in plain logic: `&` indicates all inputs must be 1 (AND); `≥1` indicates at least one input must be 1 (inclusive OR); `=1` indicates exactly one input must be 1 (exclusive OR); and `1` indicates a single-input identity buffer or inverter. A small circle or right bubble marks inversion.
+The IEEE Std 91 rectangular symbols use qualifying labels that describe the gate's condition in plain logic: `&` indicates all inputs must be 1 (AND); `≥1` indicates at least one input must be 1 (inclusive OR); `=1` indicates exactly one input must be 1 (exclusive OR); and `1` indicates a single-input identity buffer or inverter. A small circle (inversion bubble) on the output marks negation.
 
 ### NOT gate (Inverter) and Buffer
 
@@ -50,14 +50,11 @@ The **NOT gate** (or inverter) performs logical negation. It changes a 0 into a 
 
 The triangular body of the symbol represents a generic amplifier. The small circle, called the **inversion bubble**, marks logical inversion.
 
-A **buffer** passes its input through unchanged ($Y = A$). Even without a logic transformation, buffers solve physical problems:
-1. **Signal restoration:** As signals travel across circuit board traces or long on-chip wires, resistance and capacitance round off transition edges. Buffers sharpen these slow edges back into square digital pulses.
-2. **Fan-out amplification:** A single gate output has finite current-driving capacity. A buffer acts as a current amplifier, enabling one output signal to drive dozens of downstream gate inputs.
-3. **Delay insertion:** In high-speed sequential circuits, buffers are inserted into clock and data lines to balance arrival times and prevent hold-time violations.
+A **buffer** passes its input through unchanged ($Y = A$) to solve physical circuit problems. Across long wires, resistance and stray capacitance round off edges, so buffers sharpen them back into clean pulses. A buffer also acts as a current amplifier so one output can drive many downstream gate inputs (**fan-out**), and buffers can add small, controlled delays in clock and data paths to prevent [hold-time violations](/courses/logic-design/flip-flops#2-hold-time-constraint-the-race-condition).
 
 ### AND and OR gates
 
-The **AND gate** outputs 1 only when every input is 1. If any input is 0, the output is forced to 0:
+The **AND gate** outputs 1 only when every input is 1, and 0 if any input is 0. It also works as an enable gate (digital door): when control is 1, data passes ($Y = A \cdot 1 = A$); when control is 0, the output stays low ($Y = A \cdot 0 = 0$), gating data inside [latches](/courses/logic-design/d-latch-and-clock), [registers](/courses/logic-design/registers), and [multiplexers](/courses/logic-design/multiplexers).
 
 | $A$ | $B$ | $Y = AB$ |
 |:---:|:---:|:---:|
@@ -112,38 +109,20 @@ The **XOR gate** (Exclusive-OR) outputs 1 if its two inputs have different logic
 | 1 | 0 | 1 |
 | 1 | 1 | 0 |
 
-Algebraically, $A \oplus B = A'B + AB'$. XOR acts as:
-1. **Modulo-2 adder:** Adding two single-bit binary numbers without carry: $0+0=0$, $0+1=1$, $1+0=1$, and $1+1=0$ (the sum bit in binary [adders](/courses/logic-design/adders)).
-2. **Controllable inverter:**
-   - $A \oplus 0 = A$ (buffer mode)
-   - $A \oplus 1 = A'$ (invert mode)
-3. **Parity checker:** For three or more inputs, $A \oplus B \oplus C$ is an **odd function**; it outputs 1 whenever an odd number of inputs are 1. This property is used for [parity generation and checking](/courses/logic-design/codes-and-floating-point#parity-bits-for-error-detection).
+Algebraically, $A \oplus B = A'B + AB'$. XOR does three jobs in hardware:
+1. **Modulo-2 adder:** Adds two bits without carry ($0+0=0$, $0+1=1$, $1+0=1$, $1+1=0$, the remainder mod 2), forming the sum bit of binary [adders](/courses/logic-design/adders).
+2. **Controllable inverter:** $A \oplus 0 = A$ (buffer) and $A \oplus 1 = A'$ (invert), used in adder-subtractors.
+3. **Parity checker:** For three or more inputs, $A \oplus B \oplus C$ is an **odd function** that outputs 1 whenever an odd number of inputs are 1, which powers [parity generation and checking](/courses/logic-design/codes-and-floating-point#parity-bits-for-error-detection).
 
-The **XNOR gate** (Exclusive-NOR or equivalence gate) is the complement of XOR: $Y = (A \oplus B)' = AB + A'B'$. Its output is 1 when both inputs are equal ($A = B$). XNOR forms the core of digital [comparators](/courses/logic-design/comparators-decoders-encoders).
+<Callout tone="orange" label="Mistake students make">
+**Thinking a 3-input XOR outputs 1 only when exactly one input is 1.** Multi-input XOR evaluates modulo-2 addition: $(1 \oplus 1) \oplus 1 = 0 \oplus 1 = 1$. It is an odd-parity function, outputting 1 whenever an odd number of inputs are 1.
+</Callout>
 
-## What each one is good for
-
-Every gate type has specialized roles in digital systems:
-
-**AND** works as an enable gate or digital door. Treat one input as data and the other as control. With the control at 1, the data passes through ($Y = A \cdot 1 = A$). With control at 0, the output stays low ($Y = A \cdot 0 = 0$). This gating technique controls data flow in [latches and registers](/courses/logic-design/d-latch-and-clock) and [multiplexers](/courses/logic-design/multiplexers).
-
-**XOR** acts as a controllable inverter and modulo-2 adder: $A \oplus 0 = A$ and $A \oplus 1 = A'$. XORing bits adds two binary digits without carry, forming the sum bit of an [adder](/courses/logic-design/adders). In parity trees, cascading XOR gates generates and verifies error-detecting codes.
-
-**XNOR** tests whether two bits match ($Y = 1$ when $A = B$). Digital [comparators](/courses/logic-design/comparators-decoders-encoders) use XNOR gates to compare multi-bit register values.
-
-**Buffers** perform no logical transformation ($Y = A$). They restore degraded voltage levels, drive high-capacitance bus lines, boost fan-out, and insert controlled propagation delay.
-
-A row of inverters is also all it takes to form a [1's complement](/courses/logic-design/binary-arithmetic): one inverter per bit.
+The **XNOR gate** (Exclusive-NOR or **equivalence gate**) is the complement of XOR: $Y = (A \oplus B)' = AB + A'B'$. Its output is 1 when both inputs are equal ($A = B$), forming the core of digital [comparators](/courses/logic-design/comparators-decoders-encoders). A row of NOT inverters also computes the [1's complement](/courses/logic-design/binary-arithmetic) of a multi-bit word, one inverter per bit.
 
 ## Graphic symbols and standard notation
 
-Digital schematics use two graphic standards from IEEE/ANSI Std 91-1984:
-1. **Distinctive-shape symbols:** Curved shapes that show the function by contour. These are standard in North America and common worldwide (as seen in the interactive Gate Playground above).
-2. **Rectangular-shape symbols:** Rectangular boxes with qualifying symbols inside:
-   - `&` indicates AND functionality.
-   - `≥1` indicates OR functionality (at least one active input).
-   - `1` indicates a single-input buffer or inverter.
-   - `=1` indicates exclusive-OR (exactly one active input).
+Digital schematics use two graphic standards from IEEE/ANSI Std 91-1984: curved **distinctive-shape symbols** (shown in the Gate Playground above) and **rectangular-shape symbols** with qualifying labels (`&` for AND, `≥1` for OR, `1` for buffer/inverter, `=1` for XOR).
 
 | Gate Function | Distinctive Shape (ANSI) | Rectangular Shape (IEEE Std 91) | Qualifier Symbol |
 | :--- | :--- | :--- | :---: |
@@ -157,17 +136,21 @@ Digital schematics use two graphic standards from IEEE/ANSI Std 91-1984:
 
 ### Active-high vs. active-low logic
 
-Signals in digital circuits are named by their active state:
-- **Active-high signals:** Asserted (true) when driven to high voltage (logic 1), and deasserted (false) when driven to low voltage (logic 0).
-- **Active-low signals:** Asserted (true) when driven to low voltage (logic 0), and deasserted (false) when driven to high voltage (logic 1).
+As introduced in [signals](/courses/logic-design/signals#positive-and-negative-logic-conventions), signals in digital circuits are named by their active state:
+- **Active-high signals** are asserted (true) at high voltage (logic 1) and deasserted at low voltage (logic 0).
+- **Active-low signals** are asserted (true) at low voltage (logic 0) and deasserted at high voltage (logic 1).
 
-Active-low signals are designated on schematics by an inversion bubble at the gate terminal, and in text with an overbar ($\overline{\text{RESET}}$), a trailing slash (`RESET/`), an underscore suffix (`RESET_N`), or a hash (`RESET#`).
+Active-low signals are marked on schematics by an inversion bubble at the gate terminal, and in text with an overbar ($\overline{\text{RESET}}$), a trailing slash (`RESET/`), an underscore suffix (`RESET_N`), or a hash (`RESET#`).
 
-Hardware designers often use active-low logic for control signals (such as chip enable, write enable, or clear) because open-collector and open-drain bus structures sink current more effectively than they source it. This provides better noise immunity and safe wired-OR bus sharing.
+Hardware designers often use active-low logic for control signals (such as chip enable, write enable, or clear) because [open-collector and open-drain outputs](/courses/logic-design/signals#push-pull-vs-open-drain-outputs-and-pull-up-resistors) with a shared pull-up resistor let multiple chips safely share a bus in a wired-AND (active-low wired-OR) configuration and sink current strongly to ground without bus contention.
+
+<Callout tone="orange" label="Mistake students make">
+**Confusing active-low assertion with negative voltage.** An active-low signal such as $\overline{\text{RESET}}$ or $\overline{\text{CS}}$ is asserted when the wire sits at $0\,\text{V}$ (logic 0), and deasserted at high voltage (logic 1).
+</Callout>
 
 ## Electrical parameters and real hardware constraints
 
-Logic gates are physical circuits built from transistors. Physical constraints set their timing, loading, and noise tolerance.
+Logic gates are physical circuits built from transistors. Physical constraints set their timing, loading, noise tolerance, and power draw.
 
 ### Propagation delay and transition times
 
@@ -179,15 +162,13 @@ Gates do not switch instantaneously. The physical delay required for a signal ch
   t_{pd} = \frac{t_{pHL} + t_{pLH}}{2}
   $$
 
-The subscripts $HL$ and $LH$ describe the direction of the **output** transition, not the input. For an inverting gate (NOT, NAND, NOR), an input rising edge ($0 \to 1$) produces an output falling edge ($1 \to 0$), so the applicable delay is $t_{pHL}$. For a non-inverting gate (Buffer, AND, OR), a rising input produces a rising output, so the applicable delay is $t_{pLH}$.
+<Callout tone="orange" label="Mistake students make">
+**Reading the $HL$ and $LH$ subscripts as the input edge.** The subscript always describes the **output** transition: $t_{pHL}$ is the delay for the output to fall from High to Low, regardless of whether the input rose or fell. For an inverter, a rising input ($0 \to 1$) causes a falling output ($1 \to 0$), so $t_{pHL}$ applies.
+</Callout>
 
-Why measure propagation delays at the **50% voltage threshold**? Downstream transistor switching thresholds sit approximately midway between the power supply rails ($V_{DD}/2$). The 50% point marks when downstream gates start reading the changing voltage as the opposite binary state.
+Why measure propagation delays at the **50% voltage threshold**? Downstream transistor switching thresholds sit near $V_{DD}/2$, so the 50% point marks when downstream gates begin reading the opposite binary state.
 
-Output waveforms also require finite time to cross voltage levels:
-- **Rise time ($t_r$):** Time required for the output voltage to rise from 10% to 90% of its final steady-state value.
-- **Fall time ($t_f$):** Time required for the output voltage to drop from 90% to 10% of its initial steady-state value.
-
-Why do industry standards measure rise and fall times between **10% and 90%** instead of 0% and 100%? Physical voltage transitions follow exponential RC charging curves governed by parasitic capacitance and channel resistance. Because exponential waveforms approach their final rail voltages slowly, the 0% and 100% boundary points are hard to pinpoint and sensitive to ambient noise. The 10% to 90% interval provides a repeatable, low-noise measurement of the signal's maximum slewing rate.
+Output waveforms also take finite [rise time ($t_r$, 10% to 90%) and fall time ($t_f$, 90% to 10%)](/courses/logic-design/signals#real-edges-rise-time-and-fall-time) because physical voltages follow exponential RC curves governed by stray capacitance and channel resistance. Measuring between 10% and 90% avoids the noisy outer tails and captures the steepest part of the transition.
 
 <TimingDiagram
   signals={[
@@ -197,22 +178,18 @@ Why do industry standards measure rise and fall times between **10% and 90%** in
   marks={[2, 3, 6, 7]}
 />
 
-Cumulative propagation delays along critical combinational paths set the maximum operating clock frequency ($f_{\max}$) of synchronous digital hardware:
+In synchronous circuits, signals launch from a launching [flip-flop](/courses/logic-design/flip-flops) (taking **clock-to-Q delay** $t_{\text{clk-to-Q}}$ to appear at its output), travel through combinational logic with longest path delay $t_{\text{path(longest)}}$, and must settle at the receiving flip-flop at least one **setup time** ($t_{\text{setup}}$) before the next clock edge. Together, these delays set the maximum operating clock frequency ($f_{\max}$):
 $$
 f_{\max} \le \frac{1}{t_{\text{path(longest)}} + t_{\text{setup}} + t_{\text{clk-to-Q}}}
 $$
-
-Here $t_{\text{path(longest)}}$ is the maximum combinational gate delay between storage elements. The other two parameters arise from the synchronous registers that launch and capture signals, covered in [Flip-Flops](/courses/logic-design/flip-flops):
-- **Clock-to-Q delay ($t_{\text{clk-to-Q}}$):** The time a launching flip-flop requires to emit its new output bit after the clock edge arrives.
-- **Setup time ($t_{\text{setup}}$):** The safety margin of time the receiving flip-flop demands the incoming data remain stable before the next clock edge arrives.
 
 Trace how signal transitions alternate polarities along cascaded stages and accumulate path delay below:
 
 <PropagationDelayLab />
 
-### Noise margins
+### Noise margins and Schmitt triggers
 
-Electric circuits operate in environments subject to electromagnetic interference, power supply ripple, and cross-talk from neighboring traces. **Noise margin** quantifies a gate's ability to tolerate unwanted voltage fluctuations without misinterpreting logic levels:
+As defined in [signals](/courses/logic-design/signals#noise-margins), **noise margin** measures how much electrical interference a gate can tolerate without misreading a `1` or a `0`: $NM_H = V_{OH(\min)} - V_{IH(\min)}$ and $NM_L = V_{IL(\max)} - V_{OL(\max)}$.
 
 | Voltage Level Parameter | Driving Gate (Output) | Receiving Gate (Input) | Safety Margin |
 | :--- | :--- | :--- | :--- |
@@ -220,79 +197,44 @@ Electric circuits operate in environments subject to electromagnetic interferenc
 | **Forbidden Band** | Undefined output | Indeterminate transition band | Buffer protection zone |
 | **Logic 0 (Low)** | $V_{OL(\max)}$ (guaranteed maximum) | $V_{IL(\max)}$ (threshold required) | $NM_L = V_{IL(\max)} - V_{OL(\max)}$ |
 
-The parameters are defined as:
-- $V_{OH(\min)}$: Minimum output voltage guaranteed when driving logic 1 under rated load.
-- $V_{OL(\max)}$: Maximum output voltage guaranteed when driving logic 0 under rated load.
-- $V_{IH(\min)}$: Minimum input voltage recognized reliably as logic 1.
-- $V_{IL(\max)}$: Maximum input voltage recognized reliably as logic 0.
-
-The voltage region between $V_{IL(\max)}$ and $V_{IH(\min)}$ is the **indeterminate (forbidden) zone**. Any input voltage lingering within this band can cause unpredictable gate outputs, high-frequency oscillations, or excessive shoot-through power consumption.
-
-The **high-level noise margin ($NM_H$)** and **low-level noise margin ($NM_L$)** measure the safety buffer between output guarantees and input requirements:
-$$
-NM_H = V_{OH(\min)} - V_{IH(\min)}
-$$
-$$
-NM_L = V_{IL(\max)} - V_{OL(\max)}
-$$
-
 For a circuit to operate reliably, both noise margins must be positive:
-- For standard 5V Transistor-Transistor Logic (TTL):
-  - $V_{OH(\min)} = 2.4\,\text{V}$, $V_{IH(\min)} = 2.0\,\text{V} \implies NM_H = 2.4 - 2.0 = 0.4\,\text{V}$.
-  - $V_{IL(\max)} = 0.8\,\text{V}$, $V_{OL(\max)} = 0.4\,\text{V} \implies NM_L = 0.8 - 0.4 = 0.4\,\text{V}$.
-- By contrast, 5V CMOS devices exhibit symmetric switching thresholds ($V_{IH(\min)} \approx 3.5\,\text{V}$, $V_{IL(\max)} \approx 1.5\,\text{V}$, with rail-to-rail outputs $V_{OH} \approx 4.9\,\text{V}$, $V_{OL} \approx 0.1\,\text{V}$), producing noise margins exceeding $1.4\,\text{V}$.
+- For standard 5V Transistor-Transistor Logic (TTL): $V_{OH(\min)} = 2.4\,\text{V}$, $V_{IH(\min)} = 2.0\,\text{V} \implies NM_H = 0.4\,\text{V}$, and $V_{IL(\max)} = 0.8\,\text{V}$, $V_{OL(\max)} = 0.4\,\text{V} \implies NM_L = 0.4\,\text{V}$.
+- For 5V CMOS ($V_{IH(\min)} \approx 3.5\,\text{V}$, $V_{IL(\max)} \approx 1.5\,\text{V}$, with rail-to-rail outputs $V_{OH} \approx 4.9\,\text{V}$, $V_{OL} \approx 0.1\,\text{V}$), both noise margins are about $1.4\,\text{V}$.
 
-### Fan-in and Fan-out
+When a slow or noisy analog edge crosses a single threshold $V_M$ repeatedly, a standard gate chatters between 0 and 1. A **Schmitt trigger** input adds positive feedback to create two separate thresholds: a higher rising threshold $V_{T+}$ and a lower falling threshold $V_{T-}$. The gap $V_H = V_{T+} - V_{T-}$ (called **hysteresis**) keeps noise smaller than $V_H$ from triggering false transitions.
 
-- **Fan-in:** The number of physical input terminals connected to a single logic gate. Exceeding recommended fan-in degrades switching speed because additional internal transistors add parasitic capacitance.
-- **Fan-out:** The maximum number of standard gate inputs of the same logic family that a gate output can drive without exceeding voltage threshold ratings.
+### Dynamic power and voltage scaling
 
-In manufacturer datasheets, current flowing **into** an IC terminal is positive ($+$), and current flowing **out of** a terminal is negative ($-$).
-- When driving a **HIGH** output, the gate output terminal pushes current outward to downstream inputs. The output sources current ($I_{OH} < 0$), while downstream inputs absorb it ($I_{IH} > 0$).
-- When driving a **LOW** output, downstream inputs push current into the driving gate terminal, which sinks that current to ground ($I_{OL} > 0$), while downstream inputs emit it ($I_{IL} < 0$).
-
-Fan-out capacity must be evaluated for both logical states using current magnitudes:
+While idle CMOS gates draw only tiny leakage current ($P_{\text{stat}} = V_{DD} I_{\text{leak}}$), every $0 \to 1 \to 0$ transition charges and discharges load capacitance $C_L$. With switching activity factor $\alpha$ and clock frequency $f$, **dynamic switching power** scales with the square of the supply voltage:
 $$
-\text{Fan-out (High)} = \left\lfloor \frac{|I_{OH(\max)}|}{|I_{IH(\max)}|} \right\rfloor, \qquad \text{Fan-out (Low)} = \left\lfloor \frac{|I_{OL(\max)}|}{|I_{IL(\max)}|} \right\rfloor
+P_{\text{dyn}} = \alpha C_L V_{DD}^2 f
 $$
-The rated DC fan-out of the gate is the minimum of the two values:
-$$
-\text{Fan-out} = \min\Big(\text{Fan-out (High)}, \text{Fan-out (Low)}\Big)
-$$
+That $V_{DD}^2$ factor is why processors use dynamic voltage and frequency scaling (DVFS): lowering supply voltage cuts power quadratically.
 
-The [floor function](/courses/discrete-mathematics/functions#two-functions-youll-see-everywhere) $\lfloor \dots \rfloor$ truncates the division because physical gate inputs cannot be fractionally connected. Rounding up to the next integer, even if the division yields $16.9$, is prohibited: loading the output with 17 gates would demand more sinking or sourcing current than rated, pulling the output voltage into the forbidden indeterminate zone and destroying noise margins.
+### Fan-in and fan-out
+
+- **Fan-in:** The number of input terminals on a single gate. High fan-in slows switching because more series or parallel transistors add stray capacitance.
+- **Fan-out:** The maximum number of standard gate inputs of the same family that a gate output can drive without violating $V_{OH(\min)}$ or $V_{OL(\max)}$.
+
+In datasheets, current flowing **into** a pin is positive ($+$), and current flowing **out of** a pin is negative ($-$). Fan-out is the smaller of the HIGH sourcing limit and LOW sinking limit:
+$$
+\text{Fan-out} = \min\left(\left\lfloor \frac{|I_{OH(\max)}|}{|I_{IH(\max)}|} \right\rfloor,\ \left\lfloor \frac{|I_{OL(\max)}|}{|I_{IL(\max)}|} \right\rfloor\right)
+$$
+The [floor function](/courses/discrete-mathematics/functions#two-functions-youll-see-everywhere) $\lfloor \dots \rfloor$ rounds down because you cannot connect a fraction of a gate.
 
 ### Floating inputs: TTL vs. CMOS behavior
 
-Leaving an unused gate input unconnected (**floating**) produces very different, and potentially dangerous, consequences depending on the logic family:
+Leaving an unused gate input unconnected (**floating**) behaves differently by logic family:
+1. **TTL (Bipolar):** Floating inputs drift toward logic 1 because internal base resistors pull toward $V_{CC}$, though an open pin still picks up noise and should be tied to $V_{CC}$ through a pull-up resistor.
+2. **CMOS (MOSFET):** A CMOS gate input sits behind an insulating $\text{SiO}_2$ oxide layer ($R_{\text{in}} > 10^{12}\,\Omega$). An open pin collects stray charge near $V_{DD}/2$, turning **both pMOS and nMOS networks ON at once** and causing shoot-through heating. Tie unused CMOS inputs directly to $V_{DD}$ or ground.
 
-1. **TTL (Bipolar):** Floating inputs drift toward logic 1 because internal multi-emitter bipolar transistors have base resistors pulling toward $V_{CC}$. Still, an open TTL pin acts like an antenna picking up electromagnetic interference, reducing noise margin. Unused TTL inputs should be tied to $V_{CC}$ through a $1\,\text{k}\Omega$ pull-up resistor.
-2. **CMOS (MOSFET):** A CMOS gate input connects directly to an insulating layer of silicon dioxide ($\text{SiO}_2$) with extremely high DC resistance ($R_{\text{in}} > 10^{12}\,\Omega$). An open pin traps stray electrostatic charges that hold the gate terminal at an intermediate voltage ($V_{IL} < V < V_{IH}$). This voltage turns **both the pull-up pMOS and pull-down nMOS networks ON at once**, causing massive shoot-through current, overheating, and permanent damage to the chip. **Unused CMOS inputs must never be left floating**; they must be wired directly to $V_{DD}$ (if active-low or an unused AND input) or Ground (if an unused OR input).
+<Callout tone="orange" label="Mistake students make">
+**Leaving unused CMOS inputs floating.** Unlike TTL pins that drift high, a floating CMOS pin settles into the forbidden band, turning on both pull-up and pull-down transistors at once and overheating the chip.
+</Callout>
 
 ### Logic families and the standard 7400 series
 
-In lab prototypes and discrete boards, digital logic is packaged in 14-pin or 16-pin Dual In-line Packages (DIP). The industry-standard **7400 series** integrated circuits define standard pinout assignments:
-- **7400:** Quad 2-input NAND gates
-- **7402:** Quad 2-input NOR gates
-- **7404:** Hex Inverter (six independent inverters)
-- **7408:** Quad 2-input AND gates
-- **7432:** Quad 2-input OR gates
-- **7486:** Quad 2-input XOR gates
-
-On standard DIP packages, pins are numbered counter-clockwise starting from the top-left index notch or dot:
-- On 14-pin DIP packages, pin 14 supplies $+5\,\text{V}$ ($V_{CC}$), and pin 7 connects to ground (GND).
-- On 16-pin DIP packages, pin 16 supplies $+5\,\text{V}$ ($V_{CC}$), and pin 8 connects to ground (GND).
-
-## Common exam pitfalls and student mistakes
-
-When working with basic logic gates in hardware and exams, students frequently encounter these six traps:
-
-1. **The Multi-Input XOR Parity Trap:** Students often assume that a 3-input XOR gate outputs 1 only when strictly one input is 1. This is incorrect. Multi-input XOR evaluates modulo-2 addition: $A \oplus B \oplus C = (A \oplus B) \oplus C$. When $A=1, B=1, C=1$, $(1 \oplus 1) \oplus 1 = 0 \oplus 1 = 1$. Multi-input XOR is an **odd parity function**, outputting 1 whenever an odd number of inputs are high.
-2. **Propagation Delay Subscript Misinterpretation:** Students often assume $t_{pHL}$ means the input is falling from High to Low. The subscript **describes the output terminal transition**: $t_{pHL}$ is the delay for the output to transition from High to Low, regardless of what the input had to do to trigger it.
-3. **Active-Low Assertion vs. Voltage Confusion:** Students confuse electrical voltage with logical truth. An active-low signal (such as $\overline{\text{RESET}}$ or $\overline{\text{CS}}$) is considered **active (asserted)** when the wire carries 0V (logic 0), and **inactive (deasserted)** when it carries high voltage (logic 1).
-4. **Floating CMOS inputs:** Leaving unused CMOS pins disconnected allows stray charges to shift the gate into its indeterminate band, turning on both networks and overheating the chip.
-5. **Noise Margin Formula Inversion:** Swapping input and output parameters ($V_{IH} - V_{OH}$ instead of $V_{OH} - V_{IH}$). Remember: noise margin is the safety margin between the output guaranteed by the driver and the input requirement demanded by the receiver.
-6. **Fan-Out Bottleneck Oversight:** Computing only the high-state fan-out or only the low-state fan-out. A gate with a high-state fan-out of 100 but a low-state fan-out of 10 has an overall fan-out of **10**. Driving 11 gates pulls the output voltage above $V_{OL(\max)}$, corrupting downstream logic 0 readings.
+Discrete lab chips use 14-pin or 16-pin Dual In-line Packages (DIP) in the **7400 series**: **7400** (quad 2-input NAND), **7402** (quad 2-input NOR), **7404** (hex inverter), **7408** (quad 2-input AND), **7432** (quad 2-input OR), and **7486** (quad 2-input XOR). On 14-pin DIPs, pin 14 is $+5\,\text{V}$ ($V_{CC}$) and pin 7 is ground; on 16-pin DIPs, pin 16 is $V_{CC}$ and pin 8 is ground.
 
 ## Practice problems
 
@@ -425,7 +367,7 @@ A manufacturer data sheet for a high-speed logic gate specifies:
    $$
 
 <Callout tone="orange" label="Common exam pitfall">
-If a designer connected 25 gate inputs because $100 \ge 25$, the circuit would fail in the LOW state: the output driver would be forced to sink $25 \times 0.8\,\text{mA} = 20.0\,\text{mA}$, exceeding $I_{OL(\max)}$ and pulling $V_{OL}$ above $V_{IL(\max)} = 1.1\,\text{V}$, causing false logic 1 readings.
+If a designer connected 25 gate inputs because $100 \ge 25$, the circuit would fail in the LOW state: the output driver would have to sink $25 \times 0.8\,\text{mA} = 20.0\,\text{mA}$, exceeding $I_{OL(\max)} = 16.0\,\text{mA}$, lifting $V_{OL}$ above $V_{OL(\max)} = 0.35\,\text{V}$, and shrinking or breaking the low-state noise margin.
 </Callout>
 </ModelAnswer>
 
@@ -452,17 +394,17 @@ Write the Boolean equation for $\overline{\text{CS}}$ in terms of $A_{15}$, $A_{
    \overline{\text{CS}} = \big(A_{15} \cdot A_{14}' \cdot (\overline{\text{REQ}})'\big)'
    $$
 
-3. **Apply De Morgan's theorem:**
+3. **Apply [De Morgan's theorem](/courses/logic-design/boolean-algebra#de-morgans-theorems-and-function-complementation):**
    $$
    \overline{\text{CS}} = A_{15}' + A_{14}'' + (\overline{\text{REQ}})'' = A_{15}' + A_{14} + \overline{\text{REQ}}
    $$
 
 4. **Hardware implementation with a single standard gate:**
-   - **Using a 3-input NAND gate:** Feed inputs $A_{15}$, $A_{14}'$, and $(\overline{\text{REQ}})'$ directly into the 3-input NAND gate:
+   - **Using a 3-input NAND gate:** If inverted lines $A_{14}'$ and $(\overline{\text{REQ}})'$ are available, feed $A_{15}$, $A_{14}'$, and $(\overline{\text{REQ}})'$ directly into the 3-input NAND gate:
      $$
      \overline{\text{CS}} = \text{NAND}\big(A_{15}, A_{14}', (\overline{\text{REQ}})'\big) = \big(A_{15} \cdot A_{14}' \cdot (\overline{\text{REQ}})'\big)'
      $$
-   - **Using a 3-input OR gate:** If inverted lines $A_{15}'$ are available from an address decoder, directly connect inputs $A_{15}'$, $A_{14}$, and $\overline{\text{REQ}}$ to a 3-input OR gate:
+   - **Using a 3-input OR gate:** If inverted line $A_{15}'$ is available from an address decoder, connect inputs $A_{15}'$, $A_{14}$, and $\overline{\text{REQ}}$ to a 3-input OR gate:
      $$
      \overline{\text{CS}} = A_{15}' + A_{14} + \overline{\text{REQ}}
      $$
@@ -568,37 +510,37 @@ A passive RC low-pass filter alone cannot substitute for a Schmitt trigger on sl
       id: "lg-p1",
       prompt: "What is the output of a 3-input XOR gate when all three inputs are held at logic 1 (A = 1, B = 1, C = 1)?",
       options: [
-        { id: "a", text: "1, because multi-input XOR evaluates modulo-2 addition: (1 ⊕ 1) ⊕ 1 = 0 ⊕ 1 = 1" },
-        { id: "b", text: "0, because XOR outputs 1 only when strictly one single input is 1" },
+        { id: "a", text: "0, because XOR outputs 1 only when strictly one single input is 1" },
+        { id: "b", text: "1, because multi-input XOR evaluates modulo-2 addition: (1 ⊕ 1) ⊕ 1 = 0 ⊕ 1 = 1" },
         { id: "c", text: "0, because identical input signals cancel each other out in pairs" },
         { id: "d", text: "1, because an XOR gate outputs 1 whenever any input is high" },
       ],
-      correctOptionId: "a",
-      explanation: "Multi-input XOR computes the modulo-2 sum (an odd-parity generator): (1 ⊕ 1) ⊕ 1 = 0 ⊕ 1 = 1. Option b confuses the 2-input conversational definition ('one or the other but not both') with the rigorous n-input associative definition; option c incorrectly assumes pairwise cancellation resets the entire multi-input gate; option d describes an inclusive OR gate.",
+      correctOptionId: "b",
+      explanation: "Multi-input XOR computes the modulo-2 sum (an odd-parity generator): (1 ⊕ 1) ⊕ 1 = 0 ⊕ 1 = 1 (option b). Option a confuses the 2-input conversational phrasing ('one or the other but not both') with the n-input associative definition; option c assumes pairwise cancellation forces the whole gate to 0; option d describes an inclusive OR gate.",
     },
     {
       id: "lg-p2",
       prompt: "How is the high-state noise margin (NM_H) of a digital logic family defined?",
       options: [
-        { id: "a", text: "NM_H = V_OH(min) - V_IH(min)" },
-        { id: "b", text: "NM_H = V_IH(min) - V_OH(min)" },
-        { id: "c", text: "NM_H = V_OH(min) - V_OL(max)" },
+        { id: "a", text: "NM_H = V_IH(min) - V_OH(min)" },
+        { id: "b", text: "NM_H = V_OH(min) - V_OL(max)" },
+        { id: "c", text: "NM_H = V_OH(min) - V_IH(min)" },
         { id: "d", text: "NM_H = V_DD - V_IH(min)" },
       ],
-      correctOptionId: "a",
-      explanation: "NM_H is the difference between the minimum high voltage guaranteed by the transmitting driver (V_OH(min)) and the minimum high voltage demanded by the receiving gate (V_IH(min)): NM_H = V_OH(min) - V_IH(min). Option b inverts driver and receiver, yielding a negative value; option c is the maximum output voltage swing, not a noise margin; option d ignores driver output limits.",
+      correctOptionId: "c",
+      explanation: "NM_H is the difference between the minimum high voltage guaranteed by the driving output (V_OH(min)) and the minimum high voltage required by the receiving input (V_IH(min)): NM_H = V_OH(min) - V_IH(min) (option c). Option a subtracts in the wrong direction, giving a negative value; option b is the maximum output voltage swing, not a noise margin; option d ignores the driver output drop below V_DD.",
     },
     {
       id: "lg-p3",
       prompt: "In a manufacturer timing data sheet, what does the propagation delay symbol t_pHL signify?",
       options: [
-        { id: "a", text: "The time elapsed for the output terminal to transition from High to Low" },
-        { id: "b", text: "The time elapsed for the input terminal to transition from High to Low" },
-        { id: "c", text: "The time required for both input and output to fall simultaneously" },
-        { id: "d", text: "The duration of shoot-through current during an input transition" },
+        { id: "a", text: "The time elapsed for the input terminal to transition from High to Low" },
+        { id: "b", text: "The time required for both input and output to fall simultaneously" },
+        { id: "c", text: "The duration of shoot-through current during an input transition" },
+        { id: "d", text: "The time elapsed for the output terminal to transition from High to Low" },
       ],
-      correctOptionId: "a",
-      explanation: "In semiconductor device characterization, subscripts on t_pHL always specify the direction of the output signal transition: High-to-Low. Option b is the most common exam trap confusing input and output labels; option c fails to recognize propagation delay is a causal delay between input trigger and output response; option d refers to dynamic short-circuit conduction.",
+      correctOptionId: "d",
+      explanation: "Subscripts on t_pHL specify the direction of the output transition: High-to-Low (option d). Option a confuses input and output edges; option b misses that propagation delay measures the time from input change to output response; option c refers to shoot-through conduction.",
     },
     {
       id: "lg-p4",
@@ -610,43 +552,43 @@ A passive RC low-pass filter alone cannot substitute for a Schmitt trigger on sl
         { id: "d", text: "96 gates, by summing HIGH and LOW capacities" },
       ],
       correctOptionId: "a",
-      explanation: "Fan-out(High) = floor(3.2 mA / 0.040 mA) = 80. Fan-out(Low) = floor(12.8 mA / 0.8 mA) = 16. The total permissible fan-out is min(80, 16) = 16. Option b exceeds the low-state sinking limit by 5×, pulling V_OL above V_IL(max); options c and d are physically meaningless arithmetic operations that destroy noise immunity.",
+      explanation: "Fan-out(High) = floor(3.2 mA / 0.040 mA) = 80. Fan-out(Low) = floor(12.8 mA / 0.8 mA) = 16. The rated fan-out is min(80, 16) = 16 (option a). Option b exceeds the low-state sinking limit by 5×, pulling V_OL above V_OL(max); option c (average) and option d (sum) still overload the LOW sinking limit.",
     },
     {
       id: "lg-p5",
       prompt: "What logical operation is realized when several open-drain (or open-collector) outputs are tied to a common pull-up resistor (wired logic)?",
       options: [
-        { id: "a", text: "Wired-AND: the line stays HIGH only if all driver transistors are OFF; if any transistor turns ON, it pulls the line LOW" },
-        { id: "b", text: "Wired-OR: the line stays HIGH if any driver transistor turns ON" },
+        { id: "a", text: "Wired-OR: the line stays HIGH if any driver transistor turns ON" },
+        { id: "b", text: "Wired-AND: the line stays HIGH only if all driver transistors are OFF; if any transistor turns ON, it pulls the line LOW" },
         { id: "c", text: "Wired-XOR: the line is HIGH only if an odd number of drivers turn ON" },
         { id: "d", text: "Destructive contention that damages the chips due to short-circuit shoot-through" },
       ],
-      correctOptionId: "a",
-      explanation: "In open-drain configuration, drivers have only pull-down nMOS transistors. The bus floats to V_DD through the pull-up resistor only when ALL drivers are turned off (logic 1). If any driver conducts (logic 0), it sinks current and pulls the line to ground (active-low assertion). This realizes a wired-AND (or active-low wired-OR). Option b is incorrect because conducting pulls LOW, not HIGH; option c is false because open-drain cannot count active drivers; option d applies to push-pull drivers, not open-drain.",
+      correctOptionId: "b",
+      explanation: "In an open-drain bus, drivers have only pull-down nMOS transistors. The wire rises to V_DD through the pull-up resistor only when all drivers are OFF; if any driver turns ON, it pulls the line to ground, realizing wired-AND (option b). Option a is backwards because conducting pulls LOW, not HIGH; option c is false because open-drain cannot count active drivers; option d describes push-pull outputs, not open-drain.",
     },
     {
       id: "lg-p6",
       prompt: "Why is it forbidden in digital circuit assembly to leave unused CMOS gate inputs floating (unconnected)?",
       options: [
-        { id: "a", text: "Stray electrostatic charges float the gate voltage into the forbidden middle band, turning on both PMOS and NMOS networks and causing excessive shoot-through heating" },
-        { id: "b", text: "Floating inputs permanently short-circuit the power supply rail directly to ground" },
-        { id: "c", text: "A floating input automatically latches the gate into permanent logic 0 without consuming power" },
+        { id: "a", text: "Floating inputs permanently short-circuit the power supply rail directly to ground" },
+        { id: "b", text: "A floating input automatically latches the gate into permanent logic 0 without consuming power" },
+        { id: "c", text: "Stray electrostatic charges float the gate voltage into the forbidden middle band, turning on both PMOS and NMOS networks and causing excessive shoot-through heating" },
         { id: "d", text: "Floating CMOS inputs act as non-volatile memory bits storing previous states indefinitely" },
       ],
-      correctOptionId: "a",
-      explanation: "CMOS inputs present near-infinite DC gate resistance (SiO2 dielectric). Floating pins accumulate ambient static charge and hover near V_DD / 2. In this intermediate region, both the PMOS pull-up network and NMOS pull-down network conduct simultaneously, establishing a direct low-impedance shoot-through path from V_DD to GND that draws destructive DC power. Option b is inaccurate because the short occurs through channel conduction instead of an instantaneous physical short; option c describes TTL behavior, not CMOS; option d confuses a floating pin with a floating-gate EPROM.",
+      correctOptionId: "c",
+      explanation: "CMOS inputs sit behind an insulating SiO2 layer, so floating pins pick up static charge and hover near V_DD / 2, turning both PMOS and NMOS networks partially ON and creating a shoot-through path from V_DD to GND (option c). Option a is inaccurate because conduction happens through the partially-on transistor channels rather than a hard metallic short; option b is false because floating CMOS inputs drift into the forbidden band and burn power (unlike floating TTL inputs, which drift toward logic 1); option d confuses a gate input with a floating-gate flash cell.",
     },
     {
       id: "lg-p7",
       prompt: "If a digital chip's supply voltage V_DD is reduced by 50% (factor of 2) while maintaining the same clock frequency, how does the dynamic switching power change?",
       options: [
-        { id: "a", text: "Dynamic power is reduced to 25% (decreases by a factor of 4) because P_dyn ∝ V_DD²" },
-        { id: "b", text: "Dynamic power is reduced to 50% (decreases by a factor of 2) because P = V · I" },
-        { id: "c", text: "Dynamic power is reduced to 12.5% (decreases by a factor of 8) because frequency also drops" },
-        { id: "d", text: "Dynamic power remains unchanged because load capacitance is constant" },
+        { id: "a", text: "Dynamic power is reduced to 50% (decreases by a factor of 2) because P = V · I" },
+        { id: "b", text: "Dynamic power is reduced to 12.5% (decreases by a factor of 8) because frequency also drops" },
+        { id: "c", text: "Dynamic power remains unchanged because load capacitance is constant" },
+        { id: "d", text: "Dynamic power is reduced to 25% (decreases by a factor of 4) because P_dyn ∝ V_DD²" },
       ],
-      correctOptionId: "a",
-      explanation: "Dynamic switching power is given by P_dyn = α · C_L · V_DD² · f. Because power is proportional to the square of supply voltage, reducing V_DD by 2× reduces P_dyn by 2² = 4× (to 25% of original). Option b wrongly assumes linear scaling; option c includes frequency reduction when the prompt specified constant frequency; option d ignores voltage dependence.",
+      correctOptionId: "d",
+      explanation: "Dynamic switching power is P_dyn = α · C_L · V_DD² · f. Halving V_DD reduces P_dyn by 2² = 4×, down to 25% (option d). Option a wrongly assumes linear voltage scaling; option b assumes frequency was also halved when the prompt kept f constant; option c ignores the V_DD² term.",
     },
     {
       id: "lg-p8",
@@ -658,7 +600,7 @@ A passive RC low-pass filter alone cannot substitute for a Schmitt trigger on sl
         { id: "d", text: "To convert digital square waves into smooth analog sine waves" },
       ],
       correctOptionId: "a",
-      explanation: "A Schmitt trigger uses positive internal feedback to produce two separate switching thresholds: V_T+ for rising signals and V_T- for falling signals. The resulting hysteresis width V_H = V_T+ - V_T- suppresses chatter and false triggering caused by noise on slow-rising inputs. Option b is false because Schmitt triggers are not RF amplifiers; option c is false because fan-out is set by output driver sizing; option d describes a DAC or low-pass filter.",
+      explanation: "A Schmitt trigger uses positive feedback to set two separate thresholds, V_T+ for rising edges and V_T- for falling edges, creating hysteresis width V_H = V_T+ - V_T- that suppresses chatter on slow or noisy edges (option a). Option b is false because Schmitt triggers shape digital edges rather than amplifying RF signals; option c is false because fan-out depends on output current drive; option d describes a DAC or analog filter.",
     },
   ]}
 />

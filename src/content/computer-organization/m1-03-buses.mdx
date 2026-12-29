@@ -3,38 +3,30 @@ import { BusTrip, BusWidths } from "@/components/mdx/OrganizationVisualizers";
 
 # Buses: The Computer's Roads
 
-A motherboard links a CPU, memory chips, a graphics card, an SSD, and USB ports. Running private wires between every pair of chips would take far too many pins and traces. Instead, components share groups of parallel copper wires called buses.
+A **motherboard** (the main circuit board) links a CPU, memory chips, a graphics card, an SSD, and USB ports. Running private wires between every pair of chips would take far too many pins and copper board tracks (**traces**). Instead, components share groups of parallel wires called buses.
 
-A **bus** is a shared set of wires carrying binary signals between parts of a computer. Wires linking registers and the ALU inside the processor form the **internal bus**. Wires leaving the CPU to reach memory and expansion cards form the **external bus** (or **system bus**). Real computers also build external buses such as **PCIe** (for graphics cards and fast SSDs) and **USB** (for external devices).
+A **bus** is a shared set of wires carrying binary signals between parts of a computer. Wires linking registers and the ALU inside the processor form the **internal bus**. Wires leaving the CPU to reach memory and expansion slots form the **external bus** (or **system bus**). Modern interconnects such as **PCIe** (Peripheral Component Interconnect Express, for graphics cards and fast SSDs) and **USB** (Universal Serial Bus, for external devices) replace shared parallel wires with fast point-to-point serial links.
 
-To read or write one memory cell, the CPU must send three things: *where* to look, *what* to do, and *what value* is moving. Each gets its own bus:
+To read or write one memory cell, the CPU sends three things over three buses:
 
 <BusTrip />
 
-| Bus | Question it answers | Direction |
-|---|---|---|
-| **Address bus** | Which location? | **Unidirectional** (one way: CPU to memory) |
-| **Data bus** | What value? | **Bidirectional** (both ways: memory to CPU on read, CPU to memory on write) |
-| **Control bus** | Read, write, or wait? And when? | Bidirectional (signals like `READ`, `WRITE`, `CLOCK`, `RESET`, and [interrupts](/courses/microprocessors/interrupts)) |
+In normal CPU-to-memory transfers, the **address bus** is **unidirectional** (one way, CPU to memory) because the CPU chooses which cell to read or write from `MAR`. The **data bus** is **bidirectional** (both ways) because values move into the CPU on a read and out to RAM on a write. The **control bus** coordinates timing and access with signals such as `READ`, `WRITE`, `CLOCK`, `RESET` (which restarts hardware to a known state), and [interrupts](/courses/microprocessors/interrupts#interrupts).
 
-Why is the address bus one-way while the data bus is two-way? In normal CPU-to-memory transfers, the CPU chooses which memory cell to read or write, so addresses travel out from `MAR` to memory. Data moves both ways: into the CPU when reading a variable or instruction, and out from the CPU when saving a result to RAM.
-
-## Width is everything
+## Bus width
 
 Think of a bus as a highway where each wire (line) carries one bit per clock transfer. The number of wires, called the **bus width**, sets two different limits depending on which bus you widen.
 
 <BusWidths />
 
-- **Address bus width sets how much memory you can name.** Each extra wire doubles the binary patterns you can form, so $k$ address lines name $2^k$ locations (each holding 1 byte in a **byte-addressable** computer, where every single byte has its own numbered address):
-  - $2$ lines name $2^2 = 4$ locations (`00`, `01`, `10`, `11`).
-  - $16$ lines name $2^{16} = 65{,}536$ bytes = $64$ KB.
-  - $24$ lines name $2^{24} = 16{,}777{,}216$ bytes = $16$ MB.
-  - $32$ lines name $2^{32} = 4{,}294{,}967{,}296$ bytes = $4$ GB, which is why older 32-bit computers could not address more than 4 GB of RAM.
-- **Data bus width sets how many bits move per trip.** A 32-bit (4-byte) data bus moves four times as many bits per clock transfer as an 8-bit (1-byte) bus at the same clock speed. To move one 64-bit (8-byte) number, an 8-bit data bus takes $8 \div 1 = 8$ trips, a 32-bit bus takes $8 \div 4 = 2$ trips, and a 64-bit bus takes 1 trip.
+- **Address bus width sets how much memory you can name.** In a **byte-addressable** computer, every byte has its own numbered address. Each extra wire doubles the binary patterns you can form, so $k$ address lines name $2^k$ bytes:
+  - $2$ lines name $2^2 = 4$ bytes (`00`, `01`, `10`, `11`).
+  - $16$ lines name $2^{16} = 65{,}536$ bytes = $64$ KiB (often written 64 KB).
+  - $24$ lines name $2^{24} = 16{,}777{,}216$ bytes = $16$ MiB (16 MB).
+  - $32$ lines name $2^{32} = 4{,}294{,}967{,}296$ bytes = $4$ GiB (4 GB), which capped older 32-bit PCs at 4 GiB of RAM.
+- **Data bus width sets how many bits move per trip.** A 32-bit (4-byte) data bus moves four times as many bits per clock transfer as an 8-bit (1-byte) bus. To move one 64-bit (8-byte) number, an 8-bit data bus takes $8 \div 1 = 8$ trips, a 32-bit bus takes $8 \div 4 = 2$ trips, and a 64-bit bus takes 1 trip.
 
-<Callout tone="sky" label="Taking turns">
-Because a bus is shared, only one device may send on those wires at a time. If two chips drive opposite voltages onto the same wire at once, their signals collide into noise and can damage the pins. Choosing whose turn it is to send is called **arbitration**, covered in [Computer Architecture](/courses/computer-architecture/buses-and-arbitration).
-</Callout>
+Because a bus is shared, only one device may send on those wires at a time. Choosing whose turn it is to send is called **arbitration**, covered in [bus arbitration](/courses/computer-architecture/buses-and-arbitration#arbitration-whose-turn-is-it). To avoid electrical collisions on shared lines, idle chips disconnect using [tri-state buffers](/courses/logic-design/memory-unit#tri-state-logic-and-shared-system-buses), while [multiplexers](/courses/logic-design/multiplexers) select between input lines inside the CPU.
 
 <Callout tone="orange" label="Usual mistake: mixing up address width and data width">
 Students often confuse how widening each bus scales a computer:
@@ -43,7 +35,9 @@ Students often confuse how widening each bus scales a computer:
 - Widening the **data bus** grows transfer size linearly. Doubling from 16 to 32 lines doubles the bytes carried per trip ($2$ times).
 </Callout>
 
-The circuit that lets several parts take turns sharing the same wires without colliding is the [multiplexer](/courses/logic-design/multiplexers), built from gates in Logic Design.
+<Callout tone="mint" label="What you now have">
+The address, data, and control buses carry where, what value, and when between chips: address width sets reachable memory ($2^k$), data width sets bytes per transfer, and arbitration keeps senders from colliding.
+</Callout>
 
 ## Check yourself
 

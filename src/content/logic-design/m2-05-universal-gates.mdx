@@ -3,7 +3,7 @@ import { BubblePushingLab, UniversalGateLab } from "@/components/mdx/LogicVisual
 
 # Universal Gates: Everything from NAND
 
-In early computing systems, building a machine required stocking dozens of distinct gate types (AND, OR, NOT, XOR), each with unique internal transistor configurations, power characteristics, and pinouts. 
+In early computing systems, building a machine meant stocking dozens of distinct gate chips (AND, OR, NOT, XOR), each with its own pinout and electrical ratings.
 
 Could a complete, general-purpose computer be constructed from only a **single type of logic gate**?
 
@@ -94,7 +94,7 @@ A naive conversion of $A \oplus B = A'B + AB'$ requires 5 NAND gates. Switching 
    $$
 *Cost: exactly 4 NAND gates.*
 
-Test each NAND-based and NOR-based circuit interactively below, including the celebrated 4-gate minimal XOR:
+Test each NAND-based and NOR-based circuit interactively below, including the 4-gate minimal XOR:
 
 <UniversalGateLab />
 
@@ -155,9 +155,9 @@ $$
 \text{AND-OR} \equiv \text{NAND-NAND}
 $$
 
-Any sum-of-products expression can be implemented in all-NAND logic with **zero change to the gate structure**: replace every AND and OR gate with a NAND gate.
+Any sum-of-products expression where every product term has two or more literals converts directly to all-NAND logic: replace every AND and OR gate with a NAND gate. (If an SOP expression includes a single-literal term such as $A$ in $F = A + BC$, that wire enters the Level-2 Invert-OR input bubble directly and must be supplied as $A'$.)
 
-Similarly, a Product of Sums (OR-AND) circuit converts directly into an all-NOR circuit:
+Similarly, a Product of Sums (OR-AND) circuit converts directly into an all-NOR circuit (again inverting any standalone single-literal input to the output gate):
 $$
 \text{OR-AND} \equiv \text{NOR-NOR}
 $$
@@ -169,17 +169,15 @@ Step through the bubble-pushing conversion of two-level circuits into all-univer
 ## Multi-level NAND and NOR synthesis
 
 When synthesizing circuits with more than two levels of logic:
-1. Number the logic levels backward starting from the final output gate (Level 1 is the output level).
-2. For an **all-NAND** circuit:
-   - Use standard NAND symbols (AND shape with output bubble) at all **odd levels** (1, 3, 5, ...).
-   - Use dual Invert-OR symbols (OR shape with input bubbles) at all **even levels** (2, 4, ...).
-3. Check all intermediate signal lines:
-   - If an output bubble feeds an input bubble, they cancel cleanly.
-   - If a line connects an unbubbled terminal to a bubbled terminal, insert a compensating inverter.
+1. Convert every **AND** gate into a standard NAND symbol (AND shape with output bubble) and every **OR** gate into a dual Invert-OR symbol (OR shape with input bubbles), regardless of which logic level it sits on.
+2. Check all intermediate signal lines: if an output bubble feeds an input bubble, they cancel cleanly ($x'' = x$); if a line connects an unbubbled terminal to a bubbled terminal, insert a compensating inverter (or tie a 1-input NAND).
+3. If an input bubble sits on a primary input variable such as $C$, supply $C'$ (or pass $C$ through a NAND inverter).
 
-<Callout tone="neon" label="Sequential circuits in the next module">
-The [SR latch](/courses/logic-design/sr-latch), the basic circuit that gives computers memory, is built from two cross-coupled universal gates wired in a loop.
+<Callout tone="orange" label="Mistake students make">
+**Forgetting to invert primary inputs at an Invert-OR bubble, or using 4 NORs for XOR.** When bubble pushing turns an OR gate into an Invert-OR (NAND) gate, any primary variable wired directly into a bubbled input must be supplied complemented ($C'$) or through an inverter. Also, by duality, the 4-gate NOR dual of the 4-NAND XOR computes **XNOR**, not XOR; building XOR from NOR takes 5 gates.
 </Callout>
+
+In the next module, two cross-coupled universal gates wired in a feedback loop form the [SR latch](/courses/logic-design/sr-latch), the basic circuit that gives computers memory.
 
 ## Why NAND dominates in CMOS VLSI silicon
 
@@ -190,25 +188,19 @@ In silicon chips, NAND gates are preferred over NOR gates for combinational logi
    - A 2-input **NAND** gate places its high-mobility nMOS transistors in **series** between output and ground (pull-down network), and its lower-mobility pMOS transistors in **parallel** between $V_{DD}$ and output (pull-up network).
    - A 2-input **NOR** gate places its lower-mobility pMOS transistors in **series** in the pull-up network, and its nMOS transistors in **parallel** in the pull-down network.
 3. **Silicon area and speed impact:**
-   - Placing two or three high-resistance pMOS transistors in series in a NOR gate severely limits charging current. Connecting $n$ transistors in series multiplies the pull-up resistance by $n$. To match the switching speed of the pull-down network, each series pMOS channel width must be enlarged proportionally:
+   - Placing $n$ high-resistance pMOS transistors in series in a NOR gate multiplies the pull-up resistance by $n$. To match the switching speed of the pull-down network, each series pMOS channel width must be enlarged proportionally:
      $$
      \frac{W_p}{W_n} \approx n \times \frac{\mu_n}{\mu_p} \approx 2 \times 2.5 = 5
      $$
      For a 2-input NOR, each pMOS must be 5 times the width of an nMOS; for a 3-input NOR, each pMOS must be $3 \times 2.5 = 7.5$ times wider.
-   - This transistor enlargement balloons total silicon area, increases parasitic gate capacitance ($C_{\text{gate}} \propto W \cdot L$), degrades switching speed, and increases dynamic power consumption ($P = C V^2 f$).
-   - For an $n$-input NAND gate, the series transistors are fast nMOS, requiring minimal sizing adjustments ($W_n \approx 2 W_{\min}$, $W_p \approx 2 W_{\min}$).
+   - This transistor enlargement grows total silicon area, increases stray gate capacitance ($C_{\text{gate}} \propto W \cdot L$), slows switching, and raises [dynamic power](/courses/logic-design/logic-gates#dynamic-power-and-voltage-scaling) ($P_{\text{dyn}} = \alpha C_L V_{DD}^2 f$).
+   - For an $n$-input NAND gate, the series transistors are fast nMOS (widened only as $W_n \approx n W_{\min}$), while the parallel pMOS stay near $W_p \approx 2.5 W_{\min}$.
 
-As a result, computer architects and automated logic synthesizers map high-speed combinational paths into NAND trees wherever possible, reserving NOR gates primarily for specialized structures such as wired-OR decoders and ROM arrays.
+Instead of chaining separate discrete gates (which adds an extra inversion stage), CMOS cell libraries also build **complex static CMOS gates** such as **AOI** (AND-OR-Invert, e.g., $F = (AB + CD)'$) in a single inverting stage: wire nMOS transistors in series for AND branches, parallel for OR branches, and build the pMOS pull-up network as the exact dual (series becomes parallel, parallel becomes series).
 
-## Common exam pitfalls and student mistakes
-
-When synthesizing circuits with universal gates, students commonly make these five mistakes:
-
-1. **Uninverted Primary Inputs in Bubble Pushing:** When converting an OR gate at an even logic level into an Invert-OR (NAND) symbol, all of its input terminals receive bubbles. If an input comes from a primary circuit variable (such as $C$) instead of an internal gate, students often connect $C$ directly, forgetting that the bubble complements the signal. To preserve logical correctness, the input must be supplied as $C'$ (or inverted with an extra NAND gate).
-2. **The 4-NOR XOR Fallacy:** Students assume that because 4 NAND gates construct an XOR gate, 4 NOR gates must also construct an XOR gate. By the principle of duality, the 4-gate cross-coupled NOR structure actually produces **XNOR** ($AB + A'B'$). Constructing XOR from NOR requires **5 NOR gates** (an XNOR followed by a NOR inverter, or inverting both primary inputs).
-3. **Tying Unused NAND Inputs to Ground:** When connecting multi-input IC packages (e.g. using a 3-input NAND gate as an inverter or 2-input gate), students sometimes tie unused inputs to Ground (0V). Grounding any input of a NAND gate clamps the product to 0, forcing the output permanently to logic 1 ($Y = (A \cdot B \cdot 0)' = 0' = 1$) regardless of other inputs. Unused NAND inputs must be tied to $V_{DD}$ (logic 1) or tied together with active inputs.
-4. **Swapping CMOS Topologies:** Confusing series and parallel networks between NAND and NOR. Remember: **NAND = series pull-down (nMOS) + parallel pull-up (pMOS)**; **NOR = series pull-up (pMOS) + parallel pull-down (nMOS)**.
-5. **Overlooking Double-Inversion Cancellation:** Inserting unnecessary inverter gates along intermediate lines where two inversion bubbles already touch. When an output bubble feeds an input bubble directly, they cancel completely ($x'' = x$) without requiring physical inverter hardware.
+<Callout tone="orange" label="Mistake students make">
+**Tying unused NAND inputs to ground.** Grounding any input of a NAND gate clamps the product to 0, forcing the output permanently to 1 ($Y = (A \cdot B \cdot 0)' = 1$). Tie unused NAND inputs to $V_{DD}$ (logic 1) or to an active input.
+</Callout>
 
 ## Practice problems
 
@@ -218,7 +210,7 @@ When synthesizing circuits with universal gates, students commonly make these fi
 
 Convert the multi-level Boolean function:
 $$
-F = (AB + C)D + E'F
+Y = (AB + C)D + E'F
 $$
 into an all-NAND gate network using the bubble-pushing technique. Assume complemented inputs are available.
 
@@ -236,31 +228,26 @@ into an all-NAND gate network using the bubble-pushing technique. Assume complem
    - **Level 2 (ANDs):** 
      - Draw both AND gates as standard NANDs (output bubbles). 
      - The output bubbles of Level 2 connect directly to the input bubbles of Level 1 and cancel out.
-   - **Level 3 (OR):** 
-     - Level 2's AND gate 1 has an input from Level 3. Level 2's input has NO bubble.
-     - To provide a standard NAND for Level 3 (output bubble), draw Level 3 as an Invert-OR. Its output bubble cancels with an added bubble on Level 2's input terminal.
-     - Level 3 now has input bubbles on its terminals.
+   - **Level 3 (OR):**
+     - Draw Level 3 as an Invert-OR (an OR with input bubbles, which is a NAND gate). Its output has no bubble, so it feeds Level 2's AND gate 1 cleanly, while its input bubbles cancel $\text{NAND}_1$'s output bubble and invert primary input $C \to C'$.
    - **Level 4 (AND):**
-     - Draw as standard NAND (output bubble). Its output bubble cancels directly with Level 3's input bubble for the $AB$ term.
-     - Input $C$ enters Level 3 with an input bubble. Since $C$ is a primary input, we supply $C'$.
-
-3. **Verify algebraically without skipping steps:**
-   Trace each gate expression forward from inputs to output:
-   - $\text{NAND}_1(A, B) = (AB)'$
-   - $\text{NAND}_2\big((AB)', C'\big) = \big((AB)' \cdot C'\big)' = (AB)'' + C'' = AB + C$
-   - $\text{NAND}_3\big(\text{NAND}_2, D\big) = \big((AB + C) \cdot D\big)'$
-   - $\text{NAND}_4(E', F) = (E'F)'$
-   - $\text{NAND}_5(\text{NAND}_3, \text{NAND}_4) = \Big(\big[(AB + C)D\big]' \cdot (E'F)'\Big)'$
+     - Draw as a standard NAND (output bubble), which cancels with Level 3's input bubble for the $AB$ term.
+     - Trace each gate expression forward from inputs to output:
+     - $\text{NAND}_1(A, B) = (AB)'$
+     - $\text{NAND}_2\big((AB)', C'\big) = \big((AB)' \cdot C'\big)' = (AB)'' + C'' = AB + C$
+     - $\text{NAND}_3(\text{NAND}_2, D) = ((AB + C)D)'$
+     - $\text{NAND}_4(E', F) = (E'F)'$
+     - $\text{NAND}_5(\text{NAND}_3, \text{NAND}_4) = \big[((AB + C)D)' \cdot (E'F)'\big]' = (AB + C)D + E'F$.
 
    Applying De Morgan's theorem to $\text{NAND}_5$:
    $$
    \begin{aligned}
-   F &= \Big(\big[(AB + C)D\big]' \cdot (E'F)'\Big)' \\
+   Y &= \Big(\big[(AB + C)D\big]' \cdot (E'F)'\Big)' \\
    &= \big[(AB + C)D\big]'' + (E'F)'' \\
    &= (AB + C)D + E'F
    \end{aligned}
    $$
-   The output identically reconstructs the original function using five 2-input NAND gates and zero extra inverters.
+   The output reconstructs $Y$ using five 2-input NAND gates and zero extra inverters.
 
 <Callout tone="orange" label="Common exam pitfall">
 When converting multi-level circuits with bubble pushing, always ensure every introduced bubble is canceled either by an opposing bubble on the same wire or by complementing a primary input. Leaving an uncanceled bubble inverts the logic function.
@@ -336,12 +323,9 @@ Explain why a 3-input CMOS NAND gate is physically smaller and faster than a 3-i
    - A 3-input NOR gate uses 3 pMOS transistors in **series** in the pull-up network (PUN), and 3 nMOS transistors in **parallel** in the pull-down network (PDN).
 
 2. **Mobility and Channel Sizing:**
-   - Hole mobility in pMOS is approximately half that of electron mobility in nMOS ($\mu_p \approx 0.4 \mu_n$).
-   - In the NOR gate, three high-resistance pMOS transistors sit in series. To achieve the same pull-up switching current as a single pMOS, each series pMOS must be sized with 3 times the width:
-     $$
-     W_{p,\text{NOR}} \approx 3 \times (2 \text{ to } 3) \times W_{n} \approx 6 W_n \text{ to } 9 W_n
-     $$
-   - In the NAND gate, the series transistors are nMOS, which have high mobility. The parallel pMOS transistors need only normal minimum sizing ($W_p \approx 2 W_n$).
+   - Hole mobility in pMOS is roughly $40\%$ of electron mobility in nMOS ($\mu_p \approx 0.4 \mu_n$, so pMOS needs $\approx 2.5\times$ the width of an equal-current nMOS).
+   - In the NOR gate, three slow pMOS transistors sit in series, multiplying pull-up resistance by 3, so each pMOS must be widened to $3 \times 2.5 W_{\text{unit}} = 7.5 W_{\text{unit}}$ while each parallel nMOS needs only $1 W_{\text{unit}}$.
+   - In the NAND gate, the three nMOS sit in series ($3 W_{\text{unit}}$ each) while the parallel pMOS stay at $2.5 W_{\text{unit}}$ each (even narrower than the nMOS!).
 
 3. **Consequences:**
    - The NOR gate requires vastly larger silicon surface area due to the oversized series pMOS transistors.
@@ -466,37 +450,37 @@ Students often attempt to invert literals when designing the PUN, forgetting tha
       id: "ug-p1",
       prompt: "Why are NAND and NOR classified as 'universal' logic gates?",
       options: [
-        { id: "a", text: "Because either gate alone can synthesize all three fundamental Boolean operations {NOT, AND, OR}, enabling the construction of any digital system" },
-        { id: "b", text: "Because they can operate at any power supply voltage without damage" },
+        { id: "a", text: "Because they can operate at any power supply voltage without damage" },
+        { id: "b", text: "Because either gate alone can synthesize all three fundamental Boolean operations {NOT, AND, OR}, enabling the construction of any digital system" },
         { id: "c", text: "Because they have an infinite fan-out capability in CMOS fabrication" },
         { id: "d", text: "Because they automatically eliminate all static and dynamic timing hazards" },
       ],
-      correctOptionId: "a",
-      explanation: "A gate set is functionally complete (universal) if it can implement NOT, AND, and OR. Since both NAND and NOR individually synthesize all three operations, entire microprocessors can be built using exclusively NAND or exclusively NOR gates. Options b, c, and d attribute unrealistic electrical or timing properties to basic logic gates.",
+      correctOptionId: "b",
+      explanation: "A gate set is functionally complete (universal) if it can implement NOT, AND, and OR. Since both NAND and NOR individually synthesize all three, any digital circuit can be built from either gate alone (option b). Options a, c, and d attribute impossible electrical or timing properties to basic gates.",
     },
     {
       id: "ug-p2",
       prompt: "How can a NOT gate (inverter) be implemented using a 2-input NAND gate?",
       options: [
-        { id: "a", text: "Either by tying both inputs together, or by connecting the unused input to logic 1 (V_DD)" },
-        { id: "b", text: "By tying the unused input to logic 0 (GND)" },
-        { id: "c", text: "By leaving the unused input unconnected (floating)" },
+        { id: "a", text: "By tying the unused input to logic 0 (GND)" },
+        { id: "b", text: "By leaving the unused input unconnected (floating)" },
+        { id: "c", text: "Either by tying both inputs together, or by connecting the unused input to logic 1 (V_DD)" },
         { id: "d", text: "A NAND gate cannot implement an inverter without external resistors" },
       ],
-      correctOptionId: "a",
-      explanation: "(x · x)' = x' (tying inputs together), and (x · 1)' = x' (tying unused input to 1). Option b is wrong because (x · 0)' = 0' = 1, which holds the output permanently high; option c violates CMOS design rules by leaving pins floating; option d is false because NAND gates are active semiconductor switches.",
+      correctOptionId: "c",
+      explanation: "(x · x)' = x' (tying inputs together), and (x · 1)' = x' (tying unused input to 1) (option c). Option a is wrong because (x · 0)' = 0' = 1, locking the output at 1; option b leaves a CMOS pin floating into the forbidden band; option d is false because a NAND gate is already an inverting active switch.",
     },
     {
       id: "ug-p3",
       prompt: "How can a NOT gate (inverter) be implemented using a 2-input NOR gate?",
       options: [
-        { id: "a", text: "Either by tying both inputs together, or by connecting the unused input to logic 0 (GND)" },
-        { id: "b", text: "By tying the unused input to logic 1 (V_DD)" },
-        { id: "c", text: "By connecting a pull-up resistor to the output terminal" },
-        { id: "d", text: "By reversing the polarity of the power supply connections" },
+        { id: "a", text: "By tying the unused input to logic 1 (V_DD)" },
+        { id: "b", text: "By connecting a pull-up resistor to the output terminal" },
+        { id: "c", text: "By reversing the polarity of the power supply connections" },
+        { id: "d", text: "Either by tying both inputs together, or by connecting the unused input to logic 0 (GND)" },
       ],
-      correctOptionId: "a",
-      explanation: "(x + x)' = x' (tying inputs together), and (x + 0)' = x' (tying unused input to 0). Option b is wrong because (x + 1)' = 1' = 0, clamping the output permanently low; option c relates to open-drain pull-ups, not NOR synthesis; option d damages the semiconductor chip.",
+      correctOptionId: "d",
+      explanation: "(x + x)' = x' (tying inputs together), and (x + 0)' = x' (tying unused input to 0) (option d). Option a is wrong because (x + 1)' = 1' = 0, clamping the output low; option b relates to open-drain pull-ups; option c damages the chip.",
     },
     {
       id: "ug-p4",
@@ -508,43 +492,43 @@ Students often attempt to invert literals when designing the PUN, forgetting tha
         { id: "d", text: "The gate function is inverted twice, turning into a buffer" },
       ],
       correctOptionId: "a",
-      explanation: "De Morgan's law states that (AB)' = A' + B'. Pushing the output bubble of a NAND gate (AND with output bubble) backward to the inputs changes the gate shape to OR, yielding an Invert-OR gate. Option b violates De Morgan's theorem; option c introduces parity; option d confuses bubble pushing with double cancellation.",
+      explanation: "De Morgan's law states that (AB)' = A' + B'. Pushing the output bubble of a NAND gate backward to the inputs changes the gate shape to OR, yielding an Invert-OR gate (option a). Option b evaluates A'B' (NOR) instead of (AB)'; option c turns it into parity; option d confuses bubble pushing with double negation.",
     },
     {
       id: "ug-p5",
-      prompt: "Why can any standard two-level AND-OR (SOP) circuit be converted directly into an all-NAND circuit without changing primary input polarities?",
+      prompt: "Why can any standard two-level AND-OR (SOP) circuit with two-or-more-input AND gates be converted directly into an all-NAND circuit without changing primary input polarities?",
       options: [
-        { id: "a", text: "Because output bubbles on the first-level NAND gates cancel directly with the input bubbles of the second-level Invert-OR (NAND) gate" },
-        { id: "b", text: "Because AND and OR gates have identical truth tables in binary" },
+        { id: "a", text: "Because AND and OR gates have identical truth tables in binary" },
+        { id: "b", text: "Because output bubbles on the first-level NAND gates cancel directly with the input bubbles of the second-level Invert-OR (NAND) gate" },
         { id: "c", text: "Because inverters are automatically inserted by the printed circuit board" },
         { id: "d", text: "Because the circuit output is automatically complemented twice by the power supply" },
       ],
-      correctOptionId: "a",
-      explanation: "Replacing the first-level AND gates with NANDs adds bubbles to the intermediate wires. Replacing the second-level OR gate with an Invert-OR (NAND) puts bubbles on its inputs. Because two bubbles on the same wire cancel each other out ((x')' = x), the logic function remains completely unchanged. Option b is false; options c and d are physically erroneous.",
+      correctOptionId: "b",
+      explanation: "Replacing the first-level AND gates with NANDs adds output bubbles, and replacing the second-level OR gate with an Invert-OR (NAND) adds input bubbles. Those bubbles cancel on every internal wire ((x')' = x) (option b). Option a is false; options c and d describe things PCBs and power supplies do not do.",
     },
     {
       id: "ug-p6",
       prompt: "What is the absolute minimum number of 2-input NAND gates required to synthesize a 2-input XOR function (assuming only uncomplemented inputs are available)?",
       options: [
-        { id: "a", text: "4 NAND gates, by sharing a central cross-coupled NAND gate" },
-        { id: "b", text: "5 NAND gates" },
-        { id: "c", text: "3 NAND gates" },
+        { id: "a", text: "5 NAND gates" },
+        { id: "b", text: "3 NAND gates" },
+        { id: "c", text: "4 NAND gates, by sharing a central cross-coupled NAND gate" },
         { id: "d", text: "6 NAND gates" },
       ],
-      correctOptionId: "a",
-      explanation: "A 2-input XOR can be implemented with exactly 4 NAND gates: N₁ = (AB)', N₂ = (A·N₁)', N₃ = (B·N₁)', Output = (N₂·N₃)'. The first gate N₁ is shared between the two branches, cutting the count from 5 down to 4. Options b, c, and d miscount the minimal gate topology.",
+      correctOptionId: "c",
+      explanation: "A 2-input XOR uses 4 NAND gates: N₁ = (AB)', N₂ = (A·N₁)', N₃ = (B·N₁)', Output = (N₂·N₃)', sharing N₁ between both branches (option c). Options a, b, and d either fail to share N₁ (5 gates) or use an insufficient/oversized gate count.",
     },
     {
       id: "ug-p7",
       prompt: "Why is a 3-input CMOS NAND gate physically superior to a 3-input CMOS NOR gate in silicon fabrication?",
       options: [
-        { id: "a", text: "Because higher electron mobility in nMOS allows compact series pull-down transistors in NAND, whereas low hole mobility forces huge series pull-up pMOS in NOR" },
-        { id: "b", text: "Because a 3-input NAND gate uses fewer transistors than a 3-input NOR gate" },
-        { id: "c", text: "Because NAND gates produce zero dynamic power dissipation" },
-        { id: "d", text: "Because NOR gates cannot be fabricated on silicon substrates" },
+        { id: "a", text: "Because a 3-input NAND gate uses fewer transistors than a 3-input NOR gate" },
+        { id: "b", text: "Because NAND gates produce zero dynamic power dissipation" },
+        { id: "c", text: "Because NOR gates cannot be fabricated on silicon substrates" },
+        { id: "d", text: "Because higher electron mobility in nMOS allows compact series pull-down transistors in NAND, whereas low hole mobility forces huge series pull-up pMOS in NOR" },
       ],
-      correctOptionId: "a",
-      explanation: "In CMOS, μₙ ≈ 2 to 3 μₚ. In a NAND gate, the series transistors are nMOS (high mobility), while the pMOS transistors are in parallel. In a NOR gate, the series transistors are pMOS, requiring channel widths to be scaled up 3× to achieve equal drive current, which balloons gate area and input capacitance. Both use 2n = 6 transistors (option b is false); dynamic power exists in both (option c is false); NOR is readily fabricated (option d is false).",
+      correctOptionId: "d",
+      explanation: "In CMOS, μₙ ≈ 2.5 μₚ. NAND puts fast nMOS in series and slow pMOS in parallel, whereas NOR puts 3 slow pMOS in series, forcing wide pull-up channels that grow area and capacitance (option d). Both use 6 transistors (option a is false); both burn dynamic power (option b is false); NOR is routinely fabricated in CMOS (option c is false).",
     },
     {
       id: "ug-p8",
@@ -556,7 +540,7 @@ Students often attempt to invert literals when designing the PUN, forgetting tha
         { id: "d", text: "It eliminates all static leakage currents in the sub-threshold region" },
       ],
       correctOptionId: "a",
-      explanation: "A complex CMOS AOI-22 gate builds the pull-down network from 4 nMOS and the pull-up network from 4 pMOS, totaling 8 transistors and a single inverter-like stage delay. In contrast, separate discrete library gates require two 2-input ANDs (12 T) and one 2-input NOR (4 T), totaling 16 transistors and two stages of delay. Options b, c, and d are physically impossible claims.",
+      explanation: "A complex CMOS AOI-22 gate builds the pull-down network from 4 nMOS and the pull-up network from 4 pMOS, totaling 8 transistors and 1 stage delay, versus 16 transistors and 2 stages for two discrete 2-input ANDs feeding a 2-input NOR (option a). Option b is false because every CMOS gate needs V_DD and GND; option c is irrelevant because combinational gates never use a clock; option d is false because sub-threshold leakage still flows through off transistors.",
     },
   ]}
 />

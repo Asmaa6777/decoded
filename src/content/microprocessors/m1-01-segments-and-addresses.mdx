@@ -7,11 +7,11 @@ The 8086 processor has 20 physical address lines (A0 to A19), allowing it to add
 
 Each independent block of memory is called a **segment**. A segment is a contiguous region of memory up to 64 KB in size that starts on a 16-byte boundary. Within that segment, any individual byte is located by its distance from the segment start. That distance is called an **offset**.
 
-Programmers describe a location in memory using a two-part **logical address**, written as `Segment:Offset` (such as `24F6:634Ah`). The hardware Bus Interface Unit (BIU) translates this logical pair into an absolute 20-bit **physical address** that it outputs directly onto the address pins of the processor chip.
+Programmers describe a location in memory using a two-part **logical address**, written as `Segment:Offset` (such as `24F6:634Ah`). The hardware [Bus Interface Unit (BIU)](/courses/microprocessors/inside-the-8086#two-units-instead-of-one) translates this logical pair into an absolute 20-bit **physical address** that it outputs onto the address pins of the processor chip.
 
 ## The formula
 
-To convert a 16-bit segment value and a 16-bit offset into a 20-bit physical address, the processor shifts the segment value 4 bits to the left, which is equivalent to multiplying by $10_h$ (16 in decimal). This shift adds one hexadecimal zero to the end, expanding the 16-bit segment number into a 20-bit base address. The processor then adds the 16-bit offset:
+To convert a 16-bit segment value and a 16-bit offset into a 20-bit physical address, the processor shifts the segment value 4 bits to the left, which multiplies it by `10h` (16 in decimal). This shift appends one hexadecimal zero, turning the 16-bit segment number into a 20-bit base address. The processor then adds the 16-bit offset:
 
 $$
 \text{Physical address} = \text{Segment} \times 10_h + \text{Offset}
@@ -82,7 +82,7 @@ To find the memory range spanned by any segment, evaluate the lowest possible of
 | Segment base (lower limit) | 24F60h + 0000h | 24F60h |
 | Segment top (upper limit) | 24F60h + FFFFh | 34F5Fh |
 
-Adding `FFFFh` to `24F60h` is equivalent to adding `10000h` and subtracting 1: `24F60h + 10000h - 1 = 34F60h - 1 = 34F5Fh`. The segment covers all 65,536 bytes from `24F60h` to `34F5Fh`.
+Adding `FFFFh` to `24F60h` is equivalent to adding `10000h` and subtracting 1: `24F60h + 10000h - 1 = 34F60h - 1 = 34F5Fh`. The segment covers all 65,536 bytes from `24F60h` to `34F5Fh`. Because the 8086 address bus has only 20 lines, any sum above `FFFFFh` wraps around modulo 1 MB back to `00000h` (for instance, `FFFF:0020h` wraps to `00010h`).
 
 Because paragraph boundaries occur every 16 bytes, a new segment can start every 16 bytes in physical memory. When segments begin fewer than 64 KB apart, they create **overlapping segments**.
 
@@ -111,12 +111,12 @@ These default combinations mean that instructions do not need to specify a segme
 - The next instruction byte is always fetched from **CS:IP**.
 - A general memory access such as `MOV AL, [SI]` automatically computes its physical address using **DS:SI**.
 - Stack instructions such as `PUSH`, `POP`, and `CALL` automatically use **SS:SP**.
-- Base pointer accesses such as `MOV AX, [BP+4]` automatically use **SS:BP**.
-- [String destination instructions](/courses/microprocessors/jumps-and-loops#string-instructions) such as `STOSB` and `MOVSB` automatically write to **ES:DI**.
+- Base pointer accesses using [based addressing](/courses/microprocessors/addressing-modes#the-eight-modes), such as `MOV AX, [BP+4]`, automatically use **SS:BP**.
+- [String instructions](/courses/microprocessors/jumps-and-loops#string-instructions) such as `STOSB` and `MOVSB` automatically write their destination to **ES:DI**.
 
-When an instruction needs to access data in a segment other than its default, you can prepend a **segment override prefix**. For example, writing `MOV AL, ES:[BX]` tells the Bus Interface Unit to pair pointer `BX` with `ES` instead of the default `DS`. The assembler inserts a 1-byte prefix code (`26h` for ES, `2Eh` for CS, `36h` for SS, or `3Eh` for DS) immediately before the instruction's binary operation code (**opcode**). Certain pairings cannot be overridden: instruction fetches must use CS, stack operations must use SS, and string destinations must use ES.
+When an instruction needs to access data in a segment other than its default, you can place a **segment override prefix** before it. For example, writing `MOV AL, ES:[BX]` tells the Bus Interface Unit to pair pointer `BX` with `ES` instead of the default `DS`. The assembler inserts a 1-byte prefix code (`26h` for ES, `2Eh` for CS, `36h` for SS, or `3Eh` for DS) immediately before the instruction's binary operation code (**[opcode](/courses/computer-organization/machine-cycle#the-machine-cycle)**). Certain pairings cannot be overridden: instruction fetches must use CS, stack operations must use SS, and string destinations must use ES.
 
-Modern 64-bit processors operating in long mode no longer rely on segmentation for memory protection and address expansion. Instead, they treat memory as a flat 64-bit address space managed by [virtual memory](/courses/computer-architecture/virtual-memory) paging hardware.
+MS-DOS `.EXE` and `.COM` executables, along with PC BIOS bootloaders, rely on these segment registers in real mode. Modern 64-bit processors operating in **long mode** (64-bit operating mode) no longer rely on segmentation for memory protection and address expansion. Instead, they treat memory as a flat 64-bit address space managed by [virtual memory](/courses/computer-architecture/virtual-memory) [paging](/courses/operating-systems/paging#the-idea) hardware.
 
 ## Practice by hand
 

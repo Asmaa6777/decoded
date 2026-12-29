@@ -21,13 +21,13 @@ The six-character code under the swatch writes the same 3 bytes in hexadecimal (
 
 ## 16-bit high color: 5, 6 and 5 bits
 
-When computer memory was expensive, many systems stored color pixels using 2 bytes (16 bits) instead of 3. This format is **high color**, which gives $2^{16} = 65{,}536$ colors. Because 16 bits cannot divide evenly into three channels, hardware engineers used a **5-6-5** bit split: 5 bits for red, 6 bits for green, and 5 bits for blue.
+When computer memory was expensive, many systems stored color pixels in 2 bytes (16 bits) in place of 3. This format is **high color**, which gives $2^{16} = 65{,}536$ colors. Because 16 bits cannot divide evenly into three channels, hardware engineers used a **5-6-5** bit split: 5 bits for red, 6 bits for green, and 5 bits for blue.
 
 $$
 2^5 \times 2^6 \times 2^5 = 32 \times 64 \times 32 = 65{,}536
 $$
 
-Green gets the extra bit because human vision is most sensitive to green wavelengths, making fine steps in green brightness easiest to notice. In the mixer above, the right-hand swatch shows the color after rounding down to 5-6-5 and expanding back to 8 bits per channel. Many colors shift slightly because the lowest bits of each channel were dropped.
+Green gets the extra bit because human vision is most sensitive to green wavelengths, making fine steps in green brightness easiest to notice. In the mixer above, the right-hand swatch shows the color after rounding down to 5-6-5 and expanding back to 8 bits per channel. Many colors shift slightly because hardware dropped the lowest bits of each channel.
 
 Consider packing the mixer's starting color, $(255, 128, 64)$, into 16 bits. Keep the top 5 bits of red, the top 6 bits of green, and the top 5 bits of blue. Dropping the lowest 3 bits is integer division by $2^3 = 8$, and dropping the lowest 2 bits is integer division by $2^2 = 4$, throwing away remainders:
 
@@ -37,7 +37,7 @@ Consider packing the mixer's starting color, $(255, 128, 64)$, into 16 bits. Kee
 | Green | 128 | `10000000` | `100000` | 32 |
 | Blue | 64 | `01000000` | `01000` | 8 |
 
-Packed together in memory, the 16 bits form `11111 100000 01000`. To unpack a 5-bit or 6-bit value back into an 8-bit byte for display, hardware shifts those bits to the top of the byte and fills the empty lower 3 or 2 bits with a copy of the value's highest bits (`11111` becomes `11111111` = 255, `100000` becomes `10000010` = 130, and `01000` becomes `01000010` = 66). Copying the highest bits instead of filling with zeros means the maximum 5-bit value `31` expands all the way to `255` instead of `248`. Green comes back as 130 instead of 128, which causes the slight color shift shown in the preview.
+Packed together in memory, the 16 bits form `11111 100000 01000`. To unpack a 5-bit or 6-bit value back into an 8-bit byte for display, hardware shifts those bits to the top of the byte and fills the empty lower 3 or 2 bits with a copy of the value's highest bits (`11111` becomes `11111111` = 255, `100000` becomes `10000010` = 130, and `01000` becomes `01000010` = 66). Copying the highest bits lets the maximum 5-bit value `31` expand all the way to `255`, whereas filling with zeros would stop at `248`. Green comes back as 130 (down or up from the original 128), which causes the slight color shift shown in the preview.
 
 <Callout tone="orange" label="Check your arithmetic">
 Although 65,536 equals $256 \times 256$, high color does not store two 8-bit channels. It distributes the 16 bits across all three color channels as $32 \times 64 \times 32$ levels.
@@ -45,35 +45,39 @@ Although 65,536 equals $256 \times 256$, high color does not store two 8-bit cha
 
 ## 32-bit color: adding alpha
 
-**32-bit color** extends 24-bit RGB with a fourth byte called **alpha**, which stores opacity instead of color. An alpha value of 255 is fully **opaque** (solid, hiding background layers), an alpha of 0 is fully **transparent** (invisible), and values from 1 to 254 are semi-transparent.
+**32-bit color** extends 24-bit RGB with a fourth byte called **alpha**, which stores opacity. An alpha value of 255 is fully **opaque** (solid, hiding background layers), an alpha of 0 is fully **transparent** (invisible), and values from 1 to 254 are semi-transparent.
 
-When a pixel with alpha is drawn over an existing background, the final color is a weighted blend of both layers:
+When software draws a pixel with alpha over an existing background, the final color is a weighted blend of both layers:
 
 $$
 \text{result} = \frac{\alpha}{255} \times \text{new color} + \left(1 - \frac{\alpha}{255}\right) \times \text{background}
 $$
 
-For example, draw orange $(255, 107, 53)$ with alpha 128 over background blue $(126, 184, 255)$. Keep the exact fraction $\frac{128}{255}$ for the red channel calculation:
+For example, draw orange $(255, 107, 53)$ with alpha 128 over background blue $(126, 184, 255)$. Keep the exact fraction $\frac{128}{255}$ for each channel calculation:
 
 $$
-\frac{128}{255} \times 255 + \left(1 - \frac{128}{255}\right) \times 126 = 128 + \frac{127}{255} \times 126 \approx 128 + 62.75 \approx 191
+\begin{aligned}
+\text{red: } \frac{128}{255} \times 255 + \frac{127}{255} \times 126 &\approx 128 + 62.75 \approx 191 \\
+\text{green: } \frac{128}{255} \times 107 + \frac{127}{255} \times 184 &\approx 53.71 + 91.64 \approx 145 \\
+\text{blue: } \frac{128}{255} \times 53 + \frac{127}{255} \times 255 &\approx 26.60 + 127 = 153.60 \approx 154
+\end{aligned}
 $$
 
-Applying the same calculation to green and blue gives $(191, 145, 154)$. Adjust the alpha slider below to see the orange square blend into the blue square behind it:
+Rounding each channel gives $(191, 145, 154)$. Adjust the alpha slider below to see the orange square blend into the blue square behind it:
 
 <AlphaBlend />
 
-At alpha 128, roughly half of each color shows through. Because a 32-bit pixel takes 4 bytes, it matches the 32-bit and 64-bit chunks that modern CPUs fetch in a single memory read. Graphics hardware often processes images in 32-bit format for memory speed even when transparency is unused.
+At alpha 128, roughly half of each color shows through. Because a 32-bit pixel takes 4 bytes, it matches the [32-bit and 64-bit chunks](/courses/computer-organization/bits-and-bytes) that modern CPUs fetch in a single memory read. Graphics hardware often processes images in 32-bit format for memory speed even when transparency is unused.
 
 <Callout tone="orange" label="Alpha runs the other way">
-Alpha measures opacity, not transparency: 255 is fully opaque, and 0 is completely invisible. CSS writes alpha on a scale from 0.0 to 1.0, so `rgba(0, 0, 0, 0.5)` corresponds to 128 out of 255. Also, 32-bit color displays the same 16.7 million colors as 24-bit color; the fourth byte only holds opacity.
+Alpha measures opacity, not transparency: 255 is fully opaque, and 0 is completely invisible. Web stylesheets (**CSS**, Cascading Style Sheets) write alpha on a scale from 0.0 to 1.0, so `rgba(0, 0, 0, 0.5)` corresponds to 128 out of 255. Also, 32-bit color displays the same 16.7 million colors as 24-bit color; the fourth byte only holds opacity.
 </Callout>
 
 <PracticalApplication title="Transparent images and overlays" tool="PNG, CSS rgba(), video compositing">
 Transparent PNG logos, CSS `rgba()` elements, and video subtitle overlays all rely on this blending formula evaluated at every pixel. Graphics processors execute these blends across millions of pixels at once using [SIMD instructions](/courses/computer-architecture/parallel-processing#simd-one-instruction-many-values) (Single Instruction, Multiple Data).
 </PracticalApplication>
 
-## The whole family
+## Comparing pixel formats
 
 | Format | Bytes per pixel | What the bits mean |
 |---|---|---|

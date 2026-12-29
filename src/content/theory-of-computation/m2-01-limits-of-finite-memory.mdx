@@ -4,19 +4,19 @@ import { Callout, ApplicationsGrid, AutomatonDiagram, ModelAnswer, PracticalAppl
 
 Module 1 showed that [DFAs](/courses/theory-of-computation/how-to-read-a-machine#what-dfa-means), [NFAs](/courses/theory-of-computation/nfa) and [regex](/courses/theory-of-computation/regular-expressions#the-notation-and-what-binds-tighter) describe the same languages, and that compilers and search tools convert between them.
 
-So here is a fair question. If regex is that powerful, why does every senior engineer tell you not to parse HTML with it? Why can't a regex check that the brackets in your code are balanced?
+If regex is that powerful, why does every senior engineer tell you not to parse HTML with it? Why can't a regex check that the brackets in your code are balanced?
 
 A string of brackets is **balanced** when every opening `(` has a matching closing `)` later on, and as you read from left to right, closing brackets never outnumber opening ones. No regex can match balanced brackets of arbitrary depth, because a finite automaton only has finite memory.
 
-## What a DFA Can Remember
+## What a DFA can remember
 
-In a [DFA](/courses/theory-of-computation/how-to-read-a-machine#what-dfa-means), the set of states $Q$ is **finite**. That is the machine's entire memory. It has no variables, no counter, no scratch paper. The only thing it knows about everything it has read so far is *which state it is in right now*.
+In a [DFA](/courses/theory-of-computation/how-to-read-a-machine#what-dfa-means), the set of states $Q$ is finite. That is the machine's entire memory: it has no variables or scratchpad. The only thing it knows about everything it has read so far is *which state it is in right now*.
 
-A DFA with 5 states can tell apart at most 5 different situations. Questions with a fixed set of answers fit inside that budget, no matter how long the input gets: "did I just see an $a$?" needs only 2 states (yes or no), and "is the number of $1$s even?" needs only 2 states (even so far or odd so far).
+A DFA with 5 states can tell apart at most 5 different situations. Questions with a fixed set of answers fit inside that budget, no matter how long the input gets: "did I just see an $a$?" needs only 2 states (yes or no), and "is the number of $1$'s even?" needs only 2 states (even so far or odd so far).
 
-Now try this question: *have I seen more opening brackets than closing ones, and by how much?* The answer can be $0, 1, 2, 3, \ldots$ with no upper limit. A machine with a fixed number of states cannot keep an answer that keeps growing.
+Compare that with a different question: *have I seen more opening brackets than closing ones, and by how much?* The answer can be $0, 1, 2, 3, \ldots$ with no upper limit. A machine with a fixed number of states cannot keep an answer that keeps growing.
 
-## Try It: A Bracket Checker With 3 Levels of Memory
+## Try it: a bracket checker with 3 levels of memory
 
 Here is a DFA over $\Sigma = \{(, )\}$. Each state means "how many brackets are currently open". $d_0$ means none, $d_1$ means one, $d_2$ means two. $x$ is a [dead state](/courses/theory-of-computation/how-to-read-a-machine#two-important-notes): once you fall in, you never leave.
 
@@ -43,13 +43,13 @@ Trace a few strings through it step by step:
 - `)(` (**rejected**): $d_0 \xrightarrow{)} x \xrightarrow{(} x$. Closing before opening drops straight into the dead state $x$.
 - `((()))` (**rejected**): $d_0 \xrightarrow{(} d_1 \xrightarrow{(} d_2 \xrightarrow{(} x \xrightarrow{)} x \xrightarrow{)} x \xrightarrow{)} x$. Even though `((()))` is balanced, on the third `(` there is no state for "three open", so it falls into $x$ and stays there.
 
-You can fix that by adding $d_3$. Then `(((())))` breaks it. Add $d_4$, and depth 5 breaks it. Whatever finite number of states $n$ you pick, there are $n + 1$ different opening counts $0, 1, 2, \dots, n$ (including count $0$ at the start state before reading anything). By the time a machine reads $n$ opening brackets, at least two different counts must land in the same state. Assuming the machine accepts every valid balanced string, once two depths share a state, appending the matching number of `)` for the shallower one forces the machine to accept an unbalanced string too. The machine always runs out of memory before the input runs out of brackets.
+You can fix that by adding $d_3$. Then `(((())))` breaks it. Add $d_4$, and depth 5 breaks it. Whatever finite number of states $n$ you pick, there are $n + 1$ different opening counts $0, 1, 2, \dots, n$ (including count $0$ at the start state before reading anything). By the time a machine reads $n$ opening brackets, at least two different counts must land in the same state. If the machine accepts every valid balanced string, appending the matching number of `)` for the shallower count forces it to accept an unbalanced string too. The machine runs out of states before the input runs out of brackets.
 
 <Callout tone="violet" label="Why any DFA fails here">
-  This DFA does not fail because it was designed badly. Any DFA for this language fails the same way. A machine with $n$ states can only count up to about $n$, and balanced brackets need a count with no limit.
+  Any DFA for this language hits the same ceiling, no matter how you design it. With $n$ states, it can distinguish at most $n$ counts, whereas balanced brackets need an unbounded count.
 </Callout>
 
-## Same Wall, Now in Regex
+## Same wall, now in regex
 
 Regex is a DFA in a different notation, so it must hit the same wall. Try it yourself. Write a pattern that matches only balanced brackets.
 
@@ -71,9 +71,9 @@ Regex is a DFA in a different notation, so it must hit the same wall. Try it you
   solutionHint="The placeholder handles depth 2. Wrap the inner group again for each extra level. You can reach 10/10 with a depth-4 pattern. But notice what you did: you wrote one layer per level. A depth-5 test case breaks it again, and no finite pattern covers every depth."
 />
 
-If you got 10/10, look at your pattern. It grew by one layer for every level of nesting, so it solves *these ten test cases* and not the general problem, exactly like a DFA with states $d_0$ to $d_4$.
+If you got 10/10, look at your pattern. It grew by one layer for every level of nesting, so it matches *these ten test cases* without solving the general problem, just like a DFA with states $d_0$ to $d_4$.
 
-## Proving It: The Pumping Lemma
+## Proving it: the pumping lemma
 
 "I tried and failed" is not a proof, since someone smarter might still find a clever regex. To rule that out we need a mathematical tool, and the standard one is the **pumping lemma for regular languages**.
 
@@ -93,7 +93,7 @@ If $L$ is a [regular language](/courses/theory-of-computation/kleenes-theorem), 
 2. $|xy| \leq p$: the loop happens within the first $p$ symbols (because the pigeonhole repeat already occurred among the first $p + 1$ states)
 3. $xy^iz \in L$ for every $i \geq 0$: you can skip the loop ($i = 0$, since $y^0 = \varepsilon$, leaving $xz$), walk it once ($i = 1$, leaving $w$), or repeat it ($i = 2, 3, \ldots$) and still end in the same [accept state](/courses/theory-of-computation/how-to-read-a-machine#the-anatomy-of-a-state-diagram)
 
-Map it back to the picture: $x$ is the path from the start state to the first visit to $q$, $y$ is the loop from $q$ back to $q$, and $z$ is the rest of the path from $q$ to acceptance. (What if $L$ is a finite regular language, like $\{ab\}$? A complete DFA for $\{ab\}$ has 4 states, so pick $p = 4$, larger than the longest string in $L$; then no string $w \in L$ has $|w| \geq p$, so the "every string with $|w| \geq p$" claim holds automatically with nothing to break.)
+Map it back to the picture: $x$ is the path from the start state to the first visit to $q$, $y$ is the loop from $q$ back to $q$, and $z$ is the rest of the path from $q$ to acceptance. For a finite regular language such as $\{ab\}$, a complete DFA has 4 states, so picking $p = 4$ (larger than the longest string in $L$) means no string $w \in L$ has $|w| \geq p$, and the claim holds trivially.
 
 ### Using it on $a^nb^n$
 
@@ -103,7 +103,7 @@ $$
 L = \{a^nb^n \mid n \geq 0\}
 $$
 
-Some number of $a$s, then exactly the same number of $b$s. Replace $a$ with `(` and $b$ with `)`, and this is a slice of the bracket language.
+Some number of $a$'s, then exactly the same number of $b$'s. Replace $a$ with `(` and $b$ with `)`, and this is a slice of the bracket language.
 
 The proof uses [proof by contradiction](/courses/discrete-mathematics/direct-and-indirect-proof#proof-by-contradiction): assume $L$ is regular, then derive an impossibility.
 
@@ -123,9 +123,9 @@ That string has $k$ more $a$'s than $b$'s. Since $k \geq 1$, it is **not** in $L
 
 **Step 5.** Condition 3 promised $xy^2z \in L$. We just showed $xy^2z \notin L$. That contradiction proves the assumption was wrong: $L$ is **not regular**.
 
-Notice that proving a [*subset*](/courses/discrete-mathematics/sets#subsets) ($a^nb^n$) is non-regular does not by itself prove a larger language is non-regular (after all, $a^nb^n$ is a subset of $(a+b)^*$, which *is* regular). To prove **balanced brackets** itself is not regular, run the exact same five steps directly on the balanced-bracket language with $w = \text{(}^p\text{)}^p$: $|xy| \leq p$ traps $y = \text{(}^k$ ($k \geq 1$) in the opening brackets, so $xy^2z = \text{(}^{p+k}\text{)}^p$ has more `(` than `)` and is unbalanced.
+Proving that a [*subset*](/courses/discrete-mathematics/sets#subsets) ($a^nb^n$) is non-regular does not by itself prove a larger language is non-regular (after all, $a^nb^n$ is a subset of $(a+b)^*$, which *is* regular). To prove balanced brackets itself is not regular, run the exact same five steps directly on the balanced-bracket language with $w = \text{(}^p\text{)}^p$: $|xy| \leq p$ traps $y = \text{(}^k$ ($k \geq 1$) in the opening brackets, so $xy^2z = \text{(}^{p+k}\text{)}^p$ has more `(` than `)` and is unbalanced.
 
-No DFA, NFA or regex in the strict sense can recognize either language, however clever or large.
+No DFA, NFA, or strict regular expression can recognize either language.
 
 <Callout tone="orange" label="Common pumping-lemma mistakes">
   Two mistakes ruin pumping-lemma proofs on exams:
@@ -133,7 +133,7 @@ No DFA, NFA or regex in the strict sense can recognize either language, however 
   - **Picking $p$ or picking $x, y, z$ yourself:** You do not get to choose $p = 5$, and you do not get to choose where $y$ sits inside $w$. You only pick $w$ (in terms of $p$), then show that *every* valid split $xyz$ with $|y| \geq 1$ and $|xy| \leq p$ fails for some $i$.
 </Callout>
 
-<Callout tone="sky" label="Who you are arguing against">
+<Callout tone="violet" label="Who you are arguing against">
   A helpful way to read the proof is as a game. The opponent picks $p$. You pick the string $w$. The opponent picks how to split it into $x, y, z$, following the rules. You pick $i$. If you can always win, by finding an $i$ that leaves the language, then the language is not regular. In Step 3 you won because the rule $|xy| \leq p$ trapped $y$ inside the $a$'s, whatever split the opponent chose.
 </Callout>
 
@@ -144,12 +144,12 @@ Assume for contradiction that $L$ is regular, with pumping length $p \geq 1$.
 1. Choose $w = a^p b^{2p} \in L$. Its length is $3p \geq p$.
 2. For any split $w = xyz$ with $|y| \geq 1$ and $|xy| \leq p$, the first $p$ symbols of $w$ are all $a$'s, so $x = a^j$ ($j \geq 0$), $y = a^k$ ($k \geq 1$, $j + k \leq p$), and $z = a^{p - j - k}b^{2p}$.
 3. Pump with $i = 2$: $xy^2z = a^j a^{2k} a^{p - j - k} b^{2p} = a^{p+k} b^{2p}$.
-4. For a string in $L$, the number of $b$'s must be twice the number of $a$'s, i.e. $2(p + k) = 2p + 2k$. Since $k \geq 1$, $2p \neq 2(p + k)$, so $xy^2z \notin L$. This contradicts the pumping lemma, proving $L$ is not regular.
+4. In $L$, the number of $b$'s must be twice the number of $a$'s, so $p + k$ $a$'s would require $2(p + k) = 2p + 2k$ $b$'s. Instead, $xy^2z$ has only $2p$ $b$'s; since $k \geq 1$, $2p \neq 2p + 2k$, so $xy^2z \notin L$, contradicting the pumping lemma.
 </ModelAnswer>
 
-## What Is Missing Is a Stack
+## What is missing is a stack
 
-Now look at how you would check brackets in ordinary code:
+Ordinary code checks brackets with a loop and an array:
 
 ```ts
 function isBalanced(s: string): boolean {
@@ -169,21 +169,21 @@ console.log(isBalanced("())(()"));  // false
 console.log(isBalanced("(((((((((())))))))))")); // true, at any depth
 ```
 
-Paste it into your browser console and try any depth you like. It never breaks.
+Paste it into your browser console and test any nesting depth you like.
 
-Compare it with the DFA. The loop reads one symbol at a time, just like $\delta$. It moves left to right and never goes back. The **only** new thing is the [stack](/courses/data-structures/stacks#the-interface): **LIFO** (last in, first out) memory that can grow as large as the input needs, where you can only push to or pop from the top.
+Compare it with the DFA. The loop reads one symbol at a time, just like $\delta$. It moves left to right and never goes back. The only new ingredient is the [stack](/courses/data-structures/stacks#the-interface): **LIFO** (last in, first out) memory that can grow as large as the input needs, where you can only push to or pop from the top.
 
-Add that one stack to a finite automaton and you get a new machine: the **pushdown automaton**, or **PDA**. It recognizes exactly the **context-free languages**, the class that contains $a^nb^n$, balanced brackets, arithmetic expressions, and the grammar of almost every programming language. The next lesson starts with the grammars for these languages; the machine comes later in this module.
+Add that one stack to a finite automaton and you get a [pushdown automaton](/courses/theory-of-computation/pushdown-automata) (**PDA**). It recognizes the [context-free languages](/courses/theory-of-computation/context-free-grammars), the class that contains $a^nb^n$, balanced brackets, arithmetic expressions, and the grammar of almost every programming language. The next lesson starts with the grammars for these languages before building the machine itself.
 
 <Callout tone="violet" label="Why only one stack">
-  The stack is a limited kind of memory: last in, first out, and you can only see the top. The limit matters, because a finite automaton with two stacks is as powerful as a Turing machine, the most powerful model in the [Chomsky hierarchy](/courses/theory-of-computation/grammars#the-chomsky-hierarchy). One stack is exactly the extra memory that nesting needs.
+  The stack can only see and change its top element. That limit matters, because a finite automaton with two stacks is as powerful as a Turing machine, the most powerful model in the [Chomsky hierarchy](/courses/theory-of-computation/grammars#the-chomsky-hierarchy). One stack is the exact amount of extra memory that nesting needs.
 </Callout>
 
-## Where This Shows Up Today
+## Where this shows up today
 
 <ApplicationsGrid>
   <PracticalApplication title="Why compilers have two phases" tool="COMPILERS">
-    The lexer turns characters into tokens with a finite automaton. The parser checks nesting (brackets, blocks, expressions) with a stack-based machine. The split exists because of this lesson: tokens are regular, nesting is not.
+    The lexer turns characters into tokens with a finite automaton. The parser checks nesting (brackets, blocks, expressions) with a stack-based machine. The split matches the finite-memory boundary: tokens are regular, nesting is not.
   </PracticalApplication>
   <PracticalApplication title="Do not parse HTML with regex" tool="WEB">
     HTML elements nest inside each other with no depth limit. That is a context-free structure. A regex can find a single tag, but it cannot correctly match an opening tag with its closing tag in nested markup. Use a real parser such as the DOM parser built into your browser.
@@ -197,5 +197,5 @@ Add that one stack to a finite automaton and you get a new machine: the **pushdo
 </ApplicationsGrid>
 
 <Callout tone="mint" label="Where you stand">
-  Finite automata only have finite memory, which is a built-in limit of the model. The pigeonhole principle forces every long accepted string to contain a loop, and the pumping lemma turns that loop into a tool for proving a language is not regular. $a^n b^n$ and balanced brackets fail that test. The fix is one stack, and a finite automaton with one stack is the pushdown automaton you'll define formally later in this module, after the grammars that describe the same languages.
+  Finite automata only have finite memory, which is a built-in limit of the model. The pigeonhole principle forces every long accepted string to contain a loop, and the pumping lemma turns that loop into a tool for proving a language is not regular. $a^n b^n$ and balanced brackets fail that test. The fix is one stack, and a finite automaton with one stack is the [pushdown automaton](/courses/theory-of-computation/pushdown-automata) you'll define formally later in this module, after the grammars that describe the same languages.
 </Callout>

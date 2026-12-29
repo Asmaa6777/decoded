@@ -4,13 +4,13 @@ import { FibonacciCalls } from "@/components/mdx/AdvancedVisualizers";
 
 # Counting the Basic Operation
 
-To analyze an algorithm without a stopwatch, we pick its **basic operation**: the instruction that does the real work, like a comparison. Below, we count how many times it runs for an input of size $n$ on a handful of classic algorithms, then see that the count isn't always a single number.
+Two programmers run the same search on different machines and get different timings. To analyze an algorithm without a stopwatch, pick its **basic operation**: the instruction that does the real work, like a comparison, and count how many times it runs for an input of size $n$. As these examples show, that count is not always a single number.
 
 [Best, worst and average case](/courses/algorithm-design-and-analysis/counting-steps#best-worst-and-average-case) are introduced more gently in Algorithm Design and Analysis.
 
 ## Five small algorithms
 
-In the C++ pseudocode below, `keytype`, `index` and `number` are placeholder types (`index&` passes `location` by reference, and `N` is a fixed column bound). These first five algorithms use 1-based indexing (`1` to `n`) to match classic textbook pseudocode; `fib2` later uses standard 0-based C++ arrays.
+In this C++ pseudocode, `keytype`, `index` and `number` are placeholder types (`index&` passes `location` by reference, and `N` is a fixed column bound). These first five algorithms use 1-based indexing (`1` to `n`) to match classic textbook pseudocode; `fib2` later uses standard 0-based C++ arrays.
 
 **Sequential search.** Is the key `x` in the array `S` of `n` keys? Return its position, or 0 if it isn't there.
 
@@ -59,11 +59,7 @@ void matrixmult(int n, const number A[][N], const number B[][N], number C[][N]) 
 }
 ```
 
-<Callout tone="sky" label="Two typos to watch for in printed pseudocode">
-Some printed copies of exchange sort show `j = i + l` (the letter l) instead of `j = i + 1`. Some printed copies of matrix multiplication show the outer loop as `for (i = 1; j <= n; j++)`, which tests and increments the wrong variable. The code above is corrected: each loop tests and increments its own index.
-</Callout>
-
-**Binary search.** If the array is *sorted*, look at the middle. If `x` is smaller, throw away the right half, and if it's bigger, throw away the left half. Repeat.
+**[Binary search](/courses/algorithm-design-and-analysis/linear-and-binary-search#binary-search-throw-away-half).** If the array is *sorted*, look at the middle. If `x` is smaller, throw away the right half, and if it's bigger, throw away the left half. Repeat.
 
 ```cpp
 void binsearch(int n, const keytype S[], keytype x, index& location) {
@@ -89,7 +85,7 @@ Both answer the same question, but look at the comparisons they need in the wors
 | 1,048,576 | 1,048,576 | 21 |
 | 4,294,967,296 | 4,294,967,296 | 33 |
 
-Every time the array doubles, sequential search does twice the work, but binary search does only **one more** comparison. That's the difference between $n$ and $\lg n$.
+Every time the array doubles, sequential search does twice the work, but binary search does only **one more** comparison. That's the difference between $n$ and $\lg n$, the reason databases such as PostgreSQL and SQLite use sorted B-tree indexes instead of scanning every row on disk.
 
 Where do 8, 11, 21 and 33 come from? Counting each `if / else if` probe on `S[mid]` as one 3-way comparison (smaller, equal, larger), each step halves what's left, so after $k$ probes at most $n / 2^k$ keys remain. For $n = 1024 = 2^{10}$ it takes 10 halvings to get down to one key, plus **one more** probe to check that last key: $\lg n + 1 = 11$. (If `x == S[mid]` and `x < S[mid]` are counted as two separate comparisons, the worst case is at most $2(\lg n + 1) = 22$.) The same count gives $7 + 1 = 8$ for $128 = 2^7$, $20 + 1 = 21$ for $2^{20}$, and $32 + 1 = 33$ for $2^{32}$.
 
@@ -191,6 +187,8 @@ Since $T(0) = 1$, this gives $T(n) > 2^{n/2}$ (for odd $n$, stopping at $T(1) = 
 The fix is to keep each term in an array, so every term is computed exactly once:
 
 ```cpp
+// Note: 32-bit int overflows at n = 47 (use unsigned long long up to n = 93,
+// or arbitrary-precision integers for n = 100..200 below).
 int fib2(int n) {
     vector<int> f(n + 1);
     f[0] = 0;
@@ -236,7 +234,7 @@ $$
 
 So for inputs under 1,000 the "worse" algorithm wins, but for anything bigger the linear one wins, and the gap keeps growing. The same happens with $100n$ against $0.01n^2$: the linear one wins once $0.01n^2 > 100n$, which means $n > 10{,}000$.
 
-<Callout tone="violet" label="The fundamental principle">
+<Callout tone="violet" label="Growth rate beats constants">
 **Any linear-time algorithm is eventually more efficient than any quadratic-time algorithm.** Constants only change *where* the crossover happens, not *whether* it happens.
 </Callout>
 
@@ -299,12 +297,12 @@ long long F(int n) {
 ```
 </ModelAnswer>
 
-**2.** *(Midterm 2018)* The same question for $F(n) = n$ when $0 \le n \le 2$, and $F(n) = F(n-1) + F(n-2)$ otherwise. (The printed paper says "$n > 32$", a typo for "otherwise".)
+**2.** *(Midterm 2018)* The same question for $F(n) = n$ when $0 \le n \le 2$, and $F(n) = F(n-1) + F(n-2)$ otherwise.
 
 <ModelAnswer>
 This is the Fibonacci recursion. As in the lesson, the number of calls more than doubles every time $n$ grows by 2, so from $n = 3$ on it's more than $2^{n/2}$: **exponential** time.
 
-Reduce it the same way: keep the values in an array (dynamic programming) and compute each one once, from the two before it. That's linear time.
+Reduce it the same way: keep the values in an array ([dynamic programming](/courses/advanced-algorithms/dynamic-programming)) and compute each one once, from the two before it. That's linear time.
 </ModelAnswer>
 
 ### Part 2: Final exam questions
@@ -326,7 +324,7 @@ Reduce it the same way: keep the values in an array (dynamic programming) and co
         { id: "d", text: "x = N²" },
       ],
       correctOptionId: "b",
-      explanation: "The inner loop runs t times, for t = 1 to N − 1 (note t < N). So x = 1 + 2 + … + (N − 1) = N(N − 1)/2. Option C is the trap: it would need t ≤ N.",
+      explanation: "The inner loop runs t times, for t = 1 to N − 1 (since t < N). So x = 1 + 2 + … + (N − 1) = N(N − 1)/2. Option c is the trap for t ≤ N, option a only counts one pass, and option d assumes both loops run N times.",
     },
     {
       id: "f2",
@@ -334,10 +332,10 @@ Reduce it the same way: keep the values in an array (dynamic programming) and co
       options: [
         { id: "a", text: "O(1)" },
         { id: "b", text: "O(log n)" },
-        { id: "c", text: "O(n)" },
-        { id: "d", text: "O(n log n)" },
+        { id: "c", text: "O(n log n)" },
+        { id: "d", text: "O(n)" },
       ],
-      correctOptionId: "c",
+      correctOptionId: "d",
       explanation: "With no order to use, sequential search may have to look at every element: W(n) = n. O(1) and O(log n) require an index or sorted order, and O(n log n) is the cost of sorting first.",
     },
     {
@@ -356,12 +354,12 @@ Reduce it the same way: keep the values in an array (dynamic programming) and co
       id: "f4",
       prompt: "(Final 2026) What is the time complexity of binary search?",
       options: [
-        { id: "a", text: "O(n)" },
+        { id: "a", text: "O(log n)" },
         { id: "b", text: "O(n log n)" },
-        { id: "c", text: "O(log n)" },
+        { id: "c", text: "O(n)" },
         { id: "d", text: "O(1)" },
       ],
-      correctOptionId: "c",
+      correctOptionId: "a",
       explanation: "Each comparison halves what's left, so about lg n + 1 comparisons in the worst case. O(n) is linear search, O(1) would skip the search, and O(n log n) is sorting.",
     },
     {
@@ -372,7 +370,7 @@ Reduce it the same way: keep the values in an array (dynamic programming) and co
         { id: "b", text: "False" },
       ],
       correctOptionId: "a",
-      explanation: "Throwing away half the array is only safe because everything on that side is known to be bigger (or smaller) than the key.",
+      explanation: "Throwing away half the array is only safe because everything on that side is known to be bigger (or smaller) than the key. Choosing False misses that an unsorted half could still hide the target.",
     },
   ]}
 />

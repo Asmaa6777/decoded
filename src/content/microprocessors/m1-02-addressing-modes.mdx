@@ -3,7 +3,7 @@ import { AddressingModes, AsmRunner } from "@/components/mdx/MicroprocessorVisua
 
 # Addressing Modes
 
-A program rarely keeps all its data in single variables. Sometimes a number is written directly in the instruction, sometimes it sits in a register, sometimes it belongs to an array, and sometimes it hides inside a record behind a pointer. To fetch any of these without inventing a separate instruction for every data structure, a CPU provides different ways to locate operands. Each method is an **addressing mode**.
+A program rarely keeps all its data in single variables. Sometimes a number sits directly inside the instruction, sometimes in a register, sometimes in an array, and sometimes inside a record reached through a **pointer** (a variable that stores a memory address). To fetch any of these without inventing a separate instruction for every data structure, a CPU provides different ways to locate operands. Each method is an **addressing mode**.
 
 When an operand is located in memory, the processor must determine its 16-bit offset within the current segment before accessing RAM. This computed offset is called the **effective address** (EA). The Bus Interface Unit then combines the effective address with the appropriate segment register to generate the 20-bit [physical address](/courses/microprocessors/segments-and-addresses).
 
@@ -15,7 +15,7 @@ Select each mode in the visualizer below, then move the sliders to see how the p
 
 The 8086 microarchitecture provides eight primary addressing modes:
 
-1. **Immediate addressing**: the operand is a constant value written directly in the instruction bytes. No memory address is computed and no registers are read for the source operand.
+1. **Immediate addressing**: the operand is a constant value written directly in the instruction bytes. The CPU reads the constant straight from the instruction stream without computing a memory address.
    - Example: `MOV AL, 25h` (loads the immediate byte value `25h` directly into register `AL`).
 
 2. **Register addressing**: the operand is stored inside one of the processor's internal 8-bit or 16-bit registers. The operation runs entirely inside the CPU without accessing system memory.
@@ -24,7 +24,7 @@ The 8086 microarchitecture provides eight primary addressing modes:
 3. **Direct addressing**: the effective address of the memory operand is a 16-bit constant stored directly inside the instruction bytes.
    - Example: `MOV AL, [0300h]` (reads the byte at offset `0300h` within the data segment).
 
-4. **Register indirect addressing**: the effective address is held inside a base register (`BX` or `BP`) or an index register (`SI` or `DI`). The square brackets tell the CPU to treat the register contents as a memory address instead of a plain value.
+4. **Register indirect addressing**: the effective address is held inside a base register (`BX` or `BP`) or an index register (`SI` or `DI`), though on the 8086 bare `[BP]` encodes as `[BP+0]` under based addressing below. The square brackets tell the CPU to treat the register contents as a memory address instead of a plain value.
    - Example: `MOV AL, [BX]` (reads the byte located at the offset stored in `BX`).
 
 From mode 5 onward, instructions can add a **displacement**, a signed 8-bit or 16-bit number stored inside the machine instruction.
@@ -55,16 +55,16 @@ $$
 
 The 8086 includes a dedicated instruction called **Load Effective Address** (LEA). `LEA` and `MOV` differ on whether they read memory:
 
-- `MOV AX, [BX+SI+4]` calculates the effective address ($\text{BX} + \text{SI} + 4$), combines it with the data segment register (`DS`) to form a 20-bit physical address, accesses system RAM, and copies the 16-bit word stored at that memory location into register `AX`.
-- `LEA AX, [BX+SI+4]` calculates the effective address ($\text{BX} + \text{SI} + 4$) using the processor's internal address generation hardware and writes that calculated offset directly into register `AX`. It never accesses memory and never reads data from RAM.
+- `MOV AX, [BX+SI+4]` calculates the effective address ($\text{BX} + \text{SI} + 4$) and pairs it with `DS` to form a 20-bit physical address. It then reads the 16-bit word at that RAM location into `AX`.
+- `LEA AX, [BX+SI+4]` calculates the same effective address ($\text{BX} + \text{SI} + 4$) with the processor's address hardware and writes the offset straight into `AX`. It never accesses RAM.
 
-Assembly programmers frequently use `LEA` as a fast arithmetic instruction for adding two registers and a constant together in a single clock cycle without altering processor [status flags](/courses/microprocessors/flags).
+Assembly programmers often use `LEA` as an arithmetic shortcut to add two registers and a constant in one instruction without altering processor [status flags](/courses/microprocessors/flags) (and modern x86 CPUs can execute simple `LEA` forms in a single cycle).
 
 ## The rules
 
 The 8086 address generation hardware enforces five strict rules on memory operands:
 
-1. **Allowed pointer registers**: only four registers can appear inside memory brackets: the two base registers (**BX** and **BP**) and the two index registers (**SI** and **DI**). General data registers (`AX`, `CX`, `DX`) and segment registers cannot hold memory offsets in bracket notation.
+1. **Allowed pointer registers**: only four registers can appear inside memory brackets: the two [base registers (**BX** and **BP**) and two index registers (**SI** and **DI**)](/courses/microprocessors/registers#pointers-and-indexes-sp-bp-si-di). General data registers (`AX`, `CX`, `DX`) and [segment registers](/courses/microprocessors/registers#segment-registers-cs-ds-ss-es) cannot hold memory offsets in bracket notation.
 2. **At most one base and one index**: an effective address may combine at most one base register (`BX` or `BP`) and at most one index register (`SI` or `DI`). Instructions like `MOV AL, [BX+BP]` (two base registers) or `MOV AL, [SI+DI]` (two index registers) are illegal in 8086 hardware.
 3. **No memory-to-memory operations**: a single 8086 instruction cannot specify two memory operands. To copy data from one memory location to another, first read the value into a CPU register and then store it back to memory.
 4. **Immediate destination is prohibited**: an immediate value cannot be the destination operand of an instruction (`MOV 10h, AL` is illegal).
@@ -77,14 +77,14 @@ When an instruction computes an effective address, the Bus Interface Unit choose
 - If the base register is **BX**, or if only index registers (**SI** or **DI**) appear, the processor defaults to the **Data Segment (DS)**.
 - If the base register is **BP**, the processor defaults to the **Stack Segment (SS)**.
 
-This rule exists because `BP` (the base pointer) is designed specifically to navigate stack frames. In high-level languages, function arguments and local variables are pushed onto the stack; `BP` points to the base of the active stack frame so code can read local variables with positive or negative displacements.
+This rule exists because `BP` (the base pointer) is designed to navigate [stack frames](/courses/microprocessors/stack-and-procedures#saving-registers). In high-level languages, function arguments and local variables live on the [stack](/courses/microprocessors/stack-and-procedures), and `BP` anchors the active frame so code can reach them with fixed displacements.
 
 <Callout tone="orange" label="Trap: BP defaults to the stack segment">
-When you write `MOV AX, [BP+4]`, the physical address is calculated using `SS:BP`, not `DS:BP`. If your data sits in the data segment instead of on the stack, add a segment override prefix: `MOV AX, DS:[BP+4]`.
+When you write `MOV AX, [BP+4]`, the physical address is calculated using `SS:BP`, not `DS:BP`. If your data sits in the data segment instead of on the stack, add a [segment override prefix](/courses/microprocessors/segments-and-addresses#four-segments-for-four-purposes): `MOV AX, DS:[BP+4]`.
 </Callout>
 
 <Callout tone="orange" label="Trap: using invalid pointer registers">
-Instructions like `MOV AL, [AX]` or `MOV CL, [DX]` cause assembler syntax errors. In 16-bit 8086 assembly, only four registers can form memory addresses: `BX`, `BP`, `SI`, and `DI`. If a variable address sits in `AX` or `DX`, transfer it into `BX`, `SI`, or `DI` before dereferencing it.
+Instructions like `MOV AL, [AX]` or `MOV CL, [DX]` cause assembler syntax errors. In 16-bit 8086 assembly, only four registers can form memory addresses: `BX`, `BP`, `SI`, and `DI`. If a variable address sits in `AX` or `DX`, copy it into `BX`, `SI`, or `DI` before reading or writing memory through it.
 </Callout>
 
 ### Ambiguous memory operands and size directives
@@ -94,15 +94,15 @@ When copying an immediate number directly into memory, such as `MOV [BX], 5`, th
 To resolve this ambiguity, you must provide a **size directive**:
 
 - **BYTE PTR**: tells the assembler to treat the destination address as an 8-bit byte. `MOV BYTE PTR [BX], 5` writes the single byte `05h` into address `DS:BX`.
-- **WORD PTR**: tells the assembler to treat the destination address as a 16-bit word. `MOV WORD PTR [BX], 5` writes the two-byte word `0005h` into memory (`05h` at address `DS:BX` and `00h` at address `DS:BX+1`), following **little-endian** byte ordering (where the low byte sits at the lower address and the high byte at the next address).
+- **WORD PTR**: tells the assembler to treat the destination address as a 16-bit word. `MOV WORD PTR [BX], 5` writes `0005h` as two bytes (`05h` at `DS:BX` and `00h` at `DS:BX+1`). This follows **little-endian** byte order, with the low byte at the lower address and the high byte next.
 
 <Callout tone="orange" label="Trap: ambiguous operand size without PTR">
-Leaving the size directive off an instruction with an immediate source and a memory destination (`MOV [BX], 5`) results in an assembler error ("operation size not specified"). When neither operand specifies the operand width, you must explicitly write `BYTE PTR` or `WORD PTR`.
+Leaving the size directive off an instruction with an immediate source and a memory destination (`MOV [BX], 5`) triggers an assembler error (such as "operation size not specified" or "the size is ambiguous"). When neither operand states the width, write `BYTE PTR` or `WORD PTR`.
 </Callout>
 
 ## See them work
 
-This assembly program uses several addressing modes to walk through an array. Notice how `db` reserves consecutive bytes in memory, and how `LEA` loads an address instead of reading data:
+This assembly program uses several addressing modes to walk through an array. Notice how the [`db` directive](/courses/microprocessors/first-program) reserves consecutive bytes in memory, and how `LEA` loads an address instead of reading data:
 
 <AsmRunner watch source={`table db 10, 20, 30, 40, 50
 LEA BX, table         ; BX = where the table starts

@@ -23,11 +23,9 @@ In logic diagrams, a small dynamic indicator triangle ($\vartriangle$) on an inp
 1. **Positive-Edge Triggered (Rising Edge $\uparrow$):** State transitions occur precisely as the clock voltage switches from logic 0 to logic 1 ($0 \to 1$). Represented by a bare triangle.
 2. **Negative-Edge Triggered (Falling Edge $\downarrow$):** State transitions occur precisely as the clock voltage switches from logic 1 to logic 0 ($1 \to 0$). Represented by an inversion bubble placed in front of the dynamic indicator triangle.
 
----
-
 ## How to Freeze an Instant: The Master-Slave Architecture
 
-Physical semiconductor gates cannot measure an infinitesimal mathematical instant. Instead, edge triggering is achieved by cascading two distinct latches in series under complementary clock control. This structure is known as a **master-slave flip-flop**, which forms the basis for [edge-triggered flip-flops](/courses/computer-architecture/sequential-logic-and-latches#edge-triggered-flip-flops) in processor control.
+Physical semiconductor gates cannot measure an infinitesimal mathematical instant. Instead, edge triggering is achieved by cascading two latches in series under complementary clock control. This structure is a **master-slave flip-flop**, which forms the basis for [edge-triggered flip-flops](/courses/computer-architecture/sequential-logic-and-latches#edge-triggered-flip-flops) in processor control.
 
 The circuit acts as an electronic **airlock**: there are two sequential doors, and because the clock driving the second door is inverted, the two doors can never be open at the same time:
 
@@ -45,7 +43,7 @@ The circuit acts as an electronic **airlock**: there are two sequential doors, a
    - A fraction of a nanosecond later, the slave latch enables. It reads the frozen state $Q_M$ and copies it to primary output $Q$.
 
 3. **Clock High ($CLK = 1$):**
-   - The master latch remains completely disabled. Any subsequent noise, spikes, or transitions on $D$ are blocked at the master's inputs and cannot alter $Q_M$.
+   - The master latch remains disabled. Any subsequent noise, spikes, or transitions on $D$ are blocked at the master's inputs and cannot alter $Q_M$.
    - The slave latch remains transparent, holding $Q = Q_M$.
 
 4. **Falling Clock Edge ($1 \to 0$ Transition):**
@@ -120,7 +118,7 @@ Cascading $n$ T flip-flops divides the clock frequency by $2^n$.
 
 ### 3. The JK Flip-Flop
 
-The **JK flip-flop** refines the SR concept by resolving the forbidden state. Named after Jack Kilby (inventor of the integrated circuit), it repurposes the $1, 1$ input condition to perform a deterministic **toggle**:
+The **JK flip-flop** resolves the forbidden state of the SR latch by repurposing the $1, 1$ input condition to perform a deterministic **toggle**:
 - $J = 1, K = 0$: Set ($Q \to 1$)
 - $J = 0, K = 1$: Reset ($Q \to 0$)
 - $J = 0, K = 0$: Hold ($Q \to Q$)
@@ -164,12 +162,12 @@ The condition $S = R = 1$ remains forbidden.
 
 ## Systematic Flip-Flop Conversion Methodology
 
-A classic engineering task is converting an available flip-flop type (e.g. an existing D flip-flop) into a different desired type (e.g. a JK or T flip-flop).
+A standard design task is converting an available flip-flop type (such as an existing D flip-flop) into a different type (such as a JK or T flip-flop).
 
 The universal 4-step procedure:
 1. **Write the characteristic table** of the desired flip-flop, listing all combinations of inputs and current state $Q(t)$, and determine the next state $Q(t+1)$.
 2. **Apply the excitation table** of the available flip-flop to determine what input values must be applied to drive each transition $Q(t) \to Q(t+1)$.
-3. **Plot Karnaugh maps** for each input of the available flip-flop in terms of the desired inputs and $Q(t)$.
+3. **Plot [Karnaugh maps](/courses/logic-design/karnaugh-maps)** for each input of the available flip-flop in terms of the desired inputs and $Q(t)$.
 4. **Extract minimal Boolean expressions** and draw the combinational driving circuit.
 
 ### Example: Converting a D Flip-Flop into a JK Flip-Flop
@@ -199,11 +197,9 @@ $$
 D = J Q' + K' Q
 $$
 
-A standard D flip-flop combined with two AND gates, one OR gate, and one inverter functions as a full-featured JK flip-flop.
+A standard D flip-flop combined with two AND gates, one OR gate, and one inverter operates as a full-featured JK flip-flop.
 
 <FlipFlopConversionLab />
-
----
 
 ## Asynchronous Inputs: Preset and Clear
 
@@ -219,12 +215,10 @@ Alongside synchronous inputs ($D, J, K, T$) that are sampled strictly on clock e
 | 1 | 1 | $\uparrow$ | $D$ | $D$ | Normal Clocked Synchronous Operation |
 | 1 | 1 | 0 / 1 / $\downarrow$ | $\times$ | $Q(t)$ | Hold State |
 
-Because they are active-LOW, normal clocked operation requires holding both PRE = 1 and CLR = 1.
-- If CLR drops to 0, output $Q$ falls to 0 within nanoseconds, completely overriding the clock and data lines.
+Because they are active-LOW, normal clocked operation requires holding both $\overline{\text{PRE}} = 1$ and $\overline{\text{CLR}} = 1$.
+- If $\overline{\text{CLR}}$ drops to 0, output $Q$ falls to 0 within nanoseconds, overriding the clock and data lines.
 - Asynchronous inputs connect directly to the internal cross-coupled latch gates, bypassing steering logic.
-- They are indispensable for **Power-On Reset (POR)** circuits, ensuring all registers in a CPU wake up in a known zero state upon power application.
-
----
+- They are essential for **Power-On Reset (POR)** circuits, ensuring registers in a CPU wake up in a known zero state upon power application.
 
 ## Dynamic Timing Constraints and Maximum Clock Frequency
 
@@ -232,26 +226,26 @@ In synchronous digital systems, all flip-flops are clocked simultaneously. For d
 
 ### 1. Setup Time Constraint and $f_{max}$
 
-The **setup time ($t_{su}$)** requires that data arriving at the input of FF 2 be completely stable for at least $t_{su}$ before the next clock edge arrives.
+The **setup time ($t_{su}$)** requires that data arriving at the input of FF 2 remain steady for at least $t_{su}$ before the next clock edge arrives.
 
 Tracing the path from one clock edge to the next:
-1. The active clock edge triggers FF 1. After clock-to-Q delay ($t_{c-q}$), FF 1 produces valid output.
+1. The active clock edge triggers FF 1. After clock-to-Q delay ($t_{cq}$), FF 1 produces a valid output.
 2. The signal propagates through intermediate combinational logic, taking worst-case delay $t_{comb(max)}$.
 3. The signal must arrive at FF 2 at least $t_{su}$ prior to the subsequent clock edge.
 
-Therefore, the minimum clock period $T_{c(min)}$ is bounded by:
+Therefore, the minimum clock period $T_{min}$ is bounded by:
 
 $$
-T_{c(min)} \ge t_{c-q} + t_{comb(max)} + t_{su}
+T_{min} \ge t_{cq(max)} + t_{comb(max)} + t_{su}
 $$
 
 The **maximum operating clock frequency ($f_{max}$)** of the digital system is:
 
 $$
-f_{max} = 1 / T_{min} = 1 / (t_{cq} + t_{comb} + t_{su})
+f_{max} = 1 / T_{min} = 1 / (t_{cq(max)} + t_{comb(max)} + t_{su})
 $$
 
-If logic delay $t_{comb}$ is too large, the system clock frequency must be decreased to prevent setup timing violations.
+If logic delay $t_{comb(max)}$ is too large, the system clock frequency must be decreased to prevent setup timing violations.
 
 ### 2. Hold Time Constraint (The Race Condition)
 
@@ -266,23 +260,23 @@ When the clock edge arrives:
 To prevent this contamination race, the minimum propagation delay along the path must exceed the hold time:
 
 $$
-t_{c-q(min)} + t_{comb(min)} \ge t_h
+t_{cq(min)} + t_{comb(min)} \ge t_h
 $$
 
 <Callout tone="orange" label="Slowing the clock does not fix hold violations">
-Notice that the clock period $T_c$ does **not** appear anywhere in the hold time equation. If a circuit violates hold time, **slowing down the clock will not fix it**. Hold violations are structural race conditions that can only be resolved by inserting physical delay buffers into the data path.
+Notice that the clock period $T$ does **not** appear anywhere in the hold time equation. If a circuit violates hold time, **slowing down the clock will not fix it**. Hold violations are structural race conditions that can only be resolved by inserting physical delay buffers into the data path.
 </Callout>
 
-### 3. The Impact of Clock Skew ($\delta$)
+### 3. The Impact of Clock Skew ($\Delta t_{skew}$)
 
-In physical integrated circuits, the clock signal does not reach every flip-flop at the exact same instant due to differences in physical trace lengths and gate loads. The time difference in clock arrival between two flip-flops is called **clock skew**:
+In physical integrated circuits, the clock signal does not reach every flip-flop at the same instant due to differences in trace lengths and gate loads. The difference in clock arrival time between two flip-flops is **clock skew**:
 
 $$
-\delta = t_{\text{CLK2}} - t_{\text{CLK1}}
+\Delta t_{skew} = t_{clk2} - t_{clk1}
 $$
 
-- **Positive Skew ($\delta > 0$):** The clock arrives at FF 2 *later* than FF 1. This gives data more time to propagate, relaxing the setup constraint ($T_{c(min)} \ge t_{c-q} + t_{comb(max)} + t_{su} - \delta$), while making the hold condition harder to satisfy ($t_{c-q(min)} + t_{comb(min)} \ge t_h + \delta$) and increasing susceptibility to race-through errors.
-- **Negative Skew ($\delta < 0$):** The clock arrives at FF 2 *earlier* than FF 1. This improves hold margins but directly steals time from the available clock period, reducing $f_{max}$.
+- **Positive Skew ($\Delta t_{skew} > 0$):** The clock arrives at FF 2 *later* than FF 1. This gives data more time to propagate, relaxing the setup constraint ($T_{min} \ge t_{cq(max)} + t_{comb(max)} + t_{su} - \Delta t_{skew}$), while making the hold condition harder to satisfy ($t_{cq(min)} + t_{comb(min)} \ge t_h + \Delta t_{skew}$) and increasing susceptibility to race-through errors.
+- **Negative Skew ($\Delta t_{skew} < 0$):** The clock arrives at FF 2 *earlier* than FF 1. This improves hold margins but directly steals time from the available clock period, reducing $f_{max}$.
 
 <SystemTimingLab />
 
@@ -290,14 +284,12 @@ $$
 
 When working with flip-flops, students often make these six mistakes:
 
-1. **Attempting to Fix Hold Time Violations by Lowering Clock Frequency:** Assuming that if a sequential path has a hold time violation ($t_{c-q(min)} + t_{comb(min)} < t_h$), running the system at a lower clock frequency (e.g. 10 MHz instead of 100 MHz) will fix the problem. The clock period $T_c$ does not appear in the hold inequality; hold violations represent a localized race between back-to-back flip-flops on the exact same clock edge. Only physical delay buffers inserted into the data line can resolve hold violations.
+1. **Attempting to Fix Hold Time Violations by Lowering Clock Frequency:** Assuming that if a sequential path has a hold time violation ($t_{cq(min)} + t_{comb(min)} < t_h$), running the system at a lower clock frequency (such as 10 MHz instead of 100 MHz) will fix the problem. The clock period does not appear in the hold inequality; hold violations represent a localized race between back-to-back flip-flops on the same clock edge. Only physical delay buffers inserted into the data line can resolve hold violations.
 2. **Confusing Synchronous Clocked Inputs with Asynchronous Direct Inputs:** Believing that asserting active-LOW direct Clear (/CLR) or direct Preset (/PRE) waits for the next active clock edge. Asynchronous inputs bypass the internal master-slave steering gates and force state changes immediately (within nanoseconds). Conversely, synchronous inputs ($D, T, J, K$) have no effect until the active clock transition occurs.
 3. **Leaving Active-LOW Direct Asynchronous Pins Floating:** Omitting connections on unused /PRE or /CLR pins. In physical CMOS or TTL logic, floating inputs can pick up high-frequency electromagnetic noise or drift into switching regions, triggering sporadic unexpected resets. Unused active-LOW inputs must be explicitly tied to $V_{CC}$ (logic 1).
 4. **Reversing Master and Slave Roles or Inversion Phases:** Misunderstanding which latch is open during clock phases. In a positive-edge master-slave flip-flop, the master latch is transparent when $CLK = 0$ (sampling $D$); on the $0 \to 1$ transition, the master isolates and the slave becomes enabled to drive $Q$. Swapping the clock polarities creates a negative-edge-triggered device.
 5. **Misinterpreting the JK Flip-Flop $(1, 1)$ Condition:** Confusing $J = 1, K = 1$ with the forbidden state of an SR latch. In a JK flip-flop, the feedback cross-coupling repurposes $(1, 1)$ to execute a deterministic toggle ($Q(t+1) = Q'(t)$), resolving the SR ambiguity.
-6. **Neglecting Propagation Delay Minimums in Hold Checks:** Using maximum propagation delays ($t_{c-q(max)}$ and $t_{comb(max)}$) when calculating hold time slack. Hold time checks analyze the fastest signal path; using maximum delays artificially conceals hold time violations. You must always use $t_{c-q(min)} + t_{comb(min)}$ for hold verification.
-
----
+6. **Neglecting Propagation Delay Minimums in Hold Checks:** Using maximum propagation delays ($t_{cq(max)}$ and $t_{comb(max)}$) when calculating hold time slack. Hold time checks analyze the fastest signal path; using maximum delays conceals hold time violations. You must always use $t_{cq(min)} + t_{comb(min)}$ for hold verification.
 
 ## Past-Exam Practice
 
@@ -344,32 +336,32 @@ Synthesize a **T flip-flop** using an available edge-triggered **JK flip-flop**.
 ### Problem 2: Timing Budget and Maximum Clock Frequency
 
 A digital processor datapath has two D flip-flops connected through an arithmetic logic block. The component datasheets list the following timing parameters:
-- Flip-Flop Clock-to-Q delay: $t_{c-q(max)} = 2.2\text{ ns}$, $t_{c-q(min)} = 0.9\text{ ns}$
+- Flip-Flop Clock-to-Q delay: $t_{cq(max)} = 2.2\text{ ns}$, $t_{cq(min)} = 0.9\text{ ns}$
 - Flip-Flop Setup time: $t_{su} = 1.4\text{ ns}$
 - Flip-Flop Hold time: $t_h = 1.0\text{ ns}$
 - Combinational logic path delay: $t_{comb(max)} = 5.4\text{ ns}$, $t_{comb(min)} = 0.3\text{ ns}$
 
-1. Calculate the minimum allowable clock period $T_{c(min)}$ and the maximum operating frequency $f_{max}$.
+1. Calculate the minimum allowable clock period $T_{min}$ and the maximum operating frequency $f_{max}$.
 2. Check whether the datapath satisfies the hold time constraint. If a violation exists, calculate the hold time slack and specify the design remedy.
 
 <ModelAnswer>
 1. **Setup Time and $f_{max}$ Calculation:**
    The setup time constraint requires:
-   $$T_{c(min)} = t_{c-q(max)} + t_{comb(max)} + t_{su}$$
+   $$T_{min} = t_{cq(max)} + t_{comb(max)} + t_{su}$$
    Substitute the numerical values:
-   $$T_{c(min)} = 2.2\text{ ns} + 5.4\text{ ns} + 1.4\text{ ns} = 9.0\text{ ns}$$
+   $$T_{min} = 2.2\text{ ns} + 5.4\text{ ns} + 1.4\text{ ns} = 9.0\text{ ns}$$
    The maximum operating clock frequency is:
    $$f_{max} = 1 / T_{min} = 1 / (9.0 \times 10^{-9}\text{ s}) \approx 111.11\text{ MHz}$$
 
 2. **Hold Time Verification:**
    The hold time constraint requires:
-   $$t_{c-q(min)} + t_{comb(min)} \ge t_h$$
+   $$t_{cq(min)} + t_{comb(min)} \ge t_h$$
    Evaluate the minimum path delay:
    $$t_{path(min)} = 0.9\text{ ns} + 0.3\text{ ns} = 1.2\text{ ns}$$
    Compare against hold time requirement:
    $$1.2\text{ ns} \ge 1.0\text{ ns}$$
    The hold time constraint is satisfied.
-   $$\text{Slack} = (t_{c-q(min)} + t_{comb(min)}) - t_h = 1.2\text{ ns} - 1.0\text{ ns} = +0.2\text{ ns}$$
+   $$\text{Slack} = (t_{cq(min)} + t_{comb(min)}) - t_h = 1.2\text{ ns} - 1.0\text{ ns} = +0.2\text{ ns}$$
    Because slack is positive, no hold time violation occurs. If the slack had been negative, physical delay buffers (pairs of inverters) would need to be inserted into the data line to artificially increase $t_{comb(min)}$.
 </ModelAnswer>
 
@@ -404,7 +396,7 @@ Trace output $Q$ across the following sequential events:
 Synthesize a positive-edge-triggered **JK flip-flop** using an available **D flip-flop** and minimal external combinational logic.
 1. Formulate the state transition and conversion table mapping current state $Q(t)$ and desired inputs $(J, K)$ to the required data input $D$.
 2. Derive the minimal Boolean sum-of-products equation for $D$ using a 3-variable Karnaugh map.
-3. Show that input $D$ can be implemented directly using a single 2-to-1 multiplexer (with inverted input $K'$ or a single inverter).
+3. Show that input $D$ can be implemented directly using a single [2-to-1 multiplexer](/courses/logic-design/multiplexers) (with inverted input $K'$ or a single inverter).
 
 <ModelAnswer>
 1. **Conversion Table:**
@@ -475,13 +467,13 @@ The datasheet specifications are:
    - Hold slack:
      $$\text{Slack}_{hold} = t_{data(min)} - (t_h + \Delta t_{skew}) = 1.0\text{ ns} - 1.3\text{ ns} = -0.3\text{ ns}$$
    - **Hold Time Violation:** Because slack is negative, the fast path changes before $R_2$ finishes holding its data.
-   - **Hardware Remedy:** Hold time violations cannot be fixed by lowering clock frequency. An engineer must insert physical delay buffers (pairs of non-inverting buffers) into the data path to increase $t_{comb(min)}$ by at least $0.3\text{ ns} + \text{margin}$ (e.g. adding $+0.5\text{ ns}$ delay buffer).
+   - **Hardware Remedy:** Hold time violations cannot be fixed by lowering clock frequency. An engineer must insert physical delay buffers (pairs of non-inverting buffers) into the data path to increase $t_{comb(min)}$ by at least $0.3\text{ ns} + \text{margin}$ (for instance, adding a $0.5\text{ ns}$ delay buffer).
 
 3. **Negative Skew ($\Delta t_{skew} = -0.8\text{ ns}$):**
    - Minimum clock period:
      $$T_{min} = 1.8 + 3.6 + 1.0 - (-0.8) = 6.4 + 0.8 = 7.2\text{ ns}$$
      $$f_{max} = 1 / (7.2 \times 10^{-9}\text{ s}) \approx 138.89\text{ MHz}$$
-     Maximum frequency drops significantly from $172.41\text{ MHz}$ to $138.89\text{ MHz}$.
+     Maximum frequency drops from $172.41\text{ MHz}$ to $138.89\text{ MHz}$.
    - Hold time check:
      $$\text{Slack}_{hold} = 1.0\text{ ns} - (0.7\text{ ns} - 0.8\text{ ns}) = 1.0 - (-0.1) = +1.1\text{ ns}$$
      Hold margin has a healthy $+1.1\text{ ns}$ cushion. Negative skew means the clock reaches $R_2$ before $R_1$, so $R_2$ has already closed its capture window before new data from $R_1$ can arrive. Negative skew hurts maximum operating frequency but eliminates hold hazards.
@@ -496,41 +488,39 @@ Analyze the internal structure of a master-slave positive-edge-triggered D flip-
 
 <ModelAnswer>
 1. **Circuit Topology:**
-   A master-slave D flip-flop consists of two cascaded transmission-gate latches controlled by complementary clock phases:
-   - **Master Stage:** Input transmission gate $TG_1$ (clocked by $CLK'$ and $CLK$), forward inverter $I_1$, feedback inverter $I_2$, and feedback transmission gate $TG_2$ (clocked by $CLK$ and $CLK'$).
-   - **Slave Stage:** Transfer transmission gate $TG_3$ (clocked by $CLK$ and $CLK'$), forward inverter $I_3$, output buffer inverter $I_4$, feedback inverter $I_5$, and feedback transmission gate $TG_4$ (clocked by $CLK'$ and $CLK$).
+   A master-slave D flip-flop cascades two transmission-gate latches controlled by complementary clock phases, keeping an even number of forward inversions ($I_1$ in the master and $I_3$ in the slave) so $Q = D$ rather than $D'$:
+   - **Master Stage:** Input transmission gate $TG_1$ (NMOS driven by $CLK'$, PMOS driven by $CLK$; ON when $CLK = 0$), forward inverter $I_1$ (driving $Q_M' = D'$), feedback inverter $I_2$, and feedback transmission gate $TG_2$ (NMOS driven by $CLK$, PMOS driven by $CLK'$; ON when $CLK = 1$).
+   - **Slave Stage:** Transfer transmission gate $TG_3$ (NMOS driven by $CLK$, PMOS driven by $CLK'$; ON when $CLK = 1$), forward inverter $I_3$ (driving primary output $Q = (D')' = D$), feedback inverter $I_4$, and feedback transmission gate $TG_4$ (NMOS driven by $CLK'$, PMOS driven by $CLK$; ON when $CLK = 0$). (Standard-cell variants often add an isolation buffer inverter on the output side so load capacitance does not disturb the slave storage loop.)
    - **Clock Inverter:** Generates complementary clock $CLK'$ from $CLK$.
 
 2. **Operational Phases:**
    - **Phase 1 ($CLK = 0, CLK' = 1$):**
-     - $TG_1$ is **ON**: External data $D$ enters the master latch and sets internal node $Q_M$.
+     - $TG_1$ is **ON**: External data $D$ enters the master latch and sets internal inverted node $Q_M' = D'$.
      - $TG_2$ is **OFF**: Master feedback loop is open.
-     - $TG_3$ is **OFF**: Slave stage is sealed shut, isolating the master from the external output.
+     - $TG_3$ is **OFF**: Slave stage is sealed shut, isolating the master from the output.
      - $TG_4$ is **ON**: Slave feedback loop is closed, holding the previous output $Q$ stable.
    - **Phase 2 (Rising Edge $CLK: 0 \to 1$):**
-     - $TG_1$ switches OFF, trapping and freezing the bit sampled at $D$ inside the master stage.
-     - $TG_2$ switches ON, closing the master feedback loop to latch the trapped value.
-     - A moment later, $TG_3$ switches ON, permitting the trapped bit to flow into the slave stage.
-     - $TG_4$ switches OFF, allowing the new value to update the slave.
-     - Because $TG_1$ turns OFF before $TG_3$ opens, at no instant is there an open combinational path from $D$ to $Q$.
+     - $TG_1$ switches OFF, trapping the sampled bit inside the master stage.
+     - $TG_2$ switches ON, closing the master feedback loop to latch $Q_M'$.
+     - Immediately afterward, $TG_3$ switches ON, passing $Q_M'$ into slave inverter $I_3$, which drives $Q = (Q_M')' = D$.
+     - $TG_4$ switches OFF, releasing the old slave feedback loop so the new bit updates $Q$.
+     - Because $TG_1$ turns OFF before $TG_3$ opens, there is never an open combinational path from $D$ to $Q$.
    - **Phase 3 ($CLK = 1, CLK' = 0$):**
-     - $TG_1$ is **OFF**: Any subsequent fluctuations on $D$ are blocked by the master.
+     - $TG_1$ is **OFF**: Fluctuations on $D$ are blocked by the master.
      - $TG_2$ is **ON**: Master holds the captured bit.
-     - $TG_3$ is **ON**: Bit drives the slave output buffer $Q$.
+     - $TG_3$ is **ON**: Master drives $Q$ through $I_3$.
      - $TG_4$ is **OFF**.
 
 3. **Transistor Count Comparison:**
    - **TG Master-Slave Flip-Flop:**
      - 4 Transmission Gates ($TG_1..TG_4$): $4 \times 2 = 8$ transistors.
-     - 5 Inverters ($I_1..I_5$): $5 \times 2 = 10$ transistors.
+     - 4 Storage/Feedback Inverters ($I_1..I_4$): $4 \times 2 = 8$ transistors.
      - 1 Clock Inverter: 2 transistors.
-     - **Total TG Flip-Flop:** $8 + 10 + 2 = \mathbf{20 \text{ transistors}}$ (often optimized to 16–18 transistors in standard cells by using tri-state inverters).
+     - **Total Basic TG Flip-Flop:** $8 + 8 + 2 = \mathbf{18 \text{ transistors}}$ (often 16 to 18 transistors when using clocked tri-state inverters, or 20 transistors when adding output buffering).
    - **NAND-Gate Implementation (6 gates):**
-     - Six 3-input/2-input NAND gates: requires 24 to 28 transistors.
-   - The transmission-gate design achieves higher switching speed, tighter setup/hold windows, and saves over 25% of silicon real estate.
+     - Six 2-input and 3-input NAND gates: requires 24 to 28 transistors.
+   - The transmission-gate design switches faster, shrinks setup and hold windows, and saves over 25% of silicon area.
 </ModelAnswer>
-
----
 
 ### Part 2: In-Lesson Interactive Practice
 
@@ -543,37 +533,37 @@ Analyze the internal structure of a master-slave positive-edge-triggered D flip-
       id: "ff-p1",
       prompt: "What is the consequence if the setup time constraint (t_su) of an edge-triggered D flip-flop is violated?",
       options: [
-        { id: "a", text: "The flip-flop may enter a metastable state where its output hovers between logic levels for an unbounded duration before settling randomly" },
-        { id: "b", text: "The flip-flop permanently burns out due to gate oxide breakdown" },
-        { id: "c", text: "The flip-flop automatically converts into a negative-edge device" },
+        { id: "a", text: "The flip-flop permanently burns out due to gate oxide breakdown" },
+        { id: "b", text: "The flip-flop automatically converts into a negative-edge device" },
+        { id: "c", text: "The flip-flop may enter a metastable state where its output hovers between logic levels before settling unpredictably" },
         { id: "d", text: "The clock frequency automatically doubles" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: Violating setup time means input data transitioned too close to the clock edge. The internal feedback transistors cannot finish charging to a valid high or low rail, placing the cross-coupled inverter pair in an unstable analog equilibrium (metastability) where voltage hovers near Vdd/2 before thermal noise causes a random collapse to 0 or 1. Option (b) is incorrect because timing violations do not cause physical electrical destruction. Option (c) is false because triggering polarity is hardwired. Option (d) is nonsensical.",
+      correctOptionId: "c",
+      explanation: "Violating setup time means input data transitioned too close to the clock edge, leaving the cross-coupled inverter pair in an unstable equilibrium (metastability) near Vdd/2 before electrical noise collapses it randomly to 0 or 1. Option (a) is false because timing violations do not overstress gate oxide; option (b) is false because clock polarity is hardwired; option (d) is false because flip-flops cannot alter the system clock generator.",
     },
     {
       id: "ff-p2",
       prompt: "Why can hold time violations in a synchronous digital circuit NOT be resolved by simply lowering the clock frequency?",
       options: [
-        { id: "a", text: "Because hold time is evaluated relative to the same clock edge, depending solely on fast-path propagation delay and flip-flop hold time" },
-        { id: "b", text: "Because lowering the clock frequency decreases the power supply voltage" },
-        { id: "c", text: "Because flip-flops only operate at their rated maximum frequency" },
-        { id: "d", text: "Because hold violations only occur when the clock period is infinite" },
+        { id: "a", text: "Because lowering the clock frequency decreases the power supply voltage" },
+        { id: "b", text: "Because flip-flops only operate at their rated maximum frequency" },
+        { id: "c", text: "Because hold violations only occur when the clock period is infinite" },
+        { id: "d", text: "Because hold time is evaluated relative to the same clock edge, depending solely on fast-path delay and flip-flop hold time" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: Setup time checks how slow the combinational path is across a full clock period (T_clk). Hold time checks whether newly launched data from register R1 arrives at register R2 too fast, corrupting the previous data before R2 has finished holding it. Because both the launch and latch occur on the *same* clock edge, clock period T_clk does not even appear in the hold equation: t_cq(min) + t_comb(min) ≥ t_h + t_skew. Changing clock frequency has zero impact on hold slack. Option (b) confuses frequency scaling with voltage scaling. Option (c) is incorrect because static flip-flops operate down to DC. Option (d) is false.",
+      correctOptionId: "d",
+      explanation: "Hold time checks whether newly launched data from register R1 races to register R2 on the same clock edge and overwrites the old value before R2's hold window expires: t_cq(min) + t_comb(min) >= t_h + t_skew. Clock period T does not appear in this inequality. Option (a) confuses frequency with supply voltage; option (b) is false because static flip-flops work down to DC; option (c) has the dependency backward.",
     },
     {
       id: "ff-p3",
-      prompt: "How does the 'airlock' principle in a master-slave D flip-flop prevent transparency race hazards?",
+      prompt: "How does the airlock principle in a master-slave D flip-flop prevent transparency race hazards?",
       options: [
-        { id: "a", text: "The two cascaded latches are clocked on complementary phases, ensuring that when the master is open to accept input, the slave is sealed shut holding output, and vice versa" },
+        { id: "a", text: "The two cascaded latches are clocked on complementary phases, so when the master accepts input, the slave holds output sealed, and vice versa" },
         { id: "b", text: "It uses an airtight vacuum package to eliminate humidity" },
         { id: "c", text: "It introduces a 3-clock-cycle pipeline delay" },
         { id: "d", text: "It drains stored charge into a ground reservoir on every clock cycle" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: Like a spacecraft airlock where the outer door and inner door are never open simultaneously, a master-slave flip-flop controls its two latches with complementary clocks. When CLK = 0, master is open and slave is shut. On the rising edge, master seals shut *before* slave opens. Because there is never a moment when both latches are open, data can never race continuously from input to output. Option (b) confuses physical packaging with logical airlocks. Option (c) is incorrect because master-slave flip-flops update within a fraction of a cycle. Option (d) describes dynamic logic discharge.",
+      explanation: "When CLK = 0, the master latch is transparent while the slave is shut. On the rising edge, the master closes before the slave opens, so there is never an open combinational path from D to Q. Option (b) confuses logical isolation with physical packaging; option (c) misstates latency (a single flip-flop captures on one edge); option (d) describes dynamic node discharge.",
     },
     {
       id: "ff-p4",
@@ -585,43 +575,43 @@ Analyze the internal structure of a master-slave positive-edge-triggered D flip-
         { id: "d", text: "The flip-flop resets to 0 unconditionally" },
       ],
       correctOptionId: "b",
-      explanation: "Option (b) is correct: The JK flip-flop was specifically designed to eliminate the forbidden state of the SR latch. Internal feedback from Q and Q' steers the inputs so that when J=1 and K=1, the circuit inverts its stored bit (Toggle mode: Q_next = Q'). Option (a) describes the forbidden state of a NOR SR latch. Option (c) describes the Hold state (J=0, K=0). Option (d) describes the Reset state (J=0, K=1).",
+      explanation: "The JK flip-flop replaces the SR latch's forbidden input by feeding Q and Q' back into steering logic so J = K = 1 toggles the state (Q_next = Q'). Option (a) describes a NOR SR latch under (1, 1); option (c) is Hold (J = 0, K = 0); option (d) is Reset (J = 0, K = 1).",
     },
     {
       id: "ff-p5",
       prompt: "What is the characteristic equation of a JK flip-flop?",
       options: [
-        { id: "a", text: "Q(t+1) = J · Q' + K' · Q" },
-        { id: "b", text: "Q(t+1) = J · Q + K · Q'" },
-        { id: "c", text: "Q(t+1) = J + K' · Q" },
+        { id: "a", text: "Q(t+1) = J · Q + K · Q'" },
+        { id: "b", text: "Q(t+1) = J + K' · Q" },
+        { id: "c", text: "Q(t+1) = J · Q' + K' · Q" },
         { id: "d", text: "Q(t+1) = (J ⊕ K) · Q" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: Derived from the JK truth table: when Q = 0, Q(t+1) is determined by J (hence J · Q'); when Q = 1, Q(t+1) holds 1 unless reset by K (hence K' · Q). Combining these gives Q(t+1) = J Q' + K' Q. Option (b) inverts the state conditions. Option (c) is the characteristic equation of an SR latch (with S replaced by J). Option (d) fails to toggle properly when J=K=1.",
+      correctOptionId: "c",
+      explanation: "When Q = 0, J sets Q_next to 1 (term J · Q'); when Q = 1, K' keeps Q_next at 1 unless Reset is asserted (term K' · Q). Combining them gives Q(t+1) = J Q' + K' Q. Option (a) swaps Q and Q'; option (b) is the SR equation and fails to toggle when Q = J = K = 1; option (d) always outputs 0 whenever Q = 0.",
     },
     {
       id: "ff-p6",
       prompt: "What is the excitation equation for a T (Toggle) flip-flop to produce the transition Q(t) → Q(t+1)?",
       options: [
         { id: "a", text: "T = Q(t) · Q'(t+1)" },
-        { id: "b", text: "T = Q(t) ⊕ Q(t+1)" },
-        { id: "c", text: "T = Q(t) + Q(t+1)" },
-        { id: "d", text: "T = Q'(t) · Q(t+1)" },
+        { id: "b", text: "T = Q(t) + Q(t+1)" },
+        { id: "c", text: "T = Q'(t) · Q(t+1)" },
+        { id: "d", text: "T = Q(t) ⊕ Q(t+1)" },
       ],
-      correctOptionId: "b",
-      explanation: "Option (b) is correct: A T flip-flop holds its state when T = 0 and toggles its state when T = 1. Therefore, T must be 1 if and only if Q(t) and Q(t+1) differ. This matches the XOR relationship: T = Q(t) ⊕ Q(t+1). Option (a) only flags 1-to-0 transitions. Option (c) would require T = 1 for the 1-to-1 hold transition, causing a false toggle. Option (d) only flags 0-to-1 transitions.",
+      correctOptionId: "d",
+      explanation: "A T flip-flop holds when T = 0 and toggles when T = 1, so T must be 1 exactly when Q(t) and Q(t+1) differ: T = Q(t) ⊕ Q(t+1). Option (a) flags only 1-to-0 transitions; option (b) falsely asserts T = 1 for the 1-to-1 hold transition; option (c) flags only 0-to-1 transitions.",
     },
     {
       id: "ff-p7",
       prompt: "A synchronous digital path has flip-flops with t_cq = 2 ns, setup time t_su = 1.5 ns, and combinational logic delay t_comb = 6.5 ns. What is the maximum operating frequency f_max (assuming zero clock skew)?",
       options: [
-        { id: "a", text: "80 MHz" },
-        { id: "b", text: "100 MHz" },
+        { id: "a", text: "100 MHz" },
+        { id: "b", text: "80 MHz" },
         { id: "c", text: "125 MHz" },
         { id: "d", text: "150 MHz" },
       ],
-      correctOptionId: "b",
-      explanation: "Option (b) is correct: The minimum clock period is governed by the setup time constraint: T_min = t_cq + t_comb + t_su = 2 ns + 6.5 ns + 1.5 ns = 10.0 ns. Therefore, f_max = 1 / T_min = 1 / (10 × 10⁻⁹ s) = 100 MHz. Option (a) overestimates delay to 12.5 ns. Option (c) (125 MHz, T = 8 ns) omits the flip-flop clock-to-Q delay (6.5 + 1.5 = 8 ns). Option (d) (150 MHz) is impossibly fast.",
+      correctOptionId: "a",
+      explanation: "The minimum clock period is T_min = t_cq + t_comb + t_su = 2 ns + 6.5 ns + 1.5 ns = 10.0 ns, giving f_max = 1 / 10 ns = 100 MHz. Option (b) uses a 12.5 ns period; option (c) (T = 8.0 ns) forgets t_cq = 2 ns; option (d) corresponds to a 6.67 ns period, violating setup time by 3.33 ns.",
     },
     {
       id: "ff-p8",
@@ -633,11 +623,9 @@ Analyze the internal structure of a master-slave positive-edge-triggered D flip-
         { id: "d", text: "They are sampled at the clock falling edge only" },
       ],
       correctOptionId: "b",
-      explanation: "Option (b) is correct: Asynchronous inputs bypass the master clock gates and inject directly into the internal cross-coupled storage nodes. When /PRE = 0 or /CLR = 0, the flip-flop sets or clears immediately, overriding any clock transitions or data inputs present on D. Synchronous inputs are completely ignored while asynchronous overrides are asserted. Option (a) describes synchronous preset and clear. Option (c) is incorrect because asynchronous inputs override D regardless of its value. Option (d) confuses level overriding with falling-edge clocking.",
+      explanation: "Asynchronous inputs feed straight into the internal cross-coupled storage nodes, bypassing clock steering logic. Asserting /PRE = 0 or /CLR = 0 forces Q to 1 or 0 within gate delay regardless of CLK and D. Options (a) and (d) describe synchronous or negative-edge-triggered controls; option (c) wrongly ties asynchronous overrides to the value of D.",
     },
   ]}
 />
-
----
 
 With individual bits safely captured at clock edges, we can assemble groups of flip-flops to store multi-bit words and shift data between components. The [next lesson](/courses/logic-design/registers) explores registers and shift registers.

@@ -3,18 +3,18 @@ import { HardDisk, DiskCalculator } from "@/components/mdx/OrganizationVisualize
 
 # Hard Disks
 
-Why can a 4 TB hard disk cost less than a 1 TB solid-state drive, yet take ten times longer to boot an operating system or open a folder of small files? The reason is mechanical: a hard disk stores huge amounts of data cheaply on spinning magnetic metal, while moving a physical arm to reach scattered bytes takes millions of nanoseconds.
+Why can a 4 TB hard disk cost less than a 1 TB solid-state drive, yet take ten times longer to boot an OS or open small files? A hard disk stores huge amounts of data cheaply on spinning magnetic metal, while moving a physical arm to reach scattered bytes takes millions of nanoseconds.
 
-A **hard disk drive (HDD)** works like a tiny high-speed record player. Inside a sealed case, metal or glass discs called **platters**, coated in a thin magnetic layer, spin thousands of times a minute on a central spindle. On a swinging arm, tiny **read/write heads** float just above the top and bottom surfaces of every platter.
+A **hard disk drive (HDD)** works like a tiny high-speed record player. Inside a sealed case, metal or glass discs called **platters**, coated in a thin magnetic layer, spin thousands of times a minute on a central spindle. On a swinging arm, tiny **read/write heads** float nanometers above the top and bottom surfaces of every platter.
 
-Each microscopic spot on the surface is magnetized in one of two opposite directions to store a `0` or a `1`. To write, a tiny electromagnet in the head flips the spot's direction. To read, the head senses the magnetic field passing underneath. Because magnetic alignment stays put without electricity, an HDD keeps its files when powered off.
+Each microscopic spot on the surface is magnetized in one of two opposite directions to store a `0` or a `1`. Writing sends current through a tiny electromagnet in the head to flip that direction, while reading senses the magnetic field passing underneath. Because magnetic alignment keeps its direction without electricity, an HDD keeps its files when powered off.
 
 ## Finding a sector
 
 Before reading any byte, a drive divides each spinning platter into concentric rings and wedges:
 
 - **Track**: one thin concentric ring around a platter surface.
-- **Sector**: one wedge-shaped slice along a track, holding a fixed block of data (often **512 bytes**, or **4,096 bytes** on newer Advanced Format drives).
+- **Sector**: one wedge-shaped slice along a track, holding a fixed block of data (often 512 bytes, or 4,096 bytes on newer Advanced Format drives).
 - **Cylinder**: the stack of matching tracks sitting directly above and below each other across all platters in the drive, so one arm move reaches the whole cylinder at once.
 - **Cluster**: a group of adjacent sectors that the operating system treats as one unit when saving files.
 
@@ -22,28 +22,28 @@ Click any sector on the platter below to watch the steps needed to read it:
 
 <HardDisk />
 
-Reading data from a hard disk adds three physical delays:
+Reading data from a hard disk adds three physical delays, measured in **ms** (milliseconds, $10^{-3}\text{ s}$):
 
 1. **Seek time**: the arm swings across the platter to line the head up over the target track (often 3 to 9 ms).
 2. **Rotational latency** (rotational wait): the platter turns until the target sector passes under the head.
 3. **Transfer time**: the bytes stream off the surface as the sector passes under the head.
 
-Compared with CPU and RAM electronics, physical movement is vastly slower: milliseconds ($10^{-3}$ s) instead of nanoseconds ($10^{-9}$ s), roughly a million times slower than cache. That mechanical delay puts disks at the bottom of the [memory hierarchy](/courses/computer-organization/memory-hierarchy).
+Physical movement takes milliseconds ($10^{-3}$ s) while CPU and RAM electronics answer in nanoseconds ($10^{-9}$ s), making disks roughly a million times slower than cache. That mechanical delay puts disks at the bottom of the [memory hierarchy](/courses/computer-organization/memory-hierarchy).
 
 ## How the surface is organized
 
 A blank platter has no built-in tracks or folders. Preparing it takes two steps:
 
 - **Low-level formatting** (done at the factory) marks out the physical tracks and sectors and writes guide signals for the head.
-- **High-level formatting** (what you run with `mkfs`, Windows Format, or macOS Disk Utility) creates the [file system](/courses/computer-literacy/language-layer#the-file-system)'s directory tables (such as NTFS, APFS, or ext4) so the OS can track files and folders.
+- **High-level formatting** (what you run with `mkfs`, Windows Format, or macOS Disk Utility) creates the [file system](/courses/computer-literacy/language-layer#the-file-system)'s directory tables, using formats such as NTFS, APFS, or ext4, so the OS can track files and folders.
 
-Because outer tracks are longer around than inner tracks, newer drives use **zoned bit recording** to pack more sectors onto outer rings. Software does not track physical cylinder, head, and sector numbers directly; drives use **logical block addressing (LBA)**, numbering every usable sector `0, 1, 2, ...` in a flat list while the drive's controller maps each LBA number to a real spot on the platter.
+Because outer tracks are longer around than inner tracks, newer drives use **zoned bit recording** to pack more sectors onto outer rings. Software does not track physical cylinder, head, and sector numbers directly. Instead, drives use **logical block addressing (LBA)**, numbering every usable sector `0, 1, 2, ...` in a flat list while the drive's onboard circuit board (its **controller**) maps each LBA number to a physical spot.
 
-Saving and deleting files over time leaves empty gaps across the disk. A file split across scattered clusters suffers from **fragmentation**, forcing the mechanical arm to jump around just to read one file. Defragmenting moves those clusters back next to each other to cut down arm seeks.
+Saving and deleting files over time leaves empty gaps across the disk. A file split across scattered clusters suffers from **fragmentation**, forcing the mechanical arm to jump around to read one file. Defragmenting moves those clusters back next to each other to cut down arm seeks.
 
 ## Capacity
 
-For drives described by cylinder-head-sector geometry, multiply all four numbers together:
+For drives with uniform tracks (older drives and simplified cylinder-head-sector problems), multiply all four numbers together:
 
 $$
 \text{capacity} = \text{cylinders} \times \text{heads} \times \text{sectors per track} \times \text{bytes per sector}
@@ -57,11 +57,11 @@ $$
 
 Dividing by $1{,}048{,}576$ ($1{,}024^2$) gives about $195.3\text{ MiB}$, or $204.8\text{ MB}$ in decimal megabytes.
 
-To find **average rotational wait**, assume the target sector is halfway around the platter on average (half a turn). Divide `rpm` (revolutions per minute) by 60 to get turns per second, invert to get milliseconds per full turn, and divide by 2:
+To find **average rotational wait**, assume the target sector is halfway around the platter on average (half a turn). Divide `rpm` (revolutions per minute) by 60 to get turns per second, invert to get seconds per full turn, multiply by $1{,}000$ to convert to milliseconds, and divide by 2:
 
 - At 5,400 rpm: $5{,}400 \div 60 = 90\text{ rev/s}$, so one turn takes $1{,}000 \div 90 \approx 11.11\text{ ms}$, and half a turn takes $11.11 \div 2 \approx 5.56\text{ ms}$ (about 5.6 ms).
 - At 7,200 rpm: $7{,}200 \div 60 = 120\text{ rev/s}$, so one turn takes $1{,}000 \div 120 \approx 8.33\text{ ms}$, and half a turn takes about 4.17 ms.
-- At 15,000 rpm: $15{,}000 \div 60 = 250\text{ rev/s}$, so one turn takes $4.0\text{ ms}$, and half a turn takes 2.0 ms.
+- At 15,000 rpm: $15{,}000 \div 60 = 250\text{ rev/s}$, so one turn takes $1{,}000 \div 250 = 4.0\text{ ms}$, and half a turn takes 2.0 ms.
 
 Try different drive values and spin speeds below.
 
@@ -76,7 +76,11 @@ Two slips cost easy marks on hard-disk questions:
 
 ## Connecting a drive
 
-A drive talks to the motherboard over a storage interface. **SATA** (Serial ATA) replaced the wide ribbon cables of **PATA/IDE** in desktop PCs, while servers often use **SAS** (Serial Attached SCSI, successor to **SCSI**) for multi-drive arrays. Tools like `smartctl` read built-in health sensors (S.M.A.R.T.) inside HDDs to catch wear early, which is why cloud backup services still use cheap high-capacity HDDs alongside careful health checks.
+A drive talks to the motherboard over a storage interface. **SATA** (Serial **ATA**, Advanced Technology Attachment) replaced the wide ribbon cables of **PATA/IDE** (Parallel ATA / Integrated Drive Electronics) in desktop PCs, using [serial signaling](/courses/computer-architecture/buses-and-arbitration#the-shift-to-switched-serial-fabrics-pcie) to avoid parallel ribbon limits. Servers often use **SAS** (Serial Attached SCSI, successor to **SCSI**, Small Computer System Interface) for multi-drive arrays. Tools like `smartctl` read built-in **S.M.A.R.T.** (Self-Monitoring, Analysis, and Reporting Technology) sensors inside HDDs to catch wear early, letting cloud backup services rely on cheap high-capacity HDDs safely.
+
+<Callout tone="mint" label="What you now have">
+Hard disks store terabytes cheaply on spinning magnetic platters organized into tracks, sectors, and cylinders, at the cost of millisecond seek and rotational delays.
+</Callout>
 
 ## Check yourself
 
@@ -88,5 +92,5 @@ A hard disk has 4 platters (double-sided), 1,500 cylinders, 80 sectors per track
 1. Each double-sided platter needs 2 heads, so 4 platters give $4 \times 2 = 8$ heads. Multiply all four values:
    $$1{,}500 \times 8 \times 80 \times 512 = 491{,}520{,}000\text{ bytes}$$
    (about $468.75\text{ MiB}$, or $491.52\text{ MB}$).
-2. Convert 10,000 rpm to turns per second: $10{,}000 \div 60 \approx 166.67\text{ rev/s}$. One full turn takes $60{,}000 \div 10{,}000 = 6.0\text{ ms}$. Half a turn (the average wait) is $6.0 \div 2 = 3.0\text{ ms}$.
+2. Convert 10,000 rpm to turns per second: $10{,}000 \div 60 \approx 166.67\text{ rev/s}$. One full turn takes $(1 \div 166.67)\text{ s} \times 1{,}000 = 6.0\text{ ms}$ (or $60{,}000\text{ ms/min} \div 10{,}000\text{ rpm} = 6.0\text{ ms}$). Half a turn (the average wait) is $6.0 \div 2 = 3.0\text{ ms}$.
 </ModelAnswer>

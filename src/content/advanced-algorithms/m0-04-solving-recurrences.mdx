@@ -4,16 +4,13 @@ import { RecurrenceExplorer } from "@/components/mdx/AdvancedVisualizers";
 
 # Solving Recurrences
 
-A **recurrence** is an equation (or inequality) that describes a function using its own values on smaller inputs:
+When a recursive function calls itself on a smaller input, counting its steps gives an equation that refers to $T$ itself instead of a closed formula. A **recurrence** is that equation (or inequality), such as:
 
 $$
 T(n) = T(n-1) + n
 $$
 
-Recurrences appear whenever an algorithm **calls itself**. They tell us how the running time is built up, but not the running time itself. To get that, we have to **solve** the recurrence, which means either:
-
-- finding an explicit formula for it, or
-- bounding it by an expression in $n$, like $\Theta(n \lg n)$.
+Recurrences tell us how the running time builds up from smaller calls, not the final growth rate. To get a closed formula or a bound like $\Theta(n \lg n)$, we have to **solve** the recurrence. These methods power cost models for big-integer libraries like GMP and Python's `int` as well as fast matrix routines in BLAS.
 
 ## Recurrences you'll see over and over
 
@@ -24,7 +21,7 @@ Recurrences appear whenever an algorithm **calls itself**. They tell us how the 
 | $T(n) = T(n/2) + n$ | halves the input, but must look at every item first | $\Theta(n)$ |
 | $T(n) = 2T(n/2) + c$ | splits into two halves and does constant extra work | $\Theta(n)$ |
 
-## Where a recurrence comes from: binary search
+## Where a recurrence comes from: [binary search](/courses/algorithm-design-and-analysis/linear-and-binary-search#binary-search-throw-away-half)
 
 ```text
 BINARY-SEARCH(A, lo, hi, x)
@@ -34,9 +31,9 @@ BINARY-SEARCH(A, lo, hi, x)
     if x = A[mid]                          c₃
         return TRUE
     if (x < A[mid])
-        BINARY-SEARCH(A, lo, mid − 1, x)   same problem, size n/2
-    if (x > A[mid])
-        BINARY-SEARCH(A, mid + 1, hi, x)   same problem, size n/2
+        return BINARY-SEARCH(A, lo, mid − 1, x)   same problem, size n/2
+    else
+        return BINARY-SEARCH(A, mid + 1, hi, x)   same problem, size n/2
 ```
 
 Each call does a constant amount of work, then makes **at most one** recursive call on half the array. If $T(n)$ is the running time on an array of size $n$:
@@ -101,9 +98,9 @@ Two steps:
 
 To prove $T(n) = O(g(n))$:
 
-- **Induction goal:** $T(n) \le c\,g(n)$ for some constant $c > 0$ and all $n \ge n_0$. That's just the definition of [Big-O](/courses/advanced-algorithms/asymptotic-notation#big-o).
-- **Induction hypothesis:** $T(k) \le c\,g(k)$ for all $k < n$. (This is [*strong* induction](/courses/discrete-mathematics/induction#strong-induction): we assume it for every smaller value.)
-- **Prove the goal:** plug the hypothesis into the recurrence and find values of $c$ and $n_0$ that make it work.
+- The induction goal is $T(n) \le c\,g(n)$ for some constant $c > 0$ and all $n \ge n_0$, the definition of [Big-O](/courses/advanced-algorithms/asymptotic-notation#big-o).
+- The induction hypothesis assumes $T(k) \le c\,g(k)$ for all $k < n$ ([*strong* induction](/courses/discrete-mathematics/induction#strong-induction): we assume it for every smaller value).
+- The inductive step plugs the hypothesis into the recurrence and finds $c$ and $n_0$ that satisfy the goal.
 
 **Example: binary search, $T(n) = 1 + T(n/2)$.** Guess $T(n) = O(\lg n)$.
 
@@ -115,9 +112,9 @@ $$
 T(n) = T(n/2) + 1 \le c \lg(n/2) + 1 = c \lg n - c + 1 \le c \lg n
 $$
 
-The last step needs $-c + 1 \le 0$, which means $c \ge 1$. ✓
+The last step needs $-c + 1 \le 0$, which means $c \ge 1$.
 
-**Don't forget the base case.** Induction also needs a starting point, and $n = 1$ doesn't work here: $T(1) = 1$, but $c \lg 1 = 0$. That's what $n_0$ is for. Start at $n_0 = 2$: $T(2) = 1 + T(1) = 2 \le c \lg 2 = c$ holds for $c \ge 2$. With $c = 2$ both the base case and the step work, so $T(n) \le 2 \lg n$ for all $n \ge 2$.
+**Don't forget the base case.** Induction also needs a starting point, and $n = 1$ doesn't work here: $T(1) = 1$, while $c \lg 1 = 0$. That's what $n_0$ is for. Start at $n_0 = 2$: $T(2) = 1 + T(1) = 2 \le c \lg 2 = c$ holds for $c \ge 2$. Since $n = 3$ recurses to $\lfloor 3/2 \rfloor = 1 < n_0$, check $n = 3$ as a second base case: $T(3) = 1 + T(1) = 2 \le 2 \lg 3 \approx 3.17$. With $c = 2$, both base cases and the inductive step hold for all $n \ge 2$.
 
 **Example: $T(n) = T(n-1) + n$, with $T(1) = 1$.** Guess $T(n) = O(n^2)$.
 
@@ -145,7 +142,7 @@ $$
 T(n) = 2T(n/2) + n \le 2c\,\frac{n}{2}\lg\frac{n}{2} + n = cn\lg n - cn + n \le cn \lg n
 $$
 
-The step holds when $-cn + n \le 0$, which means $c \ge 1$. Again $n = 1$ fails ($\lg 1 = 0$), so take base case $n_0 = 2$: $T(2) = 2T(1) + 2 = 4 \le c \cdot 2 \lg 2 = 2c$, which holds for $c \ge 2$. ✓
+The step holds when $-cn + n \le 0$, which means $c \ge 1$. Again $n = 1$ fails ($\lg 1 = 0$), so check both $n = 2$ and $n = 3$ (since $n = 3$ recurses to $\lfloor 3/2 \rfloor = 1$): $T(2) = 2T(1) + 2 = 4 \le c \cdot 2 \lg 2 = 2c$ holds for $c \ge 2$, and $T(3) = T(2) + T(1) + 3 = 8 \le 2 \cdot 3 \lg 3 \approx 9.51$ also holds.
 
 <Callout tone="orange" label="Where it goes wrong">
 In the substitution method, the inequality you end with must be **exactly** the goal $T(n) \le c\,g(n)$, using the *same* constant $c$. Ending with "$\le cn^2 + n$" and calling it $O(n^2)$ is not a proof.
@@ -180,12 +177,12 @@ It means: split the problem into $a$ subproblems of size $n/b$, and spend $f(n)$
 
 **The idea:** compare $f(n)$ with $n^{\log_b a}$. Either one is bigger than the other **by a polynomial factor** $n^\varepsilon$ for some constant $\varepsilon > 0$, or they're asymptotically equal.
 
-<Callout tone="violet" label="The three cases">
+<Callout tone="sky" label="The three cases">
 **Case 1.** If $f(n) = O(n^{\log_b a - \varepsilon})$ for some $\varepsilon > 0$, then $T(n) = \Theta(n^{\log_b a})$. *The leaves win.*
 
 **Case 2.** If $f(n) = \Theta(n^{\log_b a})$, then $T(n) = \Theta(n^{\log_b a} \lg n)$. *It's a tie: every level costs the same.*
 
-**Case 3.** If $f(n) = \Omega(n^{\log_b a + \varepsilon})$ for some $\varepsilon > 0$, **and** $a\,f(n/b) \le c\,f(n)$ for some $c < 1$ and all large enough $n$ (the **regularity condition**), then $T(n) = \Theta(f(n))$. *The root wins.*
+**Case 3.** If $f(n) = \Omega(n^{\log_b a + \varepsilon})$ for some $\varepsilon > 0$, **and** the local work shrinks fast enough at deeper levels so that $a\,f(n/b) \le c\,f(n)$ for some constant $c < 1$ and all large enough $n$ (the **regularity condition**), then $T(n) = \Theta(f(n))$. *The root wins.*
 </Callout>
 
 ### Worked examples
@@ -264,7 +261,7 @@ Work up from the base case: $64 \to 8 \to 1$.
 **5.** *(Midterm 2023)* (a) Solve $T(n) = 4T(n/2) + cn$ with a recursion tree. (b) Solve $T(n) = 2T(n/2) + 4n$ with the iteration method.
 
 <ModelAnswer>
-**(a)** Level $i$ has $4^i$ nodes of size $n/2^i$, each costing $c\,n/2^i$, so level $i$ costs $4^i \cdot \frac{cn}{2^i} = cn\,2^i$. The costs double going down, so the leaves win. Counting the leaf level (at $i = \lg n$, assuming $T(1) = c$), there are $\lg n + 1$ levels:
+**(a)** Level $i$ has $4^i$ nodes of size $n/2^i$, each costing $c\,n/2^i$, so level $i$ costs $4^i \cdot \frac{cn}{2^i} = cn\,2^i$. The costs double going down, so the leaves win. Counting the leaf level (at $i = \lg n$, assuming $T(1) = c$), there are $\lg n + 1$ levels; since $2^{\lg n} = n$, the geometric sum $1 + 2 + 4 + \dots + n$ equals $2n - 1$:
 
 $$
 T(n) = cn\,(1 + 2 + 4 + \dots + 2^{\lg n}) = cn(2n - 1) = \Theta(n^2)
@@ -290,7 +287,7 @@ $$
 
 ### Part 2: Final exam questions
 
-**7.** *(Final 2018, and an exam-examples sheet)* Compute $T(512)$, where $T(1) = 5$ and $T(n) = 8T(n/8) + n$.
+**7.** *(Final 2018)* Compute $T(512)$, where $T(1) = 5$ and $T(n) = 8T(n/8) + n$.
 
 <ModelAnswer>
 $512 \to 64 \to 8 \to 1$:
@@ -313,11 +310,11 @@ $512 \to 64 \to 8 \to 1$:
       options: [
         { id: "a", text: "Θ(n)" },
         { id: "b", text: "Θ(n log n)" },
-        { id: "c", text: "Θ(n^(log₂ 3)), about n^1.58" },
+        { id: "c", text: "Θ(n^(log₂ 3))" },
         { id: "d", text: "Θ(n²)" },
       ],
       correctOptionId: "c",
-      explanation: "n^(log₂ 3) ≈ n^1.585 is polynomially bigger than f(n) = n, so Case 1: the leaves win. This is the Gauss (Karatsuba) recurrence.",
+      explanation: "Here a = 3 and b = 2, so n^(log₂ 3) ≈ n^1.585 is polynomially bigger than f(n) = n, giving Case 1 (the leaves win): Θ(n^(log₂ 3)), the Gauss (Karatsuba) multiplication recurrence. Θ(n) ignores the branching growth, Θ(n log n) comes from a = 2, and Θ(n²) comes from a = 4.",
     },
     {
       id: "f2",
@@ -327,19 +324,19 @@ $512 \to 64 \to 8 \to 1$:
         { id: "b", text: "False" },
       ],
       correctOptionId: "b",
-      explanation: "There are gaps. T(n) = 2T(n/2) + n lg n has f(n) bigger than n, but not by a polynomial factor, so no case applies.",
+      explanation: "There are gaps between cases: T(n) = 2T(n/2) + n lg n has f(n) bigger than n, but not by a polynomial factor, so no case applies. True misses that polynomial-gap requirement.",
     },
     {
       id: "f3",
       prompt: "(Final 2026) The master theorem is used to solve:",
       options: [
-        { id: "a", text: "Loops" },
-        { id: "b", text: "Recurrence relations" },
-        { id: "c", text: "Sorting" },
-        { id: "d", text: "Searching" },
+        { id: "a", text: "Nested loops" },
+        { id: "b", text: "Sorting algorithms" },
+        { id: "c", text: "Binary searches" },
+        { id: "d", text: "Recurrence relations" },
       ],
-      correctOptionId: "b",
-      explanation: "It solves recurrences of the form T(n) = aT(n/b) + f(n), the shape divide-and-conquer algorithms produce.",
+      correctOptionId: "d",
+      explanation: "It solves recurrence relations of the form T(n) = aT(n/b) + f(n), the shape divide-and-conquer algorithms produce. Nested loops are summed directly with series, while sorting and binary search are problem domains instead of the equation family the theorem takes as input.",
     },
   ]}
 />

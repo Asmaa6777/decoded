@@ -11,11 +11,11 @@ Searching a [red-black tree](/courses/advanced-algorithms/balanced-search-trees)
 Imagine starting with a tree that has a black root 7 and two red children 3 and 12, then adding keys:
 
 - **Insert 15** (right of 12). Where does it go? Wherever the BST rules say. What color should it be? If we make it **red**, every path keeps the same number of black nodes, so property 4 is safe, yet 15 (red) sits under 12 (red), breaking property 3. Making 15 **black** instead adds a black node to only one path, breaking property 4. **Solution:** insert 15 red and **recolor** 3 and 12 to black.
-- Now suppose a tree has black root 10, black left child 5, and red right child 15, and you **insert 12** (left of 15, so the path bends `10 → 15 → 12`). Because 5 is already black, **no coloring works**: recoloring 15 black would leave the right side with one more black node than the left. We must **change the structure** of the tree so that recoloring becomes possible, in $O(\lg n)$ time, using the **rotations** from the last lesson.
+- Now suppose a tree has black root 10, a black NIL left child, and red right child 15 (so both sides have 1 black node below 10), and you **insert 12** (left of 15, so the path bends `10 → 15 → 12`). Because the left NIL child is already black, **no coloring works**: recoloring 15 black would give the right path (`10 → 15(B) → 12(R) → NIL`) two black nodes below 10 against one on the left. We must **change the structure** of the tree so that recoloring becomes possible, in $O(\lg n)$ time, using the **[rotations](/courses/advanced-algorithms/balanced-search-trees#rotations)** from the last lesson.
 
 ## Insertion: the idea
 
-<Callout tone="violet" label="RB-INSERT">
+<Callout tone="sky" label="RB-INSERT">
 Insert $x$ into the tree as in an ordinary BST, and **color it red**. Only red-black property 3 might now be violated, if $x$'s parent is red. If so, **move the violation up the tree** by recoloring, until it can be fixed with rotations and recoloring.
 </Callout>
 
@@ -50,7 +50,7 @@ x->p->p->color = RED;
 x = x->p->p;
 ```
 
-This "pushes" the grandparent's black down onto its two children. Every downward path still has the same black-height, so property 4 holds. But the grandparent is now red, and *its* parent might be red too. So **recurse**: the loop continues with the grandparent as the new $x$. Case 1 does the same thing whether $x$ is a left or a right child.
+This "pushes" the grandparent's black down onto its two children. Every downward path still has the same black-height, so property 4 holds. Because the grandparent is now red, *its* parent might be red too, so the `while` loop repeats with the grandparent as the new $x$. Case 1 does the same thing whether $x$ is a left or a right child.
 
 <Callout tone="orange" label="Two usual slips">
 - **Coloring the new node black.** It seems safer, but a black node adds one to the black count on just one path. That breaks property 4 everywhere above it, which is much harder to fix. A red node can only break property 3, and only locally.
@@ -152,6 +152,11 @@ Let $w$ be $x$'s **sibling**. The **nephews** are $w$'s children: the **far neph
 
 When $x$ is a right child, swap left and right in cases (2) and (4).
 
+<Callout tone="orange" label="Two usual slips in deletion">
+- **Testing `color[z]` instead of `color[y]`.** When deleting a node `z` with two children, its key is replaced by the predecessor/successor `y` while `z` keeps its old color. It is `y`'s old slot that leaves the tree, so check `color[y]`, not `color[z]`.
+- **Nulling `x.parent` when `x` is NIL.** Even when the spliced-out node's child `x` is a NIL leaf, `RB-TREE-FIX` still reads `x.parent` to find the sibling `w`. Use a shared black NIL sentinel whose `parent` pointer can be set safely.
+</Callout>
+
 ### Three deletion examples
 
 All three start from the tree built in [Another insertion example](#another-insertion-example). It has 47 at the root and 32 on the left. On the right is the red 71, with 65, 87, 82 and 93 below it.
@@ -174,15 +179,13 @@ The result is 71 at the root, with 47 (and its red right child 65) on the left a
 
 <RBTreeVisualizer start={[47, 32, 71, 65, 82, 87, 93]} ops={[{ op: "delete", key: 32 }]} />
 
-### Deletion example
+### All four deletion cases in sequence
 
 Start from a tree with ten keys, then delete 25, 5, 80 and 10. Between them these four deletions hit every fix-up case. Watch the case label, and look for **Replace with predecessor** when a deleted node has two children.
 
 <RBTreeVisualizer start={[5, 25, 10, 20, 90, 80, 40, 55, 70, 95]} ops={[25, 5, 80, 10].map((key) => ({ op: "delete", key }))} />
 
-<Callout tone="sky" label="Try it yourself">
-Use **Insert** and **Delete** above on your own keys. Whatever you do, the tree stays within $2\lg(n + 1)$ height. Check the **height** counter against the **nodes** counter.
-</Callout>
+Use **Insert** and **Delete** above on your own keys; the **height** counter stays within $2\lg(n + 1)$ of the **nodes** counter.
 
 <LeetCodeProblems
   note="solve them in C++"
@@ -218,13 +221,13 @@ Use **Insert** and **Delete** above on your own keys. Whatever you do, the tree 
 | insert | what happens | tree afterwards (B = black, R = red) |
 | --- | --- | --- |
 | 5 | the root is colored black | 5B |
-| 1 | red under a black parent, no fix | 5B(1R, –) |
+| 1 | red under a black parent, no fix | 5B(1R, NIL) |
 | 4 | right of the red 1, uncle NIL (black), **inner** child: Case 2 (rotate left at 1), then Case 3 (rotate right at 5, recolor) | 4B(1R, 5R) |
-| 10 | parent 5 red, uncle 1 red: Case 1, recolor 1 and 5 black and 4 red; the root goes back to black | 4B(1B, 5B(–, 10R)) |
+| 10 | parent 5 red, uncle 1 red: Case 1, recolor 1 and 5 black and 4 red; the root goes back to black | 4B(1B, 5B(NIL, 10R)) |
 | 9 | left of the red 10, uncle NIL, inner: Case 2 (rotate right at 10), then Case 3 (rotate left at 5) | 4B(1B, 9B(5R, 10R)) |
-| 20 | parent 10 red, uncle 5 red: Case 1, recolor; 9 turns red, and its parent 4 is black, so stop | 4B(1B, 9R(5B, 10B(–, 20R))) |
-| 6 | right of the black 5, no fix | 4B(1B, 9R(5B(–, 6R), 10B(–, 20R))) |
-| 7 | right of the red 6, uncle NIL, **outer** child: Case 3 (rotate left at 5, recolor) | 4B(1B, 9R(6B(5R, 7R), 10B(–, 20R))) |
+| 20 | parent 10 red, uncle 5 red: Case 1, recolor; 9 turns red, and its parent 4 is black, so stop | 4B(1B, 9R(5B, 10B(NIL, 20R))) |
+| 6 | right of the black 5, no fix | 4B(1B, 9R(5B(NIL, 6R), 10B(NIL, 20R))) |
+| 7 | right of the red 6, uncle NIL, **outer** child: Case 3 (rotate left at 5, recolor) | 4B(1B, 9R(6B(5R, 7R), 10B(NIL, 20R))) |
 
 **Black-heights** in the final tree (counting the black nodes below, NIL included): the root 4 has bh = 2. Node 9 has 2, and 1, 6 and 10 have 1. The red leaves 5, 7 and 20 have bh = 1, and every NIL has 0.
 
@@ -247,19 +250,19 @@ Use **Insert** and **Delete** above on your own keys. Whatever you do, the tree 
         { id: "d", text: "Counts the nodes" },
       ],
       correctOptionId: "a",
-      explanation: "It walks down like a BST search and hangs pt where it finds NULL. That's the ordinary BST insert, step 1 of RB-INSERT, before the color fix-up.",
+      explanation: "It walks down like a BST search and hangs pt where it finds NULL. That's the ordinary BST insert, step 1 of RB-INSERT, before the color fix-up. It never frees nodes, search alone is read-only, and counting returns an integer instead of a tree pointer.",
     },
     {
       id: "f2",
       prompt: "(Final 2026) What is the time complexity of insertion into a red-black tree?",
       options: [
         { id: "a", text: "O(n)" },
-        { id: "b", text: "O(log n)" },
-        { id: "c", text: "O(n log n)" },
-        { id: "d", text: "O(1)" },
+        { id: "b", text: "O(n log n)" },
+        { id: "c", text: "O(1)" },
+        { id: "d", text: "O(log n)" },
       ],
-      correctOptionId: "b",
-      explanation: "The BST insert follows one path of height O(log n), and the fix-up recolors up the tree and does at most 2 rotations.",
+      correctOptionId: "d",
+      explanation: "The BST insert follows one path of height O(log n), and the fix-up recolors up the tree with at most 2 rotations. O(n) belongs to an unbalanced BST, O(n log n) is sorting from scratch, and O(1) covers only the rotations themselves, not finding the insertion spot and climbing back up.",
     },
   ]}
 />

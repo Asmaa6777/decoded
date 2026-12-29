@@ -492,7 +492,7 @@ export const courses: Course[] = [
     title: "Advanced Algorithms & Analysis",
     tagline: "Proving how fast an algorithm is, then building ones that are faster.",
     description:
-      "The second algorithms course, decoded. Asymptotic notation and recurrences, divide and conquer, randomized quicksort and linear-time sorting, hashing, balanced and red-black trees, skip lists, dynamic programming, greedy algorithms, shortest paths, the P vs NP question, and the classical ciphers behind modern cryptography. Every lesson follows the lectures and labs, in plain language, with step-through animations.",
+      "The second algorithms course, decoded. Asymptotic notation and recurrences, divide and conquer, randomized quicksort and linear-time sorting, hashing, balanced and red-black trees, skip lists, dynamic programming, greedy algorithms, shortest paths, the P vs NP question, and the classical ciphers behind modern cryptography. Every concept is explained in plain language with step-through animations.",
     accent: "violet",
     status: "available",
     rounds: 8,
@@ -813,7 +813,7 @@ export const courses: Course[] = [
         title: "Electricity and Signals",
         blurb: "What electricity and current physically are, how voltage becomes a switch, and why digital hardware settles for two values.",
         lessons: [
-          { slug: "what-is-electricity", title: "What Electricity Actually Is", duration: "10 min", Component: LdElectricity },
+          { slug: "what-is-electricity", title: "What Electricity Is", duration: "10 min", Component: LdElectricity },
           { slug: "voltage-current-and-switches", title: "Voltage, Current, Resistance and the First Switch", duration: "10 min", Component: LdVoltageSwitches },
           { slug: "signals", title: "Signals: Why Computers Use Only Two Values", duration: "9 min", Component: LdSignals },
         ],

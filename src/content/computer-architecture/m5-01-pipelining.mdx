@@ -3,7 +3,7 @@ import { LaundryPipeline, PipelineStepper } from "@/components/mdx/ArchitectureV
 
 # Pipelining
 
-Doing laundry involves four steps: wash, dry, fold, and store. If you finish one load completely before starting the next, the washing machine sits idle for most of the afternoon. A better workflow starts the second load in the washer the moment the first load moves to the dryer.
+Doing laundry involves four steps: wash, dry, fold, and store. If you finish one load before starting the next, the washing machine sits idle for most of the afternoon. A better workflow starts the second load in the washer the moment the first load moves to the dryer.
 
 <LaundryPipeline />
 
@@ -23,9 +23,9 @@ In an unpipelined single-cycle processor, each instruction must pass through the
 
 Three circuits handle the core operations in these stages:
 
-- **Sign extender**: A combinational circuit in the ID stage. It takes an immediate constant, like a 16-bit offset in MIPS, and copies the sign bit across the top 16 bits. This turns a 16-bit signed integer into a 32-bit two's complement value without changing its sign or value.
-- **Branch comparator**: A dedicated circuit that compares two register values directly to check if a branch is taken. Modern pipelines place a dedicated comparator in the ID stage instead of relying on the main ALU in EX so the branch decision resolves earlier.
-- **Register file**: An on-chip array of processor registers with multiple read and write ports. A typical 32-bit RISC core provides two read ports, so it can read $rs_1$ and $rs_2$ at the same time, and one write port to update destination register $rd$.
+- The **sign extender** is a combinational circuit in the ID stage. It takes an immediate constant, like a 16-bit offset in MIPS, and copies the sign bit across the top 16 bits, turning a 16-bit signed integer into a 32-bit [two's complement](/courses/logic-design/binary-arithmetic#3-signed-twos-complement) value without changing its sign or value.
+- The **branch comparator** is a dedicated circuit in the ID stage that compares two register values directly to check if a branch is taken, letting the branch decision resolve before EX.
+- The **register file** is an on-chip array of processor registers with multiple read and write ports. A 32-bit RISC core provides two read ports, so it can read $rs_1$ and $rs_2$ at the same time, and one write port to update destination register $rd$.
 
 To overlap instructions, the processor places an edge-triggered **pipeline register** between each pair of stages: `IF/ID`, `ID/EX`, `EX/MEM`, and `MEM/WB`.
 
@@ -33,12 +33,12 @@ On each rising clock edge, every pipeline register captures the data and control
 
 ### Inside the pipeline registers
 
-Each pipeline register carries both data and control signals down the datapath. The control signals generated in the ID stage travel along with the data so each stage receives its commands at the exact cycle the instruction arrives:
+Each pipeline register carries both data and control signals down the datapath. The control signals generated in the ID stage travel along with the data so each stage receives its commands at the cycle the instruction arrives:
 
-- **`IF/ID` register**: Holds the 32-bit instruction word and the incremented program counter ($PC + 4$), which is needed later for branches and jumps.
-- **`ID/EX` register**: Holds the two operand values from the register file, the 32-bit sign-extended immediate offset, the register numbers for source and destination, and the control signals for execution (`ALUOp`, `ALUSrc`, and destination selector `RegDst`).
-- **`EX/MEM` register**: Holds the 32-bit ALU result (either an arithmetic value or a memory address), the data word read from $rs_2$ for a `STORE`, the target branch address, the condition flags, and memory control signals (`MemRead`, `MemWrite`, `Branch`).
-- **`MEM/WB` register**: Holds the data word read from memory for a `LOAD`, the ALU result for an arithmetic instruction, the destination register number $rd$, and write-back control signals (`RegWrite`, `MemtoReg`).
+- The **`IF/ID` register** holds the 32-bit instruction word and the incremented program counter ($PC + 4$), needed later for branches and jumps.
+- The **`ID/EX` register** holds the two operand values from the register file, the 32-bit sign-extended immediate offset, the register numbers for source and destination, and the control signals for execution (`ALUOp`, `ALUSrc`, and destination selector `RegDst`).
+- The **`EX/MEM` register** holds the 32-bit ALU result (either an arithmetic value or a memory address), the data word read from $rs_2$ for a `STORE`, the target branch address, the condition flags, and memory control signals (`MemRead`, `MemWrite`, `Branch`).
+- The **`MEM/WB` register** holds the data word read from memory for a `LOAD`, the ALU result for an arithmetic instruction, the destination register number $rd$, and write-back control signals (`RegWrite`, `MemtoReg`).
 
 ### Resolving the register file access conflict
 
@@ -46,10 +46,10 @@ The register file is accessed in two different stages: ID reads operand register
 
 Processors solve this without pipeline stalls through **two-phase clocking**:
 
-1. **First half-cycle (falling edge or high phase)**: The write-back stage updates the destination register.
-2. **Second half-cycle (rising edge or low phase)**: The decode stage reads the source registers.
+1. During the **first half-cycle** (falling edge or high phase), the write-back stage updates the destination register.
+2. During the **second half-cycle** (rising edge or low phase), the decode stage reads the source registers.
 
-Because writes happen before reads within the same clock period, the instruction in ID reads the freshly updated value instead of the old one. If two-phase clocking is not used, designers place bypass multiplexers inside the register file. When a read address matches the write address in the same cycle, the multiplexer routes the incoming write data straight to the read output.
+Because writes happen before reads within the same clock period, the instruction in ID reads the freshly updated value. If two-phase clocking is not used, designers place bypass [multiplexers](/courses/logic-design/multiplexers) inside the register file so that a matching read address routes the incoming write data straight to the read output.
 
 Step through the pipeline execution below. Read horizontally along a row to follow the progress of one instruction across time, or read vertically down a column to inspect what all five pipeline stages are doing during a single clock cycle.
 
@@ -103,11 +103,11 @@ $$
 
 In real hardware, the speedup is always less than the stage count $k$ for two reasons:
 
-1. **Stage imbalance**: The clock cycle must be long enough for the **slowest stage**. If four stages take 150 picoseconds and one stage takes 250 picoseconds, the clock cycle must be at least 250 picoseconds. The faster stages finish early and wait idle for the rest of the cycle ($\Delta t_i = \max(t_j) - t_i = 100\text{ ps}$).
-2. **Register overhead**: The registers between stages add delays that do not exist in an unpipelined circuit. The total register delay $t_{\text{reg}}$ combines three parts:
-   - **Setup time** ($t_{\text{setup}}$): How long input signals must stay steady before the clock edge arrives.
-   - **Clock-to-Q delay** ($t_{\text{cq}}$): The time from the clock edge until the flip-flop output settles with the new data.
-   - **Clock skew** ($t_{\text{skew}}$): Slight differences in when the clock edge reaches different flip-flops across the chip, caused by wire resistance and temperature variations.
+1. **Stage imbalance** happens because the clock cycle must be long enough for the **slowest stage**. If four stages take 150 picoseconds and one stage takes 250 picoseconds, the clock cycle must be at least 250 picoseconds, leaving faster stages waiting idle for the rest of the cycle ($\Delta t_i = \max(t_j) - t_i = 100\text{ ps}$).
+2. **Register overhead** comes from the registers between stages, which add delays absent from an unpipelined circuit. The total register delay $t_{\text{reg}} = t_{\text{setup}} + t_{\text{cq}} + t_{\text{skew}}$ sums three parts:
+   - **Setup time** ($t_{\text{setup}}$), how long input signals must stay steady before the clock edge arrives.
+   - **Clock-to-Q delay** ($t_{\text{cq}}$), the time from the clock edge until the flip-flop output settles with the new data.
+   - **Clock skew** ($t_{\text{skew}}$), slight differences in when the clock edge reaches different flip-flops across the chip due to wire resistance and temperature variations.
 
 The total register delay added to each stage is $t_{\text{reg}} = t_{\text{setup}} + t_{\text{cq}} + t_{\text{skew}}$.
 
@@ -143,19 +143,19 @@ $$
 
 ## Why not 100 stages?
 
-If 5 stages give roughly a 5-fold speedup, 100 stages might sound like a 100-fold speedup. Early 2000s designs pursued deep pipelines, known as **superpipelining** (the Intel Pentium 4 Prescott had 31 stages). But four physical limits set a practical ceiling on depth:
+If 5 stages give roughly a 5-fold speedup, 100 stages might sound like a 100-fold speedup. Early 2000s designs pursued deep pipelines, known as **superpipelining** (the Intel Pentium 4 Prescott had 31 stages). Four physical limits set a practical ceiling on depth:
 
-1. **Logic cannot be split into tiny pieces**: A 32-bit adder, barrel shifter, or cache decoder needs a minimum number of gate levels (often 4 to 6 gate delays). Cutting circuits finer requires placing registers inside arithmetic blocks, which adds synchronization overhead and worsens stage imbalance.
-2. **Register delays add up**: As the clock period shrinks to tens of picoseconds, the fixed register delay $t_{\text{reg}}$ (around 15 to 30 ps) takes up a larger fraction of every cycle. At a 200 ps clock, 25 ps of overhead wastes 12.5% of the cycle. At a 50 ps clock, that same 25 ps overhead wastes 50%. Past a certain point, adding another stage slows the processor down.
-3. **Hazard penalties grow**: When a branch prediction fails or a dependency causes a stall, the processor must discard every instruction currently in the pipe. In a 5-stage pipeline, resolving a branch in stage 3 wastes 2 cycles. In a 30-stage pipeline, resolving a branch in stage 15 throws away 14 cycles of work.
-4. **Clock distribution and power**: Sending a high-frequency clock to millions of flip-flops without timing errors requires large clock buffers. These buffers burn substantial power ($P = \alpha C V^2 f$) and generate heat.
+1. Combinational logic cannot be split indefinitely: a 32-bit [adder](/courses/logic-design/adders), barrel shifter, or cache decoder needs a minimum number of gate levels (often 4 to 6 gate delays), and cutting finer forces registers inside arithmetic blocks, adding synchronization overhead and stage imbalance.
+2. Register delays take a growing share of each cycle: as the clock period shrinks to tens of picoseconds, fixed $t_{\text{reg}}$ (around 15 to 30 ps) wastes 12.5% of a 200 ps clock, or 50% of a 50 ps clock, until adding another stage slows the chip down.
+3. [Hazard](/courses/computer-architecture/pipeline-hazards) penalties grow with depth: resolving a mispredicted branch in stage 3 of a 5-stage pipeline wastes 2 cycles, whereas resolving one in stage 15 of a 30-stage pipeline discards 14 cycles of work.
+4. Sending a high-frequency clock to millions of flip-flops without timing errors requires large clock buffers that draw power ($P = \alpha C V^2 f$) and generate heat.
 
 Modern processors (like ARM Cortex cores, Apple M-series, and AMD Zen) balance these factors with pipelines between 12 and 19 stages.
 
 ## Traps and pitfalls
 
 <Callout tone="orange" label="Trap: Pipelining does not reduce individual instruction latency">
-Pipelining increases throughput, not individual speed. An instruction takes slightly longer to complete in a pipelined processor than in an unpipelined one because each stage is padded to match the slowest stage and pipeline registers add small delays.
+Pipelining increases throughput while leaving individual instruction latency roughly the same, or slightly higher, because each stage is padded to match the slowest stage and pipeline registers add small delays.
 </Callout>
 
 <Callout tone="orange" label="Trap: Assuming registers write and read simultaneously without circuit support">
@@ -163,15 +163,15 @@ The WB and ID stages cannot share the register file at the same instant without 
 </Callout>
 
 <Callout tone="orange" label="Trap: The k-fold speedup myth">
-Dividing a CPU into $k$ stages rarely gives a $k$-fold speedup in practice. Stages are never perfectly balanced, pipeline registers add delay to every cycle, and stalls from branches, data dependencies, and cache misses waste cycles.
+Dividing a CPU into $k$ stages rarely gives a $k$-fold speedup in practice. Stages are never balanced evenly, pipeline registers add delay to every cycle, and stalls from branches, data dependencies, and cache misses waste cycles.
 </Callout>
 
 <Callout tone="orange" label="Trap: Pipelining short programs yields negligible speedup">
-For short programs ($n \le k$), the time spent filling the pipeline dominates. Running $n = 5$ instructions on a 5-stage pipeline takes $5 + 5 - 1 = 9$ cycles instead of 25 unpipelined, giving a $2.78\times$ speedup instead of $5\times$. Pipelining needs many instructions ($n \gg k$) to reach full speed.
+For short programs ($n \le k$), the time spent filling the pipeline dominates. Running $n = 5$ instructions on a 5-stage pipeline takes $5 + 5 - 1 = 9$ cycles compared with 25 unpipelined, giving a $2.78\times$ speedup. Pipelining needs many instructions ($n \gg k$) to reach full speed.
 </Callout>
 
 <Callout tone="violet" label="Historical context: From 8086 queues to modern superscalar pipelines">
-The Intel 8086 used an early two-stage pipeline: a Bus Interface Unit prefetched bytes into a 6-byte queue while an Execution Unit ran instructions. Berkeley RISC and Stanford MIPS then showed that fixed-length instructions allowed uniform 5-stage pipelines. Modern **superscalar** chips duplicate these pipelines, issuing 4 to 8 instructions every cycle across parallel units.
+The [Intel 8086](/courses/microprocessors/inside-the-8086) used an early two-stage pipeline: a Bus Interface Unit prefetched bytes into a 6-byte queue while an Execution Unit ran instructions. Berkeley RISC and Stanford MIPS then showed that [fixed-length instructions](/courses/computer-architecture/instruction-formats#fixed-against-variable-length) allowed uniform 5-stage pipelines. Modern **superscalar** chips duplicate these pipelines, issuing 4 to 8 instructions every cycle across parallel units.
 </Callout>
 
 ## Worked practice problems
@@ -192,10 +192,10 @@ Calculate:
 1. The clock period of the unpipelined processor and the total time required to execute $1,000$ instructions.
 2. The clock period of the 5-stage pipelined processor and the total time required to execute $1,000$ instructions (assuming ideal conditions with no hazard stalls).
 3. The speedup achieved for $1,000$ instructions, the asymptotic speedup limit ($n \to \infty$), and the pipeline efficiency.
-4. The instruction throughput of the pipelined processor in MIPS (Million Instructions Per Second).
+4. The instruction throughput of the pipelined processor in [MIPS](/courses/computer-architecture/measuring-performance#mips-and-mflops-pitfalls) (Million Instructions Per Second).
 
 <ModelAnswer>
-**Part 1: Unpipelined clock period and total execution time:**
+**Part 1: Unpipelined clock period and total execution time**
 
 In an unpipelined single-cycle processor, one instruction must traverse all five functional blocks in a single clock cycle:
 
@@ -205,9 +205,7 @@ Total time to execute $n = 1,000$ instructions:
 
 $$T_{\text{unpipelined\_total}} = n \times T_{\text{unpipelined}} = 1000 \times 980\text{ ps} = 980,000\text{ ps} = 980.0\text{ ns}$$
 
----
-
-**Part 2: Pipelined clock period and total execution time:**
+**Part 2: Pipelined clock period and total execution time**
 
 The clock period of the pipelined processor is determined by the slowest stage plus the register latch overhead:
 
@@ -223,9 +221,7 @@ Total execution time:
 
 $$T_{\text{pipelined\_total}} = 1004 \times 270\text{ ps} = 271,080\text{ ps} = 271.08\text{ ns}$$
 
----
-
-**Part 3: Speedup and efficiency:**
+**Part 3: Speedup and efficiency**
 
 Actual speedup for $n = 1,000$ instructions:
 
@@ -241,14 +237,10 @@ $$\text{Efficiency} = \frac{\text{Speedup}}{k} \times 100\% = \frac{3.615}{5} \t
 
 The efficiency is below 100% because the faster stages sit idle waiting for the slowest stage, and each stage pays a 20 ps register overhead.
 
----
-
-**Part 4: Instruction throughput in MIPS:**
+**Part 4: Instruction throughput in MIPS**
 
 $$\text{Throughput} = \frac{n}{T_{\text{pipelined\_total}}} = \frac{1000\text{ instructions}}{271.08 \times 10^{-9}\text{ s}} \approx 3.689 \times 10^9\text{ instructions/s} \approx 3688.95\text{ MIPS}$$
 </ModelAnswer>
-
----
 
 ### Problem 2: Deep pipelining trade-off analysis
 
@@ -262,7 +254,7 @@ A processor designer considers splitting the 5-stage pipeline from Problem 1 int
 Determine whether the 8-stage pipeline is faster than the 5-stage pipeline, calculating the effective CPI and average time per instruction for both designs.
 
 <ModelAnswer>
-**Part 1: Effective CPI of the 5-stage pipeline:**
+**Part 1: Effective CPI of the 5-stage pipeline**
 
 The average stall cycles added per instruction by branch mispredictions is:
 
@@ -276,9 +268,7 @@ Average execution time per instruction:
 
 $$\text{Time}_5 = \text{CPI}_5 \times T_{\text{clk5}} = 1.04 \times 270\text{ ps} = 280.8\text{ ps/instruction}$$
 
----
-
-**Part 2: Effective CPI of the 8-stage superpipeline:**
+**Part 2: Effective CPI of the 8-stage superpipeline**
 
 In the 8-stage pipeline, resolving branches in stage 5 increases the misprediction penalty to 4 cycles:
 
@@ -290,42 +280,36 @@ Average execution time per instruction:
 
 $$\text{Time}_8 = \text{CPI}_8 \times T_{\text{clk8}} = 1.08 \times 160\text{ ps} = 172.8\text{ ps/instruction}$$
 
----
-
-**Part 3: Performance comparison:**
+**Part 3: Performance comparison**
 
 $$\text{Speedup} = \frac{\text{Time}_5}{\text{Time}_8} = \frac{280.8\text{ ps}}{172.8\text{ ps}} \approx 1.625$$
 
-The 8-stage superpipeline is about $62.5\%$ faster. Although the branch misprediction penalty doubled from 2 cycles to 4 cycles (raising CPI from 1.04 to 1.08), the clock period dropped from 270 ps to 160 ps. That higher clock speed easily offsets the extra branch stall cycles.
+The 8-stage superpipeline is about $62.5\%$ faster. Although the branch misprediction penalty doubled from 2 cycles to 4 cycles (raising CPI from 1.04 to 1.08), the clock period dropped from 270 ps to 160 ps, which outweighs the extra branch stall cycles.
 </ModelAnswer>
-
----
 
 ### Problem 3: Pipeline register sizing and hardware bit widths
 
 A hardware engineering team designs a 32-bit classic 5-stage RISC processor datapath with 32 general-purpose registers ($R_0$ through $R_{31}$). To maintain synchronization, control signals generated by the main control unit in the ID stage must travel forward along with data through interstage pipeline registers (`IF/ID`, `ID/EX`, `EX/MEM`, and `MEM/WB`).
 
 Control signal allocation:
-- **Execution stage (EX)**: `ALUOp` (2 bits), `ALUSrc` (1 bit), `RegDst` (1 bit) $\to 4$ control bits.
-- **Memory stage (MEM)**: `Branch` (1 bit), `MemRead` (1 bit), `MemWrite` (1 bit) $\to 3$ control bits.
-- **Write-back stage (WB)**: `RegWrite` (1 bit), `MemtoReg` (1 bit) $\to 2$ control bits.
+- Execution stage (EX): `ALUOp` (2 bits), `ALUSrc` (1 bit), `RegDst` (1 bit) $\to 4$ control bits.
+- Memory stage (MEM): `Branch` (1 bit), `MemRead` (1 bit), `MemWrite` (1 bit) $\to 3$ control bits.
+- Write-back stage (WB): `RegWrite` (1 bit), `MemtoReg` (1 bit) $\to 2$ control bits.
 
 Calculate:
-1. The exact storage capacity (in bits/flip-flops) of each of the four pipeline registers (`IF/ID`, `ID/EX`, `EX/MEM`, and `MEM/WB`).
+1. The storage capacity (in bits/flip-flops) of each of the four pipeline registers (`IF/ID`, `ID/EX`, `EX/MEM`, and `MEM/WB`).
 2. The total storage overhead (in bits) introduced by pipelining the datapath.
-3. Why control signals must be pipelined forward alongside instruction data instead of routed directly from the ID control unit to downstream functional units.
+3. Why control signals must be pipelined forward alongside instruction data rather than routed directly from the ID control unit to downstream functional units.
 
 <ModelAnswer>
-**Part 1: Individual pipeline register bit allocations:**
+**Part 1: Individual pipeline register bit allocations**
 
-- **`IF/ID` register**:
-  Captures the output of the Instruction Fetch stage:
+- `IF/ID` register (captures Instruction Fetch output):
   - Incremented Program Counter ($PC + 4$): 32 bits.
   - Instruction word fetched from instruction cache: 32 bits.
   $$\text{Width}_{\text{IF/ID}} = 32 + 32 = 64\text{ bits}$$
 
-- **`ID/EX` register**:
-  Captures the outputs of the Instruction Decode and Register Read stage:
+- `ID/EX` register (captures Instruction Decode and Register Read output):
   - Incremented Program Counter ($PC + 4$, required for branch target calculation): 32 bits.
   - Read Data 1 (contents of register $rs_1$): 32 bits.
   - Read Data 2 (contents of register $rs_2$): 32 bits.
@@ -339,8 +323,7 @@ Calculate:
   In MIPS, the `RegDst` multiplexer in the EX stage chooses between the 5-bit $rt$ and 5-bit $rd$ fields, which is why both destination candidates travel forward alongside $rs_1$ ($5 + 5 + 5 = 15$ register bits).
   $$\text{Width}_{\text{ID/EX}} = 32 + 32 + 32 + 32 + 5 + 5 + 5 + (4 + 3 + 2) = 128 + 15 + 9 = 152\text{ bits}$$
 
-- **`EX/MEM` register**:
-  Captures the output of the Execution/ALU stage:
+- `EX/MEM` register (captures Execute/ALU output):
   - Branch target address ($PC + 4 + \text{offset}$): 32 bits.
   - ALU condition / Zero flag: 1 bit.
   - ALU result (memory effective address or arithmetic result): 32 bits.
@@ -350,36 +333,25 @@ Calculate:
   - WB control signals: 2 bits (`RegWrite`, `MemtoReg`).
   $$\text{Width}_{\text{EX/MEM}} = 32 + 1 + 32 + 32 + 5 + (3 + 2) = 102 + 5 = 107\text{ bits}$$
 
-- **`MEM/WB` register**:
-  Captures the output of the Memory Access stage:
+- `MEM/WB` register (captures Memory Access output):
   - Memory read data word (from data cache): 32 bits.
   - ALU result (bypassed through MEM for register-register arithmetic instructions): 32 bits.
   - Destination register index ($rd$): 5 bits.
   - WB control signals: 2 bits (`RegWrite`, `MemtoReg`).
   $$\text{Width}_{\text{MEM/WB}} = 32 + 32 + 5 + 2 = 71\text{ bits}$$
 
----
-
-**Part 2: Total pipeline storage overhead:**
+**Part 2: Total pipeline storage overhead**
 
 $$\text{Total Bits} = 64\ (\text{IF/ID}) + 152\ (\text{ID/EX}) + 107\ (\text{EX/MEM}) + 71\ (\text{MEM/WB}) = 394\text{ flip-flops}$$
 
-Pipelining requires 394 dedicated edge-triggered flip-flops solely to store in-flight instruction state and control signals between clock boundaries, in addition to the register file and memory units.
+Pipelining requires 394 edge-triggered flip-flops solely to store in-flight instruction state and control signals between clock boundaries, in addition to the register file and memory units.
 
----
+**Part 3: Necessity of pipelining control signals**
 
-**Part 3: Necessity of pipelining control signals:**
+In a pipelined CPU, multiple instructions occupy the datapath concurrently. In any given clock cycle, instruction $i$ is in WB, instruction $i+1$ is in MEM, instruction $i+2$ is in EX, and instruction $i+3$ is in ID.
 
-In a pipelined CPU, multiple instructions occupy the datapath concurrently. In any given clock cycle:
-- Instruction $i$ is in WB.
-- Instruction $i+1$ is in MEM.
-- Instruction $i+2$ is in EX.
-- Instruction $i+3$ is in ID.
-
-If the control signals for instruction $i+3$ were wired directly to the EX, MEM, or WB hardware units without pipeline registers, those units would execute control operations for instruction $i+3$ while processing data for instructions $i$, $i+1$, and $i+2$. Pipelining the control signals ensures that each instruction's control words arrive at each functional block in lockstep with the instruction's data operands.
+If the control signals for instruction $i+3$ were wired directly to the EX, MEM, or WB units without pipeline registers, those units would apply instruction $i+3$'s control signals to data belonging to instructions $i$, $i+1$, and $i+2$. Pipelining control signals keeps each instruction's control words synchronized with its data operands.
 </ModelAnswer>
-
----
 
 ### Problem 4: Optimal pipeline depth under register overhead and branch flushes
 
@@ -390,30 +362,28 @@ An architect investigates the limits of pipeline frequency scaling for a high-pe
 - Branch instructions make up $20\%$ of all dynamic instructions ($f_{\text{branch}} = 0.20$).
 - The processor uses dynamic branch prediction with a misprediction rate of $15\%$ ($p_{\text{mispredict}} = 0.15$).
 - In a $k$-stage pipeline, branch outcomes are resolved at stage $\lceil k / 2 \rceil$, causing a flush penalty of $\lceil k / 2 \rceil - 1$ stall cycles on every misprediction.
-- Data hazards are eliminated via compiler scheduling and forwarding.
+- Data hazards are eliminated via compiler scheduling and [forwarding](/courses/computer-architecture/pipeline-hazards#2-data-forwarding-bypassing).
 
 1. Write the mathematical equations for the clock period $T_{\text{clk}}(k)$, the effective CPI $\text{CPI}(k)$, and the average execution time per instruction $\text{ET}(k)$.
 2. Calculate $T_{\text{clk}}$, $\text{CPI}$, and $\text{ET}$ for $k = 4, 8, 16, 24, 32, 40, 48, 60$.
 3. Identify the optimal stage count $k_{\text{opt}}$ and explain the physical mechanisms that cause performance to degrade beyond this point.
 
 <ModelAnswer>
-**Part 1: Mathematical formulation:**
+**Part 1: Mathematical formulation**
 
-- **Clock period:**
+- Clock period:
   $$T_{\text{clk}}(k) = \frac{D}{k} + t_{\text{reg}} = \frac{1200}{k} + 30\text{ ps}$$
 
-- **Branch penalty stall cycles per instruction:**
+- Branch penalty stall cycles per instruction:
   $$\text{Stall}_{\text{branch}}(k) = f_{\text{branch}} \times p_{\text{mispredict}} \times \left(\left\lceil \frac{k}{2} \right\rceil - 1\right) = 0.20 \times 0.15 \times \left(\left\lceil \frac{k}{2} \right\rceil - 1\right) = 0.03 \times \left(\left\lceil \frac{k}{2} \right\rceil - 1\right)$$
 
-- **Effective CPI:**
+- Effective CPI:
   $$\text{CPI}(k) = \text{CPI}_{\text{ideal}} + \text{Stall}_{\text{branch}}(k) = 1.0 + 0.03 \times \left(\left\lceil \frac{k}{2} \right\rceil - 1\right)$$
 
-- **Average execution time per instruction:**
+- Average execution time per instruction:
   $$\text{ET}(k) = \text{CPI}(k) \times T_{\text{clk}}(k)$$
 
----
-
-**Part 2: Evaluation across pipeline depths:**
+**Part 2: Evaluation across pipeline depths**
 
 | Stages ($k$) | Branch Penalty ($\lceil k/2 \rceil - 1$) | $\text{CPI}(k)$ | $T_{\text{clk}}(k)$ (ps) | $\text{ET}(k) = \text{CPI} \times T_{\text{clk}}$ (ps) |
 | :--- | :--- | :--- | :--- | :--- |
@@ -426,18 +396,14 @@ An architect investigates the limits of pipeline frequency scaling for a high-pe
 | **48** | $24 - 1 = 23$ | $1.0 + 0.03(23) = 1.69$ | $1200/48 + 30 = 55.0$ | **92.95 ps** |
 | **60** | $30 - 1 = 29$ | $1.0 + 0.03(29) = 1.87$ | $1200/60 + 30 = 50.0$ | **93.50 ps** |
 
----
+**Part 3: Optimal depth and diminishing returns**
 
-**Part 3: Optimal depth and diminishing returns:**
+Among the evaluated sample depths in the table, performance reaches its peak at **$k = 48$ stages**, achieving **$92.95\text{ ps}$ per instruction**. (Evaluating all integer stage counts shows the minimum occurs at **$k_{\text{opt}} = 50$ stages**, with $T_{\text{clk}} = 54.0\text{ ps}$, $\text{CPI} = 1.72$, and $\text{ET} = 92.88\text{ ps}$).
 
-Among the evaluated sample depths in the table, performance reaches its peak at **$k = 48$ stages**, achieving **$92.95\text{ ps}$ per instruction**. (Evaluating all integer stage counts shows the absolute minimum occurs at **$k_{\text{opt}} = 50$ stages**, with $T_{\text{clk}} = 54.0\text{ ps}$, $\text{CPI} = 1.72$, and $\text{ET} = 92.88\text{ ps}$).
-
-Beyond this point (around 48 to 50 stages):
-1. **Register delay dominance**: At $k = 60$, stage logic shrinks to $1200 / 60 = 20\text{ ps}$, while register latch overhead is $30\text{ ps}$. Over $60\%$ of every clock cycle is wasted just waiting for flip-flops to latch and stabilize, yielding diminishing clock frequency gains.
-2. **Severe branch penalties**: At $k = 60$, every misprediction dumps 29 cycles of in-flight work, driving CPI up from 1.0 to 1.87. The inflation in CPI outpaces the shrinking clock period, causing total execution time per instruction to increase ($93.50\text{ ps} > 92.95\text{ ps}$).
+Beyond 48 to 50 stages:
+1. Register delay dominates: at $k = 60$, stage logic shrinks to $1200 / 60 = 20\text{ ps}$ while register latch overhead stays at $30\text{ ps}$, leaving over $60\%$ of every cycle spent waiting for flip-flops.
+2. Branch penalties grow: at $k = 60$, every misprediction dumps 29 cycles of in-flight work, driving CPI up from 1.0 to 1.87 and pushing execution time per instruction back up ($93.50\text{ ps} > 92.95\text{ ps}$).
 </ModelAnswer>
-
----
 
 ### Problem 5: Superscalar pipeline sizing, issue width, and hardware efficiency
 
@@ -454,137 +420,117 @@ Calculate:
 4. The issue slot utilization efficiency ($\text{IPC} / W \times 100\%$) for both architectures.
 
 <ModelAnswer>
-**Part 1: Throughput in MIPS:**
+**Part 1: Throughput in MIPS**
 
-- **Scalar core ($W = 1$):**
+- Scalar core ($W = 1$):
   $$\text{Throughput}_{\text{scalar}} = \frac{f}{\text{CPI}} = \frac{2500\text{ MHz}}{1.25} = 2,000\text{ MIPS}$$
 
-- **4-way superscalar core ($W = 4$):**
+- 4-way superscalar core ($W = 4$):
   $$\text{Throughput}_{\text{superscalar}} = f \times \text{IPC} = 2000\text{ MHz} \times 2.40 = 4,800\text{ MIPS}$$
 
----
+**Part 2: Total execution time for 10,000 instructions**
 
-**Part 2: Total execution time for 10,000 instructions:**
-
-- **Scalar core:**
+- Scalar core:
   $$T_{\text{scalar}} = N \times \text{CPI} \times T_{\text{clk}} = 10,000 \times 1.25 \times 400\text{ ps} = 5,000,000\text{ ps} = 5.0\ \mu\text{s}$$
 
-- **Superscalar core:**
+- Superscalar core:
   $$T_{\text{superscalar}} = N \times \text{CPI} \times T_{\text{clk}} = 10,000 \times \left(\frac{1}{2.40}\right) \times 500\text{ ps} = \frac{5,000,000}{2.40}\text{ ps} \approx 2,083,333\text{ ps} \approx 2.083\ \mu\text{s}$$
 
----
-
-**Part 3: Speedup:**
+**Part 3: Speedup**
 
 $$\text{Speedup} = \frac{T_{\text{scalar}}}{T_{\text{superscalar}}} = \frac{5.0\ \mu\text{s}}{2.0833\ \mu\text{s}} = 2.40\times$$
 
-The 4-way superscalar processor completes the benchmark $2.4\times$ faster. Although the clock frequency was reduced by $20\%$ (from 2.5 GHz to 2.0 GHz), the $3\times$ improvement in IPC ($0.80 \to 2.40$) easily overcomes the lower clock rate.
+The 4-way superscalar processor completes the benchmark $2.4\times$ faster. Although the clock frequency dropped by $20\%$ (from 2.5 GHz to 2.0 GHz), the $3\times$ gain in IPC ($0.80 \to 2.40$) overcomes the lower clock rate.
 
----
-
-**Part 4: Issue slot efficiency:**
+**Part 4: Issue slot efficiency**
 
 $$\text{Efficiency} = \frac{\text{IPC}}{W} \times 100\%$$
 
-- **Scalar core:**
+- Scalar core:
   $$\text{Efficiency}_{\text{scalar}} = \frac{0.80}{1} \times 100\% = 80.0\%$$
 
-- **4-way superscalar core:**
+- 4-way superscalar core:
   $$\text{Efficiency}_{\text{superscalar}} = \frac{2.40}{4} \times 100\% = 60.0\%$$
 
-While absolute performance increased substantially, issue slot efficiency decreased from $80\%$ to $60\%$. On average, $1.60$ out of the 4 issue slots remain idle each cycle due to data dependencies, memory latencies, and branch mispredictions.
+While absolute performance increased, issue slot efficiency dropped from $80\%$ to $60\%$. On average, $1.60$ out of the 4 issue slots sit idle each cycle due to data dependencies, memory latencies, and branch mispredictions.
 </ModelAnswer>
-
----
 
 ### Problem 6: Pipeline latency, loop drain overhead, and loop unrolling
 
-A DSP algorithm processes a vector of $N = 32$ integer samples on a 10-stage deep pipeline ($k = 10$). Each sample requires a 4-instruction inner loop body:
+A DSP algorithm processes a vector of $N = 32$ integer samples on a 10-stage deep pipeline ($k = 10$). Each sample requires a 5-instruction inner loop body:
 
 ```assembly
 loop:
   LW   R1, 0(R2)      ; Load sample
   ADDI R1, R1, 5      ; Compute sample + 5
-  SW   R1, 0(R2)      ; Store updated sample
   ADDI R2, R2, 4      ; Advance pointer
+  SW   R1, -4(R2)     ; Store updated sample
   BNE  R2, R3, loop   ; Branch if not finished
 ```
 
 Execution conditions:
 - The pipeline does not support data forwarding.
-- In this 10-stage pipeline, ALU results become available in the register file at stage 7 (incurring 2 stall cycles for an instruction decoding in stage 4), while memory loads only complete write-back at stage 8 (incurring 3 stall cycles).
-- Stalls occur:
-  - `LW` to `ADDI` RAW hazard: 3 stall cycles.
-  - `ADDI` to `SW` RAW hazard: 2 stall cycles.
-  - Branch taken penalty: 2 stall cycles (resolved at stage 3).
-- In naïve execution, each 5-instruction iteration requires $5 + 3 + 2 + 2 = 12$ clock cycles.
+- Decode and register read happen in **stage 3**. ALU results are written back to the register file at **stage 6** (incurring 2 stall cycles for an immediately following consumer in stage 3), and memory loads complete write-back at **stage 7** (incurring 3 stall cycles for an immediately following consumer in stage 3).
+- Branch conditions resolve in **stage 4** under static predict-not-taken: a taken branch (iterations 1 through 31) flushes 3 cycles of wrong-path fetches (3 stall cycles), whereas the final not-taken branch (iteration 32) incurs 0 stall cycles.
+- Checking the RAW dependencies inside one iteration:
+  - `LW` to `ADDI R1` RAW hazard: 3 stall cycles (`ADDI R1` enters stage 3 at cycle 7 and writes `R1` at cycle 10).
+  - `ADDI R2` enters stage 3 right after `ADDI R1` (cycle 8) and writes `R2` at cycle 11. `SW` wants stage 3 at cycle 9, so it stalls 2 cycles (cycles 9 and 10) waiting for `R2`, entering stage 3 at cycle 11.
+  - `BNE` enters stage 3 at cycle 12, after `R2` was already written at cycle 11, incurring 0 RAW stalls.
+- Each taken iteration takes $5 + 3 + 2 + 3 = 13$ clock cycles, and the final not-taken iteration takes $5 + 3 + 2 + 0 = 10$ clock cycles.
 
-To boost throughput, a compiler unrolls the loop by a factor of 4 ($4\times$), interleaving memory loads and arithmetic for 4 samples simultaneously to eliminate all RAW data stalls.
+To boost throughput, a compiler unrolls the loop by a factor of 4 ($4\times$), interleaving memory loads and arithmetic for 4 samples simultaneously (and advancing `R2` right after the loads using negative store offsets) to eliminate all RAW data stalls.
 
 Calculate:
-1. Total clock cycles, effective CPI, and execution time for the naïve loop across all 32 samples at a $1\text{ GHz}$ clock ($1\text{ ns}$ cycle), both in steady state and with initial pipeline fill.
-2. Total clock cycles and effective CPI for the $4\times$ unrolled loop across all 32 samples (accounting for the 8 unrolled iterations and pipeline fill latency).
-3. The speedup delivered by loop unrolling.
+1. Total clock cycles, effective CPI, and execution time for the naïve loop across all 32 samples at a $1\text{ GHz}$ clock ($1\text{ ns}$ cycle), both in steady state and including the $k - 1 = 9$ pipeline fill/drain cycles.
+2. Total clock cycles, effective CPI, and execution time for the $4\times$ unrolled loop across all 32 samples (8 unrolled iterations: 7 taken branches and 1 final not-taken branch), both in steady state and including the 9-cycle fill/drain overhead.
+3. The speedup delivered by loop unrolling (comparing steady-state to steady-state, and full execution to full execution).
 
 <ModelAnswer>
-**Part 1: Naïve loop execution:**
+**Part 1: Naïve loop execution**
 
-- Dynamic instruction count: 32 iterations $\times$ 5 instructions/iteration = 160 instructions.
-- Clock cycles per iteration = 12 cycles.
-- In steady state (ignoring initial pipeline fill):
-$$\text{Total Cycles}_{\text{naïve\_steady}} = 32 \times 12 = 384\text{ cycles}$$
-$$\text{CPI}_{\text{naïve}} = \frac{384\text{ cycles}}{160\text{ instructions}} = 2.40$$
-$$\text{Execution Time}_{\text{naïve\_steady}} = 384 \times 1\text{ ns} = 384\text{ ns}$$
+- Dynamic instruction count: $32\text{ iterations} \times 5\text{ instructions/iteration} = 160\text{ instructions}$.
+- Cycles per taken iteration (iterations 1 through 31): $5 + 3 + 2 + 3 = 13\text{ cycles}$.
+- Cycles for the final iteration (iteration 32, branch not taken): $5 + 3 + 2 + 0 = 10\text{ cycles}$.
+- Steady-state execution:
+$$\text{Total Cycles}_{\text{naïve\_steady}} = (31 \times 13) + 10 = 403 + 10 = 413\text{ cycles} \quad (413\text{ ns})$$
+$$\text{CPI}_{\text{naïve\_steady}} = \frac{413\text{ cycles}}{160\text{ instructions}} = 2.58125 \approx 2.581$$
+- Including the $(k - 1) = 9$ cycles to fill and drain the 10-stage pipeline:
+$$\text{Total Cycles}_{\text{naïve\_full}} = 9 + 413 = 422\text{ cycles} \quad (422\text{ ns})$$
+$$\text{CPI}_{\text{naïve\_full}} = \frac{422\text{ cycles}}{160\text{ instructions}} = 2.6375 \approx 2.638$$
 
-If including the initial $(k - 1) = 9$ clock cycles to fill the 10-stage pipeline:
-$$\text{Total Cycles}_{\text{naïve\_full}} = 9 + 384 = 393\text{ cycles} \quad (393\text{ ns})$$
+**Part 2: $4\times$ unrolled loop execution**
 
----
+In the $4\times$ unrolled loop, each block processes 4 samples with `ADDI R2, R2, 16` scheduled right after the 4 loads:
+- 4 loads: `LW R1, 0(R2)`, `LW R4, 4(R2)`, `LW R5, 8(R2)`, `LW R6, 12(R2)` (`ID` cycles 3 to 6, write-back cycles 7 to 10)
+- 1 pointer increment: `ADDI R2, R2, 16` (`ID` cycle 7, write-back cycle 10)
+- 4 additions: `ADDI R1, R1, 5`, `ADDI R4, R4, 5`, `ADDI R5, R5, 5`, `ADDI R6, R6, 5` (`ID` cycles 8 to 11, inputs ready at cycles 7 to 10, 0 stalls; write-back cycles 11 to 14)
+- 4 stores: `SW R1, -16(R2)`, `SW R4, -12(R2)`, `SW R5, -8(R2)`, `SW R6, -4(R2)` (`ID` cycles 12 to 15, `R2` ready at cycle 10 and data ready at cycles 11 to 14, 0 stalls)
+- 1 loop branch: `BNE R2, R3, loop` (`ID` cycle 16, `R2` ready at cycle 10, 0 RAW stalls)
+- Instructions per unrolled iteration: $4 + 1 + 4 + 4 + 1 = 14$ instructions.
 
-**Part 2: $4\times$ unrolled loop execution:**
+With 0 RAW data stalls, the only penalty is the 3-cycle branch flush on the first 7 iterations:
+- Cycles per taken unrolled iteration (iterations 1 through 7): $14 + 3 = 17\text{ cycles}$.
+- Cycles for the final unrolled iteration (iteration 8, branch not taken): $14 + 0 = 14\text{ cycles}$.
+- Total dynamic instructions executed: $N_{\text{unrolled}} = 8 \times 14 = 112\text{ instructions}$.
 
-In the $4\times$ unrolled loop, each iteration processes 4 samples:
-- 4 loads: `LW R1, 0(R2)`, `LW R4, 4(R2)`, `LW R5, 8(R2)`, `LW R6, 12(R2)`
-- 4 additions: `ADDI R1, R1, 5`, `ADDI R4, R4, 5`, `ADDI R5, R5, 5`, `ADDI R6, R6, 5`
-- 4 stores: `SW R1, 0(R2)`, `SW R4, 4(R2)`, `SW R5, 8(R2)`, `SW R6, 12(R2)`
-- 1 pointer increment: `ADDI R2, R2, 16`
-- 1 loop branch: `BNE R2, R3, loop`
-- Total instructions per unrolled iteration = $4 + 4 + 4 + 1 + 1 = 14$ instructions.
+- Steady-state execution:
+$$\text{Total Cycles}_{\text{unrolled\_steady}} = (7 \times 17) + 14 = 119 + 14 = 133\text{ cycles} \quad (133\text{ ns})$$
+$$\text{CPI}_{\text{unrolled\_steady}} = \frac{133\text{ cycles}}{112\text{ instructions}} = 1.1875 \approx 1.188$$
 
-Because independent instructions from different samples are interleaved:
-- The 4 `ADDI` instructions execute while the 4 `LW` results are being read from memory, incurring **0 data stalls**.
-- The 4 `SW` instructions execute with **0 data stalls**.
-- The only penalty is the 2-cycle branch penalty at the end of each unrolled block.
+- Including the $(k - 1) = 9$ cycles to fill and drain the 10-stage pipeline:
+$$\text{Total Cycles}_{\text{unrolled\_full}} = 9 + 133 = 142\text{ cycles} \quad (142\text{ ns})$$
+$$\text{CPI}_{\text{unrolled\_full}} = \frac{142\text{ cycles}}{112\text{ instructions}} \approx 1.268$$
 
-Cycles per unrolled block = $14\text{ instructions} + 2\text{ branch stall cycles} = 16\text{ cycles}$.
-Number of unrolled iterations = $32 / 4 = 8$ iterations.
+**Part 3: Speedup**
 
-Total execution cycles (including $k - 1 = 9$ cycles to fill the 10-stage pipeline):
-$$\text{Total Cycles}_{\text{unrolled}} = (k - 1) + (8 \times 16) = 9 + 128 = 137\text{ cycles}$$
+Comparing full execution (both including the 9-cycle pipeline fill/drain):
+$$\text{Speedup}_{\text{full}} = \frac{422\text{ ns}}{142\text{ ns}} \approx 2.972\ (2.97\times)$$
 
-In steady state (ignoring pipeline fill):
-$$\text{Total Cycles}_{\text{unrolled\_steady}} = 8 \times 16 = 128\text{ cycles}$$
+Comparing steady-state execution (both without fill/drain):
+$$\text{Speedup}_{\text{steady}} = \frac{413\text{ ns}}{133\text{ ns}} \approx 3.105\ (3.11\times)$$
 
-Total dynamic instructions executed:
-$$N_{\text{unrolled}} = 8 \times 14 = 112\text{ instructions}$$
-
-$$\text{CPI}_{\text{unrolled}} = \frac{137\text{ cycles}}{112\text{ instructions}} \approx 1.223$$
-$$\text{Execution Time}_{\text{unrolled}} = 137 \times 1\text{ ns} = 137\text{ ns}$$
-
----
-
-**Part 3: Speedup:**
-
-With pipeline fill latency included for both implementations:
-$$\text{Speedup}_{\text{actual}} = \frac{\text{Time}_{\text{naïve\_full}}}{\text{Time}_{\text{unrolled}}} = \frac{393\text{ ns}}{137\text{ ns}} \approx 2.869\ (2.87\times)$$
-
-In steady state (ignoring the 9-cycle initial fill overhead):
-$$\text{Speedup}_{\text{steady}} = \frac{384\text{ ns}}{128\text{ ns}} = 3.00\times$$
-
-Loop unrolling delivers approximately a **$2.87\times$ to $3.00\times$ speedup**. It reduces dynamic branch instructions from 32 down to 8 (saving $24 \times 2 = 48$ branch penalty cycles) and creates a wide enough instruction window to schedule independent arithmetic during memory load latencies.
+Loop unrolling cuts dynamic branches from 32 down to 8 (saving $24 \times 3 = 72$ branch penalty cycles) and fills the load and arithmetic latencies with independent instructions, eliminating all 160 data stall cycles ($32 \times (3 + 2)$).
 </ModelAnswer>
-
----
 
 ## Practice
 
@@ -597,61 +543,61 @@ Loop unrolling delivers approximately a **$2.87\times$ to $3.00\times$ speedup**
       id: "pipe-p1",
       prompt: "What is the primary performance benefit of an instruction pipeline?",
       options: [
-        { id: "a", text: "It increases instruction throughput without reducing the latency of individual instructions" },
-        { id: "b", text: "It reduces the latency of every individual instruction by dividing the work" },
-        { id: "c", text: "It eliminates the need for cache memory" },
-        { id: "d", text: "It doubles the physical ALU word width" },
+        { id: "a", text: "It reduces the latency of each instruction by shrinking combinational stage delays to zero" },
+        { id: "b", text: "It eliminates the need for separate L1 instruction and data cache memories" },
+        { id: "c", text: "It doubles the physical ALU bit width so every operation processes two words" },
+        { id: "d", text: "It raises instruction throughput by overlapping stages without reducing single-instruction latency" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: Pipelining overlaps multiple instructions concurrently, increasing throughput (instructions retired per second). An individual instruction still takes the same total time (or slightly longer due to register delays) to pass through all stages. Option (b) confuses throughput with latency. Option (c) is false because pipelines require high-bandwidth caches to avoid memory stalls. Option (d) describes bit-level datapath widening, not pipelining.",
+      correctOptionId: "d",
+      explanation: "Option (d) is correct: Pipelining overlaps multiple instructions across different stages, increasing throughput (instructions completed per second) while keeping individual instruction latency roughly the same or slightly higher due to register overhead. Option (a) is wrong because combinational stage delays still exist and each cycle must fit the slowest stage. Option (b) is wrong because pipelines need fast L1 caches to avoid stalling on fetch and memory access. Option (c) describes widening the ALU datapath rather than pipelining.",
     },
     {
       id: "pipe-p2",
       prompt: "Why are edge-triggered pipeline registers placed between stages in a pipelined CPU?",
       options: [
-        { id: "a", text: "To hold the intermediate results and control signals of each instruction, preventing signals from racing between stages during a clock cycle" },
-        { id: "b", text: "To compress 32-bit instructions into 16-bit instructions" },
-        { id: "c", text: "To convert analog signals to digital voltages" },
-        { id: "d", text: "To perform floating-point division in parallel" },
+        { id: "a", text: "To compress 32-bit instructions into 16-bit instructions inside the decode unit" },
+        { id: "b", text: "To hold each instruction's data and control signals steady between clock edges so stages do not collide" },
+        { id: "c", text: "To bypass the register file and route ALU outputs straight to external DRAM" },
+        { id: "d", text: "To translate virtual page numbers into physical DRAM frames during execution" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: Pipeline registers isolate combinational logic stages. On each clock edge, they capture results from the previous stage and hold them stable for the next stage, preventing data races. Option (b) refers to instruction compression (like ARM Thumb). Option (c) relates to ADC converters. Option (d) describes dedicated arithmetic coprocessors.",
+      correctOptionId: "b",
+      explanation: "Option (b) is correct: Edge-triggered pipeline registers latch each stage's outputs and control bits on the rising clock edge, isolating adjacent stages so five instructions in flight do not overwrite one another's signals. Option (a) describes compact instruction encodings such as ARM Thumb. Option (c) is wrong because pipeline registers sit between internal CPU stages, not external DRAM. Option (d) describes the Translation Lookaside Buffer (TLB) and MMU.",
     },
     {
       id: "pipe-p3",
       prompt: "A 5-stage pipeline has stage delays of 180 ps, 120 ps, 260 ps, 210 ps, and 150 ps. The interstage register delay is 25 ps. What is the minimum clock period?",
       options: [
-        { id: "a", text: "285 ps" },
-        { id: "b", text: "260 ps" },
-        { id: "c", text: "945 ps" },
-        { id: "d", text: "189 ps" },
+        { id: "a", text: "260 ps" },
+        { id: "b", text: "189 ps" },
+        { id: "c", text: "285 ps" },
+        { id: "d", text: "945 ps" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: The clock period must accommodate the slowest stage (260 ps) plus the register overhead (25 ps): 260 + 25 = 285 ps. Option (b) neglects the register overhead. Option (c) is the unpipelined sum of all stages plus overhead. Option (d) is the unweighted average of the stages.",
+      correctOptionId: "c",
+      explanation: "Option (c) is correct: The pipelined clock period must fit the slowest combinational stage (260 ps) plus the interstage register delay (25 ps): 260 + 25 = 285 ps. Option (a) forgets to add the 25 ps register overhead. Option (b) averages the stage delays instead of taking the bottleneck stage. Option (d) sums all five stages plus register delay, which models an unpipelined cycle.",
     },
     {
       id: "pipe-p4",
-      prompt: "How does a standard 5-stage RISC pipeline resolve register file read/write contention when instruction i writes a register in WB while instruction i+3 reads it in ID during the same clock cycle?",
+      prompt: "How does a standard 5-stage RISC pipeline resolve register file contention when instruction i writes a register in WB while instruction i+3 reads it in ID in the same cycle?",
       options: [
-        { id: "a", text: "Using two-phase clocking: writing destination registers during the first half-cycle and reading source registers during the second half-cycle" },
-        { id: "b", text: "Inserting three pipeline stall bubbles between every pair of instructions" },
-        { id: "c", text: "Disabling the register file and redirecting all accesses to external DRAM" },
-        { id: "d", text: "Flushing the entire pipeline on every register access" },
+        { id: "a", text: "Two-phase clocking writes in the first half-cycle and reads in the second half-cycle" },
+        { id: "b", text: "The control unit stalls instruction i+3 in ID for one cycle until WB completes" },
+        { id: "c", text: "The pipeline flushes all instructions behind i+3 whenever a read and write share a cycle" },
+        { id: "d", text: "The processor redirects register reads and writes to the L1 data cache during WB" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: Two-phase clocking divides the clock cycle into two halves: the WB stage writes its result on the first phase (e.g. falling edge or high level), and the ID stage reads on the second phase (e.g. rising edge or low level). This provides the updated value in the same clock cycle without stalls. Option (b) describes a slow stall workaround instead of how two-phase clocking avoids stalls. Option (c) is wrong because external DRAM is far slower than on-chip registers. Option (d) is wrong because flushing discards active instructions and destroys pipeline throughput.",
+      explanation: "Option (a) is correct: With two-phase clocking, WB writes the register file in the first half of the clock period and ID reads in the second half, delivering the updated value in the same cycle with zero stalls. Option (b) describes an avoidable stall workaround that hardware avoids via two-phase clocking or internal bypass multiplexers. Option (c) would destroy throughput by flushing active work. Option (d) confuses the on-chip register file with the data cache.",
     },
     {
       id: "pipe-p5",
-      prompt: "Why does pipeline efficiency decrease as the number of pipeline stages increases into deep superpipelining (e.g. 30 stages)?",
+      prompt: "Why does pipeline efficiency fall when pipelines are pushed to very deep superpipelining (such as 30 stages)?",
       options: [
-        { id: "a", text: "Fixed pipeline register delays consume a larger proportion of the shorter clock cycle, stage imbalance worsens, and branch misprediction flushes cost more cycles" },
-        { id: "b", text: "DRAM memory cells cannot refresh when pipelines exceed 10 stages" },
-        { id: "c", text: "Compilers cannot generate machine code for architectures with more than 8 stages" },
-        { id: "d", text: "ALUs cannot execute addition operations in deeply pipelined machines" },
+        { id: "a", text: "Register files cannot retain stored bits when a pipeline exceeds 10 stages" },
+        { id: "b", text: "Latch overhead dominates the cycle, stages split unevenly, and flushes waste more work" },
+        { id: "c", text: "Data forwarding wires stop working once instructions span more than 8 stages" },
+        { id: "d", text: "Instruction caches can supply at most one instruction every 10 clock cycles" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: In superpipelined designs, the clock period becomes very short, so fixed flip-flop delays (setup and clock-to-Q) consume a large fraction of each cycle. Stage logic also cannot be divided completely evenly, and branch misprediction flushes discard dozens of in-flight instructions, causing substantial CPI loss. Option (b) is wrong because DRAM refresh runs in the memory controller independently of CPU pipeline depth. Option (c) is wrong because compilers target deep pipelines routinely (such as 14 to 19 stages on modern CPUs). Option (d) is wrong because integer addition still executes normally across pipeline stages.",
+      correctOptionId: "b",
+      explanation: "Option (b) is correct: As cycles shrink, fixed flip-flop setup and clock-to-Q delays eat a larger share of every cycle, combinational logic becomes harder to split evenly, and each branch misprediction discards dozens of in-flight instructions. Option (a) is wrong because static flip-flops hold bits regardless of pipeline depth. Option (c) is wrong because forwarding paths still work in deep pipelines, though they add multiplexer delay. Option (d) is wrong because pipelined L1 caches deliver one instruction per cycle.",
     },
   ]}
 />

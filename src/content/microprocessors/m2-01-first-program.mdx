@@ -15,16 +15,16 @@ Each line can have four parts:
 
 1. A **label** is a symbolic name for a memory address or instruction location, written with a trailing colon when naming code (such as `start:` or `loop:`). Instead of calculating exact memory addresses by hand, you give a location a name and jump or refer to it.
 2. An instruction begins with a **mnemonic**, a short code word that stands for a machine instruction opcode. For example, `MOV` stands for move (copy data), and `ADD` stands for addition.
-3. Operands follow the mnemonic. On the 8086, the destination operand sits on the left and receives the result of the operation: `destination, source`.
+3. **Operands** follow the mnemonic. On the 8086, the destination operand sits on the left and receives the result of the operation: `destination, source`.
 4. A **comment** is a note for human readers that begins with a semicolon `;`. The assembler ignores everything from the semicolon to the end of the line.
 
 Assembly programs also contain statements written for the assembler tool itself, not the processor. A **directive** (or pseudo-operation) tells the assembler how to organize memory, define variables, or set up segments, without generating a CPU machine instruction. Common directives include `db` (define byte) to allocate data in memory and `segment` to mark program boundaries.
 
 ## Hello, world
 
-A microprocessor running inside a computer cannot print text to the monitor on its own; reading keystrokes and drawing pixels are managed by the [operating system](/courses/operating-systems/what-an-os-does#what-is-an-operating-system). An application program communicates with the operating system to request protected services like console output by making a **[system call](/courses/operating-systems/services-and-system-calls#system-calls)**.
+A microprocessor running inside a computer cannot print text to the monitor on its own; the [operating system](/courses/operating-systems/what-an-os-does#what-is-an-operating-system) manages reading keystrokes and drawing pixels. An application program communicates with the operating system to request protected services like console output by making a **[system call](/courses/operating-systems/services-and-system-calls#system-calls)**.
 
-On an 8086 processor running MS-DOS, system calls are triggered by [software interrupts](/courses/operating-systems/what-an-os-does#interrupts). When an interrupt executes, the processor pauses the running program and jumps to a special operating system routine known as an **interrupt service routine (ISR)**. The main entry point for MS-DOS services is the **DOS interrupt (INT 21h)**. Before triggering the interrupt, your program places service codes and parameters into specific registers to select which function the operating system should execute.
+On an 8086 processor running MS-DOS, programs trigger system calls with [software interrupts](/courses/microprocessors/interrupts#types-of-interrupt). When an interrupt executes, the processor pauses the running program and jumps to a special operating system routine known as an **interrupt service routine (ISR)**. The main entry point for MS-DOS services is the **DOS interrupt (INT 21h)**. Before triggering the interrupt, your program places service codes and parameters into specific registers to select which function the operating system should execute.
 
 <AsmRunner source={`msg db "Hello, World$"
 LEA DX, msg      ; DX = where the text starts
@@ -36,14 +36,14 @@ INT 21h          ; call DOS`} />
 Walking through the program line by line:
 
 1. `msg db "Hello, World$"`: The `db` directive allocates consecutive bytes in memory holding the [ASCII](/courses/logic-design/codes-and-floating-point#ascii-text) character values for each letter, ending with the dollar sign character `$`.
-2. `LEA DX, msg`: The Load Effective Address instruction calculates the 16-bit offset of `msg` in the data segment and places it into register `DX`.
-3. `MOV AH, 09h`: The high byte of the accumulator register, `AH`, holds the service number. Setting `AH = 09h` requests the DOS string display routine.
+2. `LEA DX, msg`: The [Load Effective Address](/courses/microprocessors/addressing-modes#computing-offsets-lea-versus-mov) instruction calculates the 16-bit [offset](/courses/microprocessors/segments-and-addresses) of `msg` in the data segment and places it into register `DX`.
+3. `MOV AH, 09h`: The high byte of the [accumulator register](/courses/microprocessors/registers#general-purpose-ax-bx-cx-dx), `AH`, holds the service number. Setting `AH = 09h` requests the DOS string display routine.
 4. `INT 21h`: The processor triggers the DOS interrupt. The DOS interrupt service routine reads the service number in `AH`, inspects the pointer in register pair `DS:DX`, and streams bytes one by one to the console display until it reaches the terminator character `$` (ASCII value `24h`).
 5. `MOV AH, 4Ch`: Setting `AH = 4Ch` requests the program termination service.
 6. `INT 21h`: DOS shuts down the program and returns control cleanly to the command prompt.
 
 <Callout tone="orange" label="Trap: forgetting the $ terminator">
-DOS service 09h does not track string lengths with a byte count. It streams characters continuously until it hits a literal `$` (`24h`). If you forget the `$` at the end of your string, DOS will not stop at the last character. It will keep reading through whatever data happens to follow in memory, printing random ASCII symbols, control characters, or beeping the speaker until it runs into a byte with value `24h` by chance, or triggers a memory fault.
+DOS service 09h does not track string lengths with a byte count. It streams characters continuously until it hits a literal `$` (`24h`). If you forget the `$` at the end of your string, DOS will not stop at the last character. It keeps reading through whatever bytes follow in memory, printing random ASCII symbols, control characters, or beeping the speaker until it hits a `24h` byte by chance or wraps past the end of the 64 KB segment (real-mode DOS has no hardware memory protection).
 </Callout>
 
 Here are the primary DOS services used in 8086 assembly:
@@ -59,41 +59,43 @@ Here are the primary DOS services used in 8086 assembly:
 
 In larger projects, you organize memory into distinct regions using **segment directives**, such as `segment` and `ends`. These directives group variables and machine code into separate blocks:
 
-- A **.EXE file** is a structured executable format used for larger programs. It supports multiple separate memory segments for code, data, and stack. Because DOS can place these segments at different physical base addresses each time the program runs, an `.EXE` program must set up its data segment register (`DS`) before reading any variables.
+- A **.EXE file** is a structured executable format used for larger programs. It supports separate memory segments for code, data, and the [stack](/courses/microprocessors/stack-and-procedures). Because DOS can place these segments at different physical base addresses each time the program runs, an `.EXE` program must set up its data segment register (`DS`) before reading any variables.
 - A **.COM file** is a compact executable format limited to a single 64 KB memory segment. All code, data variables, and the stack share that same segment. Segment registers `CS`, `DS`, `ES`, and `SS` all point to the same base address, so no segment setup instructions are required.
 
 When DOS loads a `.COM` program into memory, it automatically builds a 256-byte header called the **Program Segment Prefix (PSP)** in offsets `0000h` through `00FFh`. The PSP stores operating system data, including command-line arguments, environment pointers, and exit addresses. Because the PSP occupies the first 256 bytes, the program code must begin immediately after it at offset `100h`. The **origin directive (org 100h)** tells the assembler to set its location counter to offset `100h`, so every label gets an address matching where the code sits in memory.
 
-Here is how an `.EXE` program initializes segments:
+Here is how an `.EXE` program initializes segments (shown in MASM/TASM-style segment syntax):
 
-```nasm
+```x86
 data segment
     char db 0            ; a variable
 data ends
 
 code segment
     assume cs:code, ds:data ; tell the assembler which segments CS and DS refer to
+start:
     mov ax, data            ; DS cannot take an immediate number directly,
-    mov ds, ax           ; so route the address through AX
+    mov ds, ax              ; so route the address through AX
 
-    mov ah, 01h          ; read a key into AL
+    mov ah, 01h             ; read a key into AL
     int 21h
-    mov char, al         ; save its ASCII code in memory
+    mov char, al            ; save its ASCII code in memory
 
-    mov ah, 4Ch          ; exit service
+    mov ah, 4Ch             ; exit service
     int 21h
 code ends
+end start
 ```
 
 <Callout tone="orange" label="Trap: moving immediate values directly into DS">
 The 8086 processor architecture has no instruction opcode to load an immediate number directly into a segment register. Writing `MOV DS, data` is invalid and will cause an assembler syntax error. You must always load the segment address into a general-purpose register first, such as `AX`, and then copy it into `DS`: `MOV AX, data` followed by `MOV DS, AX`.
 </Callout>
 
-A `.COM` program is simpler because it uses a single shared segment:
+A `.COM` program is simpler because it uses a single shared segment (in NASM syntax; `ret` exits because DOS pushes `0000h` on the stack at startup, pointing to an `INT 20h` exit instruction at PSP offset `0000h`):
 
 ```nasm
 org 100h
-mov dx, msg
+lea dx, msg
 mov ah, 09h
 int 21h
 ret
@@ -101,7 +103,7 @@ msg db "Hello, World$"
 ```
 
 <Callout tone="orange" label="Trap: falling through into raw data bytes">
-In a `.COM` program where data sits right after instructions, the microprocessor cannot distinguish code from data; [the fetch-execute cycle](/courses/computer-organization/machine-cycle) executes whatever bytes the instruction pointer points to. If the `ret` or exit service `4Ch` is missing, the CPU will fetch the ASCII characters of "Hello" (`48h`, `65h`, `6Ch`...) and interpret them as machine opcodes, corrupting registers and crashing the program.
+In a `.COM` program where data sits right after instructions, the microprocessor cannot distinguish code from data; [the fetch-execute cycle](/courses/computer-organization/machine-cycle) executes whatever bytes the [instruction pointer](/courses/microprocessors/registers#ip-and-flags) points to. If the `ret` or exit service `4Ch` is missing, the CPU fetches the ASCII characters of "Hello" (`48h`, `65h`, `6Ch`...) and decodes them as machine opcodes, corrupting registers and crashing the program.
 </Callout>
 
 ## Types of instruction
@@ -120,8 +122,6 @@ The 8086's instructions fall into eight families:
 | Interrupt | `INT`, `INTO`, `IRET` |
 
 ## Practice by hand
-
-Step through these practical assembly programming scenarios to test your understanding of DOS interrupts and program structure.
 
 ### Problem 1: Character I/O and uppercase conversion
 
@@ -164,7 +164,7 @@ A student wrote the following `.COM` program intended to display the message `"P
 
 ```nasm
 org 100h
-MOV DX, msg
+LEA DX, msg
 MOV AH, 09h
 INT 21h
 msg db "PASS"
@@ -177,12 +177,12 @@ When assembled and run, the program prints `"PASS"` followed by garbled symbols 
    DOS service `09h` requires strings to be terminated by the dollar sign character `$` (`24h`). The definition `msg db "PASS"` lacks a terminating `$`. DOS prints the four bytes for `"PASS"` and then keeps reading and printing subsequent bytes in memory as characters until it hits a `24h` byte.
 
 2. **Falling through into data**:
-   The instruction immediately preceding `msg` is `INT 21h`. After DOS returns from printing the string, the processor increments the instruction pointer to the next memory address, which points directly to the ASCII bytes of `msg` (`50h 41h 53h 53h`). The CPU attempts to decode and execute these data bytes as machine instructions (`50h` is `PUSH AX`, `53h` is `PUSH BX`). Because no exit service (`MOV AH, 4Ch; INT 21h`) or return instruction (`RET`) stops execution, the CPU runs wild through memory.
+   The instruction immediately preceding `msg` is `INT 21h`. After DOS returns from printing the string, the processor increments the instruction pointer to the next memory address, which points directly to the ASCII bytes of `msg` (`50h 41h 53h 53h`). The CPU attempts to decode and execute these data bytes as machine instructions (`50h` is `PUSH AX`, `53h` is `PUSH BX`). Because no exit service (`MOV AH, 4Ch; INT 21h`) or return instruction (`RET`) stops execution, the CPU executes unintended bytes as instructions and crashes.
 
 3. **Corrected code**:
    ```nasm
    org 100h
-   MOV DX, msg
+   LEA DX, msg
    MOV AH, 09h
    INT 21h
 
@@ -191,5 +191,5 @@ When assembled and run, the program prints `"PASS"` followed by garbled symbols 
 
    msg db "PASS$"   ; terminated with '$'
    ```
-   Alternatively, in a `.COM` program, `RET` can be placed before `msg` to exit cleanly to DOS.
+   Alternatively, in a `.COM` program, `RET` can sit before `msg` to exit cleanly to DOS (returning to the `INT 20h` instruction at PSP offset `0000h`).
 </ModelAnswer>

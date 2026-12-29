@@ -255,11 +255,11 @@ const quotes: QuoteItem[] = [
   },
   {
     quote:
-      "The microprocessor is the old idea of computer recast in a single silicon chip.",
-    author: "Federico Faggin",
-    source: "Silicon, 2019",
+      "People who are really serious about software should make their own hardware.",
+    author: "Alan Kay",
+    source: "Creative Think seminar, 1982",
     imageUrl:
-      "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Federico_Faggin_%28cropped%29.jpg/330px-Federico_Faggin_%28cropped%29.jpg",
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Alan_Kay_and_the_prototype_of_the_Dynabook_%283009206205%29.jpg/330px-Alan_Kay_and_the_prototype_of_the_Dynabook_%283009206205%29.jpg",
     lesson: "microprocessors/inside-the-8086",
   },
 ];

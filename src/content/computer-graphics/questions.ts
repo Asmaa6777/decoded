@@ -12,10 +12,10 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "A program reads an image with the wrong row width. What do you see?",
     options: [
-      { id: "a", text: "A blank image" },
-      { id: "b", text: "The right pixels in the wrong places, so the picture leans sideways" },
-      { id: "c", text: "The image in the wrong colors" },
-      { id: "d", text: "A smaller copy of the image" },
+      { id: "a", text: "An empty black frame with no pixel data" },
+      { id: "b", text: "Pixels shifted into the wrong rows, leaning sideways" },
+      { id: "c", text: "The right picture with swapped color channels" },
+      { id: "d", text: "A scaled-down miniature copy of the picture" },
     ],
     correctOptionId: "b",
     explanation:
@@ -53,7 +53,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "In grayscale, 0 represents minimum light intensity (black) and 255 represents maximum intensity (white). Transparency requires a dedicated alpha channel, and palette lookup applies to indexed color, not grayscale.",
+      "In grayscale, 0 means minimum light intensity (black) and 255 means maximum intensity (white). Transparency uses an alpha channel, and palette lookup applies to indexed color rather than grayscale.",
   },
   {
     id: "computer-graphics/images-quiz/q4",
@@ -63,14 +63,14 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "Why does 16-bit high color give green 6 bits and red and blue 5?",
     options: [
-      { id: "a", text: "Green needs more memory" },
-      { id: "b", text: "Eyes are most sensitive to green, and 16 bits don't split evenly into three" },
-      { id: "c", text: "Green is the brightest LED" },
-      { id: "d", text: "It's a mistake kept for compatibility" },
+      { id: "a", text: "Green channels take more RAM per color value" },
+      { id: "b", text: "16 doesn't split evenly by 3, and eyes notice green most" },
+      { id: "c", text: "Screen panels emit green light twice as brightly" },
+      { id: "d", text: "An early hardware typo kept for file compatibility" },
     ],
     correctOptionId: "b",
     explanation:
-      "16 bits cannot divide equally into three color channels. The 5-6-5 layout gives the extra bit to green because human eyes are most sensitive to green light, making steps in green brightness easiest to notice. Memory needs and LED brightness do not dictate channel bit counts.",
+      "16 bits cannot divide equally into three color channels. The 5-6-5 layout gives the extra bit to green because human eyes are most sensitive to green light, making steps in green brightness easiest to notice. All three channels take equal bit storage, LED brightness does not set channel bit width, and 5-6-5 was a deliberate perceptual trade-off rather than an accident.",
   },
   {
     id: "computer-graphics/images-quiz/q5",
@@ -80,10 +80,10 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "A pixel has alpha 255. How does it look when drawn over a background?",
     options: [
-      { id: "a", text: "Invisible" },
-      { id: "b", text: "Half see-through" },
-      { id: "c", text: "Fully opaque: the background doesn't show through" },
-      { id: "d", text: "It depends on the red channel" },
+      { id: "a", text: "Completely invisible over the layer behind" },
+      { id: "b", text: "Half see-through, blending the two layers" },
+      { id: "c", text: "Fully opaque, hiding the background behind" },
+      { id: "d", text: "It depends on the pixel's red channel value" },
     ],
     correctOptionId: "c",
     explanation:
@@ -121,7 +121,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "Image storage scales in direct proportion to bits per pixel, not color count. An 8-bit image uses 8 bits per pixel, which is exactly 8 times the 1 bit per pixel used by binary images. 256 is the number of possible colors (2⁸), not the memory ratio.",
+      "Uncompressed image storage scales in direct proportion to bits per pixel, not color count. An 8-bit image uses 8 bits per pixel, which is 8 times the 1 bit per pixel used by binary images. 256 is the count of possible colors (2⁸), not the memory ratio; 1× ignores the extra bits per pixel; and 2× undercounts the 8-to-1 ratio.",
   },
   {
     id: "computer-graphics/images-quiz/q8",
@@ -131,10 +131,10 @@ export const questions: Question[] = [
     difficulty: 2,
     prompt: "An 8-bit indexed image and an 8-bit grayscale image both have a pixel with value 200. What's true?",
     options: [
-      { id: "a", text: "Both pixels are the same gray" },
-      { id: "b", text: "The indexed pixel's color depends on its palette" },
-      { id: "c", text: "The indexed pixel is brighter" },
-      { id: "d", text: "Indexed images can't store 200" },
+      { id: "a", text: "Both pixels show the exact same gray" },
+      { id: "b", text: "The indexed color comes from its palette" },
+      { id: "c", text: "The indexed pixel always looks brighter" },
+      { id: "d", text: "Indexed images cannot store the value 200" },
     ],
     correctOptionId: "b",
     explanation:
@@ -165,14 +165,14 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "A spreadsheet plots quarterly sales as a bar chart and exports it as a PNG file. Which terms accurately describe the exported file?",
     options: [
-      { id: "a", text: "A photo and a picture, because it shows real sales figures" },
-      { id: "b", text: "An image and a graph, because it is stored digitally as pixels and displays data relationships" },
-      { id: "c", text: "Only a photo, because PNG is a digital image format" },
-      { id: "d", text: "Only a picture, because images only come from cameras" },
+      { id: "a", text: "A photo and a picture, because it records real sales figures" },
+      { id: "b", text: "An image and a graph, because it stores digital pixels of data" },
+      { id: "c", text: "Only a photo, because PNG is an image file format on disk" },
+      { id: "d", text: "Only a picture, because images only come from camera lenses" },
     ],
     correctOptionId: "b",
     explanation:
-      "Any visual content stored digitally as a grid of pixels is an image, and a chart showing relationships in numbers is a graph. It is not a photo because no camera lens and sensor recorded a real-world scene, and images include charts, drawings, and screenshots as well as photos.",
+      "Any visual content stored digitally as a grid of pixels is an image, and a chart showing relationships in numbers is a graph. It is not a photo because no camera lens and sensor recorded a real-world scene, a picture is a standalone art or drawn piece rather than a strict digital-data category, and images include charts, screenshots, and drawings as well as camera photos.",
   },
   {
     id: "computer-graphics/what-is-computer-graphics/applications-cad-processing",
@@ -180,16 +180,16 @@ export const questions: Question[] = [
     lesson: "what-is-computer-graphics",
     section: "where-its-used",
     difficulty: 1,
-    prompt: "Medical software removes sensor noise and sharpens a blurry MRI scan so a radiologist can see a fracture clearly. Which application of computer graphics is this?",
+    prompt: "Medical software removes sensor noise and sharpens a blurry MRI scan so a radiologist can inspect a fracture. Which application of computer graphics is this?",
     options: [
       { id: "a", text: "Image processing" },
       { id: "b", text: "Computer-aided design (CAD)" },
       { id: "c", text: "A graphical user interface (GUI)" },
-      { id: "d", text: "Vector illustration" },
+      { id: "d", text: "A flight or training simulator" },
     ],
     correctOptionId: "a",
     explanation:
-      "Image processing manipulates an existing digital image to improve quality or extract information, such as denoising and sharpening medical scans. CAD creates blueprints and 3D engineering models before manufacturing, a GUI provides clickable windows and buttons, and vector illustration creates artwork from mathematical curves.",
+      "Image processing modifies an existing digital image to improve quality or extract information, such as denoising and sharpening medical scans. CAD creates blueprints and 3D engineering models before manufacturing, a GUI gives clickable windows and buttons, and training simulators model interactive real-world equipment.",
   },
   {
     id: "computer-graphics/what-is-computer-graphics/pixel-discretization",
@@ -198,10 +198,10 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "Why does zooming closely into a smooth curved letter on a screen reveal a staircase of squares?",
     options: [
-      { id: "a", text: "The display can only light discrete square pixels, each showing one color at a time" },
-      { id: "b", text: "Text fonts are stored as photographs" },
-      { id: "c", text: "Pixels grow physically larger when you zoom in on a monitor" },
-      { id: "d", text: "The graphics card drops every second pixel at high zoom" },
+      { id: "a", text: "The display lights discrete square pixels, each showing one color" },
+      { id: "b", text: "Text fonts are stored in memory as low-resolution camera photos" },
+      { id: "c", text: "Physical pixels grow larger when you zoom in on a monitor" },
+      { id: "d", text: "The graphics card drops every second pixel at high zoom levels" },
     ],
     correctOptionId: "a",
     explanation:
@@ -298,14 +298,14 @@ export const questions: Question[] = [
     difficulty: 2,
     prompt: "What does a 32-bit RGBA pixel store?",
     options: [
-      { id: "a", text: "4,294,967,296 distinct RGB hues with no transparency" },
-      { id: "b", text: "16,777,216 RGB colors combined with 256 alpha transparency levels ($2^{32} = 4{,}294{,}967{,}296$ combinations)" },
+      { id: "a", text: "4,294,967,296 distinct RGB hues with no alpha channel" },
+      { id: "b", text: "16,777,216 RGB colors plus 256 alpha opacity levels" },
       { id: "c", text: "65,536 RGB colors combined with 256 alpha levels" },
-      { id: "d", text: "10 bits each for red, green, blue, and alpha" },
+      { id: "d", text: "10 bits each for red, green, blue, and alpha channels" },
     ],
     correctOptionId: "b",
     explanation:
-      "32-bit color uses 24 bits (3 bytes) for RGB, giving the exact same 16,777,216 colors as 24-bit true color, plus 8 bits (1 byte) for 256 alpha levels, totaling $2^{32} = 4{,}294{,}967{,}296$ RGBA combinations. It does not add more RGB hues beyond 16.7 million, 65,536 is 16-bit high color, and 10 bits per channel would total 40 bits instead of 32.",
+      "32-bit color uses 24 bits (3 bytes) for RGB, giving the exact same 16,777,216 colors as 24-bit true color, plus 8 bits (1 byte) for 256 alpha opacity levels ($2^{32} = 4{,}294{,}967{,}296$ combinations). It does not add more RGB hues beyond 16.7 million, 65,536 is 16-bit high color, and 10 bits per channel would total 40 bits instead of 32.",
   },
   {
     id: "computer-graphics/color-pixels/hex-and-high-color",
@@ -322,7 +322,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "Each two-digit hex pair converts as 16 × first digit + second digit: `40` is 4 × 16 + 0 = 64, `FF` is 15 × 16 + 15 = 255, and `80` is 8 × 16 + 0 = 128. (40, 255, 80) misreads hex digits as base-10, 256 is outside the 0–255 byte range, and (16, 255, 32) multiplies by 4 instead of 16.",
+      "Each two-digit hex pair converts as 16 × first digit + second digit: `40` is 4 × 16 + 0 = 64, `FF` is 15 × 16 + 15 = 255, and `80` is 8 × 16 + 0 = 128. (40, 255, 80) misreads hex digits as base-10, 256 is outside the 0 to 255 byte range, and (16, 255, 32) multiplies by 4 instead of 16.",
   },
   {
     id: "computer-graphics/color-pixels/alpha-blend-calculation",
@@ -394,7 +394,7 @@ export const questions: Question[] = [
     id: "computer-graphics/resolution-quiz/q2",
     quiz: "resolution-quiz",
     lesson: "ppi-and-dpi",
-    section: "working-backwards-how-many-pixels-do-i-need",
+    section: "finding-the-pixels-you-need",
     difficulty: 1,
     prompt: "You want an 8 × 10 inch print at 300 PPI. How many pixels does the image need?",
     options: [
@@ -415,14 +415,14 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "What does DPI measure?",
     options: [
-      { id: "a", text: "Pixels in a digital image" },
-      { id: "b", text: "Ink dots a printer places in an inch" },
-      { id: "c", text: "The diagonal of a screen" },
-      { id: "d", text: "Colors per pixel" },
+      { id: "a", text: "Pixels per inch in an image" },
+      { id: "b", text: "Ink dots a printer lays down" },
+      { id: "c", text: "Diagonal size of a monitor" },
+      { id: "d", text: "Color bits in each pixel" },
     ],
     correctOptionId: "b",
     explanation:
-      "DPI (dots per inch) specifically measures how many physical dots of ink a printer deposits per linear inch. Pixels in a digital file and screen densities are measured in PPI, screen diagonals are measured in inches, and colors per pixel are governed by bit depth.",
+      "DPI (dots per inch) measures how many physical dots of ink a printer deposits per linear inch. Pixels in a digital file and screen densities are measured in PPI, screen diagonals are measured in inches, and colors per pixel are governed by bit depth.",
   },
   {
     id: "computer-graphics/resolution-quiz/q4",
@@ -434,10 +434,10 @@ export const questions: Question[] = [
     options: [
       { id: "a", text: "2,000" },
       { id: "b", text: "92,160" },
-      { id: "c", text: "921,600" },
-      { id: "d", text: "2,073,600" },
+      { id: "c", text: "2,073,600" },
+      { id: "d", text: "921,600" },
     ],
-    correctOptionId: "c",
+    correctOptionId: "d",
     explanation:
       "Multiply columns by rows: 1280 × 720 = 921,600 pixels (standard 720p HD). 2,000 approximates 1280 + 720, 92,160 is off by a factor of 10, and 2,073,600 corresponds to 1080p Full HD (1920 × 1080).",
   },
@@ -456,7 +456,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "c",
     explanation:
-      "Divide both dimensions by their greatest common divisor (256): 1280 ÷ 256 = 5 and 1024 ÷ 256 = 4, yielding 5:4. 16:9 and 16:10 are widescreen ratios, while 4:3 would require 1280 × 960 or 1024 × 768.",
+      "Divide both dimensions by their greatest common divisor (256): 1280 ÷ 256 = 5 and 1024 ÷ 256 = 4, which gives 5:4. 16:9 and 16:10 are widescreen ratios, while 4:3 would require 1280 × 960 or 1024 × 768.",
   },
   {
     id: "computer-graphics/resolution-quiz/q6",
@@ -466,27 +466,27 @@ export const questions: Question[] = [
     difficulty: 2,
     prompt: "Two screens are both 1920 × 1080. One is 24 inches, the other 15.6 inches. Which is true?",
     options: [
-      { id: "a", text: "They have the same pixel density" },
-      { id: "b", text: "The 15.6-inch screen has a higher pixel density" },
-      { id: "c", text: "The 24-inch screen shows more pixels" },
-      { id: "d", text: "The 24-inch screen is sharper" },
+      { id: "a", text: "Both screens share the same pixel density" },
+      { id: "b", text: "The 15.6-inch screen packs more PPI" },
+      { id: "c", text: "The 24-inch screen displays more pixels" },
+      { id: "d", text: "The 24-inch screen looks noticeably sharper" },
     ],
     correctOptionId: "b",
     explanation:
-      "Both displays have the same total pixel count (1920 × 1080 = 2,073,600 pixels). Packing that pixel count into a smaller physical diagonal (15.6 inches) fits more pixels per inch (~141 PPI versus ~92 PPI on 24 inches), giving the 15.6-inch screen higher pixel density. They do not have the same density because physical sizes differ, pixel counts are equal instead of larger on the 24-inch monitor, and lower pixel density gives larger, less sharp pixels.",
+      "Both displays have the same total pixel count (1920 × 1080 = 2,073,600 pixels). Packing that pixel count into a smaller physical diagonal (15.6 inches) fits more pixels per inch (~141 PPI versus ~92 PPI on 24 inches). They do not have the same density because physical sizes differ, pixel counts are equal instead of larger on the 24-inch monitor, and lower pixel density gives larger, less sharp pixels.",
   },
   {
     id: "computer-graphics/ppi-and-dpi/image-resolution-vs-dimensions",
     quiz: "resolution-quiz",
     lesson: "ppi-and-dpi",
-    section: "the-third-question-what-ppi-will-i-get",
+    section: "ppi-pixels-per-inch",
     difficulty: 2,
     prompt: "You change a 1200 × 800 photo's PPI metadata from 72 PPI to 300 PPI without resampling (no pixels added or removed). What changes?",
     options: [
-      { id: "a", text: "The file gains real detail and becomes sharper on screen" },
-      { id: "b", text: "The pixel dimensions change to 5000 × 3333" },
-      { id: "c", text: "Its printed size shrinks to 4 × 2.67 inches, while pixel dimensions and detail stay unchanged" },
-      { id: "d", text: "The printer's physical ink DPI changes automatically" },
+      { id: "a", text: "The photo gains fine detail and looks sharper on monitors" },
+      { id: "b", text: "The pixel dimensions rescale up to 5000 × 3333 pixels" },
+      { id: "c", text: "Its print size shrinks to 4 × 2.67 in with identical pixels" },
+      { id: "d", text: "The printer's physical ink DPI changes on the hardware" },
     ],
     correctOptionId: "c",
     explanation:
@@ -496,7 +496,7 @@ export const questions: Question[] = [
     id: "computer-graphics/ppi-and-dpi/find-ppi-and-cm",
     quiz: "resolution-quiz",
     lesson: "ppi-and-dpi",
-    section: "the-third-question-what-ppi-will-i-get",
+    section: "finding-the-ppi-of-a-print",
     difficulty: 2,
     prompt: "A poster image is 2400 pixels wide and will be printed 16 inches wide. What print resolution (PPI) does it give?",
     options: [
@@ -512,18 +512,18 @@ export const questions: Question[] = [
   {
     id: "computer-graphics/ppi-and-dpi/resampling-upscale-blur",
     lesson: "ppi-and-dpi",
-    section: "working-backwards-how-many-pixels-do-i-need",
+    section: "finding-the-pixels-you-need",
     difficulty: 2,
     prompt: "To print a 6 × 4 inch photo at 300 PPI, an editor stretches a 600 × 400 image up to 1800 × 1200. Why does the result look blurry?",
     options: [
-      { id: "a", text: "Resampling must invent the missing pixels by averaging neighboring pixels, which softens sharp edges" },
-      { id: "b", text: "Printers cannot print at 300 PPI" },
-      { id: "c", text: "Multiplying dimensions by 3 reduces bit depth" },
-      { id: "d", text: "The aspect ratio changed from 3:2 to 4:3" },
+      { id: "a", text: "Resampling averages neighbors to invent missing pixels" },
+      { id: "b", text: "Physical printers cannot output at 300 DPI" },
+      { id: "c", text: "Multiplying dimensions by 3 lowers bit depth" },
+      { id: "d", text: "The aspect ratio shifted from 3:2 to 4:3" },
     ],
     correctOptionId: "a",
     explanation:
-      "A 600 × 400 file lacks the pixels needed for a sharp 1800 × 1200 print; upscaling invents new pixels by averaging neighbors, producing soft edges instead of real fine detail. Printers routinely exceed 300 DPI, resizing does not lower bit depth, and both 600 × 400 and 1800 × 1200 have the same 3:2 aspect ratio.",
+      "A 600 × 400 file lacks the pixels needed for a sharp 1800 × 1200 print; upscaling invents new pixels by averaging neighbors, which softens sharp edges instead of adding real detail. Printers routinely exceed 300 DPI, resizing does not lower bit depth, and both 600 × 400 and 1800 × 1200 have the same 3:2 aspect ratio.",
   },
   {
     id: "computer-graphics/screen-resolution/native-resolution",
@@ -532,14 +532,14 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "What happens when a 2560 × 1440 monitor is fed a 1280 × 720 signal instead of its native resolution?",
     options: [
-      { id: "a", text: "The screen shuts off half its pixels and shows a tiny 1280 × 720 box with no scaling" },
-      { id: "b", text: "Each incoming pixel is stretched across multiple physical cells (here 2 × 2), making text and edges look softer" },
+      { id: "a", text: "The panel turns off three-quarters of its cells with no scaling" },
+      { id: "b", text: "Each incoming pixel stretches across 2 × 2 physical panel cells" },
       { id: "c", text: "The monitor switches from progressive to interlaced scanning" },
-      { id: "d", text: "The physical diagonal of the monitor shrinks by half" },
+      { id: "d", text: "The physical diagonal measurement of the monitor shrinks by half" },
     ],
     correctOptionId: "b",
     explanation:
-      "A monitor's native resolution is its fixed physical grid of cells. Sending a lower resolution forces the display or graphics driver to stretch each logical pixel across multiple physical cells, softening sharp text and edges. It does not change physical screen size or force interlaced scanning, and displays typically scale to fill the panel instead of leaving the picture unscaled unless configured otherwise.",
+      "A monitor's native resolution is its fixed physical grid of cells. Sending a lower resolution forces the display or graphics driver to stretch each logical pixel across multiple physical cells (here 2 × 2), which softens sharp text and edges. It does not change physical screen size or force interlaced scanning, and displays scale to fill the panel rather than shutting off three-quarters of the screen unless configured for unscaled centering.",
   },
   {
     id: "computer-graphics/screen-resolution/diagonal-ppi-direction-trap",
@@ -549,12 +549,12 @@ export const questions: Question[] = [
     difficulty: 3,
     prompt: "A 15-inch monitor has a 640 × 480 grid. What is its pixel density in PPI (nearest whole number), and why is $640 \\div 15 \\approx 43$ PPI wrong?",
     options: [
-      { id: "a", text: "53 PPI; 640 ÷ 15 mixes horizontal pixel count with diagonal inches instead of dividing 800 diagonal pixels by 15 inches" },
-      { id: "b", text: "43 PPI; diagonal screen size equals horizontal screen width" },
-      { id: "c", text: "75 PPI; you must add 640 + 480 before dividing by 15" },
-      { id: "d", text: "32 PPI; you must divide vertical rows (480) by 15 inches" },
+      { id: "a", text: "43 PPI; diagonal screen size equals horizontal screen width" },
+      { id: "b", text: "75 PPI; you must add 640 + 480 before dividing by 15" },
+      { id: "c", text: "32 PPI; you must divide vertical rows (480) by 15 inches" },
+      { id: "d", text: "53 PPI; 640 ÷ 15 mixes horizontal pixels with diagonal inches" },
     ],
-    correctOptionId: "a",
+    correctOptionId: "d",
     explanation:
       "By the Pythagorean theorem, the diagonal spans $\\sqrt{640^2 + 480^2} = \\sqrt{640{,}000} = 800$ pixels, so density is 800 ÷ 15 ≈ 53 PPI (which matches 640 pixels across a 12-inch horizontal width in a 3-4-5 triangle). Dividing 640 or 480 by 15 mixes a single axis with the diagonal length, and adding 640 + 480 is not how diagonal length is computed.",
   },
@@ -565,14 +565,14 @@ export const questions: Question[] = [
     difficulty: 2,
     prompt: "How many times as many pixels does a 4K UHD (3840 × 2160) screen have compared to 1080p (1920 × 1080), and what does `p` mean in `1080p`?",
     options: [
-      { id: "a", text: "2 times as many pixels; `p` stands for pixels" },
-      { id: "b", text: "4 times as many pixels; `p` stands for progressive scanning (every row drawn each frame)" },
-      { id: "c", text: "4 times as many pixels; `p` stands for interlaced passes" },
-      { id: "d", text: "8 times as many pixels; `p` stands for portrait orientation" },
+      { id: "a", text: "2 times as many pixels; `p` stands for pixel count" },
+      { id: "b", text: "4 times as many pixels; `p` stands for progressive scan" },
+      { id: "c", text: "4 times as many pixels; `p` stands for interlaced pass" },
+      { id: "d", text: "8 times as many pixels; `p` stands for portrait mode" },
     ],
     correctOptionId: "b",
     explanation:
-      "3840 × 2160 doubles both width (2×) and height (2×) relative to 1920 × 1080, giving 2 × 2 = 4 times as many pixels (8,294,400 vs 2,073,600). The `p` in `1080p` stands for progressive scanning, drawing every row on each frame (unlike `1080i` interlaced scanning, which alternates odd and even rows).",
+      "3840 × 2160 doubles both width (2×) and height (2×) relative to 1920 × 1080, giving 2 × 2 = 4 times as many pixels (8,294,400 vs 2,073,600), not 2× or 8×. The `p` in `1080p` stands for progressive scanning (drawing every row on each frame, unlike `1080i` interlaced passes), not pixel count or portrait orientation.",
   },
   {
     id: "computer-graphics/displays-quiz/q1",
@@ -582,10 +582,10 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "Why must a CRT keep redrawing the same picture?",
     options: [
-      { id: "a", text: "The frame buffer forgets its contents" },
-      { id: "b", text: "The phosphor stops glowing shortly after the beam leaves" },
-      { id: "c", text: "The electron gun overheats" },
-      { id: "d", text: "To change the resolution" },
+      { id: "a", text: "The frame buffer clears right after display" },
+      { id: "b", text: "Phosphor fades shortly after the beam passes" },
+      { id: "c", text: "The electron gun cools down unless swept" },
+      { id: "d", text: "To adjust the screen's pixel resolution" },
     ],
     correctOptionId: "b",
     explanation:
@@ -599,10 +599,10 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "What is the horizontal retrace?",
     options: [
-      { id: "a", text: "The beam drawing a horizontal line" },
-      { id: "b", text: "The beam returning to the top-left corner after a frame" },
-      { id: "c", text: "The beam, switched off, returning to the left edge for the next row" },
-      { id: "d", text: "Copying a row into the frame buffer" },
+      { id: "a", text: "The active beam lighting a row from left to right" },
+      { id: "b", text: "The beam jumping to the top-left after a full frame" },
+      { id: "c", text: "The blanked beam moving left to start the next row" },
+      { id: "d", text: "The display controller copying rows from memory" },
     ],
     correctOptionId: "c",
     explanation:
@@ -616,14 +616,14 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "What does the frame buffer hold?",
     options: [
-      { id: "a", text: "A list of line commands" },
-      { id: "b", text: "One color value for every pixel on the screen" },
-      { id: "c", text: "The previous frame only" },
-      { id: "d", text: "The refresh rate" },
+      { id: "a", text: "An ordered list of line-drawing commands" },
+      { id: "b", text: "One color value for each pixel on screen" },
+      { id: "c", text: "Only the pixels from the previous frame" },
+      { id: "d", text: "The monitor's vertical refresh timing" },
     ],
     correctOptionId: "b",
     explanation:
-      "The frame buffer is a dedicated block of memory that holds the color or intensity value of every addressable pixel on the display. A list of geometric line commands is a display file used by vector displays, while refresh rate and frame history are managed separately.",
+      "The frame buffer is a dedicated block of memory holding the color or brightness value of every pixel in the current frame. A list of geometric line commands is a display file used by vector displays, the buffer holds the current frame rather than only an old one, and refresh timing is set by the display controller and adapter.",
   },
   {
     id: "computer-graphics/displays-quiz/q4",
@@ -633,14 +633,14 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "Which is a disadvantage of random-scan displays?",
     options: [
-      { id: "a", text: "Diagonal lines look jagged" },
-      { id: "b", text: "They can't show realistic shaded scenes" },
-      { id: "c", text: "They need a huge frame buffer" },
-      { id: "d", text: "The beam visits every pixel" },
+      { id: "a", text: "Diagonal lines show stair steps" },
+      { id: "b", text: "They cannot show shaded photos" },
+      { id: "c", text: "They require a huge frame buffer" },
+      { id: "d", text: "The beam sweeps empty screen areas" },
     ],
     correctOptionId: "b",
     explanation:
-      "Random-scan (vector) displays direct their beam only along line paths, making them incapable of filling solid areas or rendering realistic photographic scenes with continuous shading. Their lines are smooth instead of jagged, they do not require a massive frame buffer, and the beam visits only coordinates where lines exist.",
+      "Random-scan (vector) displays steer their beam only along line paths, so they cannot fill solid areas or display realistic photographic scenes with continuous shading. Their lines are smooth rather than jagged, they store a short display file instead of a large frame buffer, and the beam skips empty regions.",
   },
   {
     id: "computer-graphics/displays-quiz/q5",
@@ -650,10 +650,10 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "Why do blacks on an edge-lit LCD look gray?",
     options: [
-      { id: "a", text: "The liquid crystals glow" },
-      { id: "b", text: "The backlight is on behind the whole panel, and the crystals can't block all of it" },
-      { id: "c", text: "The color filters are gray" },
-      { id: "d", text: "The refresh rate is too low" },
+      { id: "a", text: "The liquid crystal layer emits faint light" },
+      { id: "b", text: "Crystals cannot block 100% of the full backlight" },
+      { id: "c", text: "The red, green, and blue filters stay gray" },
+      { id: "d", text: "The panel's vertical refresh rate is too low" },
     ],
     correctOptionId: "b",
     explanation:
@@ -674,7 +674,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "c",
     explanation:
-      "Plasma displays are emissive: electrical current excites gas within each cell, creating ultraviolet light that excites phosphors to emit visible light directly at each subpixel. Standard LCDs, edge-lit LED displays, and direct-lit LED displays are transmissive, requiring a separate backlight behind the liquid crystal layer.",
+      "Plasma cells make their own light: electricity ionizes neon and xenon gas into plasma, and ultraviolet light from the plasma excites phosphors inside each subpixel to glow. Standard LCDs, edge-lit LED TVs, and direct-lit LED TVs all filter light from a separate backlight behind the liquid crystal layer.",
   },
   {
     id: "computer-graphics/displays-quiz/q7",
@@ -684,14 +684,14 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "A company logo has to print on both a pen and a billboard. Which format suits it?",
     options: [
-      { id: "a", text: "A large JPEG" },
-      { id: "b", text: "A vector file such as SVG" },
-      { id: "c", text: "A 1-bit BMP" },
-      { id: "d", text: "A GIF with 256 colors" },
+      { id: "a", text: "A high-pixel JPEG" },
+      { id: "b", text: "A vector format like SVG" },
+      { id: "c", text: "A 1-bit BMP bitmap" },
+      { id: "d", text: "A 256-color GIF file" },
     ],
     correctOptionId: "b",
     explanation:
-      "Vector formats store geometric formulas (points, lines, and curves) instead of fixed pixel grids, allowing the logo to be rendered sharply at any physical size without loss of quality. Raster formats like JPEG, BMP, or GIF have fixed pixel dimensions and become blurry or pixelated when enlarged to billboard dimensions.",
+      "Vector formats store geometric formulas (points, lines, and curves) instead of fixed pixel grids, so the renderer draws the logo sharply at any physical size. Raster formats like JPEG, BMP, and GIF have fixed pixel dimensions and turn blurry or blocky when enlarged to billboard size.",
   },
   {
     id: "computer-graphics/displays-quiz/q8",
@@ -708,7 +708,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "Vector-to-raster conversion (rasterization) is mathematically straightforward and runs constantly in hardware. Raster-to-vector conversion (tracing) requires image analysis software to guess boundary contours from discrete pixel grids, which often produces inaccurate or distorted shapes on complex images.",
+      "Vector-to-raster conversion (rasterization) is straightforward and runs in software and GPUs every frame, while raster-to-vector conversion (tracing) is hard because software must guess curves from noisy pixels. That rules out claiming both are equally easy or that neither conversion works.",
   },
   {
     id: "computer-graphics/crt-and-raster-scan/refresh-rate-and-frame-time",
@@ -725,7 +725,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "At 60 frames per second, each frame gets 1 ÷ 60 ≈ 0.0167 seconds (16.7 ms). Because each frame draws 480 rows, the horizontal rate must draw at least 480 × 60 = 28,800 rows per second (plus extra time for retrace, totaling ~31.5 kHz). 60 ms confuses frequency with period, 60 rows/s ignores the 480 rows per frame, and 8.3 ms / 57,600 corresponds to 120 Hz.",
+      "At 60 frames per second, each frame gets 1 ÷ 60 ≈ 0.0167 seconds (16.7 ms). Because each frame draws 480 rows, the horizontal rate must draw at least 480 × 60 = 28,800 rows per second (around 31.5 kHz once off-screen retrace rows are counted). 60 ms confuses frequency with period and 480 rows/s forgets to multiply by 60 Hz; 60 rows/s ignores the 480 rows per frame; and 8.3 ms / 57,600 corresponds to 120 Hz.",
   },
   {
     id: "computer-graphics/crt-and-raster-scan/vdu-and-deflection",
@@ -733,12 +733,12 @@ export const questions: Question[] = [
     lesson: "crt-and-raster-scan",
     section: "inside-the-tube",
     difficulty: 1,
-    prompt: "In a standard CRT computer monitor (video display unit, or VDU), what steers the electron beam horizontally and vertically across the phosphor screen?",
+    prompt: "In a standard CRT computer monitor, what steers the electron beam horizontally and vertically across the phosphor screen?",
     options: [
-      { id: "a", text: "A rotating mirror inside the vacuum tube" },
-      { id: "b", text: "Magnetic deflection coils mounted around the neck of the tube" },
-      { id: "c", text: "Liquid crystal shutters in front of the electron gun" },
-      { id: "d", text: "Pressurized neon and xenon gas" },
+      { id: "a", text: "A spinning mirror inside the glass tube" },
+      { id: "b", text: "Magnetic deflection coils around the neck" },
+      { id: "c", text: "Liquid crystal shutters by the cathode" },
+      { id: "d", text: "Sealed chambers of neon and xenon gas" },
     ],
     correctOptionId: "b",
     explanation:
@@ -751,30 +751,31 @@ export const questions: Question[] = [
     difficulty: 2,
     prompt: "A 1280 × 720 display uses a 32-bit (4-byte) frame buffer. Roughly how much memory does one frame require, and what is the process of turning geometric line commands into those pixels called?",
     options: [
-      { id: "a", text: "3.52 MB; scan conversion (rasterization)" },
+      { id: "a", text: "3.52 MB; scan conversion" },
       { id: "b", text: "0.88 MB; horizontal retrace" },
       { id: "c", text: "28.13 MB; vertical refresh" },
       { id: "d", text: "3.52 MB; image tracing" },
     ],
     correctOptionId: "a",
     explanation:
-      "1280 × 720 = 921,600 pixels × 4 bytes = 3,686,400 bytes ÷ 1024 ÷ 1024 ≈ 3.52 MB. Turning geometric commands (lines, polygons) into frame-buffer pixel values is scan conversion (rasterization). 0.88 MB uses 1 byte per pixel instead of 4, 28.13 MB forgets to divide bits by 8, and image tracing converts raster pixels back to vectors.",
+      "1280 × 720 = 921,600 pixels × 4 bytes = 3,686,400 bytes ÷ 1024 ÷ 1024 ≈ 3.52 MB. Turning geometric commands (lines, polygons) into frame-buffer pixel values is scan conversion (rasterization). Horizontal retrace returns the beam between rows, vertical refresh redraws the whole frame, 0.88 MB uses 1 byte per pixel instead of 4, 28.13 MB forgets to divide bits by 8, and image tracing converts raster pixels back to vectors.",
   },
   {
     id: "computer-graphics/random-scan/why-random-and-flicker",
     quiz: "displays-quiz",
     lesson: "random-scan",
+    section: "raster-against-random",
     difficulty: 2,
     prompt: "Why is a vector CRT called a 'random-scan' display, and what happens if its display file grows from 200 lines to 50,000 lines?",
     options: [
-      { id: "a", text: "The beam picks coordinates in a random, unpredictable order; extra lines make the colors brighter" },
-      { id: "b", text: "The beam can jump directly to any coordinate instead of sweeping every row; with too many lines, it cannot finish before phosphor fades, causing flicker" },
-      { id: "c", text: "It uses a random number generator to antialias diagonals; extra lines fill solid shading" },
-      { id: "d", text: "It sweeps rows from bottom to top at random speeds; extra lines shrink the screen" },
+      { id: "a", text: "The beam picks lines in random order; extra lines boost brightness" },
+      { id: "b", text: "The beam jumps directly to any line; too many lines cause flicker" },
+      { id: "c", text: "It uses random noise on diagonals; extra lines fill solid shading" },
+      { id: "d", text: "It sweeps rows bottom-to-top at varied speeds; extra lines shrink" },
     ],
     correctOptionId: "b",
     explanation:
-      "'Random' means random-access: the beam jumps directly to the start of any line segment instead of visiting every screen row in order. Because refresh time scales with line count, 50,000 lines take too long to redraw before the phosphor dims, causing flicker. It is deterministic, not unpredictable, cannot fill solid shading, and does not sweep rows top-to-bottom or shrink the screen.",
+      "'Random' means random-access: the beam jumps directly to the start of any line segment instead of visiting every screen row in order. Because refresh time scales with line count, 50,000 lines take too long to redraw before the phosphor dims, which causes flicker. It is deterministic rather than unpredictable, cannot fill solid shading, and does not sweep rows from bottom to top or shrink the picture.",
   },
   {
     id: "computer-graphics/random-scan/display-file-and-cost",
@@ -785,9 +786,9 @@ export const questions: Question[] = [
     prompt: "Why did older textbooks list raster-scan displays as more expensive than random-scan displays, even though raster monitors later became far cheaper?",
     options: [
       { id: "a", text: "Raster CRTs needed three electron guns while random-scan used none" },
-      { id: "b", text: "Raster displays required a full frame buffer in memory when RAM was expensive, whereas random-scan only stored a short display file" },
-      { id: "c", text: "Raster displays could not use television parts" },
-      { id: "d", text: "Random-scan displays worked without phosphor" },
+      { id: "b", text: "Raster needed a full frame buffer in costly RAM; vector stored lines" },
+      { id: "c", text: "Raster displays could not share parts with home television sets" },
+      { id: "d", text: "Random-scan displays needed no phosphor coating on the glass tube" },
     ],
     correctOptionId: "b",
     explanation:
@@ -796,11 +797,11 @@ export const questions: Question[] = [
   {
     id: "computer-graphics/random-scan/scan-method-comparison",
     lesson: "random-scan",
-    section: "raster-against-random",
+    section: "why-raster-won",
     difficulty: 1,
     prompt: "Which display architecture survives in laboratory oscilloscopes to plot continuous electrical waveforms without stair-stepping?",
     options: [
-      { id: "a", text: "Random-scan (vector) display" },
+      { id: "a", text: "Random-scan CRT" },
       { id: "b", text: "Edge-lit LCD" },
       { id: "c", text: "Raster-scan CRT" },
       { id: "d", text: "Plasma panel" },
@@ -817,14 +818,14 @@ export const questions: Question[] = [
     difficulty: 2,
     prompt: "How many individual RGB subpixels are on a 1920 × 1080 LCD panel, and how does each cell vary its brightness?",
     options: [
-      { id: "a", text: "2,073,600 subpixels; each liquid crystal emits its own colored light" },
-      { id: "b", text: "6,220,800 subpixels; voltage twists liquid crystal molecules to control how much polarized backlight passes through the front filter" },
-      { id: "c", text: "6,220,800 subpixels; gas inside each cell emits ultraviolet light onto phosphors" },
-      { id: "d", text: "3,110,400 subpixels; an electron gun sweeps across the liquid crystals" },
+      { id: "a", text: "2,073,600 subpixels; each crystal emits its own colored light" },
+      { id: "b", text: "6,220,800 subpixels; voltage twists backlight through polarizers" },
+      { id: "c", text: "6,220,800 subpixels; gas emits ultraviolet light onto phosphors" },
+      { id: "d", text: "3,110,400 subpixels; an electron gun sweeps across the crystals" },
     ],
     correctOptionId: "b",
     explanation:
-      "Each of the 1920 × 1080 = 2,073,600 pixels contains 3 subpixels (red, green, blue), totaling 2,073,600 × 3 = 6,220,800 subpixels. Liquid crystals do not emit light; applied voltage rotates the crystals to twist polarized backlight between two crossed polarizers before a color filter tints the light. Gas + UV phosphors describe plasma, and electron guns belong to CRTs.",
+      "Each of the 1920 × 1080 = 2,073,600 pixels contains 3 subpixels (red, green, blue), for 2,073,600 × 3 = 6,220,800 subpixels in total (not 2,073,600 pixels or 3,110,400 half-counted subpixels). Liquid crystals do not emit light; applied voltage rotates the crystals to twist polarized backlight between two crossed polarizers before a color filter tints the light. Gas + UV phosphors describe plasma, and electron guns belong to CRTs.",
   },
   {
     id: "computer-graphics/flat-panels/edge-vs-direct-led-oled",
@@ -833,14 +834,14 @@ export const questions: Question[] = [
     difficulty: 2,
     prompt: "How does a Direct LED LCD improve dark scenes compared to an Edge LED LCD, and how does OLED go even further?",
     options: [
-      { id: "a", text: "Direct LED dims zones behind dark areas (local dimming), while Edge LED lights the whole panel from the edges; OLED turns off individual self-emitting pixels" },
-      { id: "b", text: "Direct LED replaces liquid crystals with plasma cells; OLED uses stronger edge backlights" },
-      { id: "c", text: "Edge LED has local dimming at each pixel, while Direct LED glows evenly everywhere" },
-      { id: "d", text: "LED TVs consume far more power than CRTs because every pixel has a fluorescent tube" },
+      { id: "a", text: "Direct LED dims dark zones locally; OLED shuts off each pixel" },
+      { id: "b", text: "Direct LED uses plasma cells; OLED adds brighter edge strips" },
+      { id: "c", text: "Edge LED dims every pixel locally; Direct LED stays uniformly lit" },
+      { id: "d", text: "LED TVs draw far more power than CRTs using fluorescent tubes" },
     ],
     correctOptionId: "a",
     explanation:
-      "Direct LED arrays sit behind the panel and can dim or turn off regions behind dark scenes (local dimming), whereas Edge LED lights spread across the whole panel from the perimeter. Both are still LCDs whose crystals cannot block 100% of backlight, whereas OLED pixels emit their own light and shut off individually for true black. LED-backlit LCDs use less power than older fluorescent CCFL backlights.",
+      "Direct LED arrays sit behind the panel and can dim or turn off regions behind dark scenes (local dimming), whereas Edge LEDs shine from the border across the whole panel. Neither replaces liquid crystals with plasma, and both are still LCDs whose crystals leak some backlight, whereas OLED pixels emit their own light and shut off individually for true black. LED-backlit LCDs use less power than older fluorescent tube backlights.",
   },
   {
     id: "computer-graphics/raster-and-vector-images/embedded-raster-in-svg",
@@ -851,9 +852,9 @@ export const questions: Question[] = [
     prompt: "Someone places a 400 × 300 JPEG photograph inside an `.svg` file and exports it. What happens when you zoom into the photo at 800%?",
     options: [
       { id: "a", text: "It stays crisp forever because SVG is a vector format" },
-      { id: "b", text: "It still looks blocky or blurry because the SVG wrapper still holds a fixed raster pixel grid" },
-      { id: "c", text: "The SVG automatically traces every hair and shadow into smooth curves" },
-      { id: "d", text: "The JPEG gains a native resolution of 3200 × 2400" },
+      { id: "b", text: "It still blurs because the SVG wraps the same pixel grid" },
+      { id: "c", text: "The SVG traces every hair and shadow into smooth curves" },
+      { id: "d", text: "The JPEG gains a native pixel grid of 3200 × 2400" },
     ],
     correctOptionId: "b",
     explanation:
@@ -862,18 +863,17 @@ export const questions: Question[] = [
   {
     id: "computer-graphics/raster-and-vector-images/raster-vs-vector-size-scaling",
     lesson: "raster-and-vector-images",
-    section: "vector-images",
     difficulty: 2,
     prompt: "A solid green circle is stored as an uncompressed 24-bit raster at 1600 × 1600 pixels, and as a vector file (center, radius, fill). About how big is the raster grid, and what happens to the vector file size if the circle is scaled up 10×?",
     options: [
-      { id: "a", text: "About 7.3 MB for the raster; the vector file grows 100× larger" },
-      { id: "b", text: "About 7.3 MB for the raster; the vector file stays the same tiny set of numbers" },
-      { id: "c", text: "About 2.4 MB for the raster; the vector file shrinks 10×" },
-      { id: "d", text: "About 7.3 KB for the raster; both scale linearly with pixel area" },
+      { id: "a", text: "About 7.32 MB for the raster; the vector grows 100× larger" },
+      { id: "b", text: "About 7.32 MB for the raster; the vector stays the same size" },
+      { id: "c", text: "About 2.44 MB for the raster; the vector shrinks 10× smaller" },
+      { id: "d", text: "About 7.32 KB for the raster; both scale with pixel area" },
     ],
     correctOptionId: "b",
     explanation:
-      "A 1600 × 1600 × 3-byte raster takes 7,680,000 bytes (about 7.32 MB), and scaling it 10× in each dimension multiplies pixel count by 100. A vector file stores only the circle's mathematical formula (center, radius, fill color), so changing the radius number leaves the file size practically unchanged. 2.4 MB forgets the 3 bytes per pixel, and 7.3 KB misses a factor of 1024.",
+      "A 1600 × 1600 × 3-byte raster takes 7,680,000 bytes (about 7.32 MB), and scaling it 10× in each dimension multiplies pixel count by 100. A vector file stores only the circle's mathematical formula (center, radius, fill color), so changing the radius number leaves the file size practically unchanged. 2.44 MB forgets the 3 bytes per pixel, and 7.32 KB misses a factor of 1024.",
   },
   {
     id: "computer-graphics/lines-quiz/q1",
@@ -890,7 +890,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "c",
     explanation:
-      "Converting vertical coordinates from top-left to bottom-left follows y_up = (H - 1) - y_down. In an image 100 rows tall, row indices range from 0 to 99, giving (100 - 1) - 30 = 99 - 30 = 69. 70 mistakenly computes 100 - 30 without accounting for 0-based indexing, 30 assumes the vertical index does not change, and -30 merely negates the coordinate.",
+      "Converting vertical coordinates from top-left to bottom-left follows y_up = (H - 1) - y_down. In an image 100 rows tall, row indices range from 0 to 99, giving (100 - 1) - 30 = 99 - 30 = 69. 70 mistakenly computes 100 - 30 without accounting for 0-based indexing, 30 assumes the vertical index does not change, and -30 only negates the coordinate.",
   },
   {
     id: "computer-graphics/lines-quiz/q2",
@@ -900,10 +900,10 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "What causes jaggies?",
     options: [
-      { id: "a", text: "A refresh rate that's too low" },
-      { id: "b", text: "Coloring each pixel fully or not at all, so a diagonal edge steps a whole pixel at a time" },
-      { id: "c", text: "Too many colors in the image" },
-      { id: "d", text: "Vector images" },
+      { id: "a", text: "A monitor refresh rate that is too low" },
+      { id: "b", text: "Lighting each pixel all-or-nothing on edges" },
+      { id: "c", text: "Storing too many colors in the image file" },
+      { id: "d", text: "Using continuous vector equations for shapes" },
     ],
     correctOptionId: "b",
     explanation:
@@ -951,10 +951,10 @@ export const questions: Question[] = [
     difficulty: 2,
     prompt: "Why does the naive y = mx + c algorithm leave gaps in steep lines?",
     options: [
-      { id: "a", text: "It rounds the slope" },
-      { id: "b", text: "It lights one pixel per column, but a steep line climbs several rows per column" },
-      { id: "c", text: "It can't handle negative numbers" },
-      { id: "d", text: "It uses whole numbers only" },
+      { id: "a", text: "It rounds the slope to an integer value" },
+      { id: "b", text: "It steps along x, missing rows on steep climbs" },
+      { id: "c", text: "It cannot handle negative x or y coordinates" },
+      { id: "d", text: "It uses integer arithmetic for every step" },
     ],
     correctOptionId: "b",
     explanation:
@@ -985,14 +985,14 @@ export const questions: Question[] = [
     difficulty: 2,
     prompt: "In DDA, why is it a mistake to round m = 3/7 to 0.4 before starting?",
     options: [
-      { id: "a", text: "It's slower" },
-      { id: "b", text: "The error is added again at every step, so points drift off the line" },
-      { id: "c", text: "DDA only accepts whole numbers" },
-      { id: "d", text: "It isn't a mistake; the pixels come out the same" },
+      { id: "a", text: "Pre-rounded values slow down the CPU loop" },
+      { id: "b", text: "The error adds up each step, drifting off line" },
+      { id: "c", text: "DDA only works with integer increments" },
+      { id: "d", text: "It isn't a mistake; the pixels come out right" },
     ],
     correctOptionId: "b",
     explanation:
-      "DDA is an incremental algorithm where the increment is added repeatedly on every step. Truncating 3/7 ≈ 0.4286 to 0.4 introduces a truncation error of nearly 0.029 per step that compounds across iterations, causing computed positions to drift away from the true line and miss terminating coordinates. Pre-rounding does not improve speed, DDA supports fractional numbers, and cumulative drift produces incorrect pixel selections.",
+      "DDA is an incremental algorithm where the increment is added repeatedly on every step. Rounding 3/7 ≈ 0.4286 to 0.4 introduces an error of nearly 0.029 per step that builds up across iterations, causing computed positions to drift away from the true line and miss the final endpoint. Pre-rounding does not improve speed, DDA supports fractional numbers, and cumulative drift produces wrong pixel choices.",
   },
   {
     id: "computer-graphics/lines-quiz/q8",
@@ -1020,13 +1020,13 @@ export const questions: Question[] = [
     prompt: "In Bresenham's algorithm for a gentle line, p is 5. What happens next?",
     options: [
       { id: "a", text: "y stays the same, and p becomes p + 2Δy" },
-      { id: "b", text: "y goes up by 1, and p becomes p + 2Δy − 2Δx" },
-      { id: "c", text: "x stays the same" },
-      { id: "d", text: "The algorithm stops" },
+      { id: "b", text: "x stays the same, and y moves up by 1" },
+      { id: "c", text: "The algorithm stops at the midpoint" },
+      { id: "d", text: "y goes up by 1, and p becomes p + 2Δy − 2Δx" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "d",
     explanation:
-      "When p ≥ 0, the true line has reached or crossed the midpoint between the candidate pixels, indicating the upper pixel is closer. The algorithm moves up to row y + 1 and updates the decision parameter as p + 2Δy - 2Δx. Staying on the current row and adding 2Δy applies only when p < 0, x always advances by 1 on gentle lines, and the algorithm continues until the endpoint is reached.",
+      "When p ≥ 0, the true line has reached or crossed the midpoint between the candidate pixels, which means the upper pixel is closer. The algorithm moves up to row y + 1 and updates the decision parameter as p + 2Δy - 2Δx. Staying on the current row and adding 2Δy applies only when p < 0, x always advances by 1 on gentle lines, and the algorithm continues until the endpoint is reached.",
   },
   {
     id: "computer-graphics/lines-quiz/q10",
@@ -1036,14 +1036,14 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "What is Bresenham's main advantage over DDA?",
     options: [
-      { id: "a", text: "It draws thicker lines" },
-      { id: "b", text: "It antialiases" },
-      { id: "c", text: "It uses only whole-number arithmetic, so it's faster and doesn't accumulate rounding error" },
-      { id: "d", text: "It can draw curves directly" },
+      { id: "a", text: "It draws wider lines with anti-aliased edges" },
+      { id: "b", text: "It blends edge shades automatically per pixel" },
+      { id: "c", text: "It draws curves directly without straight steps" },
+      { id: "d", text: "It uses integer math with no rounding drift" },
     ],
-    correctOptionId: "c",
+    correctOptionId: "d",
     explanation:
-      "Bresenham's algorithm operates entirely in integer arithmetic, using only additions, subtractions, and bit shifts. This eliminates floating-point calculation costs and avoids cumulative fractional rounding drift. It does not alter line stroke width, base Bresenham does not antialias, and it is tailored specifically for rasterizing straight line segments.",
+      "Bresenham's algorithm operates entirely in integer arithmetic, using only additions, subtractions, and bit shifts, which avoids floating-point costs and cumulative fractional rounding drift. It does not widen strokes, base Bresenham does not antialias, and it is designed for straight line segments rather than curves.",
   },
   {
     id: "computer-graphics/pixel-coordinates/canvas-half-pixel-offset",
@@ -1053,14 +1053,14 @@ export const questions: Question[] = [
     difficulty: 2,
     prompt: "On an HTML canvas where integer coordinates lie on grid lines between pixels, why does drawing a 1-pixel horizontal line at `y = 100` look blurry and 2 pixels tall unless shifted to `y = 100.5`?",
     options: [
-      { id: "a", text: "At `y = 100`, the stroke sits on the boundary between row 99 and row 100, covering 50% of each row so antialiasing paints both rows gray" },
-      { id: "b", text: "HTML canvas rounds `100` down to `99` and draws two copies" },
-      { id: "c", text: "Integer coordinates are ignored unless you switch to bottom-left coordinates" },
-      { id: "d", text: "Canvas strokes always default to 2 pixels wide until a decimal is added" },
+      { id: "a", text: "At `y = 100`, the stroke straddles rows 99 and 100, shading both 50% gray" },
+      { id: "b", text: "HTML canvas rounds `100` down to `99` and draws two duplicate strokes" },
+      { id: "c", text: "Integer coordinates fail unless you switch to bottom-left origin mode" },
+      { id: "d", text: "Canvas strokes always default to 2 pixels wide until a decimal is given" },
     ],
     correctOptionId: "a",
     explanation:
-      "Because integer coordinates mark grid borders in HTML canvas, a 1-pixel stroke centered at `y = 100` extends half a pixel into row 99 and half a pixel into row 100, causing antialiasing to shade both rows 50% gray. Shifting to `100.5` centers the stroke inside row 100 for a crisp 1-pixel black line. The canvas does not draw two copies, switch origin conventions, or double the stroke width.",
+      "Because integer coordinates mark grid borders in HTML canvas, a 1-pixel stroke centered at `y = 100` extends half a pixel into row 99 and half a pixel into row 100, so antialiasing shades both rows 50% gray. Shifting to `100.5` centers the stroke inside row 100 for a crisp 1-pixel black line. The canvas does not draw two copies, switch origin conventions, or double the stroke width.",
   },
   {
     id: "computer-graphics/pixel-coordinates/points-vs-squares",
@@ -1087,11 +1087,11 @@ export const questions: Question[] = [
     prompt: "Why does loading a PNG file's pixel rows directly into an OpenGL texture without flipping draw the image upside down?",
     options: [
       { id: "a", text: "OpenGL stores coordinates as `(row, column)` instead of `(column, row)`" },
-      { id: "b", text: "PNG rows start at the top (`y = 0` at top-left), whereas OpenGL counts `y` upwards from the bottom-left" },
-      { id: "c", text: "PNG compresses pixel rows backwards" },
-      { id: "d", text: "OpenGL uses 1-based indexing for `y` and 0-based for `x`" },
+      { id: "b", text: "PNG compresses pixel rows backwards from bottom to top in the file" },
+      { id: "c", text: "PNG starts `y = 0` at the top, while OpenGL counts `y` from the bottom" },
+      { id: "d", text: "OpenGL uses 1-based indexing for `y` and 0-based indexing for `x`" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "c",
     explanation:
       "Image formats like PNG use screen coordinates with row 0 at the top, whereas OpenGL uses Cartesian coordinates with row 0 at the bottom. Without reversing row order via $(H - 1) - y$, the top row of the PNG maps to the bottom of the screen. Both use `(x, y)` column-first order and 0-based indexing, and PNG compression does not reverse image orientation.",
   },
@@ -1101,7 +1101,7 @@ export const questions: Question[] = [
     lesson: "aliasing",
     section: "antialiasing-partial-coverage-partial-color",
     difficulty: 2,
-    prompt: "A supersampling renderer tests a 4 × 4 grid (16 sub-points) inside a pixel. If 6 sub-points fall inside a black line on a white (255) background, what 8-bit grayscale value does `255 × (1 - coverage)` assign (to the nearest integer)?",
+    prompt: "A supersampling renderer tests a 4 × 4 grid (16 sub-points) inside a pixel. If 6 sub-points fall inside a black line on a white (255) background, what 8-bit grayscale brightness does the pixel get (to the nearest integer)?",
     options: [
       { id: "a", text: "96" },
       { id: "b", text: "128" },
@@ -1121,13 +1121,13 @@ export const questions: Question[] = [
     prompt: "How does MSAA (Multisample Antialiasing) save GPU work compared to running a full pixel shader at 4× resolution?",
     options: [
       { id: "a", text: "It runs a Gaussian blur over the whole image instead of sampling edges" },
-      { id: "b", text: "It tests multiple depth and coverage samples per pixel along polygon edges while running the pixel color shader only once per pixel" },
-      { id: "c", text: "It skips antialiasing on diagonal lines" },
-      { id: "d", text: "It doubles the physical PPI of the monitor" },
+      { id: "b", text: "It skips antialiasing along diagonal polygon and triangle edges" },
+      { id: "c", text: "It doubles the monitor's physical PPI inside the display hardware" },
+      { id: "d", text: "It tests multiple edge samples while shading each pixel's color once" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "d",
     explanation:
-      "MSAA checks several sub-pixel locations for geometric coverage and depth along triangle edges, but evaluates the expensive lighting/color shader only once per pixel. Full-screen blurring describes post-processing filters like FXAA or Gaussian blur, MSAA specifically targets diagonal polygon edges, and software rendering cannot change a monitor's physical PPI.",
+      "MSAA checks several sub-pixel locations for geometric coverage and depth along triangle edges, while evaluating the expensive lighting/color shader only once per pixel. Full-screen blurring describes post-processing filters like FXAA or Gaussian blur, MSAA targets diagonal polygon edges rather than skipping them, and software rendering cannot change a monitor's physical PPI.",
   },
   {
     id: "computer-graphics/aliasing/antialiasing-no-extra-detail",
@@ -1136,12 +1136,12 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "What happens to the actual pixel count and fine geometric detail of an image when you turn on antialiasing?",
     options: [
-      { id: "a", text: "Pixel count doubles and hidden detail is recovered" },
-      { id: "b", text: "Pixel count stays the same; border pixels are blended to look smoother without adding true resolution" },
-      { id: "c", text: "The image converts from raster to vector" },
-      { id: "d", text: "Diagonal lines become strictly horizontal" },
+      { id: "a", text: "Pixel count stays the same; edge shades smooth the steps" },
+      { id: "b", text: "Pixel count doubles and hidden geometric detail returns" },
+      { id: "c", text: "The bitmap automatically converts into a vector image" },
+      { id: "d", text: "Diagonal edges snap strictly to horizontal or vertical lines" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "a",
     explanation:
       "Antialiasing leaves the image grid dimensions untouched and adds no new geometric detail; it shades partially covered edge pixels with intermediate colors so stair steps are less noticeable at normal viewing distance. It does not double pixel counts, convert rasters to vectors, or change line angles.",
   },
@@ -1149,7 +1149,7 @@ export const questions: Question[] = [
     id: "computer-graphics/slope-and-the-line-equation/truncation-vs-rounding",
     quiz: "lines-quiz",
     lesson: "slope-and-the-line-equation",
-    section: "the-naive-algorithm-just-use-the-equation",
+    section: "rounding-vs-truncation",
     difficulty: 2,
     prompt: "Evaluating $y = 0.667x + 6.667$ at $x = 6$ gives $y = 10.667$. What pixel does C++ integer truncation `(int)y` plot versus nearest-integer rounding `round(y)`?",
     options: [
@@ -1160,19 +1160,19 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "Casting a positive float to an integer truncates by dropping the fractional `.667`, yielding `(6, 10)`, nearly two-thirds of a pixel below the line. Nearest-integer rounding (`round(y)` or `(int)(y + 0.5)`) picks `(6, 11)`, staying within half a pixel of the true line.",
+      "Casting a positive float to an integer truncates by dropping the fractional `.667`, giving `(6, 10)`, nearly two-thirds of a pixel below the line. Nearest-integer rounding (`round(y)` or `(int)(y + 0.5)`) picks `(6, 11)`, staying within half a pixel of the true line. Option a reverses truncation and rounding, option c ignores truncation dropping `.667`, and option d ignores nearest-integer rounding.",
   },
   {
     id: "computer-graphics/slope-and-the-line-equation/intercept-and-order-trap",
     lesson: "slope-and-the-line-equation",
-    section: "slope",
+    section: "the-slope-intercept-equation",
     difficulty: 2,
     prompt: "To find the line from $P_1(5, 10)$ to $P_2(11, 14)$, someone computes $m = (14 - 10) / (5 - 11) = -2/3$, and later rounds the y-intercept $c = 6.667$ to $7$. What are the two mistakes?",
     options: [
-      { id: "a", text: "They subtracted $y$ and $x$ in opposite orders (flipping the sign of $m$), and rounding $c$ shifts the whole line upward off its starting endpoint" },
-      { id: "b", text: "They put $\\Delta y$ over $\\Delta x$ instead of $\\Delta x$ over $\\Delta y$, and $c$ should be rounded down to $6$" },
-      { id: "c", text: "Both steps are valid approximations with identical pixels" },
-      { id: "d", text: "The line is vertical, so slope is undefined" },
+      { id: "a", text: "Flipped x/y subtraction order; rounding c shifts the line up" },
+      { id: "b", text: "Put Δy over Δx instead of Δx over Δy; c should round down to 6" },
+      { id: "c", text: "Both steps are valid approximations yielding identical pixels" },
+      { id: "d", text: "The line is purely vertical, so its slope m is undefined" },
     ],
     correctOptionId: "a",
     explanation:
@@ -1182,18 +1182,18 @@ export const questions: Question[] = [
     id: "computer-graphics/dda/dda-trace-step",
     quiz: "lines-quiz",
     lesson: "dda",
-    section: "example-2-a-steep-line-5-7-to-10-15",
+    section: "idea-2-step-along-the-dominant-axis",
     difficulty: 3,
-    prompt: "DDA draws a steep line from `(5, 7)` to `(10, 15)`. At iteration $k = 4$, what are the exact `(x, y)` coordinates and the plotted pixel (rounding half values upward)?",
+    prompt: "DDA draws a steep line from `(2, 4)` to `(7, 12)`. At iteration $k = 4$, what are the exact `(x, y)` coordinates and the plotted pixel (rounding half values upward)?",
     options: [
-      { id: "a", text: "Exact `(7.5, 11)`, plotted `(7, 11)`" },
-      { id: "b", text: "Exact `(7.5, 11)`, plotted `(8, 11)`" },
-      { id: "c", text: "Exact `(8.75, 13)`, plotted `(9, 13)`" },
-      { id: "d", text: "Exact `(6.875, 10)`, plotted `(7, 10)`" },
+      { id: "a", text: "Exact `(4.5, 8)`, plotted `(4, 8)`" },
+      { id: "b", text: "Exact `(5.75, 10)`, plotted `(6, 10)`" },
+      { id: "c", text: "Exact `(3.875, 7)`, plotted `(4, 7)`" },
+      { id: "d", text: "Exact `(4.5, 8)`, plotted `(5, 8)`" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "d",
     explanation:
-      "Here $\\Delta x = 5$ and $\\Delta y = 8$, so steps = 8, $x_{\\text{inc}} = 5/8 = 0.625$, and $y_{\\text{inc}} = 1$. At $k = 4$, $x = 5 + 4(0.625) = 7.5$ and $y = 7 + 4(1) = 11$. Rounding half values upward maps `7.5` to `8`, plotting `(8, 11)`. `(7, 11)` truncates instead of rounding up, `(9, 13)` is step $k = 6$, and `(7, 10)` is step $k = 3$.",
+      "Here $\\Delta x = 5$ and $\\Delta y = 8$, so steps = 8, $x_{\\text{inc}} = 5/8 = 0.625$, and $y_{\\text{inc}} = 1$. At $k = 4$, $x = 2 + 4(0.625) = 4.5$ and $y = 4 + 4(1) = 8$. Rounding half values upward maps `4.5` to `5`, plotting `(5, 8)`. `(4, 8)` truncates instead of rounding up, `(6, 10)` is step $k = 6$, and `(4, 7)` is step $k = 3$.",
   },
   {
     id: "computer-graphics/dda/dda-reverse-direction",
@@ -1219,10 +1219,10 @@ export const questions: Question[] = [
     difficulty: 2,
     prompt: "How does the Gupta-Sproull algorithm extend Bresenham's line algorithm?",
     options: [
-      { id: "a", text: "It switches Bresenham back to floating-point multiplication per pixel" },
-      { id: "b", text: "It adds antialiasing by computing perpendicular distances from the line to neighboring pixels and shading them proportionally" },
-      { id: "c", text: "It replaces integer decision parameters with a random-scan display file" },
-      { id: "d", text: "It only draws horizontal and vertical lines" },
+      { id: "a", text: "It switches Bresenham back to floating-point multiplication" },
+      { id: "b", text: "It adds antialiasing using pixel distances to shade edges" },
+      { id: "c", text: "It replaces integer parameters with a vector display file" },
+      { id: "d", text: "It restricts line drawing to horizontal and vertical lines" },
     ],
     correctOptionId: "b",
     explanation:
@@ -1231,18 +1231,18 @@ export const questions: Question[] = [
   {
     id: "computer-graphics/bresenham/trace-first-two-steps",
     lesson: "bresenham",
-    section: "worked-example-20-10-to-30-18",
+    section: "the-decision-parameter",
     difficulty: 3,
-    prompt: "Bresenham draws from `(5, 4)` to `(12, 7)` ($\\Delta x = 7$, $\\Delta y = 3$, starting at `(5, 4)` with $p_0 = -1$). What are the next two plotted pixels ($k = 1$ and $k = 2$) and the resulting parameters $p_1$ and $p_2$?",
+    prompt: "Bresenham draws from `(2, 3)` to `(9, 6)` ($\\Delta x = 7$, $\\Delta y = 3$, starting at `(2, 3)` with $p_0 = -1$). What are the next two plotted pixels ($k = 1$ and $k = 2$) and the resulting parameters $p_1$ and $p_2$?",
     options: [
-      { id: "a", text: "`(6, 4)` with $p_1 = 5$, then `(7, 5)` with $p_2 = -3$" },
-      { id: "b", text: "`(6, 5)` with $p_1 = -9$, then `(7, 5)` with $p_2 = -3$" },
-      { id: "c", text: "`(6, 4)` with $p_1 = 5$, then `(7, 4)` with $p_2 = 11$" },
-      { id: "d", text: "`(6, 4)` with $p_1 = -9$, then `(7, 5)` with $p_2 = -3$" },
+      { id: "a", text: "`(3, 3)` with $p_1 = 5$, then `(4, 4)` with $p_2 = -3$" },
+      { id: "b", text: "`(3, 4)` with $p_1 = -9$, then `(4, 4)` with $p_2 = -3$" },
+      { id: "c", text: "`(3, 3)` with $p_1 = 5$, then `(4, 3)` with $p_2 = 11$" },
+      { id: "d", text: "`(3, 3)` with $p_1 = -9$, then `(4, 4)` with $p_2 = -3$" },
     ],
     correctOptionId: "a",
     explanation:
-      "Precalculate $2\\Delta y = 6$ and $2\\Delta y - 2\\Delta x = 6 - 14 = -8$. At $k = 0$, $p_0 = -1 < 0$: stay on $y = 4$ to plot `(6, 4)` and update $p_1 = -1 + 6 = 5$. At $k = 1$, $p_1 = 5 \\ge 0$: move up to $y = 5$ to plot `(7, 5)` and update $p_2 = 5 - 8 = -3$. Option b moves up when $p_0 < 0$, option c stays on $y = 4$ when $p_1 \\ge 0$, and option d applies $-8$ instead of $+6$ when $p_0 < 0$.",
+      "Precalculate $2\\Delta y = 6$ and $2\\Delta y - 2\\Delta x = 6 - 14 = -8$. From `(2, 3)`, $p_0 = -1 < 0$: step $k = 1$ stays on $y = 3$ to plot `(3, 3)` with $p_1 = -1 + 6 = 5$. Then $p_1 = 5 \\ge 0$: step $k = 2$ moves up to $y = 4$ to plot `(4, 4)` with $p_2 = 5 - 8 = -3$. Option b moves up when $p_0 < 0$, option c stays on $y = 3$ when $p_1 \\ge 0$, and option d applies $-8$ instead of $+6$ when $p_0 < 0$.",
   },
   {
     id: "computer-graphics/what-is-computer-graphics/screen-saver",
@@ -1265,12 +1265,12 @@ export const questions: Question[] = [
     prompt: "You make a bar chart in a spreadsheet and save it as a PNG. Which words fit it?",
     options: [
       { id: "a", text: "A photo and a graph" },
-      { id: "b", text: "A photo, but not an image" },
-      { id: "c", text: "An image and a graph, but not a photo" },
-      { id: "d", text: "A graph, but not an image" },
+      { id: "b", text: "A photo, not an image" },
+      { id: "c", text: "An image and a graph" },
+      { id: "d", text: "A graph, not an image" },
     ],
     correctOptionId: "c",
-    explanation: "It's an image (visual content stored digitally, here as PNG pixels) and a graph (it shows data). It isn't a photo, because no camera captured it. Every photo is an image, but not every image is a photo.",
+    explanation: "It's an image (visual content stored digitally, here as PNG pixels) and a graph (it shows data). It isn't a photo, because no camera captured it. Every photo is an image, yet not every image is a photo.",
   },
   {
     id: "computer-graphics/pixels-and-the-image-grid/row-major",
@@ -1284,7 +1284,7 @@ export const questions: Question[] = [
       { id: "d", text: "15" },
     ],
     correctOptionId: "a",
-    explanation: "x = 5 is the column and y = 3 the row. Skip 3 whole rows, 3 × 800 = 2400 pixels, then 5 more: 2405. 4003 swaps x and y (5 rows of 800, then 3); 3205 skips one row too many; 15 just multiplies the coordinates.",
+    explanation: "x = 5 is the column and y = 3 the row. Skip 3 whole rows, 3 × 800 = 2400 pixels, then 5 more: 2405. 4003 swaps x and y (5 rows of 800, then 3); 3205 skips one row too many; 15 multiplies the coordinates instead of indexing rows.",
   },
   {
     id: "computer-graphics/pixels-and-the-image-grid/megapixels",
@@ -1312,7 +1312,7 @@ export const questions: Question[] = [
       { id: "d", text: "24 bits" },
     ],
     correctOptionId: "b",
-    explanation: "n bits give 2ⁿ values. 2⁸ = 256 is too few for 300, and 2⁹ = 512 is enough, so 9 bits. 8 bits is the usual trap: 256 sounds close, but it falls 44 colors short. 24 bits works but isn't the smallest.",
+    explanation: "n bits give 2ⁿ values. 2⁸ = 256 is too few for 300, and 2⁹ = 512 is enough, so 9 bits. 8 bits is the usual trap: 256 sounds close, yet falls 44 colors short; 300 bits uses one bit per color instead of binary encoding; and 24 bits works yet isn't the smallest.",
   },
   {
     id: "computer-graphics/bit-depth/two-bit-snap",
@@ -1326,7 +1326,7 @@ export const questions: Question[] = [
       { id: "d", text: "128" },
     ],
     correctOptionId: "c",
-    explanation: "It snaps to the nearest level. 200 ÷ 85 ≈ 2.35 steps, which rounds to level 2, and 2 × 85 = 170. 255 is 55 away and 170 only 30. The image can't store 200 itself: with 2 bits there are only four values.",
+    explanation: "It snaps to the nearest level. 200 ÷ 85 ≈ 2.35 steps, which rounds to level 2, and 2 × 85 = 170. 255 is 55 away while 170 is only 30 away; 200 itself can't be stored in 2 bits; and 128 is halfway across 0 to 255 rather than one of the four 2-bit levels.",
   },
   {
     id: "computer-graphics/color-pixels/hex-code",
@@ -1368,7 +1368,7 @@ export const questions: Question[] = [
       { id: "d", text: "3 MB" },
     ],
     correctOptionId: "b",
-    explanation: "1024 × 768 = 786,432 pixels. At 16 bits, 2 bytes each: 1,572,864 bytes ÷ 1024 = 1536 KB ÷ 1024 = 1.5 MB. 12 MB skips the divide by 8, so it's still in bits; 1,024 KB uses 1024 × 1024 pixels or ignores the 2 bytes per pixel; 3 MB uses 4 bytes per pixel.",
+    explanation: "1024 × 768 = 786,432 pixels. At 16 bits, 2 bytes each: 1,572,864 bytes ÷ 1024 = 1536 KB ÷ 1024 = 1.5 MB. 12 MB skips the division by 8, so it's still in bits; 1,024 KB uses 1024 × 1024 at 1 byte per pixel (ignoring 2 bytes on 1024 × 768 gives 768 KB); and 3 MB uses 4 bytes per pixel.",
   },
   {
     id: "computer-graphics/image-size/jpeg-in-memory",
@@ -1387,7 +1387,7 @@ export const questions: Question[] = [
   {
     id: "computer-graphics/ppi-and-dpi/print-ppi",
     lesson: "ppi-and-dpi",
-    section: "the-third-question-what-ppi-will-i-get",
+    section: "finding-the-ppi-of-a-print",
     prompt: "An image 2400 pixels wide is printed 8 inches wide. What PPI does the print have?",
     options: [
       { id: "a", text: "19,200 PPI" },
@@ -1401,16 +1401,16 @@ export const questions: Question[] = [
   {
     id: "computer-graphics/ppi-and-dpi/raise-ppi",
     lesson: "ppi-and-dpi",
-    section: "the-third-question-what-ppi-will-i-get",
+    section: "ppi-pixels-per-inch",
     prompt: "You change a photo's setting from 72 PPI to 144 PPI without resampling. What happens?",
     options: [
-      { id: "a", text: "It prints at half the width and height, with exactly the same pixels" },
-      { id: "b", text: "It gets twice as sharp, because there are twice as many pixels" },
-      { id: "c", text: "The file doubles in size" },
-      { id: "d", text: "Nothing changes when printed" },
+      { id: "a", text: "Print width and height halve with identical pixels" },
+      { id: "b", text: "Image gets twice as sharp because pixel count doubles" },
+      { id: "c", text: "Image file size doubles on disk to hold extra PPI" },
+      { id: "d", text: "Nothing changes at all when the photo is printed" },
     ],
     correctOptionId: "a",
-    explanation: "Without resampling the pixel count stays the same, so packing them twice as densely halves the printed width and height. File size stays unchanged because no pixels are added, and real detail comes from the pixels, while PPI only decides how tightly they're packed.",
+    explanation: "Without resampling the pixel count stays the same, so packing them twice as densely halves the printed width and height. File size stays unchanged because no pixels are added, real detail comes from the pixels rather than metadata, and printed dimensions do shrink.",
   },
   {
     id: "computer-graphics/screen-resolution/laptop-density",
@@ -1438,7 +1438,7 @@ export const questions: Question[] = [
       { id: "d", text: "1080 rows, and p for the odd rows drawn in one frame and even rows in the next" },
     ],
     correctOptionId: "c",
-    explanation: "1080p is 1920 × 1080: the number counts rows, and p means progressive, every row drawn each frame. Drawing odd rows then even rows is interlaced, the i in 1080i. A resolution is a pixel count, not a density, so it isn't PPI.",
+    explanation: "1080p is 1920 × 1080: the number counts rows (not columns), and p means progressive (every row drawn each frame), not pixels. Drawing odd rows then even rows is interlaced, the i in 1080i. A resolution is a pixel count, not a density, so it isn't PPI.",
   },
   {
     id: "computer-graphics/crt-and-raster-scan/frame-buffer-size",
@@ -1466,7 +1466,7 @@ export const questions: Question[] = [
       { id: "d", text: "No trade-off: longer persistence is always better" },
     ],
     correctOptionId: "a",
-    explanation: "Longer persistence means each spot is still glowing when the beam comes back, so flicker drops. But old frames are still glowing when new ones arrive, so anything that moves smears. Short persistence is the opposite: sharp motion, but it needs a faster refresh.",
+    explanation: "Longer persistence means each spot is still glowing when the beam comes back, so flicker drops. Old frames keep glowing when new ones arrive, so moving objects smear. Short persistence gives sharp motion at the cost of higher refresh rates, phosphor glow duration does not change color gamut or screen resolution, and longer persistence is not free of trade-offs.",
   },
   {
     id: "computer-graphics/random-scan/display-file",
@@ -1488,13 +1488,13 @@ export const questions: Question[] = [
     section: "raster-against-random",
     prompt: "Why can a very detailed line drawing flicker on a random-scan display, when the same drawing wouldn't on a raster display?",
     options: [
-      { id: "a", text: "Random-scan displays can only show two colors" },
-      { id: "b", text: "Random-scan phosphor fades faster" },
-      { id: "c", text: "The beam must trace every line on each refresh, so more lines mean a longer refresh" },
-      { id: "d", text: "The frame buffer runs out of memory" },
+      { id: "a", text: "Random-scan displays can only show two bright colors" },
+      { id: "b", text: "Random-scan phosphor fades faster than raster phosphor" },
+      { id: "c", text: "Refresh time grows with the line count in the display file" },
+      { id: "d", text: "The display's frame buffer memory runs out of space" },
     ],
     correctOptionId: "c",
-    explanation: "A random-scan beam traces each line in the display file every refresh, so its refresh time grows with the number of lines. Too many lines and the phosphor fades before the beam returns. A raster scan takes the same time whatever is on screen. Random scan has no frame buffer to run out of.",
+    explanation: "A random-scan beam traces each line in the display file every refresh, so its refresh time grows with the number of lines. Too many lines and the phosphor fades before the beam returns. A raster scan takes the same time whatever is on screen. Random-scan flicker is caused by longer refresh loops rather than color limits or faster phosphor decay, and random scan has no frame buffer to run out of.",
   },
   {
     id: "computer-graphics/flat-panels/lcd-brightness",
@@ -1502,13 +1502,13 @@ export const questions: Question[] = [
     section: "lcd-liquid-crystal-display",
     prompt: "How does an LCD make one subpixel brighter or darker?",
     options: [
-      { id: "a", text: "A voltage changes how much the liquid crystal twists the backlight, so the second polarizing filter lets more or less through" },
+      { id: "a", text: "Voltage twists the crystal to control polarized light" },
       { id: "b", text: "The liquid crystal glows brighter at higher voltage" },
-      { id: "c", text: "An electron beam hits the subpixel harder" },
-      { id: "d", text: "The gas in the cell turns into plasma" },
+      { id: "c", text: "An electron beam strikes the subpixel harder" },
+      { id: "d", text: "Gas inside the cell ionizes into glowing plasma" },
     ],
     correctOptionId: "a",
-    explanation: "An LCD makes no light of its own. The backlight passes a polarizing filter, the crystal twists it by an amount the voltage sets, and the second filter, turned 90°, passes only correctly twisted light. Liquid crystals do not glow on their own, the electron beam is a CRT, and the gas cells are plasma.",
+    explanation: "An LCD makes no light of its own. The backlight passes a polarizing filter, the crystal twists it by an amount the voltage sets, and the second filter, turned 90°, passes more or less twisted light. Liquid crystals do not glow on their own, the electron beam is a CRT, and the gas cells are plasma.",
   },
   {
     id: "computer-graphics/flat-panels/subpixels",
@@ -1529,13 +1529,13 @@ export const questions: Question[] = [
     section: "converting-between-them",
     prompt: "What is the resolution of an SVG logo?",
     options: [
-      { id: "a", text: "Whatever it was drawn at, such as 1000 × 1000" },
-      { id: "b", text: "It has none until it's rasterized; then it gets the resolution of the screen or printer" },
-      { id: "c", text: "72 PPI, the default for the web" },
-      { id: "d", text: "The same as its file size" },
+      { id: "a", text: "The canvas pixel grid it was drawn on, like 1000 × 1000" },
+      { id: "b", text: "None until rasterized onto a target screen or printer" },
+      { id: "c", text: "A fixed 72 PPI standard used across all web browsers" },
+      { id: "d", text: "Equal to the SVG file's stored byte count on disk" },
     ],
     correctOptionId: "b",
-    explanation: "Resolution only describes rasters. A vector is shapes described by math, with no pixels, so it has no resolution until it's turned into pixels for a particular screen or printer, at whatever resolution that device has. 72 PPI is an old screen density rule, and file size measures bytes, not pixel dimensions.",
+    explanation: "Resolution only describes rasters. A vector stores shapes described by math with no pixels, so it has no fixed drawing grid like 1000 × 1000 until it's turned into pixels for a particular screen or printer. 72 PPI is an old screen density rule, and file size measures bytes rather than pixel dimensions.",
   },
   {
     id: "computer-graphics/raster-and-vector-images/photo-as-pdf",
@@ -1543,13 +1543,13 @@ export const questions: Question[] = [
     section: "converting-between-them",
     prompt: "A photo is saved as a PDF and then printed on a large poster. What happens to its quality?",
     options: [
-      { id: "a", text: "It stays sharp, because PDF is a vector format" },
-      { id: "b", text: "It becomes a vector, so the file gets much smaller" },
-      { id: "c", text: "It blurs just like the original, because the PDF only wraps the same pixels" },
-      { id: "d", text: "It can't be printed, because PDF can't hold photos" },
+      { id: "a", text: "It stays crisp, because PDF is a vector format" },
+      { id: "b", text: "It turns into vectors, shrinking the file size" },
+      { id: "c", text: "It blurs as before, wrapping the same pixels" },
+      { id: "d", text: "It fails to print, since PDF rejects photos" },
     ],
     correctOptionId: "c",
-    explanation: "PDF and SVG can hold rasters as well as vectors. Saving a photo in one just wraps the same pixels, which blur when enlarged as much as before. Turning a photo into real vector shapes would take tracing, which works badly on photos.",
+    explanation: "PDF and SVG can hold rasters as well as vectors. Saving a photo in one wraps the same pixel grid in a container, so it neither shrinks into tiny vector equations nor stays sharp when enlarged. Turning a photo into real vector shapes takes tracing, which works badly on photos.",
   },
   {
     id: "computer-graphics/pixel-coordinates/column-first",
@@ -1569,15 +1569,15 @@ export const questions: Question[] = [
     id: "computer-graphics/pixel-coordinates/canvas-half",
     lesson: "pixel-coordinates",
     section: "is-a-pixel-a-point-or-a-square",
-    prompt: "On HTML canvas, a 1-pixel-wide horizontal line drawn at y = 100 comes out as a 2-pixel gray smear. What fixes it?",
+    prompt: "On HTML canvas, a 1-pixel-tall horizontal line drawn at y = 40 comes out as a 2-pixel gray smear. What fixes it?",
     options: [
-      { id: "a", text: "Draw it at y = 100.5, the center of a row of pixels" },
-      { id: "b", text: "Draw it 2 pixels wide" },
-      { id: "c", text: "Draw it at y = 101" },
-      { id: "d", text: "Round y down before drawing" },
+      { id: "a", text: "Draw it at y = 40.5, the center of a row" },
+      { id: "b", text: "Set the stroke width to 2 pixels wide" },
+      { id: "c", text: "Shift the y-coordinate down to y = 41" },
+      { id: "d", text: "Round y down to an integer before drawing" },
     ],
     correctOptionId: "a",
-    explanation: "On canvas, whole-number coordinates are the grid lines between pixels, so a line at y = 100 covers half of two rows, and both turn 50% gray. At y = 100.5 it runs through the centers of one row and covers it exactly. Drawing 2 pixels wide makes the line thicker on purpose, y = 101 is another grid line with the same problem, and rounding 100 down still gives 100.",
+    explanation: "On canvas, whole-number coordinates are the grid lines between pixels, so a line at y = 40 covers half of two rows, and both turn 50% gray. At y = 40.5 it runs through the center of one row and covers it cleanly. Drawing 2 pixels wide makes the line thicker on purpose, y = 41 is another grid line with the same problem, and rounding 40 down still gives 40.",
   },
   {
     id: "computer-graphics/aliasing/supersample-coverage",
@@ -1627,13 +1627,13 @@ export const questions: Question[] = [
     section: "rounding-vs-truncation",
     prompt: "A line-drawing program computes y = 7.6 and stores it in a C++ int. Which row is the pixel lit in?",
     options: [
-      { id: "a", text: "Row 8, because 7.6 rounds to 8" },
-      { id: "b", text: "Row 7, because converting to int drops the fraction" },
-      { id: "c", text: "Row 7.6" },
-      { id: "d", text: "Rows 7 and 8, because it's between them" },
+      { id: "a", text: "Row 8, since 7.6 rounds up to 8" },
+      { id: "b", text: "Row 7, since int drops the fraction" },
+      { id: "c", text: "Row 7.6, between rows 7 and 8" },
+      { id: "d", text: "Rows 7 and 8, shading both pixels" },
     ],
     correctOptionId: "b",
-    explanation: "Converting to int truncates: it drops the fraction, so 7.6 becomes 7, while rounding would give 8. Truncating always goes down, so its pixels can sit up to a whole pixel below the true line. Row 7.6 is not an integer pixel row, and truncation picks one row, not two. To round in C++, write (int)(y + 0.5).",
+    explanation: "Converting to int truncates toward zero: it drops the fraction, so 7.6 becomes 7, while rounding would give 8. For positive coordinates, truncating always goes down, so its pixels can sit up to a whole pixel below the true line. Row 7.6 is not an integer pixel row, and truncation picks one row, not two. To round non-negative values in C or C++, write (int)(y + 0.5) or round(y).",
   },
   {
     id: "computer-graphics/dda/steep-second-pixel",
@@ -1655,10 +1655,10 @@ export const questions: Question[] = [
     section: "limitations-of-dda",
     prompt: "Why can DDA's pixels drift away from the true line on a long line?",
     options: [
-      { id: "a", text: "It adds a rounded increment over and over, so the rounding error builds up" },
-      { id: "b", text: "It steps along the shorter direction" },
-      { id: "c", text: "It uses only whole numbers" },
-      { id: "d", text: "It skips a pixel in every column" },
+      { id: "a", text: "Repeated additions compound rounding error" },
+      { id: "b", text: "The algorithm steps along the shorter axis" },
+      { id: "c", text: "The loop uses only whole-number math" },
+      { id: "d", text: "The stepper skips one pixel each column" },
     ],
     correctOptionId: "a",
     explanation: "DDA keeps adding x_inc and y_inc, and if those are rounded (or stored as inexact floating point), each addition carries the error forward, so it grows with the length of the line. It steps along the longer direction and leaves no gaps; whole-number arithmetic is Bresenham's fix.",
@@ -1683,10 +1683,10 @@ export const questions: Question[] = [
     section: "steep-lines-and-general-octants",
     prompt: "How does Bresenham's algorithm draw a steep line such as (2, 1) to (6, 12)?",
     options: [
-      { id: "a", text: "It can't: steep lines need DDA" },
-      { id: "b", text: "It steps along x and moves y up by 2 when needed" },
-      { id: "c", text: "It switches to floating point for steep lines" },
-      { id: "d", text: "It swaps the roles of x and y: it steps along y every time and uses the decision to choose whether x moves" },
+      { id: "a", text: "It cannot; steep lines must fall back to DDA" },
+      { id: "b", text: "It steps x by 1 and raises y by 2 at times" },
+      { id: "c", text: "It switches to floating-point steps per row" },
+      { id: "d", text: "It swaps x and y, stepping along y by 1" },
     ],
     correctOptionId: "d",
     explanation: "The basic rules assume 0 ≤ m ≤ 1. For |m| > 1, swap x and y: y advances by 1 each step and the decision parameter, built with Δx and Δy swapped, decides whether x moves too. Everything stays in whole numbers, so it does not need DDA, does not jump y by 2, and does not switch to floating point.",

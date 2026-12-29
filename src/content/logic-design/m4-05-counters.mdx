@@ -41,11 +41,9 @@ Counters are divided into two fundamental engineering families based on how thei
 | :--- | :--- | :--- |
 | **Clock Distribution** | Cascaded: each stage clocks the next ($CLK_{i+1} = Q_i$) | Common: all stages receive identical system $CLK$ |
 | **Flip-Flop Switching** | Sequential ripple through stages | Simultaneous on clock edge |
-| **Propagation Delay** | Cumulative: $n \times t_{pd}$ | Constant: $t_{pd} + t_{comb}$ |
-| **Decoding Glitches** | Severe transient glitching during ripple transitions | Minimal / Glitch-free |
+| **Propagation Delay** | Cumulative: $n \times t_{pd}$ | Series carry: $t_{pd} + (n - 2)t_{AND}$; parallel lookahead: $t_{pd} + t_{AND}$ |
+| **Decoding Glitches** | Transient glitching during ripple transitions | Minimal / Glitch-free |
 | **Hardware Complexity** | Minimal (no external logic gates needed) | Higher (requires steering AND gates for toggle conditions) |
-
----
 
 ## Asynchronous (Ripple) Counters
 
@@ -91,11 +89,9 @@ Consider an asynchronous counter transitioning from state $7$ (`0111`) to state 
 3. FF 1's transition triggers FF 2 ($1 \to 0$). Intermediate state: `0000` ($0$).
 4. FF 2's transition triggers FF 3 ($0 \to 1$). Final settled state: `1000` ($8$).
 
-While rippling, the counter briefly outputs the intermediate false states `0110`, `0100`, and `0000`. If combinational decoding logic is attached to detect state `0000` (e.g., to trigger a memory write or an interrupt), the decoder will produce a spurious voltage spike (a **glitch**), causing unpredictable system malfunction.
+While rippling, the counter briefly outputs the intermediate false states `0110`, `0100`, and `0000`. If combinational [decoding logic](/courses/logic-design/comparators-decoders-encoders#decoders-pick-exactly-one) is attached to detect state `0000` (such as triggering a memory write or an interrupt), the decoder will produce a spurious voltage spike (a **glitch**), causing erratic system behavior.
 
 <CounterComparisonLab />
-
----
 
 ## Synchronous Binary Counters
 
@@ -134,15 +130,13 @@ The carry AND gates compute the toggle enable inputs ($T_2 = Q_0 \cdot Q_1$ and 
 
 We can make a counter count in both directions by introducing a control line $M$ (where $M = 1$ counts UP and $M = 0$ counts DOWN):
 - When counting UP ($M = 1$): Toggle stage $i$ when all preceding $Q$ bits are 1.
-- When counting DOWN ($M = 0$): Toggle stage $i$ when all preceding $Q'$ bits are 1 (i.e. all preceding $Q$ bits are 0).
+- When counting DOWN ($M = 0$): Toggle stage $i$ when all preceding $Q'$ bits are 1 (meaning all preceding $Q$ bits are 0).
 
-Using an AND-OR steering multiplexer for each stage:
+Using an AND-OR steering [multiplexer](/courses/logic-design/multiplexers) for each stage:
 
 $$
 T_i = M \cdot (Q_{i-1} \cdots Q_0) + M' \cdot (Q'_{i-1} \cdots Q'_0)
 $$
-
----
 
 ## Synchronous Counters with Parallel Load (The 74LS161 / 74LS163)
 
@@ -158,48 +152,44 @@ Commercial integrated counters (such as the standard 74LS161/74LS163) incorporat
 
 ### Cascading for Multi-Byte Counters
 
-To build a 16-bit or 32-bit synchronous counter, multiple 4-bit chips are cascaded by wiring the $RCO$ output of each chip into the $ENT$ input of the subsequent chip. All chips share the identical system clock, preserving full synchronous operation across any bit width.
-
----
+To build a 16-bit or 32-bit synchronous counter, multiple 4-bit chips are cascaded by wiring the $RCO$ output of each chip into the $ENT$ input of the next chip. All chips share the same system clock, preserving synchronous operation across any bit width.
 
 ## Modulo-$N$ Counters and Truncated Sequences
 
-A counter designed to count from 0 up to $N - 1$ and then reset to 0 is called a **modulo-$N$** (or **Mod-$N$**) counter. When $N \lt 2^n$, the counter uses a **truncated sequence**.
+A counter designed to count from 0 up to $N - 1$ and then reset to 0 is a **modulo-$N$** (or **Mod-$N$**) counter. When $N \lt 2^n$, the counter uses a **truncated sequence**.
 
-The most famous truncated counter is the **BCD (Binary-Coded Decimal) Decade Counter**, which counts from $0000_2$ ($0_{10}$) through $1001_2$ ($9_{10}$) and resets to $0000$ on the tenth count.
+The most widely used truncated counter is the [**BCD (Binary-Coded Decimal)**](/courses/logic-design/codes-and-floating-point#bcd-decimal-digits-one-at-a-time) **Decade Counter**, which counts from $0000_2$ ($0_{10}$) through $1001_2$ ($9_{10}$) and resets to $0000$ on the tenth count.
 
 ### Two Truncation Design Methods
 
 #### Method 1: Synchronous Truncation with Pre-Built Counters
 When using a 4-bit synchronous counter IC:
 - **Synchronous Clear Approach (Recommended):** Detect state $N-1$ with an AND gate and assert the active-LOW synchronous clear pin /CLR. On the next clock pulse, the counter cleanly resets to 0. For BCD ($N = 10$), detect state 9 ($1001_2$) using $Q_3 \cdot Q_0$.
-- **Parallel Load Approach:** Connect the parallel inputs to $0000_2$. Detect state $N-1$ and assert the active-LOW /LOAD pin to load 0 on the next pulse. Alternatively, load offset value $16 - N$ and allow the counter to count up to 15, resetting via natural roll-over.
+- **Parallel Load Approach:** Connect the parallel inputs to $0000_2$. Detect state $N-1$ and assert the active-LOW /LOAD pin to load 0 on the next pulse. Alternatively, set the parallel inputs to offset value $16 - N$ and invert $RCO$ into $\overline{LOAD}$: upon reaching count 15 ($1111_2$), the next clock edge reloads $16 - N$ instead of rolling over to $0$, cycling cleanly through $N$ states ($16 - N$ through $15$).
 
 <Callout tone="orange" label="Avoid asynchronous reset truncation">
-Never use an asynchronous reset to truncate a counter by decoding state $N$ (e.g. decoding state 10 with a NAND gate driving asynchronous /CLR). The instant the first internal flip-flop clears, the NAND output returns to 1, causing an infinitesimal runt pulse that can leave other flip-flops unreset.
+Never use an asynchronous reset to truncate a counter by decoding state $N$ (such as decoding state 10 with a NAND gate driving asynchronous /CLR). The instant the first internal flip-flop clears, the NAND output returns to 1, causing a narrow runt pulse that can leave slower flip-flops unreset.
 </Callout>
 
 <ModCounterLab />
 
 #### Method 2: Synthesizing Arbitrary State Machines from Scratch
-To design a counter for an arbitrary sequence (e.g. $0 \to 2 \to 5 \to 1 \to 0$):
+To design a counter for an arbitrary sequence (for example, $0 \to 2 \to 5 \to 1 \to 0$):
 1. Construct the state transition table listing present state $Q$ and desired next state $Q_{next}$.
-2. Use the flip-flop excitation table (e.g. for JK or D flip-flops) to find required inputs.
-3. Plot Karnaugh maps for each flip-flop input, treating unreachable states as don't-cares ($\text{X}$).
-4. Verify **self-starting behavior**: check every unused state to confirm that if noise enters an unused state, the circuit transitions back into the valid sequence instead of locking up in an infinite illegal loop.
+2. Use the flip-flop excitation table (for JK or D flip-flops) to find required inputs.
+3. Plot [Karnaugh maps](/courses/logic-design/karnaugh-maps) for each flip-flop input, treating unreachable states as don't-cares ($\text{X}$).
+4. Verify **self-starting behavior**: check every unused state to confirm that if noise enters an unused state, the circuit transitions back into the valid sequence instead of locking up in an illegal loop.
 
 ## Common exam pitfalls and student mistakes
 
 When working with binary counters, students often make these six mistakes:
 
-1. **Using Asynchronous Clear to Truncate Counters by Decoding State $N$:** Decoding state $N$ (e.g. state 10 for a BCD counter) with a NAND gate driving an asynchronous /CLR pin. The instant the fastest flip-flop clears, the NAND output returns to 1, producing a sub-nanosecond runt reset pulse that can fail to reset slower flip-flops, leaving the counter in an erratic, partially cleared state. Synchronous truncation should decode state $N - 1$ and drive a synchronous clear pin.
+1. **Using Asynchronous Clear to Truncate Counters by Decoding State $N$:** Decoding state $N$ (such as state 10 for a BCD counter) with a NAND gate driving an asynchronous /CLR pin. The instant the fastest flip-flop clears, the NAND output returns to 1, producing a sub-nanosecond runt reset pulse that can fail to reset slower flip-flops, leaving the counter partially cleared. Synchronous truncation decodes state $N - 1$ and drives a synchronous clear pin.
 2. **Confusing Trigger Edges and Driving Outputs in Ripple Counters:** Assuming that connecting stage $i$'s clock to $Q_{i-1}$ always counts UP. For negative-edge triggered flip-flops ($\downarrow$), clocking from $Q_{i-1}$ counts UP, while clocking from $Q'_{i-1}$ counts DOWN. For positive-edge triggered flip-flops ($\uparrow$), clocking from $Q'_{i-1}$ counts UP, and clocking from $Q_{i-1}$ counts DOWN. Swapping the trigger edge or output pin reverses the counting direction.
 3. **Underestimating Accumulated Delay in Ripple Counters ($T_{CLK} > n \cdot t_{pd}$):** Overlooking that in an $n$-bit ripple counter, delays accumulate sequentially through all $n$ flip-flops ($n \cdot t_{pd}$). At high frequencies, a new clock pulse arrives before the carry has finished rippling to the MSB, causing the counter to output incorrect binary words.
 4. **Attaching Combinational Decoders to Unstrobed Ripple Counter Outputs:** In an asynchronous ripple counter, multi-bit transitions (such as $0111_2 \to 1000_2$) pass through transient intermediate states ($0110_2, 0100_2, 0000_2$) during the ripple interval. Any combinational decoder attached directly to the outputs will generate spurious output spikes (glitches) that can falsely trigger downstream logic.
 5. **Incomplete Toggle Conditions in Synchronous Counters:** Assuming flip-flop $i$ toggles when only the immediately preceding bit is 1 ($T_i = Q_{i-1}$). In a true binary synchronous counter, stage $i$ toggles only when **all** lower-order bits are 1 ($T_i = \prod_{j=0}^{i-1} Q_j = Q_{i-1} Q_{i-2} \dots Q_0$).
-6. **Neglecting Self-Starting Verification in Truncated State Machines:** Designing a counter using don't-care conditions ($\text{X}$) for unused states without evaluating where those unused states lead. If an unused state transitions into another unused state, a transient glitch can trap the counter in an endless illegal cycle from which it cannot escape without an external power-on reset.
-
----
+6. **Neglecting Self-Starting Verification in Truncated State Machines:** Designing a counter using don't-care conditions ($\text{X}$) for unused states without evaluating where those unused states lead. If an unused state transitions into another unused state, a transient glitch can trap the counter in an illegal cycle until power-on reset.
 
 ## Past-Exam Practice
 
@@ -323,8 +313,8 @@ An engineer must design a **Mod-10 (decade) counter** cycling through states $0_
    - The counter must count $0, 1, 2, 3, 4, 5, 6, 7, 8, 9$ (10 stable states).
    - Because reset is asynchronous (immediate), the counter must advance to state $10_{10} = 1010_2$ to trigger the reset.
    - Detect state 10: $Q_3 = 1$ and $Q_1 = 1$. Connect $Q_3$ to $R_0(1)$ and $Q_1$ to $R_0(2)$.
-   - When count reaches $1010_2$, the internal reset logic asserts. State 10 persists only for the internal gate propagation delay of the clear path ($t_{clear} \approx 10\text{–}25\text{ ns}$) before forcing the counter to 0000.
-   - **Runt Glitch Hazard:** State 10 appears as an extremely narrow, illegal spike (a **runt pulse**). If this output drives external combinational decoders or registers, the transient 10 can trigger false alarms, clock violations, or race conditions.
+   - When count reaches $1010_2$, the internal reset logic asserts. State 10 persists only for the internal gate propagation delay of the clear path ($t_{clear} \approx 10\text{ to }25\text{ ns}$) before forcing the counter to 0000.
+   - **Runt Glitch Hazard:** State 10 appears as a narrow, illegal spike (a **runt pulse**). If this output drives external combinational decoders or registers, the transient 10 can trigger false alarms, clock violations, or race conditions.
 
 2. **Synchronous Truncation with 74LS163:**
    - The 74LS163 has a synchronous clear pin (/CLR) that takes effect on the *next active clock edge*.
@@ -335,8 +325,8 @@ An engineer must design a **Mod-10 (decade) counter** cycling through states $0_
    - The counter cleanly displays state 9 for a full clock cycle, then rolls over to 0000 on the clock tick without ever entering state 10.
 
 3. **Comparison:**
-   - The synchronous design is completely glitch-free: all output transitions occur in unison at clock edges, and no transient invalid states are ever generated.
-   - The asynchronous design generates high-frequency glitches on $Q_3$ and $Q_1$ that can corrupt downstream logic. Synchronous truncation is the mandatory standard in professional ASIC and FPGA designs.
+   - The synchronous design is glitch-free: output transitions occur together at clock edges, and no transient invalid states appear.
+   - The asynchronous design generates glitches on $Q_3$ and $Q_1$ that can corrupt downstream logic. Synchronous truncation is standard in ASIC and FPGA designs.
 </ModelAnswer>
 
 ### Problem 5: Up/Down Synchronous Counter with Mode Control
@@ -428,36 +418,36 @@ A 4-bit asynchronous ripple counter ($Q_3 Q_2 Q_1 Q_0$) is constructed from four
       prompt: "In an n-bit asynchronous ripple counter where each flip-flop has propagation delay t_pd, what is the total worst-case time required for the counter to settle after a clock edge?",
       options: [
         { id: "a", text: "t_total = t_pd" },
-        { id: "b", text: "t_total = n × t_pd" },
-        { id: "c", text: "t_total = 2ⁿ × t_pd" },
+        { id: "b", text: "t_total = 2ⁿ × t_pd" },
+        { id: "c", text: "t_total = n × t_pd" },
         { id: "d", text: "t_total = t_pd / n" },
       ],
-      correctOptionId: "b",
-      explanation: "Option (b) is correct: In a ripple counter, each flip-flop clocks the next stage. In the worst-case transition (such as 111...1 → 000...0), the change ripples sequentially through all n stages, accumulating delay: t_total = n × t_pd. Option (a) describes a synchronous counter where all flip-flops switch simultaneously. Option (c) confuses state count with propagation delay. Option (d) is physically impossible.",
+      correctOptionId: "c",
+      explanation: "In a ripple counter, each flip-flop clocks the next stage. On a worst-case carry ripple such as 111...1 → 000...0, the transition passes sequentially through all n stages, accumulating n × t_pd. Option (a) describes a synchronous counter where flip-flops switch together; option (b) confuses state count (2ⁿ) with delay; option (d) shrinks delay as stages increase, which is impossible.",
     },
     {
       id: "cnt-p2",
       prompt: "Why does connecting a combinational decoder directly to an asynchronous ripple counter produce spurious glitch spikes?",
       options: [
-        { id: "a", text: "Because ripple counters use three-phase clocks" },
-        { id: "b", text: "Because flip-flops switch sequentially instead of simultaneously, passing through temporary false intermediate states" },
-        { id: "c", text: "Because decoders cannot operate at digital voltage levels" },
-        { id: "d", text: "Because two's complement numbers cannot be counted" },
+        { id: "a", text: "Because ripple counters require three-phase overlapping clocks" },
+        { id: "b", text: "Because combinational decoders require negative supply rails" },
+        { id: "c", text: "Because two's complement numbers cannot be decoded in hardware" },
+        { id: "d", text: "Because flip-flops switch sequentially rather than simultaneously, passing through temporary false intermediate states" },
       ],
-      correctOptionId: "b",
-      explanation: "Option (b) is correct: Because each stage has finite delay, multi-bit transitions take time to ripple. For example, during 0111 → 1000, the counter momentarily outputs 0110, 0100, and 0000 for several nanoseconds each. Decoders immediately respond to these transient codes by producing spurious spikes (glitches) on unexpected outputs. Option (a), Option (c), and Option (d) are factually incorrect.",
+      correctOptionId: "d",
+      explanation: "During multi-bit transitions like 0111 → 1000, staggered flip-flop delays make the ripple counter briefly output 0110, 0100, and 0000 for one gate or stage delay each, causing decoders to emit false glitch pulses. Option (a) is false because a ripple counter only clocks stage 0 with one external clock; option (b) misstates decoder voltage requirements; option (c) is false because two's complement values are standard binary words that decoders handle normally.",
     },
     {
       id: "cnt-p3",
       prompt: "In a synchronous binary counter using T flip-flops, under what condition must flip-flop i toggle?",
       options: [
-        { id: "a", text: "When only the immediately preceding bit is 1 (T_i = Q_{i-1})" },
-        { id: "b", text: "When ALL lower-order bits are 1 (T_i = Q_{i-1} · Q_{i-2} · ... · Q_0)" },
+        { id: "a", text: "When ALL lower-order bits are 1 (T_i = Q_{i-1} · Q_{i-2} · ... · Q_0)" },
+        { id: "b", text: "When only the immediately preceding bit is 1 (T_i = Q_{i-1})" },
         { id: "c", text: "On every single clock cycle unconditionally (T_i = 1)" },
         { id: "d", text: "When any single lower-order bit is 0" },
       ],
-      correctOptionId: "b",
-      explanation: "Option (b) is correct: In binary arithmetic, a bit position flips if and only if a carry ripples up from all lesser significant positions (e.g., bit 3 flips when bits 2, 1, and 0 are all 1: 0111 → 1000). Thus, T_i = Q_{i-1} Q_{i-2} ... Q_0. Option (a) would cause false toggling whenever Q_{i-1} is 1 even if lower bits are 0 (e.g. at 0010). Option (c) is only true for the LSB (stage 0). Option (d) inverts the carry condition.",
+      correctOptionId: "a",
+      explanation: "In binary counting, bit i toggles only when adding 1 produces a carry out of all lower bits 0 through i - 1 (for example, 0111 → 1000 toggles bit 3), so T_i = Q_{i-1} · Q_{i-2} · ... · Q_0. Option (b) would falsely toggle stage 2 on 0010; option (c) applies only to the LSB (stage 0); option (d) inverts the carry condition.",
     },
     {
       id: "cnt-p4",
@@ -469,59 +459,57 @@ A 4-bit asynchronous ripple counter ($Q_3 Q_2 Q_1 Q_0$) is constructed from four
         { id: "d", text: "State 0" },
       ],
       correctOptionId: "b",
-      explanation: "Option (b) is correct: With synchronous clear, the clear action takes effect on the *subsequent* clock edge. State N - 1 is the terminal valid state: the counter must display N - 1 for a full clock cycle, assert /CLR, and then reset to 0 on the next clock tick. If you decoded state N, the counter would count 0 through N (N+1 states, Mod-(N+1)). Option (a) applies to asynchronous clear counters (such as the 74LS93), which reset immediately upon hitting state N. Option (c) and Option (d) are incorrect.",
+      explanation: "Synchronous clear takes effect on the next clock edge, so decoding N - 1 lets the counter display its terminal state (N - 1) for one cycle and then reset to 0 on the N-th tick. Option (a) applies to asynchronous-clear counters (like the 74LS93) and would make a synchronous counter count 0 through N (Mod-(N+1)); option (c) yields Mod-(N+2); option (d) would hold the counter stuck at 0000 after reaching 0.",
     },
     {
       id: "cnt-p5",
-      prompt: "Two counters with moduli M₁ = 10 and M₂ = 6 are cascaded together in series (the carry output of counter 1 drives the clock of counter 2). What is the total modulus of the cascaded counter system?",
+      prompt: "Two counters with moduli M₁ = 10 and M₂ = 6 are cascaded together in series (the carry output of counter 1 drives the enable or clock of counter 2). What is the total modulus of the cascaded counter system?",
       options: [
         { id: "a", text: "16" },
-        { id: "b", text: "60" },
-        { id: "c", text: "4" },
+        { id: "b", text: "4" },
+        { id: "c", text: "60" },
         { id: "d", text: "100" },
       ],
-      correctOptionId: "b",
-      explanation: "Option (b) is correct: When counters are cascaded, each cycle of the second counter requires a complete cycle of the first counter. The overall system modulus is the product of the individual moduli: M_total = M₁ × M₂ = 10 × 6 = 60 (commonly used in digital clocks to divide seconds into minutes). Option (a) mistakenly adds the moduli (10 + 6 = 16). Option (c) subtracts them. Option (d) squares the first.",
+      correctOptionId: "c",
+      explanation: "Each increment of counter 2 requires one complete M₁-cycle of counter 1, so the overall modulus is the product M₁ × M₂ = 10 × 6 = 60. Option (a) adds the moduli (10 + 6); option (b) subtracts them (10 - 6); option (d) squares M₁ instead of multiplying M₁ by M₂.",
     },
     {
       id: "cnt-p6",
       prompt: "What is the Boolean expression driving the toggle input T_i of stage i in a synchronous Up/Down binary counter with mode control M (M = 1 for Up, M = 0 for Down)?",
       options: [
-        { id: "a", text: "T_i = M · (Q_{i-1} ··· Q_0) + M' · (Q'_{i-1} ··· Q'_0)" },
-        { id: "b", text: "T_i = M ⊕ Q_{i-1}" },
-        { id: "c", text: "T_i = M · Q_i + M' · Q'_i" },
-        { id: "d", text: "T_i = M + Q_{i-1}" },
+        { id: "a", text: "T_i = M ⊕ Q_{i-1}" },
+        { id: "b", text: "T_i = M · Q_i + M' · Q'_i" },
+        { id: "c", text: "T_i = M + Q_{i-1}" },
+        { id: "d", text: "T_i = M · (Q_{i-1} ··· Q_0) + M' · (Q'_{i-1} ··· Q'_0)" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: In Up mode (M = 1), stage i toggles when all lower bits are 1 (Q_{i-1} ... Q_0). In Down mode (M = 0), stage i toggles when all lower bits are 0, meaning all their complements are 1 (Q'_{i-1} ... Q'_0). Combining with mode select M yields T_i = M (Q_{i-1}...Q_0) + M' (Q'_{i-1}...Q'_0). Option (b), Option (c), and Option (d) fail to implement the multi-bit carry/borrow conditions.",
+      correctOptionId: "d",
+      explanation: "Counting Up (M = 1) toggles stage i when all lower Q bits are 1, while counting Down (M = 0) toggles when all lower Q bits are 0 (so all Q' bits are 1). Combining both gives T_i = M(Q_{i-1}...Q_0) + M'(Q'_{i-1}...Q'_0). Option (a) ignores bits below i - 1 and forces a toggle even when M disagrees with Q_{i-1}; option (b) tests stage i itself instead of lower-order carries/borrows; option (c) ignores M = 1 gating and lower bits.",
     },
     {
       id: "cnt-p7",
-      prompt: "What is the architectural trade-off between series carry (ripple carry) and parallel carry (lookahead carry) in synchronous counters?",
+      prompt: "What is the architectural trade-off between series carry and parallel carry (lookahead) in synchronous counters?",
       options: [
-        { id: "a", text: "Series carry requires no flip-flops, while parallel carry requires twice as many flip-flops" },
-        { id: "b", text: "Parallel carry uses wide multi-input AND gates to achieve higher operating frequency, while series carry cascades 2-input AND gates with accumulated delay" },
+        { id: "a", text: "Parallel carry uses wide multi-input AND gates to achieve higher operating frequency, while series carry cascades 2-input AND gates with accumulated delay" },
+        { id: "b", text: "Series carry requires no flip-flops, while parallel carry requires twice as many flip-flops" },
         { id: "c", text: "Series carry is faster than parallel carry for word sizes exceeding 16 bits" },
         { id: "d", text: "Parallel carry can only count down" },
       ],
-      correctOptionId: "b",
-      explanation: "Option (b) is correct: In series carry, each stage's carry cascades into the next AND gate, accumulating delay t = (n-2) t_AND. In parallel carry, all carry terms are computed directly from all lower bits using wide multi-input AND gates in parallel, running at the speed of a single gate delay but requiring gates with higher fan-in. Option (a) is false because both designs use the same flip-flops. Option (c) is false because parallel carry is faster at wider bit widths, not slower. Option (d) is false because carry-lookahead polarity works equally well for up-counters and down-counters.",
+      correctOptionId: "a",
+      explanation: "Parallel carry computes each stage's toggle signal in one wide-fan-in AND gate, whereas series carry chains 2-input AND gates with delay growing as (n - 2) t_AND. Option (b) is false because both use n flip-flops; option (c) reverses the speed advantage as n grows; option (d) is false because lookahead works for both up and down counters.",
     },
     {
       id: "cnt-p8",
-      prompt: "Why must a digital designer verify that a truncated state machine (such as a Mod-6 counter using 3 flip-flops) is 'self-starting'?",
+      prompt: "Why must a digital designer verify that a truncated state machine (such as a Mod-6 counter using 3 flip-flops) is self-starting?",
       options: [
-        { id: "a", text: "Because three flip-flops generate 8 possible states, and noise or power-up could land the counter in an unused state (6 or 7) that might cycle indefinitely without entering the main sequence" },
-        { id: "b", text: "Because counters will not run unless manually kicked by a battery" },
+        { id: "a", text: "Because counters will not run unless started by an external current pulse" },
+        { id: "b", text: "Because 3 flip-flops have 8 possible states, and noise or power-up could land the counter in an unused state (6 or 7) that cycles endlessly outside the main sequence" },
         { id: "c", text: "Because self-starting counters do not require a clock signal" },
         { id: "d", text: "Because unused states cause an immediate hardware short circuit to GND" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: A 3-bit register has 2³ = 8 physical states. A Mod-6 counter uses only 6 states (0–5), leaving states 6 and 7 unused and often designed with don't-cares (X). If a power-on glitch lands the counter in state 6, and state 6 transitions to 7, and 7 loops back to 6, the system will remain trapped in an illegal lockout cycle forever. Verifying self-starting ensures that all unused states transition into the valid sequence. Option (b) is false because electronic counters start from power rails and clock edges, not a manual kick; option (c) is false because synchronous counters still require a clock to advance states; option (d) is false because unused states hold valid logic 0/1 voltage levels instead of shorting power to ground.",
+      correctOptionId: "b",
+      explanation: "A 3-bit Mod-6 counter uses states 0 to 5, leaving states 6 and 7 assigned don't-cares during K-map minimization. Checking unused next states ensures power-up glitches drain into 0 to 5 rather than trapping the circuit in an illegal loop. Option (a) confuses CMOS initialization with current triggering; option (c) is false because synchronous counters still require a clock; option (d) is false because unused states hold valid logic levels.",
     },
   ]}
 />
-
----
 
 Now that we have examined latches, flip-flops, registers, and counters, we can combine all of these components with address decoders and tri-state buses to construct a complete memory unit. The [next lesson](/courses/logic-design/memory-unit) builds computer RAM from scratch.

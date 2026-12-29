@@ -5,7 +5,7 @@ import { FlynnTaxonomy, SimdDemo, AmdahlLab } from "@/components/mdx/Architectur
 
 During the 1980s and 1990s, processors grew faster mostly through higher clock speeds and deeper instruction pipelines. Computers sped up because single cores ran at higher frequencies.
 
-Around 2004, that approach hit a physical wall. Chips became too hot to cool with ordinary fans and heatsinks. Transistors kept shrinking under Moore's law, but running them faster drew too much power. Instead of pushing a single core to higher frequencies, chip designers placed multiple complete processor cores on the same chip die.
+Around 2004, that approach hit a physical wall. Chips became too hot to cool with ordinary fans and heatsinks. Transistors kept shrinking under Moore's law, while running them faster drew too much power. To keep scaling performance, chip designers placed multiple complete processor cores on the same chip die.
 
 **Parallel processing** breaks a program into separate pieces that run at the same time on multiple processing units. The alternative is **serial processing**, where one processor runs instructions one after another in order.
 
@@ -71,18 +71,18 @@ A **SIMD** architecture eliminates this overhead. A single instruction fetch and
 
 <SimdDemo />
 
-SIMD architectures take three primary hardware forms:
+SIMD architectures take three hardware forms:
 
-1. **Vector processors**: Pipelined vector arithmetic units that operate on continuous arrays streamed from memory or vector registers (such as the classic Cray-1).
-2. **Short-vector / Multimedia extensions**: Wide registers (128-bit, 256-bit, or 512-bit) embedded directly inside standard CPU cores. Examples include Intel AVX-512 (which operates on sixteen 32-bit floats in a single cycle) and ARM NEON.
-3. **Graphics Processing Units (GPUs)**: Massive SIMD arrays deployed under a Single Instruction, Multiple Threads (**SIMT**) execution model. A modern GPU integrates thousands of arithmetic cores organized into streaming multiprocessors. Hardware schedulers group threads into lockstep clusters (called **warps** of 32 threads on NVIDIA, or **wavefronts** of 64 threads on AMD), applying the same instruction across thousands of data points concurrently. This makes GPUs well suited for deep learning and matrix multiplication.
+1. **Vector processors** run pipelined vector arithmetic units over continuous arrays streamed from memory or vector registers (such as the classic Cray-1).
+2. **Short-vector / multimedia extensions** add wide registers (128-bit, 256-bit, or 512-bit) inside standard CPU cores, such as Intel AVX-512 (sixteen 32-bit floats per cycle) and ARM NEON.
+3. **Graphics Processing Units (GPUs)** pack thousands of arithmetic cores into streaming multiprocessors under a Single Instruction, Multiple Threads (**SIMT**) model. Hardware schedulers group threads into lockstep clusters (**warps** of 32 threads on NVIDIA, or **wavefronts** of 64 threads on AMD) that apply one instruction across thousands of data elements, which fits deep learning and matrix multiplication.
 
 ### The penalties: memory stride and branch divergence
 
 SIMD hardware reaches peak efficiency only when code satisfies two architectural constraints:
 
-1. **Unit-stride memory access**: When vector elements reside in contiguous memory locations, the memory controller fetches an entire 64-byte cache line in a single burst, populating the vector register immediately. If data is stored with non-unit strides or scattered randomly in memory, the processor must execute hardware **gather** (loading individual addresses into a vector register) or **scatter** (writing vector elements to disparate addresses) instructions. Gather and scatter serialize memory operations into multiple separate cache lookups, which drops SIMD throughput.
-2. **Branch divergence**: Because all 32 threads in a warp share a single instruction decoder, they must execute identical instructions in lockstep. If threads evaluate an `if-else` condition with differing outcomes, the GPU cannot execute both paths simultaneously. Instead, the hardware serializes execution: it first runs the `if` body while deactivating threads whose condition was false using an execution mask, and then runs the `else` body while deactivating threads whose condition was true. If threads diverge evenly, execution throughput drops by half.
+1. With **unit-stride memory access**, contiguous vector elements fill a 64-byte [cache line](/courses/computer-architecture/cache-mapping#internal-cache-line-structure) in one burst; scattered accesses force hardware **gather** or **scatter** instructions that serialize into separate cache lookups.
+2. With **branch divergence**, threads in a warp share one instruction decoder, so an `if-else` split forces the hardware to serialize execution: it runs the `if` body with an execution mask disabling false threads, and then runs the `else` body with the inverted mask, cutting throughput in half when threads split evenly.
 
 ## MIMD: independent workers
 
@@ -101,20 +101,20 @@ MIMD hardware falls into two main structural topologies:
 
 To keep execution datapaths busy when an instruction stalls on memory latency, processors employ **hardware multithreading**:
 
-- **Fine-grained multithreading**: The processor switches between execution threads on every single clock cycle in a round-robin schedule, hiding latency bubbles but slowing single-thread speed.
-- **Coarse-grained multithreading**: The processor executes one thread until a major stall event occurs (such as an L3 cache miss), then switches to an alternate thread.
-- **Simultaneous Multithreading (SMT / Hyper-Threading)**: A superscalar core replicates architectural registers (Program Counter, register file) while sharing functional ALUs and caches. When Thread 0 is waiting for a memory load, Thread 1 issues instructions to the idle ALUs during the very same clock cycle. An 8-core CPU with SMT presents itself to the operating system as 16 logical processors.
+- **Fine-grained multithreading** switches between execution threads on every clock cycle in a round-robin schedule, hiding latency bubbles while slowing single-thread speed.
+- **Coarse-grained multithreading** runs one thread until a long stall event (such as an L3 [cache miss](/courses/computer-architecture/cache-policies#the-3cs-miss-taxonomy)) and then switches to another thread.
+- **Simultaneous Multithreading (SMT / Hyper-Threading)** replicates architectural registers (Program Counter, register file) inside a superscalar core while sharing ALUs and caches, so Thread 1 issues instructions during Thread 0's memory stalls and an 8-core CPU presents 16 logical processors to the OS.
 
 ### Coherence vs. consistency
 
 Multiprocessor memory design separates two distinct concepts:
 
-- **Cache Coherence**: Guarantees that all processors observe a consistent view of writes to the **same memory address**. It answers: "What value does a read to address $X$ return after a write to address $X$?"
-- **Memory Consistency**: Defines the legal ordering of reads and writes across **different memory addresses**. It answers: "In what order do writes to address $X$ and address $Y$ become visible to other cores?" While cache coherence is enforced by hardware protocols like MESI, memory consistency requires memory models (such as Sequential Consistency, Total Store Ordering, or Weak Ordering) and explicit software fence instructions (`MFENCE` or `DMB`).
+- **Cache coherence** ensures all processors see a consistent view of writes to the **same memory address** (for example, what a read of address $X$ returns after a write to $X$).
+- **Memory consistency** defines the legal ordering of reads and writes across **different memory addresses** (for example, when writes to $X$ and $Y$ become visible to other cores), enforced through memory models such as Sequential Consistency, Total Store Ordering, or Weak Ordering and explicit fence instructions (`MFENCE` or `DMB`).
 
 ### The cache coherence problem and the MESI protocol
 
-When multiple CPU cores each have a private Level 1 cache and share main memory, a severe consistency challenge emerges: the **cache coherence problem**.
+When multiple CPU cores each have a private Level 1 cache and share main memory, a consistency problem emerges: the **cache coherence problem**.
 
 If Core A and Core B both cache address `0x1000` (value 42), and Core A writes value 99 to that address, Core B's cache holds stale data. If Core B reads `0x1000`, it receives 42 instead of the updated 99.
 
@@ -159,7 +159,7 @@ Modern computing exploits parallelism across multiple structural tiers simultane
 
 If adding cores makes computers faster, why not deploy 1,000 cores to make every program run 1,000 times faster?
 
-In 1967, computer architect Gene Amdahl proved that the speedup achievable by parallel hardware is strictly bounded by the portion of the program that cannot be parallelized.
+In 1967, computer architect Gene Amdahl proved that the speedup achievable by parallel hardware is bounded by the portion of the program that cannot be parallelized ([Amdahl's law](/courses/computer-architecture/measuring-performance#amdahls-law)).
 
 Amdahl's law considers a fixed problem size (**strong scaling**). Let $p$ be the fraction of the code that can run in parallel ($0 \le p \le 1$), and $s = 1 - p$ be the inherently serial fraction that must run sequentially on a single core (such as reading input, initializing data structures, or synchronizing results).
 
@@ -217,13 +217,11 @@ $$
 W(N) = s + N(1 - s)
 $$
 
-The scaled speedup is:
+The scaled speedup, where $s$ is the serial fraction of the parallel program, is:
 
 $$
 \text{Speedup}_{\text{Gustafson}} = \frac{W(N)}{T_{\text{parallel}}} = s + N(1 - s) = N - s(N - 1)
 $$
-
-Where $s$ is the serial fraction of the parallel program.
 
 Under Gustafson's law, if $s = 0.15$ on $N = 64$ processors, the scaled speedup is:
 
@@ -259,8 +257,8 @@ A multicore chip with MESI cache coherence does not automatically run multithrea
 Running code on a GPU does not automatically make it faster. GPUs achieve high throughput on parallel, branch-free code with contiguous memory access. For sequential code, pointer-heavy data structures, or diverging branches, a modern CPU core runs faster than a GPU shader core.
 </Callout>
 
-<Callout tone="violet" label="Architectural synthesis: The unifying principle of computer design">
-Pipelining, caches, virtual memory, and multicore parallelism all tackle the same issue: computation is faster than communication. By overlapping work, caching active data, and splitting tasks across cores, processor architectures turn memory latency into useful throughput.
+<Callout tone="mint" label="What you built: Turning latency into throughput">
+[Pipelining](/courses/computer-architecture/pipelining), caches, [virtual memory](/courses/computer-architecture/virtual-memory), and multicore parallelism all tackle the same gap: computation is faster than communication. By overlapping instructions, caching active data, and splitting work across cores, processor architectures turn memory latency into useful throughput.
 </Callout>
 
 ## Worked practice problems
@@ -277,7 +275,7 @@ Calculate:
 5. The scaled speedup under Gustafson's law for $N = 64$ cores with a serial fraction of $s = 0.15$.
 
 <ModelAnswer>
-**Part 1: Speedup and efficiency on 8 cores:**
+**Part 1: Speedup and efficiency on 8 cores**
 
 $$p = 0.85, \quad s = 1 - p = 0.15, \quad N = 8$$
 
@@ -287,9 +285,7 @@ Parallel efficiency on 8 cores:
 
 $$\text{Efficiency}_8 = \frac{\text{Speedup}_8}{N} \times 100\% = \frac{3.9024}{8} \times 100\% \approx 48.78\%$$
 
----
-
-**Part 2: Speedup and efficiency on 64 cores:**
+**Part 2: Speedup and efficiency on 64 cores**
 
 $$\text{Speedup}_{64} = \frac{1}{0.15 + \dfrac{0.85}{64}} = \frac{1}{0.15 + 0.01328125} = \frac{1}{0.16328125} \approx 6.1244$$
 
@@ -297,19 +293,15 @@ Parallel efficiency on 64 cores:
 
 $$\text{Efficiency}_{64} = \frac{\text{Speedup}_{64}}{N} \times 100\% = \frac{6.1244}{64} \times 100\% \approx 9.57\%$$
 
-Increasing cores by a factor of 8 (from 8 to 64) only yields an increase in speedup from $3.90\times$ to $6.12\times$ because the 15% serial fraction dominates.
+Increasing cores by a factor of 8 (from 8 to 64) raises speedup only from $3.90\times$ to $6.12\times$ because the 15% serial fraction dominates.
 
----
-
-**Part 3: Asymptotic speedup limit:**
+**Part 3: Asymptotic speedup limit**
 
 $$\text{Speedup}_{\max} = \frac{1}{1 - p} = \frac{1}{0.15} \approx 6.6667$$
 
-Even with an infinite number of processor cores, this program can never achieve more than a $6.67\times$ speedup on a fixed workload.
+Even with an infinite number of processor cores, this program cannot exceed a $6.67\times$ speedup on a fixed workload.
 
----
-
-**Part 4: Parallel fraction required for 20× speedup:**
+**Part 4: Parallel fraction required for 20× speedup**
 
 The asymptotic speedup ceiling must be at least 20:
 
@@ -317,9 +309,7 @@ $$\text{Speedup}_{\max} = \frac{1}{1 - p} \ge 20 \implies 1 - p \le \frac{1}{20}
 
 To achieve a $20\times$ speedup on any number of processors, at least $95\%$ of the code must be parallelized.
 
----
-
-**Part 5: Gustafson scaled speedup on 64 cores:**
+**Part 5: Gustafson scaled speedup on 64 cores**
 
 Under weak scaling (problem size scales with core count):
 
@@ -330,8 +320,6 @@ $$\text{Efficiency}_{\text{Gustafson}} = \frac{54.55}{64} \times 100\% \approx 8
 Under Gustafson's law, the system achieves a $54.55\times$ speedup with over $85\%$ parallel efficiency.
 </ModelAnswer>
 
----
-
 ### Problem 2: MESI cache coherence state trace
 
 Consider a symmetric multiprocessor with three processor cores (Core 0, Core 1, and Core 2) connected via a shared snooping bus to main memory. Each core maintains a private cache implementing the 4-state MESI protocol.
@@ -339,120 +327,62 @@ Consider a symmetric multiprocessor with three processor cores (Core 0, Core 1, 
 Initially, cache block address `X` is not present in any cache (all three cores are in state **Invalid** for block `X`).
 
 Trace the state of block `X` in each core's cache and record the resulting bus transactions for the following sequential operations:
-1. **Core 0 reads address `X`**.
-2. **Core 1 reads address `X`**.
-3. **Core 0 writes address `X`**.
-4. **Core 2 reads address `X`**.
+1. Core 0 reads address `X`.
+2. Core 1 reads address `X`.
+3. Core 0 writes address `X`.
+4. Core 2 reads address `X`.
 
 <ModelAnswer>
-**Step 1: Core 0 reads address `X`**
-- Prior states: Core 0: `I`, Core 1: `I`, Core 2: `I`.
-- Action: Core 0 misses and broadcasts a `BusRd` transaction on the bus.
-- Snooping: Neither Core 1 nor Core 2 holds block `X`.
-- Data supplier: Main memory supplies the block to Core 0.
-- Transition: Because no other cache holds the line, Core 0 transitions to **Exclusive (E)**.
-- Next states: Core 0: **`E`**, Core 1: **`I`**, Core 2: **`I`**.
-
----
-
-**Step 2: Core 1 reads address `X`**
-- Prior states: Core 0: `E`, Core 1: `I`, Core 2: `I`.
-- Action: Core 1 misses and broadcasts a `BusRd` transaction on the bus.
-- Snooping: Core 0 detects the read request for a block it holds in state `E`. Core 0 asserts the dedicated wired-OR `SHARED` line on the snooping bus to signal that another cache holds the block, and downgrades its state to **Shared (S)**.
-- Data supplier: Main memory (or Core 0 via cache-to-cache transfer) supplies the block.
-- Transition: Because the `SHARED` bus wire is asserted, Core 1 loads the block and transitions to **Shared (S)** (instead of Exclusive).
-- Next states: Core 0: **`S`**, Core 1: **`S`**, Core 2: **`I`**.
-
----
-
-**Step 3: Core 0 writes address `X`**
-- Prior states: Core 0: `S`, Core 1: `S`, Core 2: `I`.
-- Action: Core 0 holds the line in `S`. To write without causing data inconsistency, it broadcasts an **`Invalidate`** transaction on the bus.
-- Snooping: Core 1 detects the invalidation signal for block `X` and transitions its copy from `S` to **Invalid (I)**.
-- Data supplier: Local cache (Core 0 modifies its local copy in place).
-- Transition: Core 0 transitions from `S` to **Modified (M)**.
-- Next states: Core 0: **`M`**, Core 1: **`I`**, Core 2: **`I`**.
-
----
-
-**Step 4: Core 2 reads address `X`**
-- Prior states: Core 0: `M`, Core 1: `I`, Core 2: `I`.
-- Action: Core 2 misses and broadcasts a `BusRd` transaction on the bus.
-- Snooping: Core 0 snoops the read request and sees that it owns the block in state `M` (dirty). Core 0 signals the bus to wait, flushes the dirty block data onto the bus (updating main memory and supplying the data to Core 2), and transitions from `M` to **Shared (S)**.
-- Data supplier: **Core 0** (supplies the modified data directly via bus flush).
-- Transition: Core 2 captures the data from the bus and transitions to **Shared (S)**.
-- Next states: Core 0: **`S`**, Core 1: **`I`**, Core 2: **`S`**.
+- **Step 1 (Core 0 reads `X`):** Prior states `I, I, I`. Core 0 misses and broadcasts `BusRd`. Neither Core 1 nor Core 2 holds `X`, so main memory supplies the block and Core 0 transitions to `E`. Next states: Core 0 `E`, Core 1 `I`, Core 2 `I`.
+- **Step 2 (Core 1 reads `X`):** Prior states `E, I, I`. Core 1 misses and broadcasts `BusRd`. Core 0 detects the read for its `E` line, asserts the wired-OR `SHARED` bus line, and downgrades to `S`. Main memory (or Core 0 via cache-to-cache transfer) supplies the block, and Core 1 loads it into `S`. Next states: Core 0 `S`, Core 1 `S`, Core 2 `I`.
+- **Step 3 (Core 0 writes `X`):** Prior states `S, S, I`. Core 0 holds `X` in `S`, so it broadcasts `Invalidate` on the bus. Core 1 invalidates its copy (`S` to `I`), and Core 0 writes locally and transitions to `M`. Next states: Core 0 `M`, Core 1 `I`, Core 2 `I`.
+- **Step 4 (Core 2 reads `X`):** Prior states `M, I, I`. Core 2 misses and broadcasts `BusRd`. Core 0 snoops the read for its dirty `M` block, flushes the dirty data onto the bus (updating main memory and supplying Core 2), and downgrades from `M` to `S`. Core 2 captures the block into `S`. Next states: Core 0 `S`, Core 1 `I`, Core 2 `S`.
 </ModelAnswer>
-
----
 
 ### Problem 3: Gustafson's weak scaling vs Amdahl's strong scaling on large supercomputers
 
-A national laboratory runs a global climatology climate simulation model. Detailed profiling indicates that $96\%$ of the floating-point computation can be partitioned independently across geographic grid cells ($p = 0.96$). The remaining $4\%$ represents sequential global boundary convergence checking, file I/O, and inter-node barriers ($s = 0.04$).
+A national laboratory runs a global climate simulation model. Profiling indicates that $96\%$ of the floating-point computation can be partitioned independently across geographic grid cells ($p = 0.96$). The remaining $4\%$ represents sequential global boundary convergence checking, file I/O, and inter-node barriers ($s = 0.04$).
 
 1. **Amdahl's Law (Strong Scaling)**: Assuming the total problem size (spatial grid resolution) remains fixed:
    - Calculate the theoretical speedup ceiling on an infinite number of processors ($N \to \infty$).
    - Calculate the speedup and parallel efficiency ($\text{Speedup} / N \times 100\%$) for $N = 128$, $512$, and $2,048$ processor cores.
 2. **Gustafson's Law (Weak Scaling)**: In practice, researchers increase grid resolution when more processors are available to improve forecast accuracy, keeping total execution time constant:
    - Calculate the Gustafson scaled speedup and parallel efficiency for $N = 128$, $512$, and $2,048$ processor cores.
-3. Contrast the results and explain why supercomputing centers evaluate scalable architectures using Gustafson's weak scaling instead of Amdahl's strong scaling.
+3. Contrast the results and explain why supercomputing centers evaluate scalable architectures using Gustafson's weak scaling rather than Amdahl's strong scaling.
 
 <ModelAnswer>
-**Part 1: Strong scaling under Amdahl's law:**
+**Part 1: Strong scaling under Amdahl's law**
 
 - Asymptotic speedup ceiling:
   $$\text{Speedup}_{\max} = \frac{1}{s} = \frac{1}{0.04} = 25.0\times$$
-  Regardless of how many thousands of cores are added, strong scaling can never exceed a $25\times$ speedup.
+  Strong scaling cannot exceed a $25\times$ speedup on this workload.
 
 - Speedup and efficiency evaluations:
   $$\text{Speedup}(N) = \frac{1}{s + \dfrac{1 - s}{N}} = \frac{1}{0.04 + \dfrac{0.96}{N}}$$
 
-  - **$N = 128$ cores:**
-    $$\text{Speedup}_{128} = \frac{1}{0.04 + \dfrac{0.96}{128}} = \frac{1}{0.04 + 0.0075} = \frac{1}{0.0475} \approx 21.05\times$$
-    $$\text{Efficiency}_{128} = \frac{21.05}{128} \times 100\% \approx 16.45\%$$
+  - $N = 128$ cores: $\text{Speedup}_{128} = \frac{1}{0.04 + 0.0075} = \frac{1}{0.0475} \approx 21.05\times$, $\text{Efficiency}_{128} = \frac{21.05}{128} \times 100\% \approx 16.45\%$.
+  - $N = 512$ cores: $\text{Speedup}_{512} = \frac{1}{0.04 + 0.001875} = \frac{1}{0.041875} \approx 23.88\times$, $\text{Efficiency}_{512} = \frac{23.88}{512} \times 100\% \approx 4.66\%$.
+  - $N = 2,048$ cores: $\text{Speedup}_{2048} = \frac{1}{0.04 + 0.00046875} = \frac{1}{0.04046875} \approx 24.71\times$, $\text{Efficiency}_{2048} = \frac{24.71}{2048} \times 100\% \approx 1.21\%$.
 
-  - **$N = 512$ cores:**
-    $$\text{Speedup}_{512} = \frac{1}{0.04 + \dfrac{0.96}{512}} = \frac{1}{0.04 + 0.001875} = \frac{1}{0.041875} \approx 23.88\times$$
-    $$\text{Efficiency}_{512} = \frac{23.88}{512} \times 100\% \approx 4.66\%$$
+Under strong scaling, efficiency drops to $1.2\%$ at 2,048 cores because the fixed 4% serial workload dominates runtime.
 
-  - **$N = 2,048$ cores:**
-    $$\text{Speedup}_{2048} = \frac{1}{0.04 + \dfrac{0.96}{2048}} = \frac{1}{0.04 + 0.00046875} = \frac{1}{0.04046875} \approx 24.71\times$$
-    $$\text{Efficiency}_{2048} = \frac{24.71}{2048} \times 100\% \approx 1.21\%$$
-
-Under strong scaling, efficiency collapses to $1.2\%$ at 2,048 cores because the fixed 4% serial workload dominates total runtime.
-
----
-
-**Part 2: Weak scaling under Gustafson's law:**
+**Part 2: Weak scaling under Gustafson's law**
 
 Under Gustafson's law, the workload scales with processor count:
 $$\text{Speedup}_{\text{scaled}}(N) = N - s(N - 1) = N - 0.04(N - 1)$$
 
-- **$N = 128$ cores:**
-  $$\text{Speedup}_{128} = 128 - 0.04(127) = 128 - 5.08 = 122.92\times$$
-  $$\text{Efficiency}_{128} = \frac{122.92}{128} \times 100\% \approx 96.03\%$$
+- $N = 128$ cores: $\text{Speedup}_{128} = 128 - 0.04(127) = 122.92\times$, $\text{Efficiency}_{128} = \frac{122.92}{128} \times 100\% \approx 96.03\%$.
+- $N = 512$ cores: $\text{Speedup}_{512} = 512 - 0.04(511) = 491.56\times$, $\text{Efficiency}_{512} = \frac{491.56}{512} \times 100\% \approx 96.01\%$.
+- $N = 2,048$ cores: $\text{Speedup}_{2048} = 2048 - 0.04(2047) = 1,966.12\times$, $\text{Efficiency}_{2048} = \frac{1966.12}{2048} \times 100\% \approx 96.00\%$.
 
-- **$N = 512$ cores:**
-  $$\text{Speedup}_{512} = 512 - 0.04(511) = 512 - 20.44 = 491.56\times$$
-  $$\text{Efficiency}_{512} = \frac{491.56}{512} \times 100\% \approx 96.01\%$$
+**Part 3: Significance for supercomputing**
 
-- **$N = 2,048$ cores:**
-  $$\text{Speedup}_{2048} = 2048 - 0.04(2047) = 2048 - 81.88 = 1,966.12\times$$
-  $$\text{Efficiency}_{2048} = \frac{1966.12}{2048} \times 100\% \approx 96.00\%$$
-
----
-
-**Part 3: Significance for supercomputing:**
-
-Amdahl's law models running a small, fixed-size problem faster. On 2,048 cores, each core receives only a tiny fraction of the problem, so serial bottlenecks overwhelm the run.
-Gustafson's law models solving larger, higher-resolution problems in the same total wall-clock time. In climate modeling or AI training, scientists refine the mesh or expand dataset size as computing clusters grow. Because the parallel workload expands linearly while the sequential setup overhead remains constant, supercomputers achieve over $95\%$ parallel efficiency on tens of thousands of cores.
+Amdahl's law models running a small, fixed-size problem faster, where each core on a 2,048-core machine gets a tiny slice and serial bottlenecks dominate. Gustafson's law models solving larger, higher-resolution problems in the same wall-clock time. When scientists refine a climate mesh or expand training data as clusters grow, the parallel work grows linearly while serial setup stays constant, keeping parallel efficiency above $95\%$.
 </ModelAnswer>
-
----
 
 ### Problem 4: Directory-based cache coherence for large NUMA systems
 
-A symmetric shared-bus snooping protocol cannot scale to a 16-node NUMA multiprocessor (Nodes 0 through 15) because broadcast traffic would saturate the bus. The system instead uses a directory-based cache coherence protocol over a point-to-point mesh network.
+A symmetric shared-bus snooping protocol cannot scale to a 16-node NUMA multiprocessor (Nodes 0 through 15) because broadcast traffic would saturate the bus. The system uses a directory-based cache coherence protocol over a point-to-point mesh network.
 
 Each cache block entry in a node's local directory contains:
 - **State**: `Uncached` (`U`), `Shared` (`S`), or `Exclusive` (`E`).
@@ -460,54 +390,20 @@ Each cache block entry in a node's local directory contains:
 
 Initially, cache block address `0x9000` belongs to **Node 0** (the home node), and its directory state is **`U`** with mask `0x0000`.
 
-Trace the exact directory state transitions, sharing mask updates, and point-to-point network messages for the following sequence of operations:
-1. **Node 1 reads block `0x9000`**.
-2. **Node 4 reads block `0x9000`**.
-3. **Node 7 writes block `0x9000`**.
-4. **Node 2 reads block `0x9000`**.
+Trace the directory state transitions, sharing mask updates, and point-to-point network messages for the following sequence of operations:
+1. Node 1 reads block `0x9000`.
+2. Node 4 reads block `0x9000`.
+3. Node 7 writes block `0x9000`.
+4. Node 2 reads block `0x9000`.
 
 <ModelAnswer>
-**Step 1: Node 1 reads block `0x9000`**
-- Message: Node 1 sends a point-to-point `ReadReq` message to Home Node 0.
-- Home directory lookup: Prior state is `U`, sharers `0x0000`.
-- Home action: Home Node 0 fetches block `0x9000` from its local memory and sends a `DataReply` packet containing the block directly to Node 1.
-- State update: Directory transitions to **`Shared (S)`**; sets bit 1 in sharer mask (`0x0002`).
-- Result: Node 1 caches block in state `S`. Home directory: **`S`**, sharers: **`0x0002`** (Node 1).
+- **Step 1 (Node 1 reads `0x9000`):** Node 1 sends `ReadReq` to Home Node 0. Directory sees `U` (`0x0000`), fetches `0x9000` from local memory, sends `DataReply` to Node 1, and transitions to `S` with mask `0x0002` (Node 1).
+- **Step 2 (Node 4 reads `0x9000`):** Node 4 sends `ReadReq` to Home Node 0. Because state is `S` (`0x0002`), memory is clean; Node 0 sends `DataReply` to Node 4 and sets bit 4 (`0x0002 | 0x0010 = 0x0012`). Directory stays `S` with sharers `0x0012` (Nodes 1, 4).
+- **Step 3 (Node 7 writes `0x9000`):** Node 7 sends `WriteReq` to Home Node 0. Directory inspects sharer mask `0x0012` and sends directed `Invalidate` packets only to Node 1 and Node 4 (avoiding broadcast). Nodes 1 and 4 invalidate and send `InvAck` to Node 7, Home Node 0 sends `DataReply` to Node 7 and updates directory to `E` with owner `0x0080` (Node 7). Node 7 caches the block in state `M`.
+- **Step 4 (Node 2 reads `0x9000`):** Node 2 sends `ReadReq` to Home Node 0. Directory sees `E` owned by Node 7 (memory is stale) and forwards `Fetch` to Node 7. Node 7 downgrades from `M` to `S`, writes back the dirty block to Home Node 0, and sends the updated data to Node 2. Directory transitions to `S` with mask `0x0080 | 0x0004 = 0x0084` (Nodes 7, 2).
 
----
-
-**Step 2: Node 4 reads block `0x9000`**
-- Message: Node 4 sends a `ReadReq` message to Home Node 0.
-- Home directory lookup: State is `S`, sharers `0x0002`.
-- Home action: Because state is `S`, memory copy is clean. Home Node 0 sends `DataReply` to Node 4.
-- State update: Directory stays in **`Shared (S)`**; sets bit 4 in sharer mask (`0x0002 | 0x0010 = 0x0012`).
-- Result: Both Node 1 and Node 4 hold block in state `S`. Home directory: **`S`**, sharers: **`0x0012`** (Nodes 1, 4).
-
----
-
-**Step 3: Node 7 writes block `0x9000`**
-- Message: Node 7 sends a `WriteReq` message to Home Node 0 requesting exclusive ownership.
-- Home directory lookup: State is `S`, sharers `0x0012` (Nodes 1 and 4).
-- Invalidation: Home Node 0 inspects the sharer mask and sends directed **`Invalidate`** messages **only to Node 1 and Node 4** (avoiding network-wide broadcast).
-- Acknowledgment: Node 1 and Node 4 invalidate their local copies and send `InvAck` messages to Node 7.
-- Data supply: Home Node 0 sends `DataReply` (or permission grant) to Node 7.
-- State update: Directory transitions to **`Exclusive (E)`**; clears previous sharers and sets bit 7 (`0x0080`).
-- Result: Node 7 holds block in state `M` (Modified). Home directory: **`E`**, owner: **`0x0080`** (Node 7).
-
----
-
-**Step 4: Node 2 reads block `0x9000`**
-- Message: Node 2 sends a `ReadReq` message to Home Node 0.
-- Home directory lookup: State is `E`, owner is Node 7. The memory copy is stale.
-- Home action: Home Node 0 forwards a `Fetch` message to Node 7.
-- Owner action: Node 7 downgrades its cache state from `M` to `S`, writes back the dirty block to Home Node 0, and sends the updated data directly to Node 2.
-- State update: Home Node 0 updates main memory and sets directory state to **`Shared (S)`** with sharers `{Node 7, Node 2}` (`0x0080 | 0x0004 = 0x0084`).
-- Result: Node 7 and Node 2 both hold block in `S`. Home directory: **`S`**, sharers: **`0x0084`**.
-
-**Traffic advantage**: In Step 3, invalidations required only 2 targeted point-to-point packets instead of 15 broadcast messages across the network.
+In Step 3, invalidations took only 2 targeted packets instead of 15 network-wide broadcasts.
 </ModelAnswer>
-
----
 
 ### Problem 5: False sharing quantitative penalty and cache line alignment
 
@@ -534,7 +430,7 @@ struct alignas(64) PaddedCounter {
 };
 PaddedCounter counters[4];
 ```
-*(In C++, `alignas(64)` forces the compiler to pad `sizeof(PaddedCounter)` to a multiple of 64 bytes, so every element in an array begins on an independent 64-byte cache line. The explicit `padding[56]` illustrates the internal byte layout).*
+In C++, `alignas(64)` forces the compiler to pad `sizeof(PaddedCounter)` to a multiple of 64 bytes, so every element in an array begins on an independent 64-byte cache line; `padding[56]` shows the byte layout explicitly.
 
 With padding, each thread writes exclusively to its private cache line (100% L1 cache hits after initial load).
 
@@ -544,7 +440,7 @@ Calculate:
 3. The speedup delivered by cache line padding and the memory footprint increase.
 
 <ModelAnswer>
-**Part 1: Unpadded design with false sharing:**
+**Part 1: Unpadded design with false sharing**
 
 - Average latency per write operation:
   $$\text{Latency}_{\text{unpadded}} = (1 - p_{\text{miss}}) \times t_{\text{hit}} + p_{\text{miss}} \times t_{\text{miss}} = 0.25 \times 1\text{ cycle} + 0.75 \times 100\text{ cycles} = 0.25 + 75.0 = 75.25\text{ cycles}$$
@@ -552,34 +448,27 @@ Calculate:
 - Total execution time for $1,000,000$ writes:
   $$T_{\text{unpadded}} = 1,000,000 \times 75.25\text{ cycles} \times 1\text{ ns/cycle} = 75,250,000\text{ ns} = 75.25\text{ ms}$$
 
----
+**Part 2: Padded design without false sharing**
 
-**Part 2: Padded design without false sharing:**
-
-- Each thread's counter resides in a completely separate 64-byte cache block. No core issues `Invalidate` signals to any other core during execution.
+- Each thread's counter resides in a separate 64-byte cache block, so no core issues `Invalidate` signals to any other core during execution.
 - Average latency per write operation = 1 cycle (1 ns).
 - Total execution time for $1,000,000$ writes:
   $$T_{\text{padded}} = 1,000,000 \times 1\text{ cycle} \times 1\text{ ns/cycle} = 1,000,000\text{ ns} = 1.00\text{ ms}$$
 
----
-
-**Part 3: Performance speedup and memory trade-off:**
+**Part 3: Performance speedup and memory trade-off**
 
 $$\text{Speedup} = \frac{T_{\text{unpadded}}}{T_{\text{padded}}} = \frac{75.25\text{ ms}}{1.00\text{ ms}} = 75.25\times$$
 
-- Memory footprint comparison:
-  - Unpadded: $4 \times 8\text{ bytes} = 32\text{ bytes}$.
-  - Padded: $4 \times 64\text{ bytes} = 256\text{ bytes}$.
-  - Memory increase: $256 - 32 = 224\text{ bytes}$.
+- Unpadded footprint: $4 \times 8\text{ bytes} = 32\text{ bytes}$.
+- Padded footprint: $4 \times 64\text{ bytes} = 256\text{ bytes}$.
+- Memory increase: $256 - 32 = 224\text{ bytes}$.
 
-By allocating an additional 224 bytes of memory padding, the application eliminates false sharing bus traffic and runs **$75.25\times$ faster**.
+Adding 224 bytes of padding eliminates false-sharing bus traffic and runs **$75.25\times$ faster**.
 </ModelAnswer>
-
----
 
 ### Problem 6: SIMD vectorization speedup and branch divergence penalties
 
-A image filter processes an array of $1,024$ 32-bit floating-point pixels using a conditional threshold formula:
+An image filter processes an array of $1,024$ 32-bit floating-point pixels using a conditional threshold formula:
 
 ```c
 for (int i = 0; i < 1024; i++) {
@@ -603,16 +492,14 @@ Calculate:
 3. The actual SIMD speedup over scalar execution, and the SIMD execution efficiency ($\text{Speedup} / W \times 100\%$).
 
 <ModelAnswer>
-**Part 1: Scalar execution cycles:**
+**Part 1: Scalar execution cycles**
 
 - Total pixels = 1,024.
 - 512 pixels take Path A (4 cycles each) = $512 \times 4 = 2,048$ cycles.
 - 512 pixels take Path B (2 cycles each) = $512 \times 2 = 1,024$ cycles.
 $$\text{Cycles}_{\text{scalar}} = 2048 + 1024 = 3,072\text{ clock cycles}$$
 
----
-
-**Part 2: SIMD execution with branch divergence:**
+**Part 2: SIMD execution with branch divergence**
 
 - Total 16-element vectors = $1,024 / 16 = 64$ vectors.
 - Probability that all 16 elements in a vector are $> 0.5\text{f}$ (treating pixels as [independent](/courses/discrete-mathematics/probability-and-expectation#independence)):
@@ -622,26 +509,22 @@ $$\text{Cycles}_{\text{scalar}} = 2048 + 1024 = 3,072\text{ clock cycles}$$
 - Probability that a vector diverges (contains both types of pixels):
   $$P(\text{divergent}) = 1.0 - 2 \times (0.5)^{16} \approx 0.99997\ (99.997\%)$$
 
-Because divergence occurs in essentially $100\%$ of vectors, the SIMD unit must execute both Path A (4 cycles) with mask $M_1$ and Path B (2 cycles) with inverted mask $\neg M_1$:
+Because divergence occurs in nearly $100\%$ of vectors, the SIMD unit executes both Path A (4 cycles) with mask $M_1$ and Path B (2 cycles) with inverted mask $\neg M_1$:
 $$\text{Cycles per vector} = t_{\text{Path A}} + t_{\text{Path B}} = 4 + 2 = 6\text{ cycles}$$
 
-*(This model evaluates the floating-point arithmetic of the divergent execution paths under mask registers, omitting the single-cycle vector comparison instruction `vcmpps` and vector memory transfers to isolate the branch divergence serialization penalty).*
+(This model isolates the divergent floating-point paths under mask registers, omitting the single-cycle vector comparison `vcmpps` and vector memory transfers.)
 
 Total SIMD execution cycles across all 64 vectors:
 $$\text{Cycles}_{\text{SIMD}} = 64\text{ vectors} \times 6\text{ cycles/vector} = 384\text{ clock cycles}$$
 
----
-
-**Part 3: Speedup and SIMD efficiency:**
+**Part 3: Speedup and SIMD efficiency**
 
 $$\text{Speedup} = \frac{\text{Cycles}_{\text{scalar}}}{\text{Cycles}_{\text{SIMD}}} = \frac{3,072}{384} = 8.00\times$$
 
 $$\text{SIMD Efficiency} = \frac{\text{Speedup}}{W} \times 100\% = \frac{8.00}{16} \times 100\% = 50.0\%$$
 
-Although the vector register processes 16 elements simultaneously ($W = 16$), the speedup is limited to **$8\times$** ($50\%$ efficiency). Branch divergence forces the SIMD execution units to evaluate both conditional code blocks sequentially, cutting effective throughput in half.
+Although the vector register processes 16 elements at once ($W = 16$), speedup drops to **$8\times$** ($50\%$ efficiency) because branch divergence forces the SIMD unit to evaluate both conditional paths sequentially.
 </ModelAnswer>
-
----
 
 ## Practice
 
@@ -654,61 +537,61 @@ Although the vector register processes 16 elements simultaneously ($W = 16$), th
       id: "par-p1",
       prompt: "Under Flynn's taxonomy, which architectural category describes modern SIMD vector extensions and GPU shader cores?",
       options: [
-        { id: "a", text: "SIMD (Single Instruction, Multiple Data): a single instruction stream operates on multiple distinct data elements simultaneously" },
-        { id: "b", text: "MIMD (Multiple Instruction, Multiple Data): multiple program counters executing asynchronous threads" },
-        { id: "c", text: "SISD (Single Instruction, Single Data): classic scalar uniprocessors" },
-        { id: "d", text: "MISD (Multiple Instruction, Single Data): redundant flight voting computers" },
+        { id: "a", text: "MIMD: independent processor cores running separate instruction streams on separate data" },
+        { id: "b", text: "SISD: a single sequential core executing one instruction on one data item per step" },
+        { id: "c", text: "SIMD: one instruction stream applied to multiple data elements at the same time" },
+        { id: "d", text: "MISD: multiple instruction streams operating concurrently on one shared data stream" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: SIMD architectures broadcast a single instruction stream across multiple processing elements to operate concurrently on vectors or arrays of data. Option (b) describes multicore processors. Option (c) describes traditional single-core uniprocessors. Option (d) describes fault-tolerant voting architectures.",
+      correctOptionId: "c",
+      explanation: "Option (c) is correct: SIMD architectures broadcast one instruction stream across many processing lanes working on arrays or vectors concurrently. Option (a) describes multicore CPUs and server clusters. Option (b) describes classic single-core scalar processors. Option (d) describes redundant voting systems and systolic arrays.",
     },
     {
       id: "par-p2",
-      prompt: "According to Amdahl's law, if 20% of an application consists of strictly sequential code that cannot be parallelized, what is the maximum achievable speedup on an infinite number of processor cores?",
+      prompt: "According to Amdahl's law, if 20% of an application is strictly sequential code, what is the maximum achievable speedup on an infinite number of processor cores?",
       options: [
-        { id: "a", text: "5×" },
-        { id: "b", text: "20×" },
+        { id: "a", text: "20×" },
+        { id: "b", text: "5×" },
         { id: "c", text: "80×" },
         { id: "d", text: "Infinite speedup" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: Under Amdahl's law, maximum speedup = 1 / (1 - p) = 1 / s. With a serial fraction s = 0.20 (20%), the ceiling is 1 / 0.20 = 5×. Options (b) and (c) confuse the serial percentage with the speedup factor. Option (d) ignores the sequential bottleneck.",
+      correctOptionId: "b",
+      explanation: "Option (b) is correct: Maximum speedup under Amdahl's law is 1 / (1 - p) = 1 / s; with serial fraction s = 0.20, the ceiling is 1 / 0.20 = 5×. Option (a) takes the serial percentage (20) directly instead of its reciprocal. Option (c) uses the parallel percentage (80) directly as the speedup. Option (d) ignores the fixed 20% serial runtime that never shrinks.",
     },
     {
       id: "par-p3",
-      prompt: "In the 4-state MESI cache coherence protocol, what state does a cache line transition to when a core writes to a line currently held in state Shared (S)?",
+      prompt: "In the 4-state MESI cache coherence protocol, what happens when a core writes to a cache line currently held in state Shared (S)?",
       options: [
-        { id: "a", text: "It broadcasts an Invalidate signal to other caches and transitions to Modified (M)" },
-        { id: "b", text: "It transitions to Exclusive (E) without notifying other cores" },
-        { id: "c", text: "It flushes its entire cache to DRAM and transitions to Invalid (I)" },
-        { id: "d", text: "It stays in Shared (S) and updates memory using write-through" },
+        { id: "a", text: "It transitions silently to Exclusive (E) without notifying other caches on the bus" },
+        { id: "b", text: "It flushes its cache line to DRAM and transitions its own copy to Invalid (I)" },
+        { id: "c", text: "It stays in Shared (S) and forwards the new word to other caches via write-through" },
+        { id: "d", text: "It broadcasts an Invalidate transaction to other caches and moves to Modified (M)" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: When writing to a Shared line, the writing core must broadcast an Invalidate transaction so all other cores discard their copies. The writing core then assumes exclusive ownership and marks the line Modified (M). Option (b) is impossible because other caches hold valid copies. Option (c) is wrong because the core keeps the block to modify it instead of flushing and invalidating its own line. Option (d) is wrong because MESI uses write-back with invalidation, not write-through in Shared state.",
+      correctOptionId: "d",
+      explanation: "Option (d) is correct: Because other caches may hold valid copies of a Shared line, the writing core broadcasts Invalidate so peers mark their copies Invalid, then takes ownership in state Modified (M). Option (a) skips invalidation, which would leave stale copies in other caches. Option (b) describes evicting and invalidating the core's own line rather than writing to it. Option (c) describes a write-update or write-through design rather than write-invalidate MESI.",
     },
     {
       id: "par-p4",
-      prompt: "What is the phenomenon of 'false sharing' in a symmetric multicore system?",
+      prompt: "What causes 'false sharing' in a symmetric multicore system?",
       options: [
-        { id: "a", text: "Two independent threads running on different cores update distinct variables that happen to reside within the same 64-byte cache block, causing continuous cache line invalidations" },
-        { id: "b", text: "Two operating systems attempt to boot on the same physical motherboard simultaneously" },
-        { id: "c", text: "A processor reads from an unmapped virtual address, triggering a spurious page fault" },
-        { id: "d", text: "A thread accesses a register that has been renamed by the out-of-order execution engine" },
+        { id: "a", text: "Two threads on different cores update distinct variables that share the same 64-byte cache line" },
+        { id: "b", text: "Two threads on different cores read the same read-only constant into their private L1 caches" },
+        { id: "c", text: "Two threads acquire the same mutex lock one after another to update a single shared counter" },
+        { id: "d", text: "One thread updates a variable while another thread accesses a renamed register in the same core" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: False sharing occurs because cache coherence operates at cache block granularity (typically 64 bytes). If two threads modify different variables on the same cache line, each write invalidates the other core's cache line, causing heavy bus traffic and performance degradation. Option (b) describes booting two OSes, not cache-line coherence traffic. Option (c) describes a virtual memory protection fault. Option (d) describes normal hardware register renaming inside one core.",
+      explanation: "Option (a) is correct: Coherence tracks whole 64-byte cache lines rather than individual variables, so writes by two cores to separate variables on the same line repeatedly invalidate each other's cache line. Option (b) causes no invalidations because read-only lines stay cleanly in Shared state. Option (c) is true sharing of one variable protected by a lock, not false sharing. Option (d) describes register renaming inside a single core.",
     },
     {
       id: "par-p5",
       prompt: "How does a Non-Uniform Memory Access (NUMA) architecture differ from a Uniform Memory Access (UMA) architecture?",
       options: [
-        { id: "a", text: "Memory access latency varies depending on whether a core accesses memory attached to its local socket or memory attached to a remote socket" },
-        { id: "b", text: "NUMA processors do not use cache memory" },
-        { id: "c", text: "UMA systems connect nodes exclusively over the public Internet" },
-        { id: "d", text: "NUMA machines cannot execute multithreaded software" },
+        { id: "a", text: "NUMA gives every core a private physical address space that other cores cannot address" },
+        { id: "b", text: "UMA allows each socket to reach its local DRAM faster than remote DRAM on other sockets" },
+        { id: "c", text: "NUMA memory latency differs between local socket DRAM and remote socket DRAM over an interconnect" },
+        { id: "d", text: "NUMA disables hardware cache coherence so software must flush shared caches manually" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: In a NUMA architecture, physical DRAM is partitioned across processor sockets. Accessing local memory is faster than accessing remote memory across interconnect links. In UMA, all CPUs share a centralized memory bus with identical access latencies. Option (b) is wrong because NUMA sockets have full L1/L2/L3 caches kept coherent across sockets. Option (c) is wrong because UMA uses an on-board bus or crossbar inside one machine, not the Internet. Option (d) is wrong because NUMA systems are built specifically to run multithreaded workloads across many cores.",
+      correctOptionId: "c",
+      explanation: "Option (c) is correct: In NUMA, physical memory is partitioned across processor sockets under one shared address space, so local socket accesses are faster than remote socket accesses across the interconnect; in UMA, all cores share uniform latency to centralized memory. Option (a) describes a distributed-memory cluster, not shared-memory NUMA. Option (b) reverses UMA and NUMA. Option (d) is wrong because NUMA systems maintain hardware cache coherence (typically via directory protocols).",
     },
   ]}
 />

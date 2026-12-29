@@ -10,13 +10,13 @@ import {
 
 <Epigraph quote="While the first binary search was published in 1946, the first published binary search without bugs did not appear until 1962." by="Jon Bentley" source="Programming Pearls, 1986" />
 
-**Searching** means finding a particular element within a collection. Either the search finds the target (a successful search, returning its position or index) or determines that the target is absent (an unsuccessful search, which conventionally returns `-1`).
+Suppose you need a phone number from an unsorted list of ten thousand contacts: you have no choice but to read from the top until you find the name. Put that same list in alphabetical order, and you can jump straight to the middle and skip half the names on every check. **Searching** means finding a target value in a collection: either the search locates it (a **successful search**, returning its index) or confirms it is missing (an **unsuccessful search**, which usually returns `-1`).
 
-The two primary search algorithms on arrays are linear search and binary search. On large collections, the difference in speed between them is huge.
+The two main search algorithms on arrays are linear search and binary search. On large arrays, the speed gap between them is huge.
 
 ## Linear search: check everything
 
-In a **linear search**, you start at the beginning of the array, compare each element with the desired value, and stop when you find a match or reach the end of the array. Because it inspects elements one by one in sequence, textbooks also call it **sequential search**. The value you want to find is the **key** (often denoted `K` or `item`). When the search succeeds, it returns the index where the key was found; when the search fails, it returns `-1`. The `-1` is a sentinel value: because array indices in zero-indexed languages are always non-negative ($0 \le i \le n - 1$), returning `-1` signals failure without ambiguity while keeping the method's return type as a primitive integer.
+In a **linear search** (also called **sequential search**), you start at index 0, check each element in turn, and stop on a match or at the end of the array. The target value is the **key** (`K` or `item`). If found, the method returns its index; if not, it returns `-1` as a **sentinel value** (a marker outside valid `0..n - 1` array indices, so the return type stays a plain integer).
 
 Here is an example searching for the key 15 in an unsorted array:
 
@@ -49,9 +49,9 @@ Placing `else return -1` inside the loop body is a frequent mistake. That causes
 $$
 C_{\text{avg}}(n) = \frac{1}{n} \sum_{k=1}^n k = \frac{1}{n} \cdot \frac{n(n + 1)}{2} = \frac{n + 1}{2}
 $$
-For large arrays, $\frac{n + 1}{2} \approx \frac{n}{2}$ comparisons, yielding $O(n)$ linear complexity. (The [counting steps lesson](/courses/algorithm-design-and-analysis/counting-steps) also analyses the case where the key may be absent with probability $1 - p$.)
+For large arrays, $\frac{n + 1}{2} \approx \frac{n}{2}$ comparisons, giving $O(n)$ linear complexity. (The [counting steps lesson](/courses/algorithm-design-and-analysis/counting-steps#working-out-the-average-case) includes the "not found" outcome as an $(n + 1)$-th equally likely case, giving $\frac{n}{2} + \frac{n}{n + 1}$.)
 
-Algorithms texts often compare linear search with binary search and hash tables. A [hash table](/courses/data-structures/hash-maps#keys-into-indexes) maps each key directly to a storage bucket so lookups run in expected $O(1)$ time without scanning elements. Linear search requires no extra memory and is simple to implement, but scales linearly with the size of the input.
+Linear search, binary search, and [hash tables](/courses/data-structures/hash-maps#keys-into-indexes) trade off setup cost against lookup speed. A hash table maps each key directly to a slot for $O(1)$ expected lookups without scanning, while linear search needs no extra memory and works on any array.
 
 ## Binary search: throw away half
 
@@ -63,7 +63,7 @@ Consider searching for $K = 70$ in a sorted array of 13 numbers:
 
 <SearchVisualizer algorithm="binary" array={[3, 14, 27, 31, 39, 42, 55, 70, 74, 81, 85, 93, 98]} target={70} />
 
-Textbooks use several pairs of names for the search boundaries: `l` and `r` (left and right), `beg` and `end` (beginning and end), or `low` and `high`. The midpoint is `m` or `mid`. They represent the same three array indexes:
+Textbooks use several pairs of names for the search bounds: `l` and `r` (left and right), `beg` and `end` (beginning and end), or `low` and `high`. The midpoint is `m` or `mid`. They name the same three array indexes:
 
 | Iteration | l | r | m | A[m] | Decision |
 | --- | --- | --- | --- | --- | --- |
@@ -72,23 +72,23 @@ Textbooks use several pairs of names for the search boundaries: `l` and `r` (lef
 | 3 | 7 | 8 | 7 | 70 | found, return 7 |
 
 The midpoint index is $m = \lfloor (l + r)/2 \rfloor$, [rounded down](/courses/discrete-mathematics/functions#two-functions-youll-see-everywhere) using the floor function $\lfloor \cdot \rfloor$:
-- **Iteration 1:** $m = \lfloor (0 + 12)/2 \rfloor = 6$. $A[6] = 55$. Since $70 > 55$, update $l = m + 1 = 7$.
-- **Iteration 2:** $m = \lfloor (7 + 12)/2 \rfloor = \lfloor 9.5 \rfloor = 9$. $A[9] = 81$. Since $70 < 81$, update $r = m - 1 = 8$.
-- **Iteration 3:** $m = \lfloor (7 + 8)/2 \rfloor = \lfloor 7.5 \rfloor = 7$. $A[7] = 70 == 70$, matching the key and returning index 7.
+- Iteration 1: $m = \lfloor (0 + 12)/2 \rfloor = 6$. $A[6] = 55$. Since $70 > 55$, update $l = m + 1 = 7$.
+- Iteration 2: $m = \lfloor (7 + 12)/2 \rfloor = \lfloor 9.5 \rfloor = 9$. $A[9] = 81$. Since $70 < 81$, update $r = m - 1 = 8$.
+- Iteration 3: $m = \lfloor (7 + 8)/2 \rfloor = \lfloor 7.5 \rfloor = 7$. $A[7] = 70 == 70$, matching the key and returning index 7.
 
 A second example searches for 15 in the 7-element array $[3, 10, 15, 20, 35, 40, 60]$ using `beg` and `end`:
 
-- Step 1: `beg = 0`, `end = 6`, `mid = (0 + 6)/2 = 3`. Because $A[3] = 20 > 15$, the target lies to the left; update `end = mid - 1 = 2`.
-- Step 2: `beg = 0`, `end = 2`, `mid = (0 + 2)/2 = 1`. Because $A[1] = 10 < 15$, the target lies to the right; update `beg = mid + 1 = 2`.
-- Step 3: `beg = 2`, `end = 2`, `mid = (2 + 2)/2 = 2`. Because $A[2] = 15 == 15$, the algorithm returns index 2.
+- Step 1: `beg = 0`, `end = 6`, `mid` $= \lfloor (0 + 6)/2 \rfloor = 3$. Since $A[3] = 20 > 15$, update `end = mid - 1 = 2`.
+- Step 2: `beg = 0`, `end = 2`, `mid` $= \lfloor (0 + 2)/2 \rfloor = 1$. Since $A[1] = 10 < 15$, update `beg = mid + 1 = 2`.
+- Step 3: `beg = 2`, `end = 2`, `mid` $= \lfloor (2 + 2)/2 \rfloor = 2$. Since $A[2] = 15 == 15$, return index 2.
 
 A third example searches for 56 in the 9-element array $[10, 12, 24, 29, 39, 40, 51, 56, 69]$:
 
-- Step 1: `beg = 0`, `end = 8`, `mid = (0 + 8)/2 = 4`. Because $A[4] = 39 < 56$, update `beg = mid + 1 = 5`.
-- Step 2: `beg = 5`, `end = 8`, `mid = (5 + 8)/2 = 6`. Because $A[6] = 51 < 56$, update `beg = mid + 1 = 7`.
-- Step 3: `beg = 7`, `end = 8`, `mid = (7 + 8)/2 = 7`. Here $A[7] = 56 == 56$, returning index 7.
+- Step 1: `beg = 0`, `end = 8`, `mid` $= \lfloor (0 + 8)/2 \rfloor = 4$. Since $A[4] = 39 < 56$, update `beg = mid + 1 = 5`.
+- Step 2: `beg = 5`, `end = 8`, `mid` $= \lfloor (5 + 8)/2 \rfloor = 6$. Since $A[6] = 51 < 56$, update `beg = mid + 1 = 7`.
+- Step 3: `beg = 7`, `end = 8`, `mid` $= \lfloor (7 + 8)/2 \rfloor = 7$. Here $A[7] = 56 == 56$, returning index 7.
 
-Some course notes describe this result as found at the seventh location. Index 7, though, is the eighth element of the array. Distinguish zero-based indexes from one-based positions, as exam questions frequently test that distinction.
+Index 7 is the eighth element of the array, not the seventh. Keep zero-based indexes separate from one-based positions, as exam questions test that often.
 
 In the interactive visualizer above, try entering a target that does not appear in the array, such as `30`. Watch `low` and `high` converge until `low` exceeds `high` (`low > high`). At that point, binary search determines that the target is absent without inspecting most of the array.
 
@@ -106,7 +106,7 @@ For an array of one million items, binary search requires at most 20 comparisons
 | 1,000,000 | 1,000,000 | 20 |
 | 1,000,000,000 | 1,000,000,000 | 30 |
 
-An array of one billion elements takes at most thirty comparisons. The best case is $O(1)$ when the initial midpoint matches the target. The average and worst cases are $O(\log n)$, halving the search window until one element remains.
+The best case is $O(1)$ when the first midpoint matches the target. The average and worst cases are $O(\log n)$, halving the window until one element matches or the window becomes empty.
 
 Binary search in pseudocode:
 
@@ -123,12 +123,9 @@ while l ≤ r do
 return −1
 ```
 
-Comparing the tradeoffs:
+Each comparison drops half the candidates and tells you which half to keep, making it far faster than linear search on large arrays. The trade-off is that the array must already be sorted, and boundary indices must stay exact. Binary search only works on sorted data (typically ascending numerical or dictionary order); if the array is unsorted, sorting it first takes $O(n \log n)$ time, which pays off only when you search the same array many times.
 
-- **Advantages:** Each comparison eliminates half of the remaining candidates, and the comparison reveals whether the target lies before or after the midpoint. On large collections, it runs far faster than linear search.
-- **Disadvantages:** It requires data to be sorted in advance, and boundary conditions must be handled carefully. While binary search can be formulated recursively, the iterative version above uses a simple loop with $O(1)$ auxiliary memory.
-
-A recursive implementation mirrors the divide-and-conquer logic directly:
+While binary search can be written with [recursion](/courses/discrete-mathematics/induction#recursion-is-induction), the iterative loop above uses $O(1)$ [auxiliary memory](/courses/algorithm-design-and-analysis/counting-steps#space-is-a-cost-too). A recursive version matches the divide-and-conquer split directly:
 
 ```java
 static int binarySearchRecursive(int[] a, int x, int low, int high) {
@@ -140,11 +137,7 @@ static int binarySearchRecursive(int[] a, int x, int low, int high) {
 }
 ```
 
-Each recursive call places a new frame on the call stack. Because the recursion depth reaches at most $\lfloor \log_2 n \rfloor + 1$ levels, recursive binary search consumes $O(\log n)$ auxiliary stack memory, whereas the iterative loop consumes only $O(1)$ auxiliary memory.
-
-<Callout tone="orange" label="The sorting requirement">
-Binary search only works on sorted data, in ascending numerical or alphabetical order. If the array is unsorted, you must sort it first in $O(n \log n)$ time. That upfront sorting cost pays off only when you intend to search the same data repeatedly. For a single search on an unsorted array, linear search is faster.
-</Callout>
+Each recursive call pushes a frame onto the [call stack](/courses/data-structures/stacks#the-call-stack). Because recursion depth reaches at most $\lfloor \log_2 n \rfloor + 1$ levels, recursive binary search uses $O(\log n)$ auxiliary stack memory, while the loop version uses $O(1)$.
 
 ## Java implementation
 
@@ -164,20 +157,20 @@ static int binarySearch(int[] a, int x) {
 Notice the condition `else if (a[mid] < x)`: here the array element is on the left. In pseudocode, it is often written as `K < A[m]` with the key on the left. `a[mid] < x` is mathematically equivalent to $x > a[mid]$, meaning the key is strictly larger than the middle element, so the search must advance into the right half (`low = mid + 1`). Reversing the `<` or `>` operator by mistake is a frequent student error.
 
 <Callout tone="orange" label="Common mistake: binary search on unsorted data">
-Running binary search on an unsorted array does not produce a runtime crash. Instead, it quietly returns incorrect answers. For example, if you search for 9 in $[4, 9, 1, 7, 3]$, the middle element is 1. Because $9 > 1$, the search discards the left half, which is where 9 was located. The method returns `-1` even though 9 is in the array. When data might not be sorted, sort it first or use linear search.
+Running binary search on an unsorted array does not throw an error. It returns wrong answers without warning. Search for 9 in $[4, 9, 1, 7, 3]$: the middle item is 1, and since $9 > 1$, the search drops the left half where 9 sits and returns `-1`. Sort first, or use linear search if you only search once.
 </Callout>
 
 <BinarySearchUnsortedVisualizer />
 
-Binary search is straightforward to describe, but implementations easily harbor boundary mistakes. Verify these three details:
+Binary search is easy to describe, yet three index details trip people up:
 
-1. **Use `low <= high`.** If you write `low < high`, the loop terminates when a single candidate element remains, missing targets located at the boundaries.
-2. **`low = mid + 1` and `high = mid - 1`.** Because `a[mid]` did not match the target, you must exclude it from the next window. Writing `low = mid` can trap the loop in an infinite cycle when two elements remain.
-3. **Use `low + (high - low) / 2` instead of `(low + high) / 2`.** Mathematically, $\text{low} + (\text{high} - \text{low})/2 = (\text{low} + \text{high})/2$. When searching large arrays with hundreds of millions of elements, `low + high` can exceed the 32-bit signed integer limit ($2^{31} - 1 = 2{,}147{,}483{,}647$) and [overflow](/courses/logic-design/binary-arithmetic#subtraction-is-addition) into negative numbers. Dividing that negative sum by 2 yields a negative index, triggering an `ArrayIndexOutOfBoundsException` when indexing into `a[mid]`. Because $\text{high} \ge \text{low} \ge 0$, the difference $\text{high} - \text{low}$ is always non-negative and strictly smaller than $\text{high}$, completely preventing overflow. Alternatively, the bit-level unsigned right shift `(low + high) >>> 1` also avoids overflow by treating the sum as unsigned. This arithmetic overflow bug remained in Java's `Arrays.binarySearch` for nine years before its discovery in 2006.
+1. **Use `low <= high`.** Writing `low < high` stops when one element is left, missing targets at the boundaries.
+2. **`low = mid + 1` and `high = mid - 1`.** Since `a[mid]` already failed, drop it from the next window. Writing `low = mid` loops forever when two elements remain.
+3. **Use `low + (high - low) / 2` instead of `(low + high) / 2`.** Mathematically they are equal, yet on arrays with over a billion items, `low + high` can pass the 32-bit signed `int` limit ($2^{31} - 1 = 2{,}147{,}483{,}647$) and [overflow](/courses/logic-design/binary-arithmetic#arithmetic-overflow-in-signed-numbers) into negative numbers. Dividing that negative sum by 2 gives a negative index, which throws an `ArrayIndexOutOfBoundsException` on `a[mid]`. Because $\text{high} \ge \text{low} \ge 0$, $\text{high} - \text{low}$ is non-negative and at most $\text{high}$, avoiding overflow. The unsigned right shift `(low + high) >>> 1` also avoids overflow. This bug stayed in Java's `Arrays.binarySearch` for nine years until 2006.
 
 <BinarySearchBoundaryVisualizer />
 
-To test your implementation, populate an array with even numbers using `array[i] = i * 2`, which is sorted by construction. Searching for `8` returns index `4`, while searching for `7` returns `-1`. Note that lab exercises often print `"Found at location: " + (result + 1)` (where `result` is the returned index), reporting a one-based position (5) rather than the zero-based array index (4):
+To test your code, fill an array with even numbers using `array[i] = i * 2` (sorted by construction). Searching for `8` returns index `4`, and searching for `7` returns `-1`. Drivers often print `"Found at location: " + (result + 1)` to report a one-based position (5) for zero-based index 4:
 
 ```java
 public static void main(String[] args) {
@@ -199,23 +192,23 @@ public static void main(String[] args) {
 ```
 
 <Callout tone="orange" label="Off-by-one error in linear search loops">
-Lab code sometimes defines linear search with the loop header `for (int i = 0; i < array.length - 1; i++)`. That loop stops one iteration early and never inspects the final element. Searching for a value present only in the last slot erroneously returns `-1`. The condition must be `i < array.length`.
+Beginner implementations sometimes write linear search with `for (int i = 0; i < array.length - 1; i++)`. That stops one slot early and skips the last element, returning `-1` when the target sits in the final slot. Use `i < array.length`.
 </Callout>
 
 ## Where this shows up today
 
 <ApplicationsGrid>
   <PracticalApplication title="Database indexes" tool="B-TREES">
-    An index on a database column keeps entries in sorted order so lookups avoid scanning every row. A B-tree generalizes binary search to multi-way branching nodes optimized for disk storage.
+    An index on a database column keeps entries in sorted order so lookups avoid scanning every row. A B-tree generalizes binary search to multi-way branching nodes built for disk storage.
   </PracticalApplication>
   <PracticalApplication title="git bisect" tool="DEBUGGING">
-    When a regression appears within a history of 1,000 commits, `git bisect` checks out the middle commit. You mark that commit as working or broken, and Git halves the commit range, identifying the faulty commit in approximately 10 tests.
+    When a bug appears somewhere in 1,000 commits, `git bisect` checks out the middle commit. You mark it good or bad, and Git halves the range, finding the bad commit in about 10 checks.
   </PracticalApplication>
   <PracticalApplication title="Java standard library" tool="JDK">
-    `Arrays.binarySearch` and `Collections.binarySearch` provide standard library implementations, while `TreeMap` lookups perform binary search decisions over balanced search trees.
+    `Arrays.binarySearch` and `Collections.binarySearch` ship in the standard library, while `TreeMap` runs binary-search steps over [balanced search trees](/courses/advanced-algorithms/balanced-search-trees).
   </PracticalApplication>
   <PracticalApplication title="Binary search on the answer" tool="INTERVIEWS">
-    When searching for an optimal threshold where all values on one side satisfy a monotonic condition, you can binary search over the numerical solution space instead of testing every value sequentially.
+    When looking for the smallest threshold where a condition switches from false to true and stays true (a monotonic condition), you can binary search the answer space instead of testing every value.
   </PracticalApplication>
 </ApplicationsGrid>
 
@@ -223,7 +216,7 @@ Lab code sometimes defines linear search with the loop header `for (int i = 0; i
   problems={[
     { id: 704, title: "Binary Search", slug: "binary-search", why: "The algorithm exactly as written above. Get it right first try, with all three details." },
     { id: 374, title: "Guess Number Higher or Lower", slug: "guess-number-higher-or-lower", why: "Binary search when the 'array' is just the numbers 1 to n and an oracle tells you which way to go." },
-    { id: 278, title: "First Bad Version", slug: "first-bad-version", why: "git bisect as a LeetCode problem. You need the first bad version, not just any bad one. Watch for overflow too." },
+    { id: 278, title: "First Bad Version", slug: "first-bad-version", why: "git bisect as a LeetCode problem. Find the first bad version when all versions after it are bad. Watch for overflow too." },
     { id: 69, title: "Sqrt(x)", slug: "sqrtx", why: "Binary search on the answer: the biggest m with m × m ≤ x. Use long to avoid overflow." },
   ]}
 />
@@ -232,10 +225,10 @@ Lab code sometimes defines linear search with the loop header `for (int i = 0; i
 
 ### Part 1: Midterm and written exam questions
 
-**1.** *(Lab trace: sorted even numbers and 0-based vs 1-based index)* In a university programming lab, a student generates a sorted array of 10 even numbers using `array[i] = i * 2`, producing `[0, 2, 4, 6, 8, 10, 12, 14, 16, 18]`.
-1. Trace `binarySearch(array, 8)` step by step. State the initial `low`, `high`, computed `mid = (low + high) / 2`, `array[mid]`, decision, and return value. Why does this lookup finish in a single comparison?
-2. The lab driver prints `"Found at location: " + (x + 1)`. Explain the difference between zero-based array indexing and one-based ordinal positions, and explain why exam questions test this distinction.
-3. Trace an unsuccessful search on the same array for target $K = 7$. Record `low`, `high`, `mid`, `array[mid]`, and the boundary update for every iteration until the loop terminates. How many total comparisons are made before returning `-1`?
+**1.** *(Trace: sorted even numbers and 0-based vs 1-based index)* A program builds a sorted array of 10 even numbers using `array[i] = i * 2`, giving `[0, 2, 4, 6, 8, 10, 12, 14, 16, 18]`.
+1. Trace `binarySearch(array, 8)` step by step. State the initial `low`, `high`, computed `mid = ⌊(low + high) / 2⌋`, `array[mid]`, decision, and return value. Why does this lookup finish in a single comparison?
+2. A driver prints `"Found at location: " + (x + 1)`. Explain the difference between zero-based array indexing and one-based ordinal positions.
+3. Trace an unsuccessful search on the same array for target $K = 7$. Record `low`, `high`, `mid`, `array[mid]`, and the boundary update for every iteration until the loop stops. How many comparisons happen before returning `-1`?
 
 <ModelAnswer>
 The array has $n = 10$ elements with indices $0$ to $9$:
@@ -243,159 +236,81 @@ $$
 \langle 0, 2, 4, 6, 8, 10, 12, 14, 16, 18 \rangle
 $$
 
-**(a) Successful search for $K = 8$:**
-- **Iteration 1:** `low = 0`, `high = 9`.
-  - Midpoint: $\text{mid} = \lfloor (0 + 9)/2 \rfloor = 4$.
-  - Compare $K = 8$ with $\text{array}[4] = 8$.
-  - Because $8 == 8$, the search matches immediately and returns index **4**.
-- **Efficiency:** The search terminates on the very first comparison because target 8 happened to sit precisely at the initial midpoint of the array, hitting the $O(1)$ best-case scenario.
+(a) Successful search for $K = 8$:
+- Iteration 1: `low = 0`, `high = 9`, $\text{mid} = \lfloor (0 + 9)/2 \rfloor = 4$, $\text{array}[4] = 8$.
+- Since $8 == 8$, it matches right away and returns index **4** in 1 comparison ($O(1)$ best case because 8 sits at the initial midpoint).
 
-**(b) Zero-based index vs one-based position:**
-- **Array index (0-based):** In Java and C, indexing represents memory offsets from the base pointer. Index `4` denotes an offset of 4 integer units from `array[0]`.
-- **Ordinal position (1-based):** Natural human counting begins at 1. The element at index 4 is the **5th element** in the sequence ($0, 2, 4, 6, \mathbf{8}$).
-- The lab code prints `"Found at location: " + (x + 1) = "Found at location: 5"`. Exam problems frequently specify whether to give the array index or the 1-based location. Giving 4 when 5 is asked (or vice versa) is a common student trap.
+(b) Zero-based index vs one-based position:
+- Array index (0-based): in Java and C, index `4` is an offset of 4 slots from `array[0]`.
+- Ordinal position (1-based): human counting starts at 1, so index 4 is the **5th element** ($0, 2, 4, 6, \mathbf{8}$).
+- Printing `"Found at location: " + (x + 1)` displays `"Found at location: 5"`, so read prompts carefully to see whether they ask for index `4` or position `5`.
 
-**(c) Unsuccessful search for $K = 7$:**
-- **Iteration 1:** `low = 0`, `high = 9`.
-  - $\text{mid} = \lfloor (0 + 9)/2 \rfloor = 4$. Element: $\text{array}[4] = 8$.
-  - Comparison: $7 < 8 \implies$ target lies in left half. Update `high = mid - 1 = 3`.
-- **Iteration 2:** `low = 0`, `high = 3`.
-  - $\text{mid} = \lfloor (0 + 3)/2 \rfloor = 1$. Element: $\text{array}[1] = 2$.
-  - Comparison: $7 > 2 \implies$ target lies in right half. Update `low = mid + 1 = 2`.
-- **Iteration 3:** `low = 2`, `high = 3`.
-  - $\text{mid} = \lfloor (2 + 3)/2 \rfloor = 2$. Element: $\text{array}[2] = 4$.
-  - Comparison: $7 > 4 \implies$ target lies in right half. Update `low = mid + 1 = 3`.
-- **Iteration 4:** `low = 3`, `high = 3`.
-  - $\text{mid} = \lfloor (3 + 3)/2 \rfloor = 3$. Element: $\text{array}[3] = 6$.
-  - Comparison: $7 > 6 \implies$ target lies in right half. Update `low = mid + 1 = 4`.
-- **Termination:**
-  - `low = 4`, `high = 3`.
-  - The condition `low <= high` evaluates to $4 \le 3$, which is **false**.
-  - The loop halts and returns **`-1`**.
-- **Summary:** The algorithm executes **4 key comparisons** before determining that 7 is absent.
+(c) Unsuccessful search for $K = 7$:
+- Iteration 1: `low = 0`, `high = 9`, $\text{mid} = \lfloor (0 + 9)/2 \rfloor = 4$, $\text{array}[4] = 8$. Since $7 < 8$, set `high = mid - 1 = 3`.
+- Iteration 2: `low = 0`, `high = 3`, $\text{mid} = \lfloor (0 + 3)/2 \rfloor = 1$, $\text{array}[1] = 2$. Since $7 > 2$, set `low = mid + 1 = 2`.
+- Iteration 3: `low = 2`, `high = 3`, $\text{mid} = \lfloor (2 + 3)/2 \rfloor = 2$, $\text{array}[2] = 4$. Since $7 > 4$, set `low = mid + 1 = 3`.
+- Iteration 4: `low = 3`, `high = 3`, $\text{mid} = \lfloor (3 + 3)/2 \rfloor = 3$, $\text{array}[3] = 6$. Since $7 > 6$, set `low = mid + 1 = 4`.
+- Termination: `low = 4 > high = 3`, so `low <= high` is false and it returns **`-1`** after **4 comparisons**.
 </ModelAnswer>
 
 **2.** *(Binary search on unsorted arrays and logarithmic comparison bounds)*
-1. A programmer passes the unsorted array `[4, 9, 1, 7, 3, 8]` to `binarySearch` looking for key $K = 9$. Trace the execution step by step. Explain what value is returned and why binary search fails to find 9 even though 9 is present.
-2. For a sorted array of $n = 1{,}024$ elements, calculate the exact maximum number of key comparisons for both successful and unsuccessful binary searches. Compare this with linear search.
+1. A programmer passes the unsorted array `[4, 9, 1, 7, 3, 8]` to `binarySearch` looking for key $K = 9$. Trace the run step by step, state the return value, and explain why it misses 9.
+2. For a sorted array of $n = 1{,}024$ elements, calculate the maximum number of key comparisons for successful and unsuccessful binary searches, and compare with linear search.
 
 <ModelAnswer>
-**(a) Trace on unsorted array $\langle 4, 9, 1, 7, 3, 8 \rangle$ ($n = 6$):**
-- **Iteration 1:** `low = 0`, `high = 5`.
-  - $\text{mid} = \lfloor (0 + 5)/2 \rfloor = 2$. Element: $\text{array}[2] = 1$.
-  - The code compares target $K = 9$ with 1: $9 > 1$.
-  - Based on the assumption of sorted data, the algorithm concludes that all values at indices $\le 2$ are $\le 1$. It discards the left subarray ($0 \dots 2$) and updates `low = mid + 1 = 3`.
-  - **The fatal error:** Target 9 was located at index 1. By discarding the left subarray, the algorithm discarded the very element it was seeking.
-- **Iteration 2:** `low = 3`, `high = 5`.
-  - $\text{mid} = \lfloor (3 + 5)/2 \rfloor = 4$. Element: $\text{array}[4] = 3$.
-  - Comparison: $9 > 3 \implies$ update `low = mid + 1 = 5`.
-- **Iteration 3:** `low = 5`, `high = 5`.
-  - $\text{mid} = 5$. Element: $\text{array}[5] = 8$.
-  - Comparison: $9 > 8 \implies$ update `low = mid + 1 = 6`.
-- **Termination:**
-  - `low = 6 > high = 5`. Loop terminates and returns **`-1`** ("Not Found").
-- **Takeaway:** Binary search on unsorted data does not throw an error or crash; it silently produces incorrect answers. Data must be guaranteed sorted before binary search is invoked.
+(a) Trace on unsorted $\langle 4, 9, 1, 7, 3, 8 \rangle$ ($n = 6$):
+- Iteration 1: `low = 0`, `high = 5`, $\text{mid} = \lfloor (0 + 5)/2 \rfloor = 2$, $\text{array}[2] = 1$. Since $9 > 1$, the search assumes all items at indices $\le 2$ are $\le 1$, discards indices $0..2$, and sets `low = 3`, throwing away index 1 where 9 sits.
+- Iteration 2: `low = 3`, `high = 5`, $\text{mid} = 4$, $\text{array}[4] = 3$. Since $9 > 3$, set `low = 5`.
+- Iteration 3: `low = 5`, `high = 5`, $\text{mid} = 5$, $\text{array}[5] = 8$. Since $9 > 8$, set `low = 6`.
+- Termination: `low = 6 > high = 5`, returning **`-1`**. Unsorted input produces wrong answers without any error, so sort data before calling binary search.
 
-**(b) Maximum key comparisons for $n = 1{,}024$:**
-- In binary search, each comparison halves the search window: $n \to n/2 \to n/4 \dots$
-- The maximum number of comparisons for an array of size $n$ in the worst case is:
+(b) Maximum comparisons for $n = 1{,}024$:
+- Worst-case comparisons:
   $$
   C_{\text{worst}}(n) = \lfloor \log_2 n \rfloor + 1
   $$
-- For $n = 1{,}024 = 2^{10}$:
-  $$
-  \lfloor \log_2(1{,}024) \rfloor + 1 = 10 + 1 = \mathbf{11\text{ comparisons}}
-  $$
-- Both the deepest successful search (finding a leaf node in the binary decision tree) and an unsuccessful search (reaching an empty window) require at most **11 comparisons**.
-- **Comparison with linear search:** Linear search in the worst case inspects all $n = \mathbf{1{,}024\text{ elements}}$. Binary search reduces the worst-case comparison count by a factor of nearly $100\times$ on an array of this size ($11$ vs $1{,}024$).
+- For $n = 1{,}024 = 2^{10}$, $\lfloor \log_2(1{,}024) \rfloor + 1 = 10 + 1 = \mathbf{11\text{ comparisons}}$ for both the deepest successful search and an unsuccessful search, compared to $1{,}024$ comparisons for linear search.
 </ModelAnswer>
 
 **3.** *(The 32-bit integer overflow bug and loop termination invariants)*
-1. In Java, binary search implementations frequently compute the midpoint as `int mid = (low + high) / 2;`. Explain why this line contains a critical arithmetic overflow bug on large arrays. Given an array of length $2 \times 10^9$ with `low = 1_000_000_000` and `high = 1_500_000_000`, calculate the exact value computed and the resulting runtime behavior. State two ways to fix it.
-2. What happens if the loop header is written as `while (low < high)` instead of `while (low <= high)`? Construct a 2-element example demonstrating how `while (low < high)` fails.
+1. Binary search implementations sometimes compute the midpoint as `int mid = (low + high) / 2;`. Explain why this overflows on large arrays. Given `low = 1_000_000_000` and `high = 1_500_000_000`, calculate the exact result and runtime error, and state two fixes.
+2. What happens if the loop header is `while (low < high)` instead of `while (low <= high)`? Show a 2-element example where it fails.
 
 <ModelAnswer>
-**(a) 32-bit signed integer overflow in `(low + high) / 2`:**
-- In Java, primitive `int` is a 32-bit signed two's-complement integer with maximum value:
+(a) 32-bit signed integer overflow in `(low + high) / 2`:
+- A Java `int` is a 32-bit signed [two's-complement](/courses/logic-design/binary-arithmetic#3-signed-twos-complement) integer with max value $2^{31} - 1 = 2{,}147{,}483{,}647$.
+- For `low = 1_000_000_000` and `high = 1_500_000_000`, `low + high = 2_500_000_000 > 2^{31} - 1`, wrapping around:
   $$
-  \text{Integer.MAX\_VALUE} = 2^{31} - 1 = 2{,}147{,}483{,}647
+  2{,}500{,}000{,}000 - 2^{32} = -1{,}794{,}967{,}296
   $$
-- When searching a massive array with `low = 1_000_000_000` and `high = 1_500_000_000`:
-  $$
-  \text{low} + \text{high} = 2{,}500{,}000{,}000
-  $$
-- Because $2{,}500{,}000{,}000 > 2^{31} - 1$, 32-bit addition overflows and wraps around:
-  $$
-  2{,}500{,}000{,}000 - 2^{32} = 2{,}500{,}000{,}000 - 4{,}294{,}967{,}296 = -1{,}794{,}967{,}296
-  $$
-- Dividing by 2 yields:
-  $$
-  \text{mid} = \frac{-1{,}794{,}967{,}296}{2} = -897{,}483{,}648
-  $$
-- When the code executes `array[mid]`, the negative index immediately throws an `ArrayIndexOutOfBoundsException`.
-- **The two fixes:**
-  1. Subtraction-based midpoint: `int mid = low + (high - low) / 2;` (since `high - low` cannot overflow).
-  2. Unsigned right shift: `int mid = (low + high) >>> 1;` (the logical right shift treats the sign bit as a value bit, yielding the correct positive integer up to $2^{31} - 1$).
+- Dividing by 2 gives $\text{mid} = -897{,}483{,}648$, so `array[mid]` throws `ArrayIndexOutOfBoundsException`.
+- Two fixes: `int mid = low + (high - low) / 2;` (since `high - low` is at most `high`) or `int mid = (low + high) >>> 1;` (unsigned right shift).
 
-**(b) Loop condition: `low <= high` vs `low < high`:**
-- Consider the 2-element sorted array `array = [10, 20]` searching for target $K = 20$.
-- **Initial state:** `low = 0`, `high = 1`.
-- **Iteration 1:**
-  - $0 < 1$ is true.
-  - $\text{mid} = \lfloor (0 + 1)/2 \rfloor = 0$. $\text{array}[0] = 10$.
-  - $20 > 10 \implies$ update `low = mid + 1 = 1`.
-- **Iteration 2 check:**
-  - The loop checks `low < high`: $1 < 1$ evaluates to **false**.
-  - The loop terminates prematurely without ever inspecting `array[1]`.
-  - The method returns **`-1`**, failing to find $20$ despite its presence in the array.
-- **Rule:** The loop condition must be `while (low <= high)` so that when the search space narrows to a single element (`low == high`), that final element is checked.
+(b) Loop condition `low <= high` vs `low < high`:
+- On `array = [10, 20]` searching for `20`: `low = 0`, `high = 1`, `mid = 0` (`10 < 20`), so `low` becomes `1`.
+- Next check `low < high` (`1 < 1`) is false, so the loop exits without checking `array[1]` and returns `-1`. Use `while (low <= high)` so a 1-element window is still checked.
 </ModelAnswer>
 
-**4.** *(Lab loop boundary bug and sorting breakeven analysis)*
-1. In Lab 7, a linear search routine is written with the loop header `for (int i = 0; i < array.length - 1; i++)`. Identify the bug, construct an input where it fails, and provide the correct loop header.
-2. A server needs to process $k$ search queries against an unsorted array of $n = 1{,}024$ numbers.
-   - **Approach A:** Run $k$ sequential linear searches. Each query costs on average $n/2$ comparisons.
-   - **Approach B:** Sort the array once using Merge Sort ($n \log_2 n$ comparisons), and then answer each query using Binary Search ($\log_2 n$ comparisons each).
-   Calculate the minimum number of queries $k$ for which sorting upfront is strictly faster than repeated linear scans.
+**4.** *(Loop boundary bug and sorting breakeven analysis)*
+1. A linear search routine uses `for (int i = 0; i < array.length - 1; i++)`. Identify the bug, give a failing input, and write the fix.
+2. A server handles $k$ search queries on an unsorted array of $n = 1{,}024$ numbers:
+   - Approach A: $k$ linear searches, averaging $n/2$ comparisons each.
+   - Approach B: sort once with Merge Sort ($n \log_2 n$ comparisons), then run $k$ binary searches ($\log_2 n$ comparisons each).
+   Find the minimum integer $k$ where Approach B uses fewer comparisons than Approach A.
 
 <ModelAnswer>
-**(a) Lab 7 linear search bug:**
-- **The bug:** The condition `i < array.length - 1` stops iteration when `i` reaches `array.length - 2`. It never inspects index `array.length - 1` (the last slot in the array).
-- **Failing test case:**
-  - Let `array = [10, 25, 40, 55]` ($n = 4$) and search target $x = 55$.
-  - The loop inspects $i = 0$ (10), $i = 1$ (25), and $i = 2$ (40).
-  - For $i = 3$, $3 < 4 - 1$ ($3 < 3$) is false, so the loop exits and returns `-1`.
-  - The method reports `-1` ("Not Found") even though 55 is at index 3.
-- **The fix:** Write `for (int i = 0; i < array.length; i++)`.
+(a) Linear search loop bug:
+- `i < array.length - 1` stops at `array.length - 2` and skips the last element (`array[array.length - 1]`).
+- On `array = [10, 25, 40, 55]` with target `55`, the loop checks indices 0, 1, 2 and exits, returning `-1`.
+- Fix: `for (int i = 0; i < array.length; i++)`.
 
-**(b) Breakeven calculation:**
-- **Total comparisons for Approach A:**
-  $$
-  C_A(k) = k \cdot \frac{n}{2}
-  $$
-- **Total comparisons for Approach B:**
-  $$
-  C_B(k) = n \log_2 n + k \cdot \log_2 n
-  $$
-- Setting $C_A(k) > C_B(k)$:
-  $$
-  k \cdot \frac{n}{2} > n \log_2 n + k \cdot \log_2 n
-  $$
+(b) Breakeven calculation:
+- Approach A: $C_A(k) = k \cdot \frac{n}{2}$. Approach B: $C_B(k) = n \log_2 n + k \cdot \log_2 n$.
+- Setting $C_A(k) > C_B(k)$ gives:
   $$
   k \left(\frac{n}{2} - \log_2 n\right) > n \log_2 n \implies k > \frac{n \log_2 n}{\frac{n}{2} - \log_2 n}
   $$
-- Substituting $n = 1{,}024$ ($\log_2 1{,}024 = 10$):
-  $$
-  n \log_2 n = 1{,}024 \times 10 = 10{,}240
-  $$
-  $$
-  \frac{n}{2} - \log_2 n = 512 - 10 = 502
-  $$
-  $$
-  k > \frac{10{,}240}{502} \approx 20.398
-  $$
-- Since $k$ must be an integer, **$k \ge 21$**.
-- If the server handles 20 or fewer searches, direct linear scanning is faster. Once the server handles **21 or more queries**, the one-time investment of sorting the array yields a net performance win.
+- With $n = 1{,}024$ ($\log_2 1{,}024 = 10$): $k > \frac{10{,}240}{512 - 10} = \frac{10{,}240}{502} \approx 20.398$, so **$k \ge 21$ queries**.
 </ModelAnswer>
 
 ### Part 2: Exam multiple-choice questions
@@ -409,37 +324,37 @@ $$
       id: "q1",
       prompt: "What is the maximum number of key comparisons required by binary search in the worst case on a sorted array of n = 64 elements?",
       options: [
-        { id: "a", text: "7 comparisons" },
-        { id: "b", text: "6 comparisons" },
+        { id: "a", text: "6 comparisons" },
+        { id: "b", text: "7 comparisons" },
         { id: "c", text: "32 comparisons" },
         { id: "d", text: "64 comparisons" },
       ],
-      correctOptionId: "a",
-      explanation: "Each binary search comparison halves the remaining search window. For n = 64, successive candidate window sizes are 64 → 31 → 15 → 7 → 3 → 1 → 0, which requires at most ⌊log₂ 64⌋ + 1 = 6 + 1 = 7 comparisons. Option B (6) is log₂ 64, which counts the number of halving divisions but omits the final comparison on the 1-element window. Option C (32) is the average case for linear search (n/2). Option D (64) is the worst case for linear search.",
+      correctOptionId: "b",
+      explanation: "Each comparison cuts the window roughly in half; following the larger half gives sizes 64 → 32 → 16 → 8 → 4 → 2 → 1 → 0, taking ⌊log₂ 64⌋ + 1 = 6 + 1 = 7 comparisons. Option A (6) forgets the final comparison on the 1-element window. Option C (32) is linear search's average case. Option D (64) is linear search's worst case.",
     },
     {
       id: "q2",
       prompt: "You execute binary search for target K = 15 on the sorted array [3, 10, 15, 20, 35, 40, 60]. What are the values of low, high, and mid during the second iteration?",
       options: [
-        { id: "a", text: "low = 0, high = 2, mid = 1" },
-        { id: "b", text: "low = 4, high = 6, mid = 5" },
-        { id: "c", text: "low = 0, high = 3, mid = 1" },
+        { id: "a", text: "low = 4, high = 6, mid = 5" },
+        { id: "b", text: "low = 0, high = 3, mid = 1" },
+        { id: "c", text: "low = 0, high = 2, mid = 1" },
         { id: "d", text: "low = 2, high = 6, mid = 4" },
       ],
-      correctOptionId: "a",
-      explanation: "In iteration 1, low = 0 and high = 6, so mid = (0 + 6)/2 = 3 where array[3] = 20. Because 15 < 20, the search eliminates the right half and updates high = mid − 1 = 2. In iteration 2, low = 0 and high = 2, computing mid = (0 + 2)/2 = 1. Option B searches the right half as if 15 > 20. Option C fails to subtract 1 from mid, incorrectly setting high = mid. Option D has mismatched pointer values.",
+      correctOptionId: "c",
+      explanation: "In iteration 1, low = 0 and high = 6, so mid = ⌊(0 + 6)/2⌋ = 3 where array[3] = 20. Since 15 < 20, high becomes mid − 1 = 2, giving low = 0, high = 2, mid = ⌊(0 + 2)/2⌋ = 1. Option A searches the right half as if 15 > 20. Option B forgets − 1 on high = mid − 1. Option D moves low to 2 instead of narrowing high.",
     },
     {
       id: "q3",
       prompt: "Which implementation mistake causes binary search to enter an infinite loop when the target is larger than array[mid] in a 2-element subarray?",
       options: [
-        { id: "a", text: "Updating low = mid instead of low = mid + 1" },
-        { id: "b", text: "Updating high = mid instead of high = mid - 1" },
-        { id: "c", text: "Using while (low <= high) instead of while (low < high)" },
-        { id: "d", text: "Computing mid = low + (high - low) / 2" },
+        { id: "a", text: "Updating high = mid instead of high = mid - 1" },
+        { id: "b", text: "Using while (low <= high) instead of while (low < high)" },
+        { id: "c", text: "Computing mid = low + (high - low) / 2" },
+        { id: "d", text: "Updating low = mid instead of low = mid + 1" },
       ],
-      correctOptionId: "a",
-      explanation: "In a 2-element window where low = 0 and high = 1, integer division rounds mid = (0 + 1)/2 down to 0. If target > array[0], updating low = mid leaves low = 0, high = 1, and mid = 0 unchanged, repeating the exact same calculation forever. Option B can loop in symmetric cases if high = mid is used without ceiling division, but here target is greater than mid. Option C is the standard loop condition. Option D is the overflow-safe formula and behaves identically on small indices.",
+      correctOptionId: "d",
+      explanation: "When low = 0 and high = 1, mid = ⌊(0 + 1)/2⌋ = 0. If target > array[0], setting low = mid leaves low = 0 and high = 1 unchanged forever. Option A updates high when target < array[mid], not target > array[mid]. Option B is the right loop guard. Option C is the overflow-safe midpoint formula.",
     },
     {
       id: "q4",
@@ -451,31 +366,31 @@ $$
         { id: "d", text: "log₂ n" },
       ],
       correctOptionId: "a",
-      explanation: "If the target is at index i (the kth position, where k = i + 1), it requires k comparisons. Summing over all n positions gives (1/n) ∑_{k=1}^n k = (1/n) · [n(n + 1)/2] = (n + 1)/2. Option B (n/2) is an asymptotic approximation that neglects the 1-based start of comparison counts. Option C (n) is the worst-case number of comparisons. Option D (log₂ n) is the complexity of binary search on sorted arrays.",
+      explanation: "A target at the k-th spot takes k comparisons, so summing k = 1..n and dividing by n gives (1/n) · n(n + 1)/2 = (n + 1)/2. Option B (n/2) drops the + 1/2 offset. Option C (n) is the worst case. Option D (log₂ n) is binary search.",
     },
     {
       id: "q5",
       prompt: "Why cannot binary search achieve O(log n) time complexity on a sorted singly linked list?",
       options: [
-        { id: "a", text: "Finding the midpoint node requires sequentially traversing pointers in O(n) time" },
-        { id: "b", text: "Singly linked lists cannot store elements in sorted order" },
-        { id: "c", text: "Divide-and-conquer principles cannot be applied to recursive data structures" },
-        { id: "d", text: "Linked list nodes cannot be compared using standard relational operators" },
+        { id: "a", text: "Singly linked lists cannot store items in sorted order" },
+        { id: "b", text: "Walking pointers to each midpoint takes O(n) total time" },
+        { id: "c", text: "Divide and conquer cannot run on recursive data structures" },
+        { id: "d", text: "Node values cannot be compared with relational operators" },
       ],
-      correctOptionId: "a",
-      explanation: "Binary search relies on O(1) random-access indexing to inspect mid = (low + high)/2 immediately. In a singly linked list, jumping to the middle node requires traversing mid pointers from the head, which takes O(n) time at each step and degrades total search time to O(n). Option B is false because linked lists can be sorted. Option C is false because divide and conquer works on linked lists (e.g. merge sort). Option D is false because node values can be compared normally.",
+      correctOptionId: "b",
+      explanation: "Binary search relies on O(1) index access. On a linked list, walking from the start of each remaining segment takes n/2 + n/4 + ... = O(n) time (or O(n log n) if restarting from head each step). Option A is false because linked lists can be sorted. Option C is false because merge sort works on linked lists. Option D is false because node values compare normally.",
     },
     {
       id: "q6",
       prompt: "In Java, what runtime exception occurs if int mid = (low + high) / 2; executes with low = 1_500_000_000 and high = 1_800_000_000, followed by array[mid]?",
       options: [
-        { id: "a", text: "ArrayIndexOutOfBoundsException" },
-        { id: "b", text: "ArithmeticException" },
-        { id: "c", text: "NullPointerException" },
+        { id: "a", text: "ArithmeticException" },
+        { id: "b", text: "NullPointerException" },
+        { id: "c", text: "ArrayIndexOutOfBoundsException" },
         { id: "d", text: "StackOverflowError" },
       ],
-      correctOptionId: "a",
-      explanation: "The mathematical sum 1.5 × 10⁹ + 1.8 × 10⁹ = 3.3 × 10⁹ exceeds 32-bit signed Integer.MAX_VALUE (2³¹ − 1 ≈ 2.147 × 10⁹). In Java, integer addition overflows silently and wraps to −994,967,296. Dividing by 2 yields negative index −497,483,648, triggering an ArrayIndexOutOfBoundsException when indexing into array[mid]. Option B is incorrect because division by a non-zero constant never throws ArithmeticException. Options C and D are unrelated runtime exceptions.",
+      correctOptionId: "c",
+      explanation: "The sum 3.3 × 10⁹ exceeds 32-bit signed Integer.MAX_VALUE (2³¹ − 1 ≈ 2.147 × 10⁹), wrapping to −994,967,296. Dividing by 2 gives negative index −497,483,648, throwing ArrayIndexOutOfBoundsException on array[mid]. Option A never fires on dividing by 2. Options B and D are unrelated exceptions.",
     },
   ]}
 />

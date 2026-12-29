@@ -65,6 +65,7 @@ export const tools: Tool[] = [
     what: "How zip-style formats make common data take fewer bits.",
     lessons: [
       { course: "advanced-algorithms", lesson: "huffman-and-activity-selection", mentions: "Huffman" },
+      { course: "advanced-algorithms", lesson: "greedy-algorithms", mentions: "ZIP" },
       { course: "algorithm-design-and-analysis", lesson: "greedy-and-mst", mentions: "Huffman" },
       { course: "discrete-mathematics", lesson: "pigeonhole-principle", mentions: "gzip" },
     ],
@@ -127,6 +128,7 @@ export const tools: Tool[] = [
       { course: "computer-networks", lesson: "routing", mentions: "Dijkstra" },
       { course: "data-structures", lesson: "heaps", mentions: "Google Maps" },
       { course: "data-structures", lesson: "tries", mentions: "router" },
+      { course: "discrete-mathematics", lesson: "graphs", mentions: "Google Maps" },
     ],
   },
   {
@@ -156,6 +158,7 @@ export const tools: Tool[] = [
       { course: "computational-mathematics", lesson: "discrete-logarithms", mentions: "Diffie" },
       { course: "computer-networks", lesson: "http-and-https", mentions: "TLS" },
       { course: "advanced-algorithms", lesson: "divide-and-conquer", mentions: "RSA" },
+      { course: "advanced-algorithms", lesson: "p-and-np", mentions: "RSA" },
       { course: "algorithm-design-and-analysis", lesson: "euclid-gcd", mentions: "RSA" },
     ],
   },
@@ -176,6 +179,7 @@ export const tools: Tool[] = [
       { course: "computational-mathematics", lesson: "derivatives-and-curve-fitting", mentions: "neural" },
       { course: "computer-architecture", lesson: "parallel-processing", mentions: "GPU" },
       { course: "advanced-algorithms", lesson: "sorting-lower-bounds", mentions: "GPU" },
+      { course: "advanced-algorithms", lesson: "minimum-spanning-trees", mentions: "Clustering" },
     ],
   },
   {
@@ -185,6 +189,7 @@ export const tools: Tool[] = [
       { course: "computer-organization", lesson: "memory-hierarchy", mentions: "cache" },
       { course: "computer-architecture", lesson: "cache-mapping", mentions: "cache" },
       { course: "computer-architecture", lesson: "cache-policies", mentions: "cache" },
+      { course: "microprocessors", lesson: "bus-cycles", mentions: "cache" },
       { course: "data-structures", lesson: "arrays-and-memory", mentions: "cache" },
     ],
   },
@@ -193,6 +198,7 @@ export const tools: Tool[] = [
     what: "The list of everything your computer is running, and how it decides which one gets the CPU.",
     lessons: [
       { course: "computer-organization", lesson: "whats-inside", mentions: "Task Manager" },
+      { course: "computer-organization", lesson: "ram-and-rom", mentions: "Task Manager" },
       { course: "operating-systems", lesson: "processes", mentions: "Task Manager" },
       { course: "operating-systems", lesson: "cpu-scheduling-basics", mentions: "Task Manager" },
       { course: "operating-systems", lesson: "os-design-and-structure", mentions: "`top`" },
@@ -328,6 +334,7 @@ export const tools: Tool[] = [
       { course: "microprocessors", lesson: "registers", mentions: "register" },
       { course: "microprocessors", lesson: "flags", mentions: "debugger" },
       { course: "microprocessors", lesson: "stack-and-procedures", mentions: "stack" },
+      { course: "microprocessors", lesson: "interrupts", mentions: "debugger" },
     ],
   },
   {

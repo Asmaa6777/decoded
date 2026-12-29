@@ -3,24 +3,24 @@ import { ScanDisplay } from "@/components/mdx/GraphicsVisualizers";
 
 # Random Scan Displays
 
-A raster CRT sweeps across every row regardless of what is on screen. A **random-scan display**, also known as a **vector display**, is a CRT that steers its electron beam differently: the beam travels only where lines appear in the drawing, tracing each line segment directly from one coordinate to another like a mechanical pen drawing on paper.
+Sweeping across every row wastes beam time when a picture is mostly empty space with a few crisp lines. A **random-scan display**, also known as a **vector display**, is a CRT that steers its electron beam only where lines appear in the drawing, tracing each line segment directly from one coordinate to another like a mechanical pen drawing on paper.
 
-Here, "random" does not mean chaotic or unpredictable. It means the beam can jump directly to any coordinate on the screen, like addressing [random-access memory](/courses/computer-organization/ram-and-rom#primary-memory-four-kinds-of-chip), instead of sweeping row by row from top to bottom.
+Here, "random" means the beam can jump directly to any coordinate on the screen, like addressing [random-access memory](/courses/computer-organization/ram-and-rom#primary-memory-four-kinds-of-chip), instead of sweeping row by row from top to bottom.
 
 ## The display file
 
-A random-scan system does not store a grid of pixels. Instead, it stores an ordered list of drawing commands called the **display file** (also called a display list or display program): instructions like "line from (2, 13) to (13, 13)" and "line from (13, 13) to (13, 6)".
+Instead of storing a grid of pixels, a random-scan system stores an ordered list of drawing commands called the **display file** (also called a **display list** or **display program**): instructions like "line from (2, 13) to (13, 13)" and "line from (13, 13) to (13, 6)".
 
-1. Your program describes the drawing to a **graphics package** (a software library providing drawing commands).
+1. Your program describes the drawing to a **graphics package** (a software library of drawing commands).
 2. The graphics package converts those shapes into basic line instructions and writes them to the display file in memory.
-3. A dedicated **display processor** (often called a **display processing unit** or **graphics controller** in vector hardware) reads commands one by one from the display file and steers the electron beam directly along each line.
+3. A dedicated [display processor](/courses/computer-graphics/crt-and-raster-scan#scan-conversion-and-the-display-processor) (often called a **graphics controller** in vector hardware) reads commands one by one from the display file and steers the electron beam directly along each line.
 4. When the display processor reaches the end of the list, it loops back to the first instruction, repeatedly redrawing the picture to maintain phosphor glow.
 
-The interactive visualizer below draws the house using its display file. The highlighted line indicates the command currently being traced by the beam:
+The interactive visualizer below draws the house using its display file. The highlighted line shows the command currently traced by the beam:
 
 <ScanDisplay initialMode="random" />
 
-Switch between raster and random modes to see the difference. The raster beam sweeps across every pixel position on the screen, including the blank sky, while the random-scan beam visits only the lines defining the house.
+Switch between raster and random modes to see the difference. The raster beam sweeps across every pixel position on the screen, including all the empty space around the house, while the random-scan beam visits only the lines that form the house.
 
 ## Raster against random
 
@@ -28,19 +28,19 @@ Switch between raster and random modes to see the difference. The raster beam sw
 |---|---|---|
 | Beam path | Every row, top to bottom, every frame | Only along the lines in the picture |
 | Memory stored | A frame buffer: one value per pixel | A display file: a list of line commands |
-| Line appearance | Jagged on diagonals (stair steps) | Smooth continuous lines |
+| Line appearance | [Jagged on diagonals (stair steps)](/courses/computer-graphics/aliasing) | Smooth continuous lines |
 | Shading and photos | Realistic shaded scenes, millions of colors | Lines only, no realistic shaded scenes |
 | Refresh time | Fixed, regardless of screen content | Increases with the number of lines |
-| Hardware bottleneck | Needed costly RAM for early frame buffers | Needed fast deflection amplifiers for jumps |
+| Hardware bottleneck | Needed costly RAM for early frame buffers | Needed fast deflection amplifiers (beam-steering circuits) for jumps |
 
-The trade-off is line sharpness against filled surfaces. **Random-scan displays draw crisp, unstepped lines, but they cannot fill solid regions or render photographs**: trying to hatch a solid shape with hundreds of tight lines pushes the display file past the phosphor's brief glow time, making the screen flicker before the beam finishes the loop. Raster displays handle arbitrary filled shapes, lighting, and photos in fixed refresh time, at the cost of stair-stepping on diagonal edges.
+The trade-off is line sharpness against filled surfaces. Random-scan displays draw crisp lines with no stair steps, yet they cannot fill solid regions or show photographs: packing a solid shape with hundreds of tight parallel lines pushes the display file past the phosphor's brief glow time, so the screen flickers before the beam finishes the loop. Raster displays handle filled shapes, lighting, and photos in fixed refresh time, at the cost of [stair-stepping](/courses/computer-graphics/aliasing) on diagonal edges.
 
 <Callout tone="orange" label="Which display was expensive?">
-Older textbooks often list raster displays as expensive because of the frame buffer. Storing a dedicated color value for every pixel on screen took a lot of memory when RAM was costly. In contrast, early random-scan systems saved memory by storing only short command lists, but needed complex, high-speed deflection amplifiers so the beam could jump quickly to arbitrary coordinates instead of sweeping steadily row by row. When semiconductor memory prices dropped, raster displays became far cheaper because the rest of the unit reused mass-produced television parts.
+Older textbooks often list raster displays as expensive because of the frame buffer. Storing a dedicated color value for every pixel on screen took a lot of memory when RAM was costly. In contrast, early random-scan systems saved memory by storing only short command lists, yet needed complex, high-speed deflection amplifiers so the beam could jump quickly to any coordinate instead of sweeping steadily row by row. When [semiconductor](/courses/logic-design/what-is-electricity#why-copper-carries-electricity-and-rubber-stops-it) memory prices dropped, raster displays became far cheaper because the rest of the unit reused mass-produced television parts.
 </Callout>
 
 ## Why raster won
 
-Real-world images depend on filled surfaces, shading, and texture. Once memory became cheap, raster displays handled both text and realistic pictures at low cost. Dedicated random-scan hardware now survives mostly in the **oscilloscope**, a lab instrument that plots electrical waveforms as continuous curves. Still, the display file idea stayed alive in modern graphics: it is the hardware ancestor of the [vector image](/courses/computer-graphics/raster-and-vector-images), which remains the standard for fonts and scalable illustrations.
+Real-world images depend on filled surfaces, shading, and texture. Once memory became cheap, raster displays handled both text and realistic pictures at low cost. Dedicated random-scan hardware now survives mostly in the **oscilloscope**, a lab instrument that plots electrical [waveforms](/courses/logic-design/signals) as continuous curves. Still, the display file idea stayed alive in modern graphics: it is the hardware ancestor of the [vector image](/courses/computer-graphics/raster-and-vector-images), which remains the standard for fonts and scalable illustrations.
 
-The [next lesson](/courses/computer-graphics/flat-panels) moves from cathode-ray tubes to the flat-panel displays used today.
+The [next lesson](/courses/computer-graphics/flat-panels) covers modern flat-panel displays: LCD, LED, OLED, and plasma.

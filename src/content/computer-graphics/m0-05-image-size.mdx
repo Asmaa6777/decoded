@@ -3,23 +3,23 @@ import { ImageSizeCalculator } from "@/components/mdx/GraphicsVisualizers";
 
 # How Much Memory an Image Needs
 
-Every pixel in an uncompressed image takes a fixed number of bits, so finding total memory is simple multiplication and division. This is a common calculation in computer graphics courses, and following the same sequence of steps every time avoids unit errors.
+Every pixel in an uncompressed image takes a fixed number of bits, so finding total memory takes only multiplication and division. Following the same sequence of steps every time avoids unit errors.
 
 ## The method
 
-1. **Calculate total pixels:** width × height.
-2. **Calculate total bits:** pixels × bits per pixel.
-3. **Convert to bytes:** divide by 8.
-4. **Convert to kilobytes:** divide by 1024.
-5. **Convert to megabytes:** divide by 1024 again.
+1. Find total pixels: width × height.
+2. Find total bits: pixels × bits per pixel.
+3. Convert to bytes: divide by 8.
+4. Convert to kilobytes: divide by 1024.
+5. Convert to megabytes: divide by 1024 again.
 
-Why divide by 1024 instead of 1000? Computer operating systems and hardware measure memory capacities using [powers of two](/courses/computer-organization/bits-and-bytes#how-much-is-a-lot), where $2^{10} = 1024$ bytes equal one binary kilobyte (KB). Use 1024 for RAM and frame buffer sizes unless a specification explicitly states decimal units (1000).
+Why divide by 1024 instead of 1000? Operating systems and hardware measure memory capacities using [powers of two](/courses/computer-organization/bits-and-bytes#how-much-is-a-lot), where $2^{10} = 1024$ bytes equal one binary kilobyte (written KiB in strict IEC units, and KB in most graphics textbooks). Use 1024 for [RAM](/courses/computer-organization/ram-and-rom) and [frame buffer](/courses/computer-graphics/crt-and-raster-scan#the-frame-buffer) sizes unless a specification explicitly states decimal units (1000).
 
 <Callout tone="orange" label="Two classic slips">
 Skipping step 3 leaves the answer in bits instead of bytes, making the result 8 times too large. Also, step 2 multiplies by the **bit depth** (such as 24 for true color), never by the number of possible colors ($16{,}777{,}216$).
 </Callout>
 
-When bit depth is a multiple of 8, steps 2 and 3 can be combined into one step. For a 24-bit image, multiplying pixels directly by 3 gives bytes ($24 \div 8 = 3$). This shortcut works for 8-bit (1 byte), 16-bit (2 bytes), 24-bit (3 bytes), and 32-bit (4 bytes) formats, though sub-byte formats like 1-bit or 4-bit images still need the divide by 8.
+When bit depth is a multiple of 8, you can combine steps 2 and 3 into one step. For a 24-bit image, multiplying pixels directly by 3 gives bytes ($24 \div 8 = 3$). This shortcut works for 8-bit (1 byte), 16-bit (2 bytes), 24-bit (3 bytes), and 32-bit (4 bytes) formats, though sub-byte formats like 1-bit or 4-bit images still need division by 8.
 
 ## Worked example: one image, five depths
 
@@ -95,17 +95,17 @@ $$
 $$
 
 <Callout tone="orange" label="Round at the end">
-Keep full precision through the middle steps and round only at the very end. For example, $44{,}175{,}300 \div 1024^2 \approx 42.1288\text{ MB}$ rounds to 42.13 MB; dropping digits early gives 42.12 MB instead.
+Keep full precision through the middle steps and round only at the very end. For example, $44{,}175{,}300 \div 1024^2 \approx 42.1288\text{ MB}$ rounds to 42.13 MB, whereas truncating `42.1288` to two decimal places gives 42.12 MB, and rounding the intermediate KB value early to $43{,}100$ gives $43{,}100 \div 1024 \approx 42.09\text{ MB}$.
 </Callout>
 
 ## Try your own
 
-Select a preset resolution or enter custom dimensions. Every calculation step is displayed so you can verify your work line by line:
+Select preset pixel dimensions or enter custom width and height. The calculator displays every step so you can verify your work line by line:
 
 <ImageSizeCalculator />
 
 ## Uncompressed memory versus file compression
 
-These calculations measure the memory an image takes in RAM or inside a display [frame buffer](/courses/computer-graphics/crt-and-raster-scan#the-frame-buffer) while being shown or edited, as well as file sizes in uncompressed formats like BMP. Image files stored on disk as JPEG or PNG are usually much smaller because they compress repeated pixel data. Display hardware cannot draw compressed formats straight to the screen, though: before an image appears, software or hardware must decode it into an uncompressed pixel grid in memory.
+These calculations measure the memory an image takes in RAM or inside a display frame buffer while being shown or edited, as well as file sizes in uncompressed formats like BMP. Image files stored on disk as JPEG or PNG are usually much smaller because they pack repeated patterns (PNG) or discard fine color detail that human eyes barely notice (JPEG). Display hardware cannot draw compressed formats straight to the screen, though: before an image appears, software or hardware must decode it into an uncompressed pixel grid in memory.
 
 This completes the Pixels and Color module. [Test yourself on these concepts](/courses/computer-graphics/images-quiz) before continuing to resolution.

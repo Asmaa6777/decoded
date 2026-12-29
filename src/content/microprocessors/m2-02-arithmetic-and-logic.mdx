@@ -3,7 +3,7 @@ import { AsmRunner } from "@/components/mdx/MicroprocessorVisualizers";
 
 # Arithmetic and Logic Instructions
 
-Every program eventually comes down to doing math or manipulating bits: adding totals, calculating memory offsets, or isolating status bits. These operations route data directly through the processor's internal [ALU](/courses/computer-organization/inside-the-cpu). Most two-operand instructions overwrite the first operand with the calculation result: `ADD AX, BX` computes the sum $AX + BX$ and stores it in `AX`.
+Every program eventually comes down to doing math or manipulating bits: adding totals or isolating status bits. These operations route data directly through the processor's internal [ALU](/courses/computer-organization/inside-the-cpu). Most two-operand instructions overwrite the first operand with the calculation result: `ADD AX, BX` computes the sum $AX + BX$ and stores it in `AX`.
 
 ## Add and subtract
 
@@ -60,7 +60,7 @@ Because multiplying two $n$-bit numbers can generate a result up to $2n$ bits wi
 
 The notation `DX:AX` means the two 16-bit registers act together as a single 32-bit number, with `DX` holding the most significant 16 bits and `AX` holding the least significant 16 bits.
 
-The unsigned instructions are `MUL` and `DIV`. For signed arithmetic, the 8086 provides `IMUL` and `IDIV`. Before performing a signed division, a smaller dividend must be widened to twice its size using **[sign extension](/courses/logic-design/binary-arithmetic#sign-extension)**, which duplicates the most significant sign bit across the new upper register. The instruction `CBW` (Convert Byte to Word) sign-extends `AL` into `AX`, and `CWD` (Convert Word to Doubleword) sign-extends `AX` into `DX:AX`.
+The unsigned instructions are `MUL` and `DIV`. For signed arithmetic, the 8086 provides `IMUL` and `IDIV`. Before running a signed division, widen a smaller dividend to twice its size using **[sign extension](/courses/logic-design/binary-arithmetic#sign-extension)**, which duplicates the most significant sign bit across the new upper register. The instruction `CBW` (Convert Byte to Word) sign-extends `AL` into `AX`, and `CWD` (Convert Word to Doubleword) sign-extends `AX` into `DX:AX`.
 
 <AsmRunner source={`MOV AL, 20
 MOV BL, 30
@@ -69,7 +69,7 @@ MOV AX, 17
 MOV BL, 5
 DIV BL          ; AL = 3, AH = 2`} />
 
-When performing division, the quotient must fit into the assigned destination register (`AL` for an 8-bit divisor, or `AX` for a 16-bit divisor). If the quotient is too large to fit in that register, or if the divisor is zero, the CPU hits a divide overflow error. When that happens, the hardware stops the instruction and triggers Interrupt 0 (divide error exception).
+When performing division, the quotient must fit into the assigned destination register (`AL` for an 8-bit divisor, or `AX` for a 16-bit divisor). If the quotient is too large to fit in that register, or if the divisor is zero, the CPU hits a divide overflow error. When that happens, the hardware stops the instruction and triggers [Interrupt 0](/courses/microprocessors/interrupts#types-of-interrupt) (divide error exception).
 
 <Callout tone="orange" label="Trap: divide error when quotient exceeds destination">
 Dividing by zero is not the only way to crash a division instruction. Consider `MOV AX, 1000h` (4,096 decimal) followed by `MOV BL, 2` and `DIV BL`. Mathematically, $4096 \div 2 = 2048$. Because `DIV BL` stores the quotient in the 8-bit register `AL`, which holds unsigned values only up to 255, 2,048 does not fit. The CPU generates a hardware divide error interrupt (INT 0), crashing the program. Whenever dividing large numbers by small divisors, use 16-bit division (`DIV BX`).
@@ -77,13 +77,13 @@ Dividing by zero is not the only way to crash a division instruction. Consider `
 
 ## Logic: working on individual bits
 
-Every bit in a byte or word can represent an independent flag or setting. The technique of isolating, changing, or checking specific bit positions while keeping all other bits unchanged is known as **bit masking**. In a bit mask, zeros and ones work like digital filters when combined with [boolean logic](/courses/logic-design/logic-gates) operations:
+Every bit in a byte or word can represent an independent flag or setting. You isolate, change, or test specific bit positions while keeping all other bits unchanged using **bit masking**. In a bit mask, zeros and ones work like digital filters when combined with [boolean logic](/courses/logic-design/logic-gates) operations:
 
-- **Clearing bits with `AND`**: Any bit ANDed with 0 becomes 0, while any bit ANDed with 1 keeps its original value. To clear the top nibble of `AL` and preserve the low nibble, use `AND AL, 0Fh` (`0Fh = 0000 1111b`).
-- **Setting bits with `OR`**: Any bit ORed with 1 becomes 1, while any bit ORed with 0 remains unchanged. To turn on bit 7 (the high bit), use `OR AL, 80h` (`80h = 1000 0000b`).
-- **Toggling bits with `XOR`**: Any bit XORed with 1 inverts its state (0 becomes 1, 1 becomes 0), while any bit XORed with 0 remains unchanged. `XOR AL, 20h` toggles bit 5. XORing any register with itself (`XOR AX, AX`) also clears the register to 0 in fewer bytes than `MOV AX, 0`.
-- **Inverting all bits with `NOT`**: Produces the one's complement by flipping every 0 to 1 and every 1 to 0.
-- **Checking bits with `TEST`**: Performs an internal logical AND between operands, updating the status flags (such as the zero flag, ZF) without modifying either operand. `TEST AL, 01h` sets `ZF = 1` if bit 0 is zero (even number) and `ZF = 0` if bit 0 is one (odd number).
+- Use `AND` to clear bits: any bit ANDed with 0 becomes 0, while any bit ANDed with 1 keeps its original value. To clear the top nibble of `AL` and keep the low nibble, use `AND AL, 0Fh` (`0Fh = 0000 1111b`).
+- Use `OR` to set bits: any bit ORed with 1 becomes 1, while any bit ORed with 0 stays unchanged. To turn on bit 7 (the high bit), use `OR AL, 80h` (`80h = 1000 0000b`).
+- Use `XOR` to toggle bits: any bit XORed with 1 flips its state (0 becomes 1, 1 becomes 0), while any bit XORed with 0 stays unchanged. `XOR AL, 20h` toggles bit 5. XORing any register with itself (`XOR AX, AX`) also clears the register to 0 in fewer bytes than `MOV AX, 0`.
+- Use `NOT` to invert all bits: produces the [one's complement](/courses/logic-design/binary-arithmetic#2-signed-ones-complement) by flipping every 0 to 1 and every 1 to 0.
+- Use `TEST` to check bits: performs an internal logical AND between operands and updates the status flags (such as the zero flag, ZF) without modifying either operand. `TEST AL, 01h` sets `ZF = 1` if bit 0 is zero (even number) and `ZF = 0` if bit 0 is one (odd number).
 
 | Instruction | Common operation | Flags affected | Primary masking purpose |
 |---|---|---|---|
@@ -99,7 +99,7 @@ OR  AL, 00100000b ; set bit 5: 'a' again
 XOR AL, 00100000b ; flip bit 5: 'A' again
 TEST AL, 1        ; odd or even? ZF = 0 means odd`} />
 
-The ASCII character set was intentionally designed so that uppercase and lowercase letters differ by only a single bit (bit 5). Clearing bit 5 with `AND` converts lowercase to uppercase, while setting bit 5 with `OR` converts uppercase to lowercase.
+The [ASCII](/courses/logic-design/codes-and-floating-point#ascii-text) character set arranges uppercase and lowercase letters so they differ by only a single bit (bit 5). Clearing bit 5 with `AND` converts lowercase to uppercase, while setting bit 5 with `OR` converts uppercase to lowercase.
 
 ## Shifts and rotates
 
@@ -133,12 +133,10 @@ ROL BL, 1       ; the top bit comes round`} />
 </Callout>
 
 <Callout tone="violet" label="Why shifting matters">
-A shift instruction runs in 2 clock cycles on an 8086, whereas `MUL` takes 70 to 118 clock cycles. Because of that speed gap, optimizing compilers replace multiplications and divisions by powers of 2 (such as 2, 4, 8, 16) with bit shifts whenever possible.
+A single-bit shift instruction runs in 2 clock cycles on an 8086, whereas 8-bit `MUL` takes 70 to 77 clock cycles (and 16-bit `MUL` takes 118 to 133). Because of that speed gap, optimizing compilers replace multiplications and divisions by powers of 2 (such as 2, 4, 8, 16) with bit shifts whenever possible.
 </Callout>
 
 ## Practice by hand
-
-Work through these arithmetic and bitwise calculation problems to practice how the 8086 computes and tracks status flags.
 
 ### Problem 1: Multiplication and division trace
 

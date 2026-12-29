@@ -8,7 +8,7 @@ Computers are built from electronic switches that settle into two stable voltage
 A single binary digit is called a **bit**, the smallest unit of information in digital computing. To represent larger quantities, hardware groups bits into standard sizes:
 - A **nibble** is 4 bits, which can hold $2^4 = 16$ distinct values (the exact capacity of one hexadecimal digit).
 - A **byte** is 8 bits, which can hold $2^8 = 256$ distinct values. As introduced in [bits and bytes](/courses/computer-organization/bits-and-bytes), it is the standard addressable unit of computer memory.
-- A **word** is the natural data width a processor handles in one cycle: specifically, the bit width of its general-purpose integer registers and ALU operands (such as 16 bits on older chips, 32 bits on microcontrollers, and 64 bits on modern processors).
+- A **word** is the natural data width a processor handles in one cycle, matching the bit width of its general-purpose integer [registers](/courses/logic-design/registers) and [ALU](/courses/computer-organization/inside-the-cpu) operands (16 bits on older chips, 32 bits on microcontrollers, and 64 bits on modern processors).
 
 People think in decimal (base 10). Engineers write byte patterns, register values, and memory addresses in octal (base 8) and hexadecimal (base 16). Working with digital hardware means moving comfortably between these number systems.
 
@@ -37,14 +37,14 @@ In this expansion, each position $i$ has a **column weight** equal to $r^i$:
 - Moving left into higher integer positions, column weights multiply by $r$ at each step ($r^1, r^2, r^3, \dots, r^{n-1}$).
 - Moving right past the radix point into fractional positions, column weights divide by $r$ at each step ($r^{-1}, r^{-2}, r^{-3}, \dots, r^{-m}$).
 
-The leftmost digit ($a_{n-1}$) has the highest column weight and is called the **most significant digit** (MSD, or **most significant bit**, MSB, in base 2). The rightmost integer digit ($a_0$) has weight $r^0 = 1$ and is the least significant integer digit. If fractional digits are present, the rightmost digit ($a_{-m}$) carries the lowest overall weight $r^{-m}$ and is the least significant fractional digit.
+The leftmost digit ($a_{n-1}$) has the highest column weight and is called the **most significant digit** (MSD, or **most significant bit**, MSB, in base 2). The rightmost integer digit ($a_0$) has weight $r^0 = 1$ and is the **least significant integer digit**. When fractional digits are present, the rightmost digit ($a_{-m}$) carries the lowest overall weight $r^{-m}$ and is the **least significant fractional digit** (**LSD**, or **LSB** in base 2).
 
 | System | Radix ($r$) | Allowed Digits | Integer Column Weights ($r^3, r^2, r^1, r^0$) | Fractional Weights ($r^{-1}, r^{-2}, r^{-3}$) |
 |---|---|---|---|---|
 | **Binary** | 2 | 0, 1 | 8, 4, 2, 1 | 0.5, 0.25, 0.125 |
-| **Octal** | 8 | 0 to 7 | 512, 64, 8, 1 | 0.125, 0.015625, 0.001953 |
+| **Octal** | 8 | 0 to 7 | 512, 64, 8, 1 | $0.125$, $0.015625$, $\approx 0.001953$ ($1/512$) |
 | **Decimal** | 10 | 0 to 9 | 1000, 100, 10, 1 | 0.1, 0.01, 0.001 |
-| **Hexadecimal** | 16 | 0 to 9, A to F | 4096, 256, 16, 1 | 0.0625, 0.003906, 0.000244 |
+| **Hexadecimal** | 16 | 0 to 9, A to F | 4096, 256, 16, 1 | $0.0625$, $0.00390625$, $\approx 0.000244$ ($1/4096$) |
 
 In hexadecimal, we need 16 distinct symbols. After the digit $9$, we use the letters $\text{A}$ through $\text{F}$ to represent the values $10$ through $15$:
 
@@ -134,7 +134,7 @@ $$
 N = r \cdot \left( a_{n-1} r^{n-2} + \dots + a_1 \right) + a_0 = r \cdot Q_0 + a_0
 $$
 
-When we divide $N$ by $r$, the integer quotient is $Q_0$ and the remainder is $a_0 = N \bmod r$ (where the modulo operator $\bmod$ gives the remainder left over from integer division). This remainder is the least significant digit (LSD, weight $r^0$).
+When we divide $N$ by $r$, the integer quotient is $Q_0$ and the remainder is $a_0 = N \bmod r$ (where the [modulo operator](/courses/computational-mathematics/modular-arithmetic#the-mod-operation) $\bmod$ gives the remainder left over from integer division). This remainder is the least significant digit (LSD, weight $r^0$).
 
 Next, dividing the quotient $Q_0$ by $r$ yields:
 
@@ -142,11 +142,7 @@ $$
 Q_0 = r \cdot Q_1 + a_1
 $$
 
-The remainder of this second division is $a_1$ (weight $r^1$). Repeating this division until the quotient becomes 0 generates all digit coefficients:
-
-- The **first remainder** generated is the **least significant digit** (LSD or LSB, rightmost position, weight $r^0$).
-- The **last remainder** generated is the **most significant digit** (MSD or MSB, leftmost position, weight $r^{n-1}$).
-- Write the converted number by reading the remainders from **bottom to top** (last generated to first generated).
+The remainder of this second division is $a_1$ (weight $r^1$). Repeating this division until the quotient becomes 0 generates all digit coefficients. The **first remainder** generated is the LSD (or LSB, rightmost position, weight $r^0$), and the **last remainder** generated is the MSD (or MSB, leftmost position, weight $r^{n-1}$). Read the converted digits from **bottom to top** (last generated to first generated).
 
 Step through the division algorithm below:
 
@@ -210,24 +206,23 @@ $$
 
 Each group of $k$ bits evaluates independently to a single digit $c_j$ in base $r$.
 
-```
-Octal Digits (3 bits, 2^3 = 8):
-  0: 000    1: 001    2: 010    3: 011
-  4: 100    5: 101    6: 110    7: 111
-
-Hexadecimal Digits (4 bits, 2^4 = 16):
-  0: 0000   1: 0001   2: 0010   3: 0011
-  4: 0100   5: 0101   6: 0110   7: 0111
-  8: 1000   9: 1001   A: 1010   B: 1011
-  C: 1100   D: 1101   E: 1110   F: 1111
-```
+| Hex | Binary | Octal | Hex | Binary |
+|---|---|---|---|---|
+| `0` | `0000` | `0` (`000`) | `8` | `1000` |
+| `1` | `0001` | `1` (`001`) | `9` | `1001` |
+| `2` | `0010` | `2` (`010`) | `A` | `1010` |
+| `3` | `0011` | `3` (`011`) | `B` | `1011` |
+| `4` | `0100` | `4` (`100`) | `C` | `1100` |
+| `5` | `0101` | `5` (`101`) | `D` | `1101` |
+| `6` | `0110` | `6` (`110`) | `E` | `1110` |
+| `7` | `0111` | `7` (`111`) | `F` | `1111` |
 
 ### The grouping rules
 
 To convert a binary number to octal or hex:
 
-1. **For the integer part:** Group bits starting from the **radix point moving left**. If the leftmost group has fewer than 3 or 4 bits, pad it on the left with leading zeros.
-2. **For the fractional part:** Group bits starting from the **radix point moving right**. If the rightmost group has fewer than 3 or 4 bits, pad it on the right with trailing zeros.
+1. For the integer part, group bits starting from the **radix point moving left**. If the leftmost group has fewer than 3 or 4 bits, pad it on the left with leading zeros.
+2. For the fractional part, group bits starting from the **radix point moving right**. If the rightmost group has fewer than 3 or 4 bits, pad it on the right with trailing zeros.
 
 <Callout tone="orange" label="Mistake students make">
 **Grouping bits across the radix point or padding fractional bits on the wrong side.** Grouping must start *at* the radix point and move outward in both directions. Never group across the radix point. Padding $0.1_2$ on the left into $0.0001_2$ corrupts the number from $0.5_{10}$ to $0.0625_{10}$. For fractional parts, pad with trailing zeros on the right: $0.1_2 \to 0.1000_2 = 0.8_{16} = 0.5_{10}$.
@@ -269,9 +264,7 @@ For example, convert $(\text{7B.4})_{16}$ to octal:
    - Fractional: $\underbrace{010}_{2}\ \underbrace{000}_{0}$
 3. Read in octal: $(173.2)_8$.
 
-<Callout tone="sky" label="Where you see this in hardware">
-Hexadecimal is standard shorthand in assembly language, circuit schematics, and debuggers. A 32-bit register holds 8 hex digits, a 64-bit address holds 16 hex digits, and color codes like `#FF8800` represent red, green, and blue intensities as three 8-bit bytes ($255, 136, 0$, where $\text{FF}_{16} = 15 \times 16 + 15 = 255$ and $88_{16} = 8 \times 16 + 8 = 136$) in [24-bit true color](/courses/computer-graphics/color-pixels#24-bit-true-color). You also compute addresses by hand when you [calculate 8086 physical addresses](/courses/microprocessors/segments-and-addresses).
-</Callout>
+Hexadecimal is standard shorthand in assembly language, circuit schematics, and debuggers. A 32-bit register holds 8 hex digits, a 64-bit address holds 16 hex digits, and color codes like `#FF8800` pack red, green, and blue intensities into three 8-bit bytes ($255, 136, 0$, where $\text{FF}_{16} = 15 \times 16 + 15 = 255$ and $88_{16} = 8 \times 16 + 8 = 136$) in [24-bit true color](/courses/computer-graphics/color-pixels#24-bit-true-color). You also compute addresses by hand when you [calculate 8086 physical addresses](/courses/microprocessors/segments-and-addresses).
 
 ## Fractions
 
@@ -346,12 +339,10 @@ The cycle `0110` repeats forever: $0.7_{10} = 0.1\,0110\,0110\,0110\ldots_2 = 0.
 Similarly, decimal $0.1_{10} = 0.0001100110011\dots_2 = 0.0\overline{0011}_2$.
 
 <Callout tone="orange" label="Mistake students make">
-**Assuming finite decimal numbers can always be represented exactly in computer memory.** Many programmers assume numbers like $0.1$ or $0.2$ are stored with exact precision. Because 10 has prime factor 5, $0.1_{10}$ never terminates in base 2. In IEEE 754 binary floating point, it rounds to a finite register width (23 or 52 fraction bits). This truncation causes quirks like `0.1 + 0.2 == 0.3` evaluating to `false`.
+**Assuming finite decimal numbers can always be represented exactly in computer memory.** Many programmers assume numbers like $0.1$ or $0.2$ are stored with exact precision. Because 10 has prime factor 5, $0.1_{10}$ never terminates in base 2. In [IEEE 754 binary floating point](/courses/logic-design/codes-and-floating-point#floating-point-very-large-and-very-small-numbers), it rounds (ties to even) to a finite fraction width (23 or 52 stored fraction bits). That rounding causes quirks like `0.1 + 0.2 == 0.3` evaluating to `false`.
 </Callout>
 
 ## Practice from past exams
-
-Review these hand-worked problems and practice questions to reinforce your grasp of positional radices, base conversions, fraction representations, and numerical precision.
 
 ### Part 1: Written exam & lab problems
 
@@ -522,40 +513,16 @@ Find the integer radix $r$ that satisfies each of the following arithmetic equat
 State the minimum possible radix for each equation before solving, and verify that the algebraic solution meets the digit constraints.
 
 <ModelAnswer>
-**1. Equation $(24)_r + (17)_r = (43)_r$:**
-- **Digit constraint:** The digits appearing in the equation are $\{1, 2, 3, 4, 7\}$. The highest digit is $7$. Since every digit must satisfy $\text{digit} < r$, the minimum radix is $r > 7$, so $r \ge 8$.
-- **Polynomial expansion in radix $r$:**
-  $$
-  (2r + 4) + (r + 7) = 4r + 3
-  $$
-- **Solve for $r$:**
-  $$
-  3r + 11 = 4r + 3 \implies 4r - 3r = 11 - 3 \implies r = 8
-  $$
-- **Verification:** Since $r = 8 \ge 8$, the equation is valid in octal (base 8). In octal arithmetic: $4_8 + 7_8 = 11_{10} = 13_8$ (write 3, carry 1); $1 + 2 + 1 = 4_8$. Result: $(43)_8$.
+1. For $(24)_r + (17)_r = (43)_r$, the digits appearing in the equation are $\{1, 2, 3, 4, 7\}$. Since every digit must satisfy $\text{digit} < r$, the minimum radix is $r \ge 8$. Expanding in powers of $r$ gives:
+   $$(2r + 4) + (r + 7) = 4r + 3 \implies 3r + 11 = 4r + 3 \implies r = 8$$
+   Since $r = 8 \ge 8$, the equation holds in octal (base 8): $4_8 + 7_8 = 11_{10} = 13_8$ (write 3, carry 1), and $1 + 2 + 1 = 4_8$, giving $(43)_8$.
 
-**2. Equation $(13)_r \times (15)_r = (217)_r$:**
-- **Digit constraint:** The digits present are $\{1, 2, 3, 5, 7\}$. The maximum digit is $7$, requiring $r \ge 8$.
-- **Polynomial expansion in radix $r$:**
-  $$
-  (r + 3)(r + 5) = 2r^2 + r + 7
-  $$
-  $$
-  r^2 + 8r + 15 = 2r^2 + r + 7
-  $$
-- **Rearrange to standard quadratic form:**
-  $$
-  2r^2 - r^2 + r - 8r + 7 - 15 = 0 \implies r^2 - 7r - 8 = 0
-  $$
-- **Factor the quadratic:**
-  $$
-  (r - 8)(r + 1) = 0 \implies r = 8 \quad \text{or} \quad r = -1
-  $$
-- **Select the physically meaningful root:** A radix must be a positive integer greater than 7. Therefore, $r = 8$.
-- **Verification:** In decimal, $(13)_8 = 8 + 3 = 11_{10}$ and $(15)_8 = 8 + 5 = 13_{10}$. Product: $11 \times 13 = 143_{10}$. Expanding $(217)_8 = 2(8^2) + 1(8^1) + 7 = 128 + 8 + 7 = 143_{10}$. The solution holds.
+2. For $(13)_r \times (15)_r = (217)_r$, the highest digit is $7$, so again $r \ge 8$. Expanding in powers of $r$ gives:
+   $$(r + 3)(r + 5) = 2r^2 + r + 7 \implies r^2 + 8r + 15 = 2r^2 + r + 7$$
+   Rearranging gives $r^2 - 7r - 8 = 0$, which factors as $(r - 8)(r + 1) = 0$, so $r = 8$ or $r = -1$. A standard positional radix must be a positive integer greater than 7, so $r = 8$. Checking in decimal: $(13)_8 = 11_{10}$, $(15)_8 = 13_{10}$, $11 \times 13 = 143_{10}$, and $(217)_8 = 2(64) + 8 + 7 = 143_{10}$.
 
 <Callout tone="orange" label="Common exam pitfall">
-Always check the minimum radix constraint first. If an algebraic solution gives $r = 6$ for an equation that contains digit symbol 7, that root is mathematically extraneous and physically invalid in digital hardware.
+Always check the minimum radix constraint first. If solving an equation produces $r = 6$ when the equation contains the digit symbol $7$, that root is extraneous and invalid for base-$r$ notation.
 </Callout>
 </ModelAnswer>
 
@@ -629,25 +596,25 @@ Truncation always underestimates a positive number, producing a one-sided negati
       id: "ns-q1",
       prompt: "What is the minimum integer radix r required for the number (4E7)_r to be valid in positional notation?",
       options: [
-        { id: "a", text: "Radix r = 15, because digit symbol E represents decimal 14, and all digits must satisfy digit < r" },
-        { id: "b", text: "Radix r = 14, because the highest digit symbol is E which has value 14" },
-        { id: "c", text: "Radix r = 16, because letter digits are only allowed in hexadecimal" },
+        { id: "a", text: "Radix r = 14, because the highest digit symbol is E which has value 14" },
+        { id: "b", text: "Radix r = 16, because letter digits are only allowed in hexadecimal" },
+        { id: "c", text: "Radix r = 15, because digit symbol E represents decimal 14, and all digits must satisfy digit < r" },
         { id: "d", text: "Radix r = 8, because 7 is the highest numeric digit" },
       ],
-      correctOptionId: "a",
-      explanation: "In any positional base r, the allowable digit set consists of integers 0 through r - 1. The letter symbol E stands for decimal 14. Therefore, the radix must satisfy r > 14, which means the smallest permissible integer radix is r = 15. Option b is a common trap confusing the maximum digit value with the base count; option c is wrong because letters can designate digits in any base up to 36; option d fails to account for the symbol E.",
+      correctOptionId: "c",
+      explanation: "In any positional base r, the allowable digit set consists of integers 0 through r - 1. The letter symbol E stands for decimal 14, so r must satisfy r > 14, making r = 15 the smallest valid integer radix (option c). Option a is a common trap confusing the maximum digit value with the base count; option b is wrong because letters commonly designate digits in bases 11 through 36 (using A through Z); option d fails to account for the symbol E.",
     },
     {
       id: "ns-q2",
       prompt: "What is the exact binary representation of the decimal fraction 0.375₁₀?",
       options: [
-        { id: "a", text: "0.011₂" },
-        { id: "b", text: "0.0101₂" },
+        { id: "a", text: "0.0101₂" },
+        { id: "b", text: "0.011₂" },
         { id: "c", text: "0.110₂" },
         { id: "d", text: "0.0011₂" },
       ],
-      correctOptionId: "a",
-      explanation: "0.375 = 3/8 = 1/4 + 1/8 = 2⁻² + 2⁻³, which corresponds directly to 0.011₂. Performing successive multiplication: 0.375 × 2 = 0.75 (0), 0.75 × 2 = 1.5 (1), 0.5 × 2 = 1.0 (1) yields 0.011₂. Option b represents 0.3125₁₀ (5/16); option c equals 0.75₁₀ (3/4); option d equals 0.1875₁₀ (3/16).",
+      correctOptionId: "b",
+      explanation: "0.375 = 3/8 = 1/4 + 1/8 = 2⁻² + 2⁻³, which equals 0.011₂ (option b). Performing successive multiplication: 0.375 × 2 = 0.75 (0), 0.75 × 2 = 1.5 (1), 0.5 × 2 = 1.0 (1) yields 0.011₂. Option a represents 0.3125₁₀ (5/16); option c equals 0.75₁₀ (3/4); option d equals 0.1875₁₀ (3/16).",
     },
     {
       id: "ns-q3",
@@ -659,55 +626,55 @@ Truncation always underestimates a positive number, producing a one-sided negati
         { id: "d", text: "(1D5.06)₁₆" },
       ],
       correctOptionId: "a",
-      explanation: "Expand each octal digit into 3 binary bits: 7₈ = 111, 2₈ = 010, 5₈ = 101, .3₈ = .011 → 111010101.011₂. Regroup outward into 4-bit nibbles: Integer: 0001 1101 0101₂ = 1D5₁₆; Fractional: .0110₂ (padded on the right with one trailing zero) = .6₁₆. The hexadecimal equivalent is (1D5.6)₁₆. Option b failed to pad the fraction on the right and left .3 unchanged; option c dropped the leading 1; option d incorrectly inserted a leading zero into the fraction nibble.",
+      explanation: "Expand each octal digit into 3 binary bits: 7₈ = 111, 2₈ = 010, 5₈ = 101, .3₈ = .011 → 111010101.011₂. Regroup outward into 4-bit nibbles: Integer: 0001 1101 0101₂ = 1D5₁₆; Fractional: .0110₂ (padded on the right with one trailing zero) = .6₁₆. The hexadecimal equivalent is (1D5.6)₁₆ (option a). Option b failed to pad the fraction on the right and left .3 unchanged; option c dropped the leading 1; option d incorrectly inserted a leading zero into the fraction nibble.",
     },
     {
       id: "ns-q4",
       prompt: "Under what exact mathematical condition does a reduced rational fraction p/q terminate as a finite representation in radix r?",
       options: [
-        { id: "a", text: "Every prime factor of the reduced denominator q must divide the radix r" },
-        { id: "b", text: "The numerator p must be an even integer" },
-        { id: "c", text: "The denominator q must be strictly greater than the radix r" },
-        { id: "d", text: "The fraction terminates only if q is an odd prime" },
+        { id: "a", text: "The numerator p must be an even integer" },
+        { id: "b", text: "The denominator q must be strictly greater than the radix r" },
+        { id: "c", text: "The fraction terminates only if q is an odd prime" },
+        { id: "d", text: "Every prime factor of the reduced denominator q must divide the radix r" },
       ],
-      correctOptionId: "a",
-      explanation: "A fraction in lowest terms p/q terminates in base r if and only if all prime factors of q divide r. In binary (r = 2), only denominators with prime factor 2 terminate (such as 1/2, 1/4, 1/8). Option b is incorrect because the numerator does not govern termination; option c is false because denominators smaller than r (e.g. 1/2 in base 10) terminate cleanly; option d is incorrect because odd primes like 3, 5, 7 produce repeating fractions in binary.",
+      correctOptionId: "d",
+      explanation: "A fraction in lowest terms p/q terminates in base r if and only if all prime factors of q divide r (option d). In binary (r = 2), only denominators with prime factor 2 terminate (such as 1/2, 1/4, 1/8). Option a is incorrect because the numerator does not govern termination; option b is false because denominators smaller than r (such as 1/2 in base 10) terminate cleanly; option c is incorrect because odd primes like 3, 5, 7 produce repeating fractions in binary.",
     },
     {
       id: "ns-q5",
       prompt: "Solve for the unknown integer radix r in the equation (33)_r = (27)₁₀.",
       options: [
-        { id: "a", text: "r = 8" },
-        { id: "b", text: "r = 9" },
-        { id: "c", text: "r = 7" },
+        { id: "a", text: "r = 9" },
+        { id: "b", text: "r = 7" },
+        { id: "c", text: "r = 8" },
         { id: "d", text: "r = 6" },
       ],
-      correctOptionId: "a",
-      explanation: "Expand (33)_r in powers of r: 3r¹ + 3r⁰ = 3r + 3. Setting equal to decimal 27 gives 3r + 3 = 27 → 3r = 24 → r = 8. In octal, 3(8) + 3 = 27₁₀. Option b gives 3(9) + 3 = 30₁₀; option c gives 3(7) + 3 = 24₁₀; option d gives 3(6) + 3 = 21₁₀.",
+      correctOptionId: "c",
+      explanation: "Expand (33)_r in powers of r: 3r¹ + 3r⁰ = 3r + 3. Setting equal to decimal 27 gives 3r + 3 = 27 → 3r = 24 → r = 8 (option c). In octal, 3(8) + 3 = 27₁₀. Option a gives 3(9) + 3 = 30₁₀; option b gives 3(7) + 3 = 24₁₀; option d gives 3(6) + 3 = 21₁₀.",
     },
     {
       id: "ns-q6",
-      prompt: "What is the maximum unsigned integer value that can be represented in an n-bit digital register?",
+      prompt: "What is the maximum unsigned integer value that can be represented in an n-bit register?",
       options: [
-        { id: "a", text: "2ⁿ - 1" },
-        { id: "b", text: "2ⁿ" },
+        { id: "a", text: "2ⁿ" },
+        { id: "b", text: "2ⁿ - 1" },
         { id: "c", text: "2ⁿ⁻¹ - 1" },
         { id: "d", text: "2ⁿ⁺¹ - 1" },
       ],
-      correctOptionId: "a",
-      explanation: "An n-bit register can represent 2ⁿ distinct binary patterns. Since unsigned counting starts at 0, the integers range from 0 to 2ⁿ - 1. When all n bits are 1, the geometric sum is ∑_{i=0}^{n-1} 2ⁱ = 2ⁿ - 1. Option b confuses the total count of distinct values with the maximum numerical value; option c is the positive limit of signed two's complement; option d corresponds to an (n+1)-bit register.",
+      correctOptionId: "b",
+      explanation: "An n-bit register can represent 2ⁿ distinct binary patterns. Since unsigned counting starts at 0, the integers range from 0 to 2ⁿ - 1 (option b). When all n bits are 1, the geometric sum is ∑_{i=0}^{n-1} 2ⁱ = 2ⁿ - 1. Option a confuses the total count of distinct values with the maximum numerical value; option c is the positive limit of signed two's complement; option d corresponds to an (n+1)-bit register.",
     },
     {
       id: "ns-q7",
-      prompt: "In fixed-point binary hardware, how do truncation and round-to-nearest (ties-to-even) differ in how they handle fractional bits?",
+      prompt: "When keeping n binary fractional bits, how do truncation and round-to-nearest (ties-to-even) differ in how they handle the remaining fractional bits?",
       options: [
-        { id: "a", text: "Truncation discards bits beyond position n, while round-to-nearest inspects bit n+1 and increments the LSB when the discarded fraction exceeds half the LSB weight" },
-        { id: "b", text: "Truncation guarantees zero error, whereas round-to-nearest adds quantization noise" },
-        { id: "c", text: "Truncation requires a multi-bit ripple adder, while rounding requires no logic gates" },
-        { id: "d", text: "Round-to-nearest is only defined for unsigned integers, not binary fractions" },
+        { id: "a", text: "Truncation guarantees zero error, whereas round-to-nearest adds quantization noise" },
+        { id: "b", text: "Truncation requires a multi-bit ripple adder, while rounding requires no logic gates" },
+        { id: "c", text: "Round-to-nearest is only defined for unsigned integers, not binary fractions" },
+        { id: "d", text: "Truncation discards bits beyond position n, while round-to-nearest increments the LSB when the discarded fraction is > 0.5 LSB (or = 0.5 LSB with an odd LSB)" },
       ],
-      correctOptionId: "a",
-      explanation: "Truncation simply drops all bits past the register width, requiring no logic but producing a negative DC bias and a maximum error equal to 1 LSB. Round-to-nearest examines the first discarded bit (bit n+1, weight 0.5 LSB): if 1 (with subsequent bits non-zero), it increments the LSB, centering the error distribution around 0 and cutting the maximum error to 0.5 LSB. Option b is false because truncation produces larger error; option c is backwards because truncation is free in hardware while rounding requires an incrementer; option d is false because rounding is central to floating-point and fixed-point arithmetic.",
+      correctOptionId: "d",
+      explanation: "Truncation drops all bits past position n, requiring no extra logic but producing a negative bias and a maximum error of 1 LSB. Round-to-nearest (ties-to-even) checks the discarded bits: if the discarded tail exceeds 0.5 LSB, or equals exactly 0.5 LSB when the kept LSB is 1 (odd), it adds 1 to the LSB, keeping worst-case error at 0.5 LSB (option d). Option a is false because truncation produces larger error; option b is backwards because truncation is free in hardware while rounding requires an incrementer; option c is false because rounding applies to binary fractions and floating-point numbers.",
     },
     {
       id: "ns-q8",
@@ -719,7 +686,7 @@ Truncation always underestimates a positive number, producing a one-sided negati
         { id: "d", text: "0xDA0F" },
       ],
       correctOptionId: "a",
-      explanation: "Convert each 4-bit nibble from left to right: 1101₂ = 13₁₀ = D₁₆; 1010₂ = 10₁₀ = A₁₆; 1111₂ = 15₁₀ = F₁₆; 0000₂ = 0₁₆. The hex value is 0xDAF0. Option b reverses the nibble order; option c makes arithmetic conversion errors on the high nibbles; option d swaps the positions of the low nibbles.",
+      explanation: "Convert each 4-bit nibble from left to right: 1101₂ = 13₁₀ = D₁₆; 1010₂ = 10₁₀ = A₁₆; 1111₂ = 15₁₀ = F₁₆; 0000₂ = 0₁₆. The hex value is 0xDAF0 (option a). Option b reverses the nibble order; option c makes arithmetic conversion errors on the high nibbles; option d swaps the positions of the low nibbles.",
     },
   ]}
 />

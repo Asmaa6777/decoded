@@ -10,14 +10,14 @@ In 1956 the linguist Noam Chomsky proposed a different way to define a language:
 
 ## The four parts of a grammar
 
-A **grammar** is a four-tuple:
+A **grammar** is a [four-tuple](/courses/discrete-mathematics/sets#cartesian-products) (an ordered list of four parts):
 
 $$
 G = (V,\ T,\ P,\ S)
 $$
 
 - $V$ is a finite set of **variables** (also called **non-terminals**), placeholders that still need to be expanded. We write them as uppercase letters: $S$, $A$, $B$.
-- $T$ is the set of **terminals**, the finished output symbols that never get rewritten again. It's the [alphabet](/courses/theory-of-computation/language-of-languages#alphabet-sigma) $\Sigma$ from the last lesson, written in lowercase: $a$, $b$, $0$, $1$. Variables and terminals cannot overlap ($V \cap T = \emptyset$, meaning their intersection is empty), otherwise you could never tell whether a symbol is finished output or a placeholder waiting to be replaced.
+- $T$ is the set of **terminals**, the finished output symbols that never get rewritten again. It's the [alphabet](/courses/theory-of-computation/language-of-languages#alphabet-sigma) $\Sigma$ from the last lesson, written in lowercase: $a$, $b$, $0$, $1$. Variables and terminals cannot overlap ($V \cap T = \emptyset$, meaning their [intersection](/courses/discrete-mathematics/sets#set-operations) is empty), otherwise you could never tell whether a symbol is finished output or a placeholder waiting to be replaced.
 - $P$ is a finite set of **productions** (rewriting rules) of the form $\alpha \rightarrow \beta$, read "$\alpha$ can be rewritten as $\beta$", where $\alpha$ and $\beta$ are strings of variables and terminals and $\alpha$ holds at least one variable.
 - $S \in V$ is the **start variable**, the single placeholder every derivation begins from.
 
@@ -66,7 +66,7 @@ For $S \rightarrow aS \mid b$: zero applications of $S \rightarrow aS$ followed 
 
 ## Try it: deriving $a^nb^n$
 
-Here is the grammar for $a^nb^n = \{a^nb^n \mid n \ge 0\}$ (some number of $a$'s followed by the exact same number of $b$'s), a language that Module 2 proves no finite automaton can recognize:
+Here is the grammar for $a^nb^n = \{a^nb^n \mid n \ge 0\}$ (some number of $a$'s followed by the exact same number of $b$'s), a language that [Module 2 proves](/courses/theory-of-computation/limits-of-finite-memory#proving-it-the-pumping-lemma) no finite automaton can recognize:
 
 $$
 S \rightarrow aSb \mid \varepsilon
@@ -96,16 +96,16 @@ Chomsky's other contribution was to sort grammars by how much freedom their rule
 | 0 | Unrestricted | $\alpha \rightarrow \beta$, anything | Turing machine | Anything a program can enumerate |
 
 Why do those four restrictions separate four different machines?
-- **Type 3 (Regular):** every rule produces at most one terminal and keeps at most one variable at the right end ($A \rightarrow aB$, $A \rightarrow a$, or $A \rightarrow \varepsilon$), which is called a **right-linear grammar**. (A **left-linear grammar** puts the variable on the left instead, $A \rightarrow Ba$, which has the same power as long as you don't mix both in one grammar.) Because there is at most one active variable at the end of the working string, a recognizer only needs to remember *which variable it is currently in*, so finite memory is enough.
-- **Type 2 (Context-free):** the left-hand side is still a single variable $A$, so you can rewrite $A$ anywhere it appears, regardless of its neighbors. Allowing terminals on *both* sides of $A$ (as in $S \rightarrow aSb$, where the left count of $a$'s must match the right count of $b$'s later) can require a stack (a pushdown automaton).
-- **Type 1 (Context-sensitive):** the left-hand side can require surrounding symbols ($\alpha \rightarrow \beta$), and rules cannot shrink the total symbol count ($\lvert\alpha\rvert \le \lvert\beta\rvert$, except optionally $S \rightarrow \varepsilon$ if $S$ never appears on a right-hand side). Because strings never get shorter during derivation, a recognizer only ever needs a scratch tape bounded by the input length (a **linear-bounded automaton**).
-- **Type 0 (Unrestricted):** any string of variables and terminals (with at least one variable on the left) can rewrite to anything, including shrinking or erasing symbols, giving the full power of a Turing machine (which can generate any language a program can list out, even when non-members might loop forever).
+- **Type 3 (Regular):** every rule produces at most one terminal and keeps at most one variable at the right end ($A \rightarrow aB$, $A \rightarrow a$, or $A \rightarrow \varepsilon$), which is called a **right-linear grammar**. A **left-linear grammar** puts the variable on the left instead, $A \rightarrow Ba$, which has the same power as long as you don't mix both in one grammar. Because there is at most one active variable at the end of the working string, a recognizer only needs to remember *which variable it is currently in*, so finite memory is enough.
+- **Type 2 (Context-free):** the left-hand side is still a single variable $A$, so you can rewrite $A$ anywhere it appears, regardless of its neighbors. Allowing terminals on *both* sides of $A$ (as in $S \rightarrow aSb$, where the left count of $a$'s must match the right count of $b$'s later) can require a [stack](/courses/data-structures/stacks#the-interface), which gives a [pushdown automaton](/courses/theory-of-computation/pushdown-automata).
+- **Type 1 (Context-sensitive):** the left-hand side can require surrounding symbols ($\alpha \rightarrow \beta$), and rules cannot shrink the total symbol count ($\lvert\alpha\rvert \le \lvert\beta\rvert$, except optionally $S \rightarrow \varepsilon$ if $S$ never appears on a right-hand side). Because strings never get shorter during derivation, a recognizer only needs a scratch tape bounded by the input length (a **linear-bounded automaton**).
+- **Type 0 (Unrestricted):** any string of variables and terminals with at least one variable on the left can rewrite to anything, including shrinking or erasing symbols. That gives the full power of a Turing machine, which can generate any language a program can list out, even when non-members might loop forever.
 
 Each row is a wider family than the row above it. Every [regular language](/courses/theory-of-computation/kleenes-theorem) is context-free, every [context-free language](/courses/theory-of-computation/context-free-grammars) is context-sensitive, and every context-sensitive language is unrestricted. The examples in the last column sit one level up each time: $a^nb^n$ is context-free and not regular, and $a^nb^nc^n$ (equal counts of $a$'s, $b$'s, and $c$'s in order) is context-sensitive and not context-free.
 
 This table is also a map of this course. Module 1 covers type 3 and Module 2 covers type 2. Types 1 and 0, along with the Turing machine, are outside this course.
 
-<Callout tone="orange" label="Why the left-hand side matters">
+<Callout tone="violet" label="Why the left-hand side matters">
   "Context-free" means a rule like $A \rightarrow \beta$ can be applied wherever $A$ appears, whatever surrounds it. A context-sensitive rule such as $aAb \rightarrow aab$ only fires when $A$ sits between an $a$ and a $b$. That dependence on the neighbors is the "context".
 </Callout>
 
@@ -133,7 +133,7 @@ Run `aab` through it step by step: start in `S`, read `a` and loop to `S` ($S \R
 **"What language does this grammar generate?"** Derive the three or four shortest strings, look for the pattern, then check that every rule preserves it and that no stray strings slip in.
 1. For $S \rightarrow aSb \mid \varepsilon$: applying the base rule once gives $\varepsilon$; using $S \rightarrow aSb$ once then $\varepsilon$ gives $ab$; twice gives $aabb$; three times gives $aaabbb$.
 2. Every step adds one $a$ on the left and one $b$ on the right, so the count of $a$'s always equals the count of $b$'s, and no $b$ can ever appear before an $a$.
-3. Therefore $L(G) = \{a^nb^n \mid n \ge 0\}$. Checking a [counterexample](/courses/discrete-mathematics/direct-and-indirect-proof#disproof-by-counterexample) such as `aab` or `ba` confirms neither can be derived because $S$ never places a $b$ to the left of an $a$ or adds $a$ without $b$.
+3. So $L(G) = \{a^nb^n \mid n \ge 0\}$. Checking a [counterexample](/courses/discrete-mathematics/direct-and-indirect-proof#disproof-by-counterexample) such as `aab` or `ba` confirms neither can be derived because $S$ never places a $b$ to the left of an $a$ or adds $a$ without $b$.
 
 **"Write a grammar for this language."** Work out what has to stay balanced or ordered, and let one variable carry that job. For "strings over $\{a, b\}$ with an even number of symbols":
 1. Every valid string has length $0, 2, 4, \ldots$, so start from length $0$ with $S \rightarrow \varepsilon$.

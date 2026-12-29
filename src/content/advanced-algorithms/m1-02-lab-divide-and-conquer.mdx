@@ -4,7 +4,7 @@ import { RecursionTreeDiagram, GaussMultiply, RecurrenceExplorer } from "@/compo
 
 # Lab: Recursion Trees and Gauss Multiplication
 
-This lab has two main parts: Part I practises **recursion trees**, including [recurrences](/courses/advanced-algorithms/solving-recurrences) the [master method](/courses/advanced-algorithms/solving-recurrences#four-methods-for-solving-recurrences) can't handle, and Part II uses [divide and conquer](/courses/advanced-algorithms/divide-and-conquer) to multiply big numbers faster than the method from school. Implementation, extra exercises and past-exam questions follow.
+Two problems test how well [divide and conquer](/courses/advanced-algorithms/divide-and-conquer) handles awkward shapes: solving [recurrences](/courses/advanced-algorithms/solving-recurrences) with unequal subproblem sizes that break the [master method](/courses/advanced-algorithms/solving-recurrences#four-methods-for-solving-recurrences), and multiplying huge integers faster than the $O(n^2)$ method from school. Python's built-in `int` type, GMP, and OpenSSL's RSA bignum routines all switch to this trick once numbers get large.
 
 ## Part I: Analysis with recursion trees
 
@@ -24,7 +24,7 @@ $$
 T(n) = cn^2 + \frac{3}{16}cn^2 + \left(\frac{3}{16}\right)^2 cn^2 + \dots = cn^2 \sum_{i=0}^{\log_4 n} \left(\frac{3}{16}\right)^i
 $$
 
-That's a **geometric series**. To find a formula for $S_k = 1 + r + r^2 + \dots + r^k$, compute $rS_k - S_k$:
+That's a **[geometric series](/courses/advanced-algorithms/asymptotic-notation#part-1-math-revision)**. To find a formula for $S_k = 1 + r + r^2 + \dots + r^k$, compute $rS_k - S_k$:
 
 $$
 \begin{array}{rcl}
@@ -67,7 +67,11 @@ $$
 \frac{n}{(3/2)^k} = 1 \quad\Longrightarrow\quad k = \log_{3/2} n
 $$
 
-At most $cn$ per level times $\log_{3/2} n$ levels gives $T(n) = O(n \log n)$. (Logs to different bases differ only by a constant.)
+At most $cn$ per level times $\log_{3/2} n$ levels gives $T(n) = O(n \log n)$. Meanwhile, the shortest path follows $n/3$ and keeps all levels down to depth $\log_3 n$ completely full, giving $\Omega(n \log n)$ and therefore $T(n) = \Theta(n \log n)$. (Logs to different bases differ only by a constant.)
+
+<Callout tone="orange" label="Unequal splits stop being full early">
+On $T(n) = T(n/3) + T(2n/3) + cn$, levels deeper than $\log_3 n$ are missing leaves on the left side, so they sum to *less* than $cn$. Counting full levels gives an upper bound $O(n \log n)$; to prove the matching $\Omega(n \log n)$ lower bound, count only the completely full levels down to $\log_3 n$.
+</Callout>
 
 ### Problem 3: $T(n) = T(n/4) + T(n/2) + n^2$
 
@@ -226,28 +230,26 @@ int main() {
 }
 ```
 
-`long long` overflows past about 19 digits. For really big numbers, store the digits in a `string` or `vector<int>` and write your own addition and subtraction. The algorithm stays exactly the same.
+`long long` overflows once the product passes 19 digits (around 10-digit inputs). For really big numbers, store the digits in a `string` or `vector<int>` and write your own addition and subtraction. The algorithm stays exactly the same.
 
 ## Part IV: Exercises
 
-Practice problems for home. They aren't submitted.
-
 **1.** You're choosing between three algorithms:
 
-- **A** divides a problem into **five** subproblems of half the size, solves each recursively, and combines the solutions in linear time.
+- **A** divides a problem into **three** subproblems of half the size, solves each recursively, and combines the solutions in linear time.
 - **B** solves a problem of size $n$ by recursively solving **two** subproblems of size $n - 1$, then combining in constant time.
-- **C** divides a problem into **nine** subproblems of size $n/3$, solves each recursively, and combines in $O(n^2)$ time.
+- **C** divides a problem into **four** subproblems of size $n/2$, solves each recursively, and combines in $O(n^2)$ time.
 
 What are their running times, in [Big-O](/courses/advanced-algorithms/asymptotic-notation#big-o)? Which would you choose?
 
 <details>
 <summary>Show the answer</summary>
 
-- **A:** $T(n) = 5T(n/2) + O(n)$. $\log_2 5 \approx 2.32 > 1$, so the leaves win: $O(n^{2.32})$.
+- **A:** $T(n) = 3T(n/2) + O(n)$. $\log_2 3 \approx 1.585 > 1$, so the leaves win: $O(n^{1.585})$.
 - **B:** $T(n) = 2T(n-1) + O(1)$. Each level doubles the number of calls, for $n$ levels: $O(2^n)$.
-- **C:** $T(n) = 9T(n/3) + O(n^2)$. $\log_3 9 = 2$, the same as the combine cost, so it's the tie case: $O(n^2 \log n)$.
+- **C:** $T(n) = 4T(n/2) + O(n^2)$. $\log_2 4 = 2$, the same as the combine cost, so it's the tie case: $O(n^2 \log n)$.
 
-**Choose C**: $n^2 \log n$ grows slower than $n^{2.32}$, and both are vastly better than $2^n$.
+**Choose A**: $n^{1.585}$ grows slower than $n^2 \log n$, and both beat $2^n$.
 
 </details>
 
@@ -260,7 +262,7 @@ Sort first with [merge sort](/courses/advanced-algorithms/analysis-of-algorithms
 
 </details>
 
-**3.** You're given an $n \times n$ grid of distinct numbers. A number is a **local minimum** if it's smaller than all its neighbours. (A neighbour is the number directly above, below, left or right. Most numbers have four neighbours. Numbers on the edge have three, and the four corners have two.) Use divide and conquer to find a local minimum with only $O(n)$ comparisons.
+**3.** You're given an $n \times n$ grid of distinct numbers. A number is a **local minimum** if it's smaller than all its neighbors. (A neighbor is the number directly above, below, left or right. Most numbers have four neighbors. Numbers on the edge have three, and the four corners have two.) Use divide and conquer to find a local minimum with only $O(n)$ comparisons.
 
 *Note:* there are $n^2$ numbers, so you can't afford to look at all of them.
 
@@ -269,10 +271,10 @@ Sort first with [merge sort](/courses/advanced-algorithms/analysis-of-algorithms
 <details>
 <summary>Show the answer</summary>
 
-Inspect the **middle row**, the **middle column**, and the outer border in $O(n)$ time (at most $3n$ elements total) to find the minimum value $m$ among those boundary/cross elements.
+Inspect the **middle row**, the **middle column**, and the outer border in $O(n)$ time (fewer than $6n$ elements total) to find the minimum value $m$ among those boundary/cross elements.
 
-- If $m$ has no smaller neighbour among its up to 4 grid neighbours, $m$ itself is a local minimum: return it.
-- Otherwise, one of $m$'s neighbours is smaller than $m$, and it sits strictly inside one of the four $(n/2) \times (n/2)$ quadrants. Because every value on the quadrant's boundary is $\ge m$ while that neighbour is $< m$, walking strictly downhill inside that quadrant can never cross the boundary, so a local minimum must exist inside it. Recurse on that single quadrant.
+- If $m$ has no smaller neighbor among its up to 4 grid neighbors, $m$ itself is a local minimum: return it.
+- Otherwise, one of $m$'s neighbors is smaller than $m$, and it sits strictly inside one of the four $(n/2) \times (n/2)$ quadrants. Because every value on the quadrant's boundary is $\ge m$ while that neighbor is $< m$, walking strictly downhill inside that quadrant can never cross the boundary, so a local minimum must exist inside it. Recurse on that single quadrant.
 
 Each step cuts the side length in half after $O(n)$ work: $T(n) = T(n/2) + O(n) = O(n)$.
 
@@ -282,7 +284,7 @@ Each step cuts the side length in half after $O(n)$ work: $T(n) = T(n/2) + O(n) 
   note="solve them in C++"
   problems={[
     { id: 43, title: "Multiply Strings", slug: "multiply-strings", why: "Big-number multiplication on strings. Do grade school first, then try Gauss's split.", difficulty: "Medium" },
-    { id: 217, title: "Contains Duplicate", slug: "contains-duplicate", why: "Exercise 2's idea: sort, then compare neighbours." },
+    { id: 217, title: "Contains Duplicate", slug: "contains-duplicate", why: "Exercise 2's idea: sort, then compare neighbors." },
     { id: 162, title: "Find Peak Element", slug: "find-peak-element", why: "The 1-D version of exercise 3: a local maximum in O(log n) by halving.", difficulty: "Medium" },
   ]}
 />
@@ -308,7 +310,7 @@ A single node gives $1 + \max(0, 0) = 1$, as required. Each node is visited exac
 
 ### Part 2: Final exam questions
 
-**2.** *(Finals 2018, and an exam-examples sheet)* You are choosing between three algorithms:
+**2.** *(Final 2018)* You are choosing between three algorithms:
 
 - **A** divides a problem into five subproblems of half the size, solves each recursively, and combines the solutions in linear time.
 - **B** solves a problem of size $n$ by solving two subproblems of size $n - 1$ and combining in constant time.

@@ -29,12 +29,12 @@ export const questions: Question[] = [
     options: [
       { id: "a", text: "q → p" },
       { id: "b", text: "¬p → ¬q" },
-      { id: "c", text: "¬q → ¬p" },
-      { id: "d", text: "p ∧ ¬q" },
+      { id: "c", text: "p ∧ ¬q" },
+      { id: "d", text: "¬q → ¬p" },
     ],
-    correctOptionId: "c",
+    correctOptionId: "d",
     explanation:
-      "¬q → ¬p is the contrapositive, which matches p → q on every truth-table row. Option a (q → p) is the converse and option b (¬p → ¬q) is the inverse; both disagree with p → q whenever p is false and q is true (or vice versa). Option d (p ∧ ¬q) is the negation of p → q, which has the opposite truth value on every row.",
+      "¬q → ¬p is the contrapositive, which matches p → q on every truth-table row. Option a (q → p) is the converse and option b (¬p → ¬q) is the inverse; both disagree with p → q whenever p is false and q is true (or vice versa). Option c (p ∧ ¬q) is the negation of p → q, which has the opposite truth value on every row.",
   },
   {
     id: "discrete-mathematics/logic-quiz/q3",
@@ -61,12 +61,12 @@ export const questions: Question[] = [
     options: [
       { id: "a", text: "10" },
       { id: "b", text: "25" },
-      { id: "c", text: "32" },
-      { id: "d", text: "120" },
+      { id: "c", text: "120" },
+      { id: "d", text: "32" },
     ],
-    correctOptionId: "c",
+    correctOptionId: "d",
     explanation:
-      "Each variable has 2 choices (T or F), so 5 variables give 2⁵ = 32 rows. Option a (10 = 2 × 5) adds or multiplies by 2 instead of raising 2 to the 5th power; option b (25 = 5²) swaps base and exponent; option d (120 = 5!) counts orderings instead of binary assignments.",
+      "Each variable has 2 choices (T or F), so 5 variables give 2⁵ = 32 rows. Option a (10 = 2 × 5) adds or multiplies by 2 instead of raising 2 to the 5th power; option b (25 = 5²) swaps base and exponent; option c (120 = 5!) counts orderings instead of binary assignments.",
   },
   {
     id: "discrete-mathematics/logic-quiz/q5",
@@ -76,13 +76,13 @@ export const questions: Question[] = [
     prompt: "Which formula is a tautology?",
     options: [
       { id: "a", text: "p → ¬p" },
-      { id: "b", text: "(p ∧ q) → p" },
-      { id: "c", text: "p ∧ ¬p" },
+      { id: "b", text: "p ∧ ¬p" },
+      { id: "c", text: "(p ∧ q) → p" },
       { id: "d", text: "p ∨ q" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "c",
     explanation:
-      "If p ∧ q is true then p must be true, so (p ∧ q) → p is true on every row. Option a fails when p is true (T → F = F); option c (p ∧ ¬p) is a contradiction, false on every row; option d fails when both p and q are false.",
+      "If p ∧ q is true then p must be true, so (p ∧ q) → p is true on every row. Option a fails when p is true (T → F = F); option b (p ∧ ¬p) is a contradiction, false on every row; option d fails when both p and q are false.",
   },
   {
     id: "discrete-mathematics/logic-quiz/q6",
@@ -91,14 +91,14 @@ export const questions: Question[] = [
     section: "negating-quantifiers",
     prompt: "The negation of \"every test passed\" is:",
     options: [
-      { id: "a", text: "Every test failed" },
+      { id: "a", text: "Some test failed" },
       { id: "b", text: "No test passed" },
-      { id: "c", text: "Some test failed" },
+      { id: "c", text: "Every test failed" },
       { id: "d", text: "Some test passed" },
     ],
-    correctOptionId: "c",
+    correctOptionId: "a",
     explanation:
-      "¬∀x P(x) ≡ ∃x ¬P(x): one failing test is enough to disprove \"every test passed.\" Options a and b (which mean the same thing) are far stronger than needed: if 9 tests pass and 1 fails, \"every test passed\" is already false even though some tests passed. Option d can be true at the same time as \"every test passed.\"",
+      "¬∀x P(x) ≡ ∃x ¬P(x): one failing test is enough to disprove \"every test passed.\" Options b and c (which mean the same thing) are far stronger than needed: if 9 tests pass and 1 fails, \"every test passed\" is already false even though some tests passed. Option d can be true at the same time as \"every test passed.\"",
   },
   {
     id: "discrete-mathematics/logic-quiz/q7",
@@ -140,13 +140,13 @@ export const questions: Question[] = [
     prompt: "Which set equals the complement of (A ∪ B)?",
     options: [
       { id: "a", text: "A' ∪ B'" },
-      { id: "b", text: "A' ∩ B'" },
+      { id: "b", text: "A − B" },
       { id: "c", text: "A ∩ B" },
-      { id: "d", text: "A − B" },
+      { id: "d", text: "A' ∩ B'" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "d",
     explanation:
-      "By De Morgan's law for sets, being outside A ∪ B means being outside A AND outside B: A' ∩ B'. Option a (A' ∪ B') equals (A ∩ B)', which keeps elements that belong to A alone or B alone. Option c is the overlap inside A ∪ B, and option d is only the elements in A outside B.",
+      "By De Morgan's law for sets, being outside A ∪ B means being outside A AND outside B: A' ∩ B'. Option a (A' ∪ B') equals (A ∩ B)', which keeps elements that belong to A alone or B alone. Option c is the overlap inside A ∪ B, and option b is only the elements in A outside B.",
   },
   {
     id: "discrete-mathematics/sets-quiz/q3",
@@ -178,7 +178,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "If 2a₁ = 2a₂ then a₁ = a₂, so different inputs always give different outputs (injective, ruling out b and d). Every output 2x is even, so odd integers like 1 in the codomain ℤ are never hit (not surjective, ruling out c). It would become bijective only if the codomain were restricted to the even integers or expanded with domain/codomain ℝ.",
+      "If 2a₁ = 2a₂ then a₁ = a₂, so different inputs always give different outputs (injective, ruling out b and d). Every output 2x is even, so odd integers like 1 in the codomain ℤ are never hit (not surjective, ruling out c). It would become bijective if the codomain were restricted to the even integers, or if both domain and codomain were ℝ.",
   },
   {
     id: "discrete-mathematics/sets-quiz/q5",
@@ -187,14 +187,14 @@ export const questions: Question[] = [
     section: "three-properties",
     prompt: "Why can't a hash function from all strings to 64-bit numbers be injective?",
     options: [
-      { id: "a", text: "Because it isn't a function" },
-      { id: "b", text: "Because there are more strings than 64-bit numbers" },
-      { id: "c", text: "Because it is surjective" },
-      { id: "d", text: "It can be, with a good enough design" },
+      { id: "a", text: "Because a hash is not a valid function" },
+      { id: "b", text: "A collision-free hash could avoid repeats" },
+      { id: "c", text: "Because surjective maps cannot inject" },
+      { id: "d", text: "More strings exist than 64-bit numbers" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "d",
     explanation:
-      "An injective function from A to B needs |A| ≤ |B|. There are infinitely many strings and only 2⁶⁴ 64-bit outputs, so by the pigeonhole principle some distinct strings must collide on the same output. It is still a valid function (one output per input), surjectivity does not forbid injectivity, and no hash design can fit infinite inputs uniquely into 64 bits.",
+      "An injective function from A to B needs |A| ≤ |B|. There are infinitely many strings and only 2⁶⁴ 64-bit outputs, so by the pigeonhole principle some distinct strings must collide on the same output. It is still a valid function (one output per input, ruling out a), no hash design can fit infinite inputs uniquely into 64 bits (ruling out b), and surjectivity does not forbid injectivity (ruling out c).",
   },
   {
     id: "discrete-mathematics/sets-quiz/q6",
@@ -226,7 +226,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "c",
     explanation:
-      "Divides is reflexive (a divides a), antisymmetric on positive integers (if a divides b and b divides a then a = b), and transitive, so it is a partial order. Because 2 does not divide 3 and 3 does not divide 2, they are incomparable, ruling out a total order (option b). It is not symmetric (2 divides 4, but 4 does not divide 2), ruling out option a.",
+      "Divides is reflexive (a divides a), antisymmetric on positive integers (if a divides b and b divides a then a = b), and transitive, so it is a partial order (ruling out option d). Because 2 does not divide 3 and 3 does not divide 2, they are incomparable, ruling out a total order (option b). It is not symmetric (2 divides 4, but 4 does not divide 2), ruling out option a.",
   },
   {
     id: "discrete-mathematics/proof-quiz/q1",
@@ -235,14 +235,14 @@ export const questions: Question[] = [
     section: "proof-by-contrapositive",
     prompt: "To prove \"if n² is odd then n is odd\" by contrapositive, you would prove:",
     options: [
-      { id: "a", text: "If n is odd then n² is odd" },
-      { id: "b", text: "If n is even then n² is even" },
+      { id: "a", text: "If n is even then n² is even" },
+      { id: "b", text: "If n is odd then n² is odd" },
       { id: "c", text: "If n² is even then n is even" },
       { id: "d", text: "n² is odd and n is even" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "a",
     explanation:
-      "The contrapositive of p → q is ¬q → ¬p. Here ¬q is \"n is not odd\" (n is even) and ¬p is \"n² is not odd\" (n² is even). Option a is the converse (q → p); option c is the inverse (¬p → ¬q); option d is the negation (p ∧ ¬q) used to start a proof by contradiction, not contrapositive.",
+      "The contrapositive of p → q is ¬q → ¬p. Here ¬q is \"n is not odd\" (n is even) and ¬p is \"n² is not odd\" (n² is even). Option b is the converse (q → p); option c is the inverse (¬p → ¬q); option d is the negation (p ∧ ¬q) used to start a proof by contradiction, not contrapositive.",
   },
   {
     id: "discrete-mathematics/proof-quiz/q2",
@@ -267,14 +267,14 @@ export const questions: Question[] = [
     section: "proof-by-contradiction",
     prompt: "In Euclid's proof that there are infinitely many primes, N = p₁p₂⋯pₙ + 1. What does the proof need?",
     options: [
-      { id: "a", text: "N is prime" },
-      { id: "b", text: "N has a prime factor not in the list" },
-      { id: "c", text: "N is even" },
-      { id: "d", text: "N is larger than every prime" },
+      { id: "a", text: "N itself must be a prime" },
+      { id: "b", text: "N has a prime factor outside the list" },
+      { id: "c", text: "N is an even integer" },
+      { id: "d", text: "N exceeds every prime" },
     ],
     correctOptionId: "b",
     explanation:
-      "N leaves remainder 1 when divided by any listed prime pᵢ, so no pᵢ divides N; therefore any prime factor q of N must lie outside the list. N itself does not have to be prime (option a: 2·3·5·7·11·13 + 1 = 30031 = 59 × 509 is composite). N is odd when 2 is in the list (ruling out c), and N isn't compared against unlisted primes (ruling out d).",
+      "N leaves remainder 1 when divided by any listed prime pᵢ, so no pᵢ divides N; any prime factor q of N must lie outside the list. N itself does not have to be prime (option a: 2·3·5·7·11·13 + 1 = 30031 = 59 × 509 is composite). N is odd when 2 is in the list (ruling out c), and N isn't compared against unlisted primes (ruling out d).",
   },
   {
     id: "discrete-mathematics/proof-quiz/q4",
@@ -283,14 +283,14 @@ export const questions: Question[] = [
     section: "the-domino-idea",
     prompt: "In an induction proof, the inductive step shows:",
     options: [
-      { id: "a", text: "P(1) is true" },
-      { id: "b", text: "P(k) is true for every k" },
-      { id: "c", text: "If P(k) is true then P(k + 1) is true" },
-      { id: "d", text: "P(k + 1) implies P(k)" },
+      { id: "a", text: "P(1) holds at the start" },
+      { id: "b", text: "P(k) holds for every k" },
+      { id: "c", text: "P(k + 1) implies P(k)" },
+      { id: "d", text: "P(k) implies P(k + 1)" },
     ],
-    correctOptionId: "c",
+    correctOptionId: "d",
     explanation:
-      "The inductive step proves the implication P(k) → P(k + 1) for an arbitrary k ≥ n₀. Combined with the base case (option a, P(1)), it carries truth forward to every n. Option b is the final goal of the whole proof (assuming it directly would be circular); option d proves the implication backwards, which fails to push truth forward from the base case.",
+      "The inductive step proves the implication P(k) → P(k + 1) for an arbitrary k ≥ n₀. Combined with the base case (option a, P(1)), it carries truth forward to every n. Option b is the final goal of the whole proof (assuming it directly would be circular); option c proves the implication backwards, which fails to push truth forward from the base case.",
   },
   {
     id: "discrete-mathematics/proof-quiz/q5",
@@ -312,17 +312,17 @@ export const questions: Question[] = [
     id: "discrete-mathematics/proof-quiz/q6",
     quiz: "proof-quiz",
     lesson: "loop-invariants",
-    section: "binary-search-with-its-invariant",
+    section: "what-the-invariant-catches",
     prompt: "A binary search loops while lo <= hi, but moves right with lo = mid instead of lo = mid + 1. What goes wrong?",
     options: [
-      { id: "a", text: "The window starts in the wrong place" },
-      { id: "b", text: "The target can be thrown out of the window" },
-      { id: "c", text: "The window can stop shrinking, so the loop may never end" },
-      { id: "d", text: "None; the code is still correct" },
+      { id: "a", text: "The search window starts outside the array" },
+      { id: "b", text: "The target can be discarded from the window" },
+      { id: "c", text: "Nothing fails; the search still terminates" },
+      { id: "d", text: "The search window can stall and loop forever" },
     ],
-    correctOptionId: "c",
+    correctOptionId: "d",
     explanation:
-      "Only elements smaller than target are skipped, so Initialisation (option a) and Maintenance (option b) still hold. Yet when lo = 4 and hi = 5, mid = ⌊9/2⌋ = 4, so lo = mid leaves lo = 4 unchanged and the loop hangs forever whenever a[4] < target (Halting breaks, ruling out d).",
+      "Only elements smaller than target are skipped, so Initialisation and Maintenance still hold (ruling out a and b). Yet when lo = 4 and hi = 5, mid = ⌊9/2⌋ = 4, so lo = mid leaves lo = 4 unchanged and the loop hangs forever whenever a[4] < target (Halting breaks, ruling out c).",
   },
   {
     id: "discrete-mathematics/counting-quiz/q1",
@@ -380,13 +380,13 @@ export const questions: Question[] = [
     prompt: "How many ways are there to choose 2 toppings from 6?",
     options: [
       { id: "a", text: "12" },
-      { id: "b", text: "15" },
-      { id: "c", text: "30" },
+      { id: "b", text: "30" },
+      { id: "c", text: "15" },
       { id: "d", text: "36" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "c",
     explanation:
-      "Order doesn't matter and toppings are distinct: C(6, 2) = (6 × 5) / 2 = 15. Option c (30 = 6 × 5) counts each pair twice in order; option d (36 = 6²) allows picking the same topping twice in order; option a (12 = 6 × 2) multiplies instead of computing C(6, 2).",
+      "Order doesn't matter and toppings are distinct: C(6, 2) = (6 × 5) / 2 = 15. Option b (30 = 6 × 5) counts each pair twice in order; option d (36 = 6²) allows picking the same topping twice in order; option a (12 = 6 × 2) multiplies instead of computing C(6, 2).",
   },
   {
     id: "discrete-mathematics/counting-quiz/q5",
@@ -402,7 +402,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "By symmetry C(n, k) = C(n, n − k): choosing 7 items to include is the same as choosing 3 items to leave out, so C(10, 7) = C(10, 3) = 120. Option b (C(7, 3) = 35) drops the total from 10 to 7; option c (P(10, 7)) counts ordered arrangements; option d (10!/7! = 720) is P(10, 3), missing the division by 3!.",
+      "By symmetry C(n, k) = C(n, n − k): choosing 7 items to include is the same as choosing 3 items to leave out, so C(10, 7) = C(10, 3) = 120. Option b (C(7, 3) = 35) drops the total from 10 to 7; option c (P(10, 7)) counts ordered arrangements; option d (10!/7! = 720) is P(10, 3), missing the division by 3! = 6.",
   },
   {
     id: "discrete-mathematics/counting-quiz/q6",
@@ -412,13 +412,13 @@ export const questions: Question[] = [
     prompt: "A hash table has 1,000 buckets and holds 2,500 keys. What does the pigeonhole principle guarantee?",
     options: [
       { id: "a", text: "Every bucket has at least 2 keys" },
-      { id: "b", text: "Some bucket has at least 3 keys" },
+      { id: "b", text: "No bucket is empty" },
       { id: "c", text: "Some bucket has exactly 2 keys" },
-      { id: "d", text: "No bucket is empty" },
+      { id: "d", text: "Some bucket has at least 3 keys" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "d",
     explanation:
-      "By the generalised pigeonhole principle, some bucket holds at least ⌈2500 / 1000⌉ = ⌈2.5⌉ = 3 keys. The principle guarantees nothing about every bucket or minimum occupancy (options a and d) because a bad hash could put all 2,500 keys in bucket 0, and it gives a lower bound (at least 3), never an exact count (option c).",
+      "By the generalised pigeonhole principle, some bucket holds at least ⌈2500 / 1000⌉ = ⌈2.5⌉ = 3 keys. The principle guarantees nothing about every bucket or minimum occupancy (options a and b) because a bad hash could put all 2,500 keys in bucket 0, and it gives a lower bound (at least 3), never an exact count (option c).",
   },
   {
     id: "discrete-mathematics/counting-quiz/q7",
@@ -427,14 +427,14 @@ export const questions: Question[] = [
     section: "no-compressor-shrinks-everything",
     prompt: "Why can't a lossless compressor make every 1,000-bit file shorter?",
     options: [
-      { id: "a", text: "Compression is too slow on long files" },
-      { id: "b", text: "There are fewer shorter files than 1,000-bit files, so two would share a compressed form" },
-      { id: "c", text: "Random files have no patterns" },
-      { id: "d", text: "It can, with a large enough dictionary" },
+      { id: "a", text: "Compression runs too slowly on large 1,000-bit inputs" },
+      { id: "b", text: "Random files have no repeated byte patterns to shrink" },
+      { id: "c", text: "Fewer shorter files exist than 1,000-bit files" },
+      { id: "d", text: "A fixed dictionary size prevents shrinking every file" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "c",
     explanation:
-      "There are 2¹⁰⁰⁰ files of 1,000 bits, but only 2⁰ + 2¹ + ⋯ + 2⁹⁹⁹ = 2¹⁰⁰⁰ − 1 shorter files. By the pigeonhole principle, mapping all 2¹⁰⁰⁰ inputs into fewer outputs forces a collision, making lossless decompression impossible. Speed (a) and dictionary size (d) cannot beat that count, and random files lacking patterns (c) explains why practical files don't shrink, though the counting bound is what forbids shrinking every file.",
+      "There are 2¹⁰⁰⁰ files of 1,000 bits, but only 2⁰ + 2¹ + ⋯ + 2⁹⁹⁹ = 2¹⁰⁰⁰ − 1 shorter files. By the pigeonhole principle, mapping all 2¹⁰⁰⁰ inputs into fewer outputs forces a collision, making lossless decompression impossible. Speed (a) and dictionary size (d) cannot beat that count, and random files lacking patterns (b) explains why practical files don't shrink, though the counting bound is what forbids shrinking every file.",
   },
   {
     id: "discrete-mathematics/graphs-quiz/q1",
@@ -457,16 +457,16 @@ export const questions: Question[] = [
     quiz: "graphs-quiz",
     lesson: "graphs",
     section: "the-handshake-lemma",
-    prompt: "Can a graph have exactly 3 vertices of odd degree?",
+    prompt: "Can an undirected graph have exactly 3 vertices of odd degree?",
     options: [
       { id: "a", text: "Yes, if it has enough edges" },
-      { id: "b", text: "Yes, if it's directed" },
-      { id: "c", text: "No, the number of odd-degree vertices is always even" },
-      { id: "d", text: "Only if it isn't connected" },
+      { id: "b", text: "Yes, if it is weighted" },
+      { id: "c", text: "No, odd-degree vertices come in pairs" },
+      { id: "d", text: "Yes, if it is disconnected" },
     ],
     correctOptionId: "c",
     explanation:
-      "The total degree sum in an undirected graph is 2m, which is even. Because the even degrees sum to an even number, the odd degrees must also sum to an even number, forcing an even count of odd-degree vertices. Extra edges (a) or disconnected components (d) still sum to 2m, and directed graphs (b) split degrees into in-degree and out-degree instead of one undirected degree.",
+      "The total degree sum in an undirected graph is 2m, which is even. Because the even degrees sum to an even number, the odd degrees must also sum to an even number, forcing an even count of odd-degree vertices. Extra edges (a), edge weights (b), and disconnected components (d) all still have an undirected degree sum of 2m.",
   },
   {
     id: "discrete-mathematics/graphs-quiz/q3",
@@ -475,14 +475,14 @@ export const questions: Question[] = [
     section: "storing-a-graph",
     prompt: "A social network has a billion users and about 200 friends each. Which representation fits?",
     options: [
-      { id: "a", text: "Adjacency matrix: lookups are O(1)" },
-      { id: "b", text: "Adjacency list: space grows with the number of friendships" },
-      { id: "c", text: "Either; they use the same space" },
-      { id: "d", text: "Neither can store it" },
+      { id: "a", text: "Adjacency matrix, since edge checks take O(1) time" },
+      { id: "b", text: "Both structures use the same memory at this scale" },
+      { id: "c", text: "Adjacency matrix, since each row stores 200 friends" },
+      { id: "d", text: "Adjacency list, since memory scales with edges" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "d",
     explanation:
-      "A matrix needs n² = 10¹⁸ cells (almost all zeros), which cannot fit in memory despite O(1) edge checks (option a). An adjacency list uses O(n + m) space (about 2 × 10¹¹ entries here), far smaller than 10¹⁸ (ruling out options c and d).",
+      "A matrix still stores n² = 10¹⁸ cells (almost all zeros), which cannot fit in memory despite O(1) edge checks (ruling out options a and c). An adjacency list uses O(n + m) space (about 2 × 10¹¹ entries here), far smaller than 10¹⁸ (ruling out option b).",
   },
   {
     id: "discrete-mathematics/graphs-quiz/q4",
@@ -491,30 +491,30 @@ export const questions: Question[] = [
     section: "euler-paths-every-edge-once",
     prompt: "A connected graph has vertex degrees 2, 2, 3, 3, 4. Does it have an Euler path?",
     options: [
-      { id: "a", text: "Yes, an Euler circuit" },
-      { id: "b", text: "Yes, an Euler path starting and ending at the two degree-3 vertices" },
-      { id: "c", text: "No, because some degrees are odd" },
+      { id: "a", text: "Yes, between the two degree-3 vertices" },
+      { id: "b", text: "Yes, an Euler circuit from any vertex" },
+      { id: "c", text: "No, because two vertices have odd degree" },
       { id: "d", text: "No, because one vertex has degree 4" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "a",
     explanation:
-      "A connected graph has an Euler path iff it has 0 or 2 odd-degree vertices. Here exactly two vertices have odd degree (3 and 3), so an Euler path exists between those two vertices. An Euler circuit (a) requires 0 odd-degree vertices; having two odd vertices does not block a path (c), and even degrees like 4 are always fine (d).",
+      "A connected graph has an Euler path iff it has 0 or 2 odd-degree vertices. Here exactly two vertices have odd degree (3 and 3), so an Euler path exists between those two vertices. An Euler circuit (b) requires 0 odd-degree vertices; having two odd vertices does not block a path (c), and even degrees like 4 are always fine (d).",
   },
   {
     id: "discrete-mathematics/graphs-quiz/q5",
     quiz: "graphs-quiz",
     lesson: "paths-and-dags",
-    section: "topological-sort",
+    section: "detecting-cycles",
     prompt: "Kahn's algorithm stops with some vertices still unordered. What does that mean?",
     options: [
       { id: "a", text: "The graph is disconnected" },
-      { id: "b", text: "The graph has a directed cycle" },
-      { id: "c", text: "The graph has more than one valid order" },
+      { id: "b", text: "The graph has more than one valid order" },
+      { id: "c", text: "The graph has a directed cycle" },
       { id: "d", text: "The algorithm needs a second pass" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "c",
     explanation:
-      "Every leftover vertex still has an incoming edge from another leftover vertex, so walking backwards eventually repeats a vertex and reveals a directed cycle. A disconnected DAG (a) or one with multiple valid orders (c) still finishes ordering every vertex in one pass (ruling out d).",
+      "Every leftover vertex still has an incoming edge from another leftover vertex, so walking backwards eventually repeats a vertex and reveals a directed cycle. A disconnected DAG (a) or one with multiple valid orders (b) still finishes ordering every vertex in one pass (ruling out d).",
   },
   {
     id: "discrete-mathematics/graphs-quiz/q6",
@@ -530,7 +530,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "Every tree with n vertices has exactly n − 1 = 49 edges regardless of shape (a chain, a star, and a balanced tree all have 49 edges, ruling out d). Having 50 edges (b) or 51 edges (c) on 50 connected vertices creates at least one or two cycles, so the graph is no longer a tree.",
+      "Every tree with n vertices has exactly n − 1 = 49 edges regardless of shape (a chain, a star, and a balanced tree all have 49 edges, ruling out d). Having 50 edges (b) or 51 edges (c) on 50 connected vertices creates cycles, so the graph is no longer a tree.",
   },
   {
     id: "discrete-mathematics/graphs-quiz/q7",
@@ -540,13 +540,13 @@ export const questions: Question[] = [
     prompt: "What is the smallest possible height of a binary tree with 100 vertices?",
     options: [
       { id: "a", text: "5" },
-      { id: "b", text: "6" },
+      { id: "b", text: "50" },
       { id: "c", text: "7" },
-      { id: "d", text: "50" },
+      { id: "d", text: "6" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "d",
     explanation:
-      "The minimum height is ⌊log₂ 100⌋ = 6. Under the edge-count convention, height 5 holds at most 2⁶ − 1 = 63 vertices (too few for 100, ruling out a), while height 6 holds up to 2⁷ − 1 = 127 vertices. Option c (7) counts nodes/levels instead of edges, and option d (50) is far larger than needed.",
+      "The minimum height is ⌊log₂ 100⌋ = 6. Under the edge-count convention, height 5 holds at most 2⁶ − 1 = 63 vertices (too few for 100, ruling out a), while height 6 holds up to 2⁷ − 1 = 127 vertices. Option c (7) counts nodes/levels instead of edges, and option b (50) is far larger than needed.",
   },
   {
     id: "discrete-mathematics/final-quiz/q1",
@@ -557,12 +557,12 @@ export const questions: Question[] = [
     options: [
       { id: "a", text: "1/11" },
       { id: "b", text: "1/6" },
-      { id: "c", text: "5/36" },
-      { id: "d", text: "1/8" },
+      { id: "c", text: "1/8" },
+      { id: "d", text: "5/36" },
     ],
-    correctOptionId: "c",
+    correctOptionId: "d",
     explanation:
-      "There are 36 equally likely ordered pairs, and 5 sum to 8: (2,6), (3,5), (4,4), (5,3), (6,2), giving 5/36. Option a (1/11) wrongly treats the 11 sums (2 through 12) as equally likely; option b (6/36 = 1/6) is the chance of sum 7; option d (1/8) guesses 1 divided by the target sum.",
+      "There are 36 equally likely ordered pairs, and 5 sum to 8: (2,6), (3,5), (4,4), (5,3), (6,2), giving 5/36. Option a (1/11) wrongly treats the 11 sums (2 through 12) as equally likely; option b (6/36 = 1/6) is the chance of sum 7; option c (1/8) guesses 1 divided by the target sum.",
   },
   {
     id: "discrete-mathematics/final-quiz/q2",
@@ -571,14 +571,14 @@ export const questions: Question[] = [
     section: "combining-events",
     prompt: "A fair coin is flipped 3 times. What is the probability of at least one head?",
     options: [
-      { id: "a", text: "1/2" },
+      { id: "a", text: "7/8" },
       { id: "b", text: "3/4" },
-      { id: "c", text: "7/8" },
+      { id: "c", text: "1/2" },
       { id: "d", text: "1/8" },
     ],
-    correctOptionId: "c",
+    correctOptionId: "a",
     explanation:
-      "By the complement rule, the only outcome with no heads is TTT, which has probability (1/2)³ = 1/8 (option d). Subtracting from 1 gives 1 − 1/8 = 7/8. Option a (1/2) is for 1 flip, and option b (3/4) is for 2 flips.",
+      "By the complement rule, the only outcome with no heads is TTT, which has probability (1/2)³ = 1/8 (option d). Subtracting from 1 gives 1 − 1/8 = 7/8. Option c (1/2) is for 1 flip, and option b (3/4) is for 2 flips.",
   },
   {
     id: "discrete-mathematics/final-quiz/q3",
@@ -587,14 +587,14 @@ export const questions: Question[] = [
     section: "linearity-of-expectation",
     prompt: "When does E[X + Y] = E[X] + E[Y] hold?",
     options: [
-      { id: "a", text: "Only when X and Y are independent" },
-      { id: "b", text: "Only when X and Y take the same values" },
-      { id: "c", text: "Always" },
-      { id: "d", text: "Only for positive random variables" },
+      { id: "a", text: "When X and Y are independent random variables" },
+      { id: "b", text: "When X and Y share the same set of values" },
+      { id: "c", text: "When X and Y take non-negative values" },
+      { id: "d", text: "For any two variables on the same sample space" },
     ],
-    correctOptionId: "c",
+    correctOptionId: "d",
     explanation:
-      "Linearity of expectation holds for any two random variables on the same sample space, even when they depend on each other (unlike E[XY] = E[X]E[Y], which does require independence, option a). It also works regardless of values (b) or signs (d).",
+      "Linearity of expectation holds for any two random variables on the same sample space, even when they depend on each other (unlike E[XY] = E[X]E[Y], which does require independence, option a). It also works regardless of values (b) or signs (c).",
   },
   {
     id: "discrete-mathematics/final-quiz/q4",
@@ -603,14 +603,14 @@ export const questions: Question[] = [
     section: "the-square-root-rule",
     prompt: "Records get IDs from a 32-bit hash. Roughly how many records before a duplicate ID is more likely than not?",
     options: [
-      { id: "a", text: "After about 77,000 items" },
+      { id: "a", text: "After about 4.3 billion items" },
       { id: "b", text: "After about 2 billion items" },
-      { id: "c", text: "After about 4.3 billion items" },
-      { id: "d", text: "Never, with a good hash" },
+      { id: "c", text: "After about 77,000 items" },
+      { id: "d", text: "After 2³² + 1 items, by the pigeonhole principle" },
     ],
-    correctOptionId: "a",
+    correctOptionId: "c",
     explanation:
-      "By the square-root rule, the 50% collision threshold is about 1.18 × √(2³²) = 1.18 × 65,536 ≈ 77,000 items. Option b (≈ 2³¹) divides the space in half instead of taking the square root; option c (≈ 2³²) is the full space size; option d ignores the birthday bound (every 32-bit hash collides early).",
+      "By the square-root rule, the 50% collision threshold is about 1.18 × √(2³²) = 1.18 × 65,536 ≈ 77,000 items. Option b (≈ 2³¹) divides the space in half instead of taking the square root; option a (≈ 2³²) is the full space size; option d gives the point where a collision becomes 100% certain, far past the 50% point.",
   },
   {
     id: "discrete-mathematics/final-quiz/q5",
@@ -619,14 +619,14 @@ export const questions: Question[] = [
     section: "collisions-in-practice",
     prompt: "Why does a 128-bit hash give only about 64 bits of collision resistance?",
     options: [
-      { id: "a", text: "Half the bits are used for padding" },
-      { id: "b", text: "An attacker looking for any colliding pair needs only about √(2¹²⁸) = 2⁶⁴ tries" },
-      { id: "c", text: "Computers process 64 bits at a time" },
-      { id: "d", text: "It doesn't; it gives the full 128" },
+      { id: "a", text: "Any colliding pair needs about √(2¹²⁸) = 2⁶⁴ tries" },
+      { id: "b", text: "Half of the 128 bits are reserved for padding" },
+      { id: "c", text: "Standard CPUs compare 64 bits at a time" },
+      { id: "d", text: "It actually gives the full 128 bits of resistance" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "a",
     explanation:
-      "In a birthday attack, the attacker looks for any pair of matching digests instead of matching one fixed hash, cutting the exponent in half to √(2¹²⁸) = 2⁶⁴ tries. All 128 bits hold hash output (not padding, a), word size doesn't set security (c), and 128 bits of strength (d) only applies to matching a single fixed target hash (preimage resistance).",
+      "In a birthday attack, the attacker looks for any pair of matching digests instead of matching one fixed hash, cutting the exponent in half to √(2¹²⁸) = 2⁶⁴ tries. All 128 bits hold hash output (not padding, b), word size doesn't set security (c), and 128 bits of strength (d) applies to matching a single fixed target hash (preimage resistance).",
   },
   {
     id: "discrete-mathematics/final-quiz/q6",
@@ -668,13 +668,13 @@ export const questions: Question[] = [
     prompt: "A package manager reports a circular dependency. In graph terms, what did it find?",
     options: [
       { id: "a", text: "A vertex with in-degree 0" },
-      { id: "b", text: "A directed cycle, so no topological order exists" },
+      { id: "b", text: "A tree with n − 1 edges" },
       { id: "c", text: "Two connected components" },
-      { id: "d", text: "A tree with n − 1 edges" },
+      { id: "d", text: "A directed cycle blocking any order" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "d",
     explanation:
-      "A topological sort exists if and only if the dependency graph is a DAG; a circular dependency is a directed cycle where packages wait on each other. An in-degree-0 vertex (a) is ready to install, disconnected components (c) can still be ordered, and a tree (d) has no cycles.",
+      "A topological sort exists if and only if the dependency graph is a DAG; a circular dependency is a directed cycle where packages wait on each other. An in-degree-0 vertex (a) is ready to install, a tree (b) has no cycles, and disconnected components (c) can still be ordered.",
   },
   {
     id: "discrete-mathematics/propositions-and-connectives/precedence",
@@ -817,10 +817,10 @@ export const questions: Question[] = [
     section: "proof-by-contradiction",
     prompt: "The proof that √2 is irrational starts \"Suppose √2 = a/b in lowest terms\". Why lowest terms?",
     options: [
-      { id: "a", text: "Because the proof then shows a and b are both even, which contradicts having no common factor" },
-      { id: "b", text: "Because fractions must always be written in lowest terms" },
-      { id: "c", text: "Because it makes a and b prime" },
-      { id: "d", text: "It isn't needed; any fraction would do" },
+      { id: "a", text: "So a and b being even contradicts no common factor" },
+      { id: "b", text: "Because every proof must reduce fractions first" },
+      { id: "c", text: "So a and b are forced to both be prime" },
+      { id: "d", text: "It isn't needed; any integer fraction works" },
     ],
     correctOptionId: "a",
     explanation:
@@ -832,10 +832,10 @@ export const questions: Question[] = [
     section: "direct-proof",
     prompt: "You check that the sum of two even numbers is even for every pair up to 1,000. What have you shown?",
     options: [
-      { id: "a", text: "A proof, because 1,000 is a lot of cases" },
-      { id: "b", text: "A proof by contradiction" },
-      { id: "c", text: "Evidence, not a proof: the claim is about all integers" },
-      { id: "d", text: "That the claim is false" },
+      { id: "a", text: "A complete proof, since 1,000 cases is large" },
+      { id: "b", text: "A contradiction proof using even numbers" },
+      { id: "c", text: "Evidence only, not a proof for all integers" },
+      { id: "d", text: "A disproof showing the claim is false" },
     ],
     correctOptionId: "c",
     explanation:
@@ -847,14 +847,14 @@ export const questions: Question[] = [
     section: "how-induction-proofs-go-wrong",
     prompt: "For P(n): \"n = n + 1\", adding 1 to both sides shows P(k) → P(k + 1). What's wrong with concluding P(n) for all n?",
     options: [
-      { id: "a", text: "The inductive step is wrong" },
-      { id: "b", text: "Induction only works for inequalities" },
-      { id: "c", text: "Nothing: the statement is true" },
-      { id: "d", text: "There's no base case, and P(1), \"1 = 2\", is false" },
+      { id: "a", text: "The inductive step fails algebraically" },
+      { id: "b", text: "Induction works on inequalities, not equations" },
+      { id: "c", text: "The step assumes k = k + 1, which is circular" },
+      { id: "d", text: "No base case holds; P(1) is 1 = 2, which is false" },
     ],
     correctOptionId: "d",
     explanation:
-      "The inductive step is algebraically valid (ruling out a), because assuming a false statement allows deriving another false statement. Without a true base case (P(1): \"1 = 2\" is false), no domino ever falls, preventing conclusion c. Induction works on equations just as well as inequalities (ruling out b).",
+      "The inductive step is algebraically valid (ruling out a): assuming P(k) for an implication P(k) → P(k + 1) is standard induction, not circular (ruling out c). Without a true base case (P(1): \"1 = 2\" is false), no domino ever falls. Induction works on equations and inequalities alike (ruling out b).",
   },
   {
     id: "discrete-mathematics/induction/strong",
@@ -862,14 +862,14 @@ export const questions: Question[] = [
     section: "strong-induction",
     prompt: "Proving every integer n ≥ 2 is a product of primes, why is strong induction used instead of ordinary induction?",
     options: [
-      { id: "a", text: "If k + 1 = a · b, the factors can be any numbers below k + 1, not just k" },
-      { id: "b", text: "Because the base case is 2, not 1" },
-      { id: "c", text: "Because strong induction proves more things than ordinary induction" },
-      { id: "d", text: "Because primes can't be handled by ordinary induction" },
+      { id: "a", text: "The factors a and b can sit well below k" },
+      { id: "b", text: "Because the base case starts at 2 instead of 1" },
+      { id: "c", text: "Because strong induction proves strictly more claims" },
+      { id: "d", text: "Because prime factorisation fails under ordinary induction" },
     ],
     correctOptionId: "a",
     explanation:
-      "Factoring k + 1 = a · b produces factors between 2 and k (e.g., 12 = 3 × 4 uses 3 and 4, not 11), so the inductive hypothesis must cover all j from 2 up to k. Ordinary induction handles any starting value (not just 1, ruling out b), and both forms of induction prove the exact same statements (ruling out c and d).",
+      "Factoring k + 1 = a · b produces factors between 2 and k (e.g., 12 = 3 × 4 uses 3 and 4, far below 11), so the inductive hypothesis must cover all j from 2 up to k instead of only j = k. Ordinary induction handles any starting value (1 is not required, ruling out b), and both forms of induction prove the exact same statements (ruling out c and d).",
   },
   {
     id: "discrete-mathematics/loop-invariants/termination",
@@ -878,9 +878,9 @@ export const questions: Question[] = [
     prompt: "In a loop-invariant proof, what does the termination check show?",
     options: [
       { id: "a", text: "That the invariant holds before the first iteration" },
-      { id: "b", text: "That each iteration keeps the invariant true" },
-      { id: "c", text: "That the invariant, plus the reason the loop stopped, gives the result you wanted" },
-      { id: "d", text: "That the loop runs in O(n) time" },
+      { id: "b", text: "That each loop pass preserves the invariant" },
+      { id: "c", text: "That the invariant plus exit condition gives the goal" },
+      { id: "d", text: "That the loop finishes in O(n) steps" },
     ],
     correctOptionId: "c",
     explanation:
@@ -929,7 +929,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "c",
     explanation:
-      "By the binomial theorem, the coefficient of x³y² is C(5, 2) = (5 × 4) / 2 = 10 (picking y from 2 of the 5 factors). Option a (5 = C(5, 1)) is for x⁴y; option b (6 = C(4, 2)) uses n = 4 instead of 5; option d (20 = P(5, 2)) forgets to divide by 2!.",
+      "By the binomial theorem, the coefficient of x³y² is C(5, 2) = (5 × 4) / 2 = 10 (picking y from 2 of the 5 factors). Option a (5 = C(5, 1)) is for x⁴y; option b (6 = C(4, 2)) uses n = 4 instead of 5; option d (20 = P(5, 2)) forgets to divide by 2! = 2.",
   },
   {
     id: "discrete-mathematics/permutations-and-combinations/pascal",
@@ -974,7 +974,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "c",
     explanation:
-      "Dividing by 5 gives 5 possible remainders (0, 1, 2, 3, 4), which act as 5 boxes. Five integers (option a) can hit all 5 distinct remainders (0, 1, 2, 3, 4), so 6 is the smallest count that forces a repeat. Options b (10) and d (25) guarantee repeats too, but are larger than the smallest needed.",
+      "Dividing by 5 gives 5 possible remainders (0, 1, 2, 3, 4), which are 5 boxes. Five integers (option a) can hit all 5 distinct remainders (0, 1, 2, 3, 4), so 6 is the smallest count that forces a repeat. Options b (10) and d (25) guarantee repeats too, but are larger than the smallest needed.",
   },
   {
     id: "discrete-mathematics/graphs/complete-graph",
@@ -997,10 +997,10 @@ export const questions: Question[] = [
     section: "euler-paths-every-edge-once",
     prompt: "A connected graph has vertex degrees 2, 4, 4, 2. What can you say?",
     options: [
-      { id: "a", text: "It has an Euler circuit, because every degree is even" },
-      { id: "b", text: "It has an Euler path but no circuit" },
-      { id: "c", text: "It has no Euler path" },
-      { id: "d", text: "You can't tell without trying every route" },
+      { id: "a", text: "It has an Euler circuit, since all degrees are even" },
+      { id: "b", text: "It has an Euler path, but no closed Euler circuit" },
+      { id: "c", text: "It has neither an Euler path nor an Euler circuit" },
+      { id: "d", text: "Degree counts alone cannot settle whether one exists" },
     ],
     correctOptionId: "a",
     explanation:
@@ -1013,9 +1013,9 @@ export const questions: Question[] = [
     prompt: "A delivery route must visit every town exactly once. Which problem is that, and how hard is it?",
     options: [
       { id: "a", text: "An Euler path, settled by counting odd degrees" },
-      { id: "b", text: "A topological sort, done in linear time" },
-      { id: "c", text: "A Hamiltonian path, which has no known fast test (it's NP-complete)" },
-      { id: "d", text: "A spanning tree, found greedily" },
+      { id: "b", text: "A topological sort, solved in linear time" },
+      { id: "c", text: "A Hamiltonian path, an NP-complete problem" },
+      { id: "d", text: "A spanning tree, built with a greedy pass" },
     ],
     correctOptionId: "c",
     explanation:
@@ -1086,7 +1086,7 @@ export const questions: Question[] = [
     id: "discrete-mathematics/logic-quiz/quantifier-filter",
     quiz: "logic-quiz",
     lesson: "predicates-and-quantifiers",
-    section: "the-existential-quantifier",
+    section: "pairing-quantifiers-with-connectives",
     prompt: "Over all users, let A(x) mean \"x is active\" and V(x) mean \"x has a verified email.\" How do you write \"every active user has a verified email\"?",
     options: [
       { id: "a", text: "∀x (A(x) ∧ V(x))" },
@@ -1137,21 +1137,21 @@ export const questions: Question[] = [
     section: "strong-induction",
     prompt: "To prove by strong induction that every amount n ≥ 8 cents can be made from 3-cent and 5-cent stamps using the step (k − 2) + 3 = k + 1, which base cases must you check?",
     options: [
-      { id: "a", text: "n = 8 only" },
+      { id: "a", text: "n = 8, n = 9, and n = 10" },
       { id: "b", text: "n = 8 and n = 9" },
-      { id: "c", text: "n = 8, n = 9, and n = 10" },
+      { id: "c", text: "n = 8 only" },
       { id: "d", text: "n = 3 and n = 5" },
     ],
-    correctOptionId: "c",
+    correctOptionId: "a",
     explanation:
-      "The step uses k − 2 ≥ 8, so it only works when k + 1 ≥ 11 (k ≥ 10). That leaves n = 8, 9, and 10 uncovered by the step, so all three must be checked directly. Checking only 8 (a) or 8 and 9 (b) leaves n = 10 trying to reach 7 cents, which cannot be made; 3 and 5 (d) are below the starting claim n ≥ 8.",
+      "The step uses k − 2 ≥ 8, so it only works when k + 1 ≥ 11 (k ≥ 10). That leaves n = 8, 9, and 10 uncovered by the step, so all three must be checked directly. Checking only 8 (c) or 8 and 9 (b) leaves n = 10 trying to reach 7 cents, which cannot be made; 3 and 5 (d) are below the starting claim n ≥ 8.",
   },
   {
     id: "discrete-mathematics/proof-quiz/while-lt-bug",
     quiz: "proof-quiz",
     lesson: "loop-invariants",
     section: "what-the-invariant-catches",
-    prompt: "In inclusive binary search over a[lo..hi], changing `while lo <= hi` to `while lo < hi` fails on `a = [7]` with `target = 7`. Which check breaks?",
+    prompt: "In inclusive binary search over a[lo..hi], changing \"while lo <= hi\" to \"while lo < hi\" fails on a = [7] with target = 7. Which check breaks?",
     options: [
       { id: "a", text: "Initialisation" },
       { id: "b", text: "Maintenance" },
@@ -1166,11 +1166,11 @@ export const questions: Question[] = [
     id: "discrete-mathematics/loop-invariants/weak-invariant",
     lesson: "loop-invariants",
     section: "the-three-checks",
-    prompt: "For `array_sum(a)` over non-negative numbers, `s >= 0` passes both Initialisation and Maintenance. Why doesn't that prove `array_sum` returns the sum?",
+    prompt: "For array_sum(a) over non-negative numbers, s >= 0 passes both Initialisation and Maintenance. Why doesn't that prove array_sum returns the sum?",
     options: [
-      { id: "a", text: "Because s >= 0 is false when the array is empty" },
-      { id: "b", text: "Because s >= 0 is too weak at Termination to force s == sum(a)" },
-      { id: "c", text: "Because s >= 0 breaks Halting" },
+      { id: "a", text: "Because s >= 0 fails whenever the array is empty" },
+      { id: "b", text: "Because s >= 0 does not force s == sum(a) at exit" },
+      { id: "c", text: "Because s >= 0 prevents the loop from halting" },
       { id: "d", text: "Because loop invariants cannot use inequalities" },
     ],
     correctOptionId: "b",
@@ -1182,7 +1182,7 @@ export const questions: Question[] = [
     quiz: "counting-quiz",
     lesson: "sum-and-product-rules",
     section: "the-sum-rule",
-    prompt: "How many 8-bit bytes start with `0` or end with `11`?",
+    prompt: "How many 8-bit bytes start with \"0\" or end with \"11\"?",
     options: [
       { id: "a", text: "192" },
       { id: "b", text: "160" },
@@ -1197,7 +1197,7 @@ export const questions: Question[] = [
     id: "discrete-mathematics/counting-quiz/stars-and-bars",
     quiz: "counting-quiz",
     lesson: "permutations-and-combinations",
-    section: "combinations",
+    section: "choosing-the-formula",
     prompt: "A load balancer distributes 5 identical requests across 3 servers (a server may get 0). How many ways can it split the load?",
     options: [
       { id: "a", text: "21" },
@@ -1216,14 +1216,14 @@ export const questions: Question[] = [
     section: "spanning-trees",
     prompt: "A connected undirected graph has 9 vertices and 14 edges. How many edges must you remove to get a spanning tree, and how must you choose them?",
     options: [
-      { id: "a", text: "Remove any 6 edges" },
-      { id: "b", text: "Remove 6 edges, each lying on a cycle in the current graph" },
-      { id: "c", text: "Remove 5 edges, each lying on a cycle" },
+      { id: "a", text: "Remove any 6 edges from the graph" },
+      { id: "b", text: "Remove 6 edges that lie on cycles" },
+      { id: "c", text: "Remove 5 edges that lie on cycles" },
       { id: "d", text: "Remove 8 edges so 6 remain" },
     ],
     correctOptionId: "b",
     explanation:
-      "A spanning tree on 9 vertices needs 9 − 1 = 8 edges, so you must remove 14 − 8 = 6 edges (ruling out c and d). Removing arbitrary edges (a) could remove a bridge or isolate a vertex, disconnecting the graph; removing only edges on cycles guarantees the graph stays connected.",
+      "A spanning tree on 9 vertices needs 9 − 1 = 8 edges, so you must remove 14 − 8 = 6 edges (ruling out c and d). Removing edges without checking cycles (a) could remove a bridge or isolate a vertex, disconnecting the graph; removing only edges on cycles guarantees the graph stays connected.",
   },
   {
     id: "discrete-mathematics/graphs-quiz/dag-unique-order",
@@ -1235,11 +1235,11 @@ export const questions: Question[] = [
       { id: "a", text: "It has no topological sort because A has two outgoing edges" },
       { id: "b", text: "It has a unique topological sort: A, B, C" },
       { id: "c", text: "It has two valid topological sorts: A, B, C and A, C, B" },
-      { id: "d", text: "Only B, C, A is valid" },
+      { id: "d", text: "B, C, A is also valid if edges go backward" },
     ],
     correctOptionId: "c",
     explanation:
-      "Once A runs, both B and C reach in-degree 0 at the same time, so either B or C can come next: both A, B, C and A, C, B put every arrow forward. Branching does not create a cycle (ruling out a); topological sorts are rarely unique (ruling out b); B, C, A (d) puts prerequisites after dependents.",
+      "Once A runs, both B and C reach in-degree 0 at the same time, so either B or C can come next: both A, B, C and A, C, B put every arrow forward. Branching does not create a cycle (ruling out a); topological sorts are rarely unique (ruling out b); B, C, A (d) puts prerequisites after dependents in the given DAG.",
   },
   {
     id: "discrete-mathematics/final-quiz/conditional-dice",

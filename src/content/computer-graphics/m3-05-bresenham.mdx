@@ -3,22 +3,22 @@ import { LineStepper } from "@/components/mdx/GraphicsVisualizers";
 
 # Bresenham's Line Algorithm
 
-While [DDA](/courses/computer-graphics/dda) simplifies line drawing, it still requires floating-point additions and explicit rounding at every pixel. Jack Bresenham developed an algorithm that plots the exact same discrete pixels using **only integer arithmetic**: additions, subtractions, and [bit shifts](/courses/microprocessors/arithmetic-and-logic#shifts-and-rotates) (since doubling integers like $2\Delta y$ and $2\Delta x$ is a single 1-bit left shift on hardware). By avoiding floating-point units completely, Bresenham's method ran fast on early hardware and is still a standard way to draw raster lines.
+While [DDA](/courses/computer-graphics/dda) simplifies line drawing, it still requires [floating-point](/courses/logic-design/codes-and-floating-point#floating-point-very-large-and-very-small-numbers) additions and explicit rounding at every pixel. Jack Bresenham developed an algorithm that traces discrete pixels using **only integer arithmetic**: additions, subtractions, and [bit shifts](/courses/microprocessors/arithmetic-and-logic#shifts-and-rotates) (since doubling integers like $2\Delta y$ and $2\Delta x$ is a single 1-bit left shift on hardware). By avoiding dedicated floating-point hardware completely, Bresenham's method ran fast on early hardware and is still a standard way to draw raster lines.
 
 ## The core decision
 
-Consider a line with a gentle slope ($0 \le m \le 1$). As in DDA, the algorithm advances $x$ by 1 on each step. Having illuminated pixel $(x_k, y_k)$, the next pixel must lie in column $x_k + 1$. Because the slope does not exceed 1, there are only two candidate locations for the next pixel:
+Consider a line with a gentle slope ($0 \le m \le 1$). As in DDA, the algorithm advances $x$ by 1 on each step. Once it plots pixel $(x_k, y_k)$, the next pixel must lie in column $x_k + 1$. Because the slope does not exceed 1, there are only two candidate locations for the next pixel:
 
 - **Stay** on the current row: $(x_k + 1, y_k)$
 - **Move up** to the adjacent row: $(x_k + 1, y_k + 1)$
 
-The line cannot climb two rows in a single column step. At each step, the algorithm therefore makes a yes-or-no choice: which candidate pixel center is closer to the continuous line? Equivalently, has the true line crossed the **midpoint** between the two candidate pixels?
+The line cannot climb two rows in a single column step. At each step, the algorithm makes a yes-or-no choice: which candidate pixel center is closer to the continuous line? Equivalently, has the true line crossed the **midpoint** between the two candidate pixels?
 
-DDA resolves this by computing floating-point $y$ and rounding. Bresenham's algorithm instead tracks an integer **decision parameter** $p_k$, whose sign tells us which pixel to pick.
+DDA resolves this by computing floating-point $y$ and rounding. Bresenham's algorithm tracks an integer **decision parameter** $p_k$, whose sign tells you which pixel to pick.
 
 ## The decision parameter
 
-The derivation in the next section yields an integer decision rule starting from $\Delta x = x_2 - x_1$ and $\Delta y = y_2 - y_1$:
+The derivation below gives an integer decision rule starting from $\Delta x = x_2 - x_1$ and $\Delta y = y_2 - y_1$:
 
 $$
 p_0 = 2\Delta y - \Delta x
@@ -29,36 +29,37 @@ At each successive step $k$:
 - If $p_k < 0$, the continuous line lies below the midpoint: **stay** on the current row ($y_{k+1} = y_k$), and update $p_{k+1} = p_k + 2\Delta y$.
 - If $p_k \ge 0$, the continuous line lies on or above the midpoint: **move up** one row ($y_{k+1} = y_k + 1$), and update $p_{k+1} = p_k + 2\Delta y - 2\Delta x$.
 
-Every number in this rule is an integer. The constants $2\Delta y$ and $2\Delta y - 2\Delta x$ are calculated once before the loop begins, reducing each per-pixel step to one sign check and one integer addition.
+Every number in this rule is an integer. The algorithm calculates $2\Delta y$ and $2\Delta y - 2\Delta x$ once before the loop begins, so each per-pixel step takes one sign check and one integer addition.
 
 ## Derivation of the formula
 
-At column $x_k + 1$, the mathematical line has continuous height $y = m(x_k + 1) + c$. Define the vertical offsets from this line to the lower pixel center $y_k$ and upper pixel center $y_k + 1$:
+At column $x_k + 1$, the mathematical line has continuous height $y = m(x_k + 1) + c$. Measure the vertical distances from the line to the lower pixel center $y_k$ and upper pixel center $y_k + 1$:
 
 $$
 d_1 = y - y_k \qquad d_2 = (y_k + 1) - y
 $$
 
-Because $d_1$ measures how far the line is above the lower pixel, $d_1 \ge d_2$ means the lower pixel is farther away, so the upper pixel is closer (or tied). Expanding $d_1 - d_2$:
+Because $d_1$ measures how far the line sits above the lower pixel, $d_1 \ge d_2$ means the lower pixel is farther away, so the upper pixel is closer (or tied). Expanding $d_1 - d_2$:
 
 $$
 d_1 - d_2 = (y - y_k) - (y_k + 1 - y) = 2y - 2y_k - 1 = 2m(x_k + 1) - 2y_k + 2c - 1
 $$
 
-This expression contains the fraction $m = \Delta y / \Delta x$. Multiplying through by $\Delta x$ (which is positive for lines moving left-to-right) clears the denominator without changing the sign, giving $p_k$:
+This expression contains the fraction $m = \Delta y / \Delta x$. Multiplying through by $\Delta x$ (which is positive for lines moving left-to-right) clears the denominator without changing the sign, producing $p_k$:
 
 $$
 \begin{aligned}
 p_k = \Delta x\,(d_1 - d_2) &= 2\Delta y\,(x_k + 1) - 2\Delta x\,y_k + \Delta x(2c - 1) \\
+&= 2\Delta y \cdot x_k + 2\Delta y - 2\Delta x\,y_k + \Delta x(2c - 1) \\
 &= 2\Delta y \cdot x_k - 2\Delta x \cdot y_k + b
 \end{aligned}
 $$
 
 where $b = 2\Delta y + \Delta x(2c - 1)$ is a constant that stays the same across every step.
 
-### Recursive update rules
+### Step-by-step update rules
 
-Subtracting $p_k$ from $p_{k+1}$ eliminates the constant $b$. Because $x$ advances by exactly 1 on every step ($x_{k+1} - x_k = 1$):
+Subtracting $p_k$ from $p_{k+1}$ eliminates the constant $b$. Because $x$ advances by 1 on every step ($x_{k+1} - x_k = 1$):
 
 $$
 p_{k+1} - p_k = 2\Delta y\,(x_{k+1} - x_k) - 2\Delta x\,(y_{k+1} - y_k) = 2\Delta y - 2\Delta x\,(y_{k+1} - y_k)
@@ -69,13 +70,13 @@ $$
 
 ### Initial parameter value
 
-Because the starting endpoint $(x_0, y_0)$ lies on the line, $c = y_0 - (\Delta y / \Delta x) x_0$, so $\Delta x \cdot c = \Delta x\,y_0 - \Delta y\,x_0$. Substituting into $p_0 = 2\Delta y\,x_0 - 2\Delta x\,y_0 + 2\Delta y + 2\Delta x\,c - \Delta x$:
+Because the starting endpoint $(x_0, y_0) = (x_1, y_1)$ lies on the line, $c = y_0 - (\Delta y / \Delta x) x_0$, so $\Delta x \cdot c = \Delta x\,y_0 - \Delta y\,x_0$. Substituting into $p_0 = 2\Delta y\,x_0 - 2\Delta x\,y_0 + 2\Delta y + 2\Delta x\,c - \Delta x$:
 
 $$
 p_0 = 2\Delta y\,x_0 - 2\Delta x\,y_0 + 2\Delta y + 2\Delta x\,y_0 - 2\Delta y\,x_0 - \Delta x = 2\Delta y - \Delta x
 $$
 
-Bresenham's algorithm preserves the exact nearest-pixel decision of DDA, but scales the metric by $\Delta x$ so that all operations execute in integer arithmetic.
+Bresenham's algorithm keeps the exact nearest-pixel decision of DDA, scaling $(d_1 - d_2)$ by $\Delta x$ so all operations use integer arithmetic.
 
 ## Worked example: (20, 10) to (30, 18)
 
@@ -104,18 +105,16 @@ $$
 
 In the interactive stepper, the two candidate pixels before each step are outlined in violet, with their midpoint marked by a central dot. The chosen pixel lights up in neon. Whenever the continuous line passes on or above the midpoint, $p_k \ge 0$ and the upper pixel is chosen. (Row $k = 10$ reaches the final endpoint `(30, 18)` from step 9's decision, so $p_{10} = 6$ is not used for another step.)
 
-The algorithm generates eleven discrete pixels connecting the endpoints using only integer math and no floating-point operations.
-
 ## Equivalence to DDA
 
-Evaluating endpoints $(5, 4)$ and $(12, 7)$ (the first DDA example) with Bresenham's formulation gives $\Delta x = 7$, $\Delta y = 3$, and $p_0 = 2(3) - 7 = -1$. The algorithm plots $(5, 4)$, $(6, 4)$, $(7, 5)$, $(8, 5)$, $(9, 6)$, $(10, 6)$, $(11, 7)$, $(12, 7)$, matching the exact pixel path produced by DDA. Bresenham's algorithm does not choose a different path; it makes the same nearest-pixel decision using exact integer math with no rounding drift.
+Evaluating endpoints $(5, 4)$ and $(12, 7)$ (the first DDA example) with Bresenham's formulation gives $\Delta x = 7$, $\Delta y = 3$, and $p_0 = 2(3) - 7 = -1$. The algorithm plots $(5, 4)$, $(6, 4)$, $(7, 5)$, $(8, 5)$, $(9, 6)$, $(10, 6)$, $(11, 7)$, $(12, 7)$, which matches the exact pixel path from DDA using integer math with no rounding drift.
 
 ## Steep lines and general octants
 
 The formulas above assume lines in the **first octant** (the $0°$ to $45°$ wedge where $x$ increases rightward and $0 \le m \le 1$). Dividing the circle around a point into eight $45°$ wedges gives eight octants, and other orientations adapt the same logic:
 
-- **Steep lines ($\lvert m \rvert > 1$)**: Swap coordinate roles. The inner loop steps along $y$ by single units, using the decision parameter to decide whether $x$ increments.
-- **Negative slopes and backward paths**: Increment coordinates by $-1$ instead of $+1$ along the appropriate axis. The decision logic stays identical using absolute values $\lvert\Delta x\rvert$ and $\lvert\Delta y\rvert$.
+- Steep lines ($\lvert m \rvert > 1$): Swap coordinate roles. The inner loop steps along $y$ by single units, using the decision parameter to decide whether $x$ increments.
+- Negative slopes and backward paths: Increment coordinates by $-1$ instead of $+1$ along the appropriate axis. The decision logic stays identical using absolute values $\lvert\Delta x\rvert$ and $\lvert\Delta y\rvert$.
 
 <Callout tone="orange" label="Three slips in Bresenham traces">
 Students often add $2\Delta x$ instead of $2\Delta y$ when $p_k < 0$, or move $y$ up when $p_k$ is negative. Also, for steep lines ($\lvert\Delta y\rvert > \lvert\Delta x\rvert$), you must swap $\Delta x$ and $\Delta y$ in $p_0 = 2\Delta y - \Delta x$ and the updates before stepping along $y$. Always check that your last plotted pixel lands on $(x_2, y_2)$.
@@ -124,13 +123,14 @@ Students often add $2\Delta x$ instead of $2\Delta y$ when $p_k < 0$, or move $y
 Try tracing Bresenham's algorithm by hand from $(1, 1)$ to $(7, 4)$ before revealing the answer:
 
 <ModelAnswer label="Check Bresenham trace from (1, 1) to (7, 4)">
-$\Delta x = 7 - 1 = 6$ and $\Delta y = 4 - 1 = 3$, giving $2\Delta y = 6$, $2\Delta y - 2\Delta x = 6 - 12 = -6$, and $p_0 = 2(3) - 6 = 0$. Start at $(1, 1)$:
-- $k = 0$ ($p_0 = 0 \ge 0$): move up to $(2, 2)$, $p_1 = 0 - 6 = -6$.
-- $k = 1$ ($p_1 = -6 < 0$): stay at $(3, 2)$, $p_2 = -6 + 6 = 0$.
-- $k = 2$ ($p_2 = 0 \ge 0$): move up to $(4, 3)$, $p_3 = 0 - 6 = -6$.
-- $k = 3$ ($p_3 = -6 < 0$): stay at $(5, 3)$, $p_4 = -6 + 6 = 0$.
-- $k = 4$ ($p_4 = 0 \ge 0$): move up to $(6, 4)$, $p_5 = 0 - 6 = -6$.
-- $k = 5$ ($p_5 = -6 < 0$): stay at $(7, 4)$, reaching the endpoint.
+$\Delta x = 7 - 1 = 6$ and $\Delta y = 4 - 1 = 3$, giving $2\Delta y = 6$, $2\Delta y - 2\Delta x = 6 - 12 = -6$, and $p_0 = 2(3) - 6 = 0$.
+- $k = 0$: plot start pixel $(1, 1)$, $p_0 = 0$.
+- $k = 1$ ($p_0 = 0 \ge 0$): move up to $(2, 2)$, $p_1 = 0 - 6 = -6$.
+- $k = 2$ ($p_1 = -6 < 0$): stay at $(3, 2)$, $p_2 = -6 + 6 = 0$.
+- $k = 3$ ($p_2 = 0 \ge 0$): move up to $(4, 3)$, $p_3 = 0 - 6 = -6$.
+- $k = 4$ ($p_3 = -6 < 0$): stay at $(5, 3)$, $p_4 = -6 + 6 = 0$.
+- $k = 5$ ($p_4 = 0 \ge 0$): move up to $(6, 4)$, $p_5 = 0 - 6 = -6$.
+- $k = 6$ ($p_5 = -6 < 0$): stay at $(7, 4)$, reaching the endpoint.
 </ModelAnswer>
 
 ## DDA compared with Bresenham
@@ -142,7 +142,7 @@ $\Delta x = 7 - 1 = 6$ and $\Delta y = 4 - 1 = 3$, giving $2\Delta y = 6$, $2\De
 | Numerical accuracy | Accumulates fractional rounding drift | Exact integer precision |
 | Derivation effort | Intuitive continuous formulation | Requires parameter derivation |
 
-Graphics literature also features the **Gupta-Sproull algorithm**, an extension of Bresenham's technique incorporating [antialiasing](/courses/computer-graphics/aliasing#antialiasing-partial-coverage-partial-color). As it advances along the line, Gupta-Sproull calculates perpendicular distances to neighboring pixels and shades them proportionally, producing smooth boundaries without jagged steps.
+Another extension, the **Gupta-Sproull algorithm**, adds [antialiasing](/courses/computer-graphics/aliasing#antialiasing-partial-coverage-partial-color) to Bresenham's loop. As it advances along the line, Gupta-Sproull calculates perpendicular distances (straight out from the line at right angles) to neighboring pixels and shades them proportionally for smooth edges without jagged steps.
 
 <PracticalApplication title="Hardware implementations" tool="Plotters, printers, graphics libraries">
 Jack Bresenham developed this algorithm in 1962 for early digital pen plotters, whose stepping motors moved the pen in discrete grid steps. Today, Bresenham's principles still run in 2D graphics libraries, raster printing engines, and embedded microcontrollers. The same midpoint decision strategy also works for circles (the midpoint circle algorithm) and ellipses.

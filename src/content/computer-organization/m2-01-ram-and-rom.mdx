@@ -4,15 +4,15 @@ import { MemoryUnit } from "@/components/mdx/LogicVisualizers";
 
 # Memory: Words, Addresses, RAM and ROM
 
-If flash memory keeps your files when the power turns off, why does every laptop and phone still need separate RAM that forgets everything when the battery dies? Speed and wear force a split. The memory fast enough to feed a CPU billions of times a second needs constant power to hold its bits cheaply, while memory that keeps bits without power wears out if written that fast.
+If flash memory keeps your files when the power turns off, why does every laptop and phone still need separate RAM that forgets everything when the battery dies? Speed and wear force a split. Memory fast enough to feed a CPU billions of times a second needs constant power to store bits cheaply. Memory that keeps bits without power wears out if rewritten that often.
 
-Picture main memory as a long row of numbered lockers. Each locker holds one **word** (a fixed-size group of bits that moves in and out as one unit, or 1 byte in **byte-addressable** computers like modern x86 and ARM machines). The number painted on the door is its **address**, starting at 0.
+Picture main memory as a long row of numbered lockers. In **byte-addressable** computers like modern x86 and ARM machines, each locker holds 1 byte, and the number painted on the door is its **address**, starting at 0. A **word** is the fixed-size group of bits the CPU moves and computes with in one step (for example, 32 bits or 64 bits), while some specialized or older memory chips store one multi-byte word per address.
 
 Set an address with the blue bits below, and watch one row light up. Inside the chip, a [decoder](/courses/logic-design/comparators-decoders-encoders#decoders-pick-exactly-one) circuit turns that binary address into a signal that selects that row.
 
 <MemoryUnit />
 
-A memory chip's size comes from two numbers: how many locations it holds, and how many bits sit in each location. A $k$-bit address reaches $2^k$ locations:
+A memory chip's capacity comes from two numbers: how many locations it holds, and how many bits sit in each location. With $k$ address lines, a chip reaches $2^k$ locations:
 - 10 address lines reach $2^{10} = 1{,}024$ locations.
 - If a 12-bit address points to 16-bit (2-byte) words, the chip holds $2^{12} = 4{,}096$ words, so its total size is $4{,}096 \times 2\text{ bytes} = 8{,}192\text{ bytes} = 8\text{ KiB}$.
 - 32 address lines on a byte-addressable CPU reach $2^{32} \approx 4.29 \times 10^9$ bytes, or 4 GiB.
@@ -24,33 +24,29 @@ Memory chips split on one question: what happens when the power goes off? **Vola
 <PowerCut />
 
 - **RAM** (random access memory) is the computer's fast working memory, holding open programs and data. **Random access** means reading locker 900 takes the same time as reading locker 0, unlike magnetic tape where you must wind past everything in between. RAM is volatile, so unsaved work vanishes in a power cut.
-- **ROM** (read-only memory) holds permanent startup instructions written before shipment, such as the **BIOS** or **UEFI** firmware that checks hardware and [loads the operating system](/courses/operating-systems/os-design-and-structure#system-boot) at power-on. Newer firmware chips (electrically erasable ROM or flash) can be updated with a special tool, though during normal use the CPU only reads them.
-- **CMOS** (complementary metal-oxide-semiconductor memory) is a tiny, low-power chip backed by a small coin battery (`CR2032`) on the motherboard so it keeps the clock ticking and saves hardware settings when unplugged.
-- **Flash** is non-volatile memory that erases and rewrites data electronically in whole blocks instead of single bytes, powering USB drives, SD cards, phones, and SSDs.
+- **ROM** (read-only memory) holds permanent **firmware** (low-level software stored on a chip before shipment), such as **BIOS** (Basic Input/Output System) or **UEFI** (Unified Extensible Firmware Interface) code that checks hardware and [loads the operating system](/courses/operating-systems/os-design-and-structure#system-boot) at power-on. Modern firmware chips use **EEPROM** (electrically erasable programmable ROM) or flash so updates can be written with a special tool, though during normal use the CPU only reads them.
+- **CMOS** (complementary metal-oxide-semiconductor memory) is a tiny, low-power chip backed by a coin battery (`CR2032`) on the motherboard. It keeps the hardware clock ticking and saves BIOS/UEFI settings when the machine is unplugged.
+- **Flash** is non-volatile memory that erases and rewrites data electronically in whole blocks instead of single bytes. It powers USB drives, SD cards, and SSDs.
 
 ## Two kinds of RAM
 
-Even inside RAM itself, engineers use two different technologies to balance speed against chip cost. Stop the refresh cycle below to see what DRAM has to fight against.
+Even inside RAM itself, engineers balance speed against chip cost with two [memory technologies](/courses/logic-design/memory-unit#memory-technologies-sram-vs-dram-vs-rom). **DRAM** (dynamic RAM) stores each bit as electric charge on a tiny capacitor (a component that holds charge briefly) behind 1 transistor, making it dense and cheap enough for gigabytes of main memory. Because that charge leaks away within tens of milliseconds, a memory controller must read and rewrite every row thousands of times a second, a step called **refreshing**.
+
+**SRAM** (static RAM) locks each bit in a cross-coupled [latch](/courses/logic-design/sr-latch) of about 6 transistors. It answers in roughly 1 nanosecond and needs no refresh while powered, though six transistors per bit cost far more chip area, so CPUs reserve SRAM for on-chip caches and registers. Stop the refresh cycle below to see what DRAM has to fight against.
 
 <DramLeak />
-
-| | [DRAM](/courses/logic-design/memory-unit#memory-technologies-sram-vs-dram-vs-rom) | [SRAM](/courses/logic-design/memory-unit#memory-technologies-sram-vs-dram-vs-rom) |
-|---|---|---|
-| Stores a bit as | Electric charge in a tiny capacitor (1 transistor + 1 capacitor) | A cross-coupled latch (about 6 transistors) |
-| Needs refreshing | Yes, every few milliseconds | No (holds state while powered) |
-| Speed | Slower (tens of nanoseconds) | Faster (about 1 nanosecond) |
-| Cost and size per bit | Low cost, dense (gigabytes per stick) | High cost, bulky (megabytes on CPU chip) |
-| Used for | Main memory | CPU cache and registers |
-
-Why does **DRAM** (dynamic RAM) leak? Each bit sits as charge on a tiny capacitor, and that charge slowly leaks away through the transistor. Within tens of milliseconds, a `1` fades toward `0`, so a memory controller must read and rewrite every row thousands of times per second, a step called **refreshing**. **SRAM** (static RAM) locks each bit in a loop of transistors that actively holds `0` or `1` as long as power stays on. It needs no refresh, though six transistors per bit take much more chip space and cost far more.
 
 <Callout tone="orange" label="Usual mistake: thinking SRAM is non-volatile">
 Students often hear "static RAM doesn't need refreshing" and assume it keeps its data when you unplug the computer. It does not. Both SRAM and DRAM are **volatile**: cut the power, and SRAM latches lose their values right alongside DRAM.
 </Callout>
 
-Modern main memory is **SDRAM** (synchronous DRAM), which steps in time with the memory clock. **DDR** (double data rate) SDRAM (DDR3, DDR4, DDR5) transfers data on both the rising edge and falling edge of every clock tick. For example, a DDR4 module running at a 1,600 MHz I/O clock completes $1{,}600 \times 2 = 3{,}200$ million transfers per second (`DDR4-3200`).
+Modern main memory is **SDRAM** (synchronous DRAM), which steps in time with the memory clock (measured in **MHz**, megahertz, or millions of ticks per second). **DDR** (double data rate) SDRAM (DDR3, DDR4, DDR5) transfers data on both **edges** of every clock tick: the rising edge (low to high) and the falling edge (high to low). For example, a DDR4 module running at a 1,600 MHz data-bus clock completes $1{,}600 \times 2 = 3{,}200$ million transfers per second (`DDR4-3200`).
 
-Memory sticks plug into motherboard slots as **DIMMs** (dual in-line memory modules), each with a 64-bit (8-byte) data path. At 3,200 million transfers per second and 8 bytes per transfer, one stick reaches a peak rate of $3{,}200 \times 8 = 25{,}600\text{ MB/s}$ (25.6 GB/s). Tools like `dmidecode` on Linux, Task Manager's Performance tab on Windows, or `system_profiler SPMemoryDataType` on macOS show your installed DDR type, speed, and slot layout.
+Memory sticks plug into motherboard slots as **DIMMs** (dual in-line memory modules), each with a 64-bit (8-byte) [data bus](/courses/computer-organization/buses#bus-width). At 3,200 million ($3{,}200 \times 10^6$) transfers per second and 8 bytes per transfer, one stick reaches a peak rate of $3{,}200 \times 10^6 \times 8 = 25{,}600 \times 10^6\text{ bytes/s} = 25{,}600\text{ MB/s}$ (25.6 GB/s). Tools like `dmidecode` on Linux, Task Manager's Performance tab on Windows, or `system_profiler SPMemoryDataType` on macOS show your installed DDR type, speed, and slot layout.
+
+<Callout tone="mint" label="What you now have">
+Memory chips divide into volatile working memory (fast SRAM for cache, dense DRAM refreshed every few milliseconds for RAM) and non-volatile storage for firmware and files (ROM, CMOS, and flash).
+</Callout>
 
 ## Check yourself
 

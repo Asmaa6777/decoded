@@ -9,17 +9,17 @@ A [multitasking](/courses/operating-systems/os-architecture-and-operations#times
 
 Virtual memory provides three core benefits:
 
-1. **Larger apparent memory**: The operating system treats physical RAM as a cache for disk or solid-state storage. Programs larger than physical RAM run without changes.
-2. **Process protection and isolation**: Each [process](/courses/operating-systems/processes#the-process-concept) receives its own address mapping. One process cannot read or corrupt memory belonging to another process or the [kernel](/courses/operating-systems/what-an-os-does#so-what-exactly-counts-as-the-os).
-3. **Simpler memory layout**: Compilers and linkers place code, heap data, and the stack at standard addresses without needing to know which physical RAM locations are free.
+1. Larger apparent memory: The operating system treats physical RAM as a cache for [disk](/courses/computer-organization/hard-disks) or [solid-state storage](/courses/computer-organization/ssds-and-optical#solid-state-drives), so programs larger than physical RAM run without changes.
+2. Process protection and isolation: Each [process](/courses/operating-systems/processes#the-process-concept) receives its own address mapping, preventing one process from reading or corrupting memory belonging to another process or the [kernel](/courses/operating-systems/what-an-os-does#so-what-exactly-counts-as-the-os).
+3. Simpler memory layout: Compilers and linkers place code, heap data, and the [call stack](/courses/data-structures/stacks#the-call-stack) at standard addresses without needing to know which physical RAM locations are free.
 
 The Operating Systems course covers the software policies that support this hardware: [demand paging](/courses/operating-systems/virtual-memory#demand-paging) and [page replacement](/courses/operating-systems/page-replacement-and-thrashing#page-replacement).
 
-## Pages, Frames, and Address Decomposition
+## Pages, frames, and address decomposition
 
 Virtual memory partitions both virtual and physical address spaces into fixed-size contiguous blocks of memory:
 
-- A block in virtual memory is called a **virtual page** (or simply a page).
+- A block in virtual memory is called a **virtual page** (or a page).
 - A block in physical memory is called a **page frame** (or physical frame).
 - Virtual pages and physical page frames have the exact same size, standardized at **4 KB** ($2^{12}$ bytes) in most general-purpose architectures, with support for larger "huge pages" (2 MB or 1 GB) for performance-critical workloads.
 
@@ -37,7 +37,7 @@ $$
 VPN = \lfloor \text{Virtual Address} / \text{Page Size} \rfloor
 $$
 
-### The Translation Process
+### The translation process
 
 During memory access, the offset never changes. The byte offset within a virtual page is identical to the byte offset within the destination physical frame:
 
@@ -45,16 +45,13 @@ $$
 \text{Physical Offset} = \text{Virtual Offset}
 $$
 
-The **Memory Management Unit** (MMU), a hardware block located inside the processor die, translates the $VPN$ into a **Physical Frame Number** ($PFN$):
+The **Memory Management Unit** (MMU), a hardware block inside the processor die, translates the $VPN$ into a **Physical Frame Number** ($PFN$):
 
 $$
 \text{Physical Address} = (PFN \times \text{Page Size}) + \text{Page Offset}
 $$
 
-The translation proceeds along two concurrent paths:
-1. **Offset pass-through**: The lower $p$ bits ($A_{p-1} \dots A_0$) pass directly through untranslated, preserving the byte position within the physical frame.
-2. **Frame lookup**: The upper $VPN$ bits feed the MMU, which queries the page table (or TLB) to output the matching $PFN$.
-3. **Address concatenation**: The physical address is constructed by placing the $PFN$ in the high-order bits and appending the untouched page offset.
+The translation runs along two concurrent paths: the lower $p$ bits ($A_{p-1} \dots A_0$) pass through untranslated to preserve the byte position inside the frame, while the upper $VPN$ bits feed the MMU to look up the matching $PFN$ in the page table or TLB. Placing that $PFN$ in the high-order bits ahead of the untouched offset produces the final physical address.
 
 <Callout tone="orange" label="Attempting to translate the page offset">
 A frequent beginner mistake is attempting to pass the offset bits through the page table or MMU translation logic. The page offset never changes during address translation. Because virtual pages and physical frames are the same size (typically 4 KB), byte 120 within a virtual page is physically stored at byte 120 within the assigned physical frame. Translation applies strictly to the Virtual Page Number ($VPN$).
@@ -62,7 +59,7 @@ A frequent beginner mistake is attempting to pass the offset bits through the pa
 
 <PageTableLab />
 
-## The Page Table and Page Table Entries (PTE)
+## The page table and page table entries (PTE)
 
 The translation from $VPN$ to $PFN$ is stored in a lookup data structure called the **page table**. The operating system maintains an independent page table for every running process. When the operating system schedules a process, it loads the base physical address of that process's page table into a dedicated processor control register, such as the **Page Table Base Register** (PTBR), known as `CR3` on x86 architectures.
 
@@ -84,7 +81,7 @@ Each entry in a page table is called a **Page Table Entry** (PTE), typically 4 o
 Students often confuse the size of the virtual address space with the amount of installed physical RAM. On a 32-bit CPU, every process receives a full $2^{32} = 4\text{ GB}$ virtual address space, even if the computer physically contains only 512 MB of RAM. The 4 GB address space is dictated by the pointer bit width, not by the motherboard DRAM chips.
 </Callout>
 
-## Multi-Level (Hierarchical) Page Tables
+## Multi-level (hierarchical) page tables
 
 In a naive design, a single linear array stores the page table. On a 32-bit architecture with 4 KB pages:
 
@@ -92,9 +89,9 @@ In a naive design, a single linear array stores the page table. On a 32-bit arch
 - Number of pages = $2^{32} / 2^{12} = 2^{20} = 1{,}048{,}576$ pages.
 - At 4 bytes per PTE, a single linear page table requires $1{,}048{,}576 \times 4$ bytes $= 4$ MB of contiguous physical RAM per process.
 
-If a system runs 250 active processes, 1 GB of physical memory would be consumed by page tables alone, even though most processes only use a few megabytes of actual code and data. On 64-bit architectures with 48-bit virtual addresses, a linear page table would require an impossible 512 gigabytes of storage per process.
+If a system runs 250 active processes, 1 GB of physical memory would be consumed by page tables alone, even though most processes only use a few megabytes of code and data. On 64-bit architectures with 48-bit virtual addresses and 4 KB pages, at 8 bytes per PTE, a linear page table would require $2^{36} \times 8 = 512\text{ GB}$ of storage per process.
 
-### Two-Level Page Tables
+### Two-level page tables
 
 To solve this scaling problem, architectures implement **multi-level page tables**. In a two-level paging system (such as 32-bit x86), the 20-bit $VPN$ is partitioned into two 10-bit indices:
 
@@ -117,52 +114,54 @@ In 64-bit processors, this hierarchy extends to four levels:
 
 ## Making it fast: the TLB
 
-Multi-level page tables save memory, but they introduce a severe performance penalty. On a two-level page table, every processor memory reference requires:
+Multi-level page tables save memory, but they add a performance penalty. On a two-level page table, every processor memory reference requires:
 1. One memory read to fetch the Page Directory Entry.
 2. A second memory read to fetch the Page Table Entry.
-3. A third memory access to finally read or write the actual program data operand.
+3. A third memory access to read or write the program data operand.
 
-Translating every address would triple memory latency, reducing computer speed by over 60%.
+Translating every address would triple memory access latency.
 
-To accelerate **virtual memory** translation and eliminate this overhead, the MMU includes a dedicated hardware cache called the **[Translation Lookaside Buffer](/courses/operating-systems/paging#the-tlb)** (TLB).
+To accelerate **virtual memory** translation and cut this overhead, the MMU includes a dedicated hardware cache called the **[Translation Lookaside Buffer](/courses/operating-systems/paging#the-tlb)** (TLB).
 
 The TLB is a small, highly associative hardware cache (typically 64 to 512 entries) containing recently translated $(VPN \to PFN)$ mappings:
 1. When the CPU emits a virtual address, the MMU queries the TLB tag array using the $VPN$.
-2. **TLB Hit**: If the translation is present and valid, the TLB outputs the $PFN$ in less than 1 clock cycle. The physical address is assembled immediately with zero main memory overhead.
+2. **TLB Hit**: If the translation is present and valid, the TLB outputs the $PFN$ in less than 1 clock cycle. The physical address is assembled right away with zero main memory overhead.
 3. **TLB Miss**: If the translation is absent from the TLB, the hardware must perform a **page table walk**:
-   - **Hardware Page Table Walker** (x86, ARM): Dedicated [finite-state machines](/courses/theory-of-computation/how-to-read-a-machine#what-dfa-means) in the MMU traverse the hierarchical page tables in memory, load the missing PTE into the TLB, and retry the memory access.
-   - **Software-Managed TLB** (MIPS, SPARC): The MMU generates a TLB Miss [trap](/courses/operating-systems/what-an-os-does#interrupts) exception. The operating system kernel executes a short, optimized trap handler that fetches the PTE and inserts it into the TLB using privileged instructions.
+   - Hardware Page Table Walker (x86, ARM): Dedicated [finite-state machines](/courses/theory-of-computation/how-to-read-a-machine#what-dfa-means) in the MMU traverse the hierarchical page tables in memory, load the missing PTE into the TLB, and retry the memory access.
+   - Software-Managed TLB (MIPS, SPARC): The MMU generates a TLB Miss [trap](/courses/operating-systems/what-an-os-does#interrupts) exception. The operating system kernel runs a short trap handler that fetches the PTE and inserts it into the TLB using privileged instructions.
 
 <Callout tone="orange" label="Confusing TLB misses with page faults">
-Do not confuse a TLB miss with a page fault. A **TLB miss** merely means the address translation is not currently cached in the processor's high-speed TLB; the page is almost always already resident in physical RAM, requiring only a quick hardware page table walk (tens of nanoseconds). A **page fault** occurs when the page is completely absent from physical RAM ($V = 0$ in the PTE), requiring an operating system trap and slow secondary storage disk I/O (millions of nanoseconds).
+Do not confuse a TLB miss with a page fault. A **TLB miss** means the address translation is not currently cached in the processor's TLB; the page is almost always already resident in physical RAM, requiring a hardware page table walk (tens of nanoseconds). A **page fault** occurs when the page is absent from physical RAM ($V = 0$ in the PTE), requiring an operating system trap and slow secondary storage disk I/O (millions of nanoseconds).
 </Callout>
 
-### Process Context and the TLB
+### Process context and the TLB
 
-Because each process has its own unique virtual address mapping, virtual address `0x00400000` in Process A maps to a completely different physical frame than `0x00400000` in Process B.
+Because each process has its own unique virtual address mapping, virtual address `0x00400000` in Process A maps to a different physical frame than `0x00400000` in Process B.
 
-When the operating system performs a [context switch](/courses/operating-systems/processes#context-switch) between processes, older architectures flushed the entire TLB (invalidating all entries). Flushing causes severe performance slowdowns because the new process immediately incurs dozens of compulsory TLB misses.
+When the operating system performs a [context switch](/courses/operating-systems/processes#context-switch) between processes, older architectures flushed the entire TLB (invalidating all entries), forcing the new process to pay dozens of compulsory TLB misses right after switching.
 
-Modern architectures tag each TLB entry with an **Address Space Identifier** (ASID, on ARM/MIPS) or **Process Context Identifier** (PCID, on x86). The hardware compares both the $VPN$ and the currently active process ASID. This allows translations belonging to multiple different processes to coexist safely inside the TLB across context switches without flushing.
+Modern architectures tag each TLB entry with an **Address Space Identifier** (ASID, on ARM/MIPS) or **Process Context Identifier** (PCID, on x86). The hardware compares both the $VPN$ and the currently active process ASID, letting translations from multiple processes coexist safely inside the TLB across context switches without flushing.
 
-## Page Faults and Thrashing
+## Page faults and thrashing
 
 When a program accesses a virtual page whose PTE has its valid bit cleared ($V = 0$), the MMU cannot produce a physical address. The hardware halts instruction execution and raises a **page fault exception** (a synchronous [hardware trap/interrupt](/courses/microprocessors/interrupts)).
 
 The operating system kernel handles the page fault through several steps:
 
-1. **Verify reference**: The kernel checks whether the virtual address falls within a valid memory segment defined by the process. If invalid (such as dereferencing a NULL pointer), the OS terminates the process with a segmentation violation.
-2. **Locate backing store**: The OS locates the requested page block on secondary storage (the disk swap space or mapped executable file).
-3. **Select physical frame**: The OS finds an empty page frame in physical RAM. If RAM is full, it invokes a page replacement algorithm (such as [LRU or Clock replacement](/courses/operating-systems/page-replacement-and-thrashing#least-recently-used-lru)) to evict an existing resident page. If the evicted page has its dirty bit set ($D = 1$), it writes the page back to disk.
-4. **Disk I/O transfer**: The OS reads the requested page from disk into the allocated frame. Secondary storage is magnetic or flash-based: reading a 4 KB page takes between 10 microseconds (NVMe SSD) and 10 milliseconds (mechanical disk). The OS switches the CPU to another runnable thread while the disk transfer proceeds.
-5. **Update PTE**: When the I/O transfer finishes, the OS records the new $PFN$ in the page table, sets the valid bit to 1 ($V = 1$), and clears the dirty bit ($D = 0$).
-6. **Restart instruction**: The OS restores process state and restarts the exact machine instruction that triggered the page fault. This time, the translation hits in the page table, loads into the TLB, and completes normally.
+1. Verify reference: The kernel checks whether the virtual address falls within a valid memory segment defined by the process (see [memory allocation](/courses/operating-systems/memory-allocation)). If invalid (such as dereferencing a NULL pointer), the OS terminates the process with a segmentation violation.
+2. Locate backing store: The OS locates the requested page block on secondary storage (the disk swap space or mapped executable file).
+3. Select physical frame: The OS finds an empty page frame in physical RAM. If RAM is full, it invokes a page replacement algorithm (such as [LRU or Clock replacement](/courses/operating-systems/page-replacement-and-thrashing#least-recently-used-lru)) to evict an existing resident page, writing it back to disk first if its dirty bit is set ($D = 1$).
+4. Disk I/O transfer: The OS reads the requested page from disk into the allocated frame. Reading a 4 KB page takes between 10 microseconds (NVMe SSD) and 10 milliseconds (mechanical disk), so the OS switches the CPU to another runnable thread while the disk transfer runs.
+5. Update PTE: When the I/O transfer finishes, the OS records the new $PFN$ in the page table, sets the valid bit to 1 ($V = 1$), and clears the dirty bit ($D = 0$).
+6. Restart instruction: The OS restores process state and restarts the machine instruction that triggered the page fault. This time, the translation hits in the page table, loads into the TLB, and completes normally.
 
-<Callout tone="orange" label="Thrashing">
-Because disk access latency ($10\text{ ms}$) is approximately $100{,}000$ to $1{,}000{,}000$ times slower than DRAM access latency ($50\text{ ns}$), page faults are exceptionally expensive. If the combined [working sets](/courses/operating-systems/page-replacement-and-thrashing#the-working-set-model) of active processes exceed physical RAM capacity, the system spends virtually 100% of its execution time swapping pages to and from disk. This condition is called **[thrashing](/courses/operating-systems/page-replacement-and-thrashing#thrashing)**. In thrashing, CPU utilization drops toward zero while disk queues stay saturated.
+Because disk access latency ($10\text{ ms}$) is hundreds of thousands of times slower than DRAM access latency ($50\text{ ns}$), frequent page faults stall execution. When the combined [working sets](/courses/operating-systems/page-replacement-and-thrashing#the-working-set-model) of active processes exceed physical RAM capacity, the system spends nearly all of its time swapping pages to and from disk rather than executing instructions. This condition is called **[thrashing](/courses/operating-systems/page-replacement-and-thrashing#thrashing)**.
+
+<Callout tone="orange" label="Mistaking thrashing for spare CPU capacity">
+During thrashing, CPU utilization drops toward zero because runnable processes spend their time blocked on disk I/O. An OS scheduler or administrator who mistakes low CPU utilization for idle capacity and admits even more processes makes thrashing worse: adding processes shrinks each process's frame allocation, triggering even more page faults and keeping disk queues saturated.
 </Callout>
 
-## Interaction Between Caches and Virtual Memory
+## Interaction between caches and virtual memory
 
 When an architecture contains both a cache and virtual memory, hardware must decide in what order translation and cache lookup occur:
 
@@ -172,20 +171,18 @@ When an architecture contains both a cache and virtual memory, hardware must dec
 | **VIVT** | Virtual Address Bits | Virtual Address Bits | Fast (no TLB delay) | Aliasing and context switch flushes |
 | **VIPT** | Virtual Address Bits | Physical Address Bits | Parallel TLB and cache lookup | Way size constrained by page size |
 
-1. **Physically Indexed, Physically Tagged (PIPT)**: The virtual address is translated by the TLB first. The resulting physical address is then used to index the cache and compare tags. PIPT is completely free of aliasing problems, but it places the TLB latency directly on the critical path before the cache can even begin line lookup.
-2. **Virtually Indexed, Virtually Tagged (VIVT)**: Both index and tag come from the virtual address. Caching occurs with zero TLB delay. However, VIVT suffers from cache coherency pitfalls:
-   - **Homonyms (Aliasing)**: The same virtual address in two different processes refers to two distinct physical frames. Without flushing the cache or tracking process IDs, Process B could read stale data belonging to Process A.
-   - **Synonyms**: Two different virtual addresses refer to the same physical frame. The same memory byte could be cached in two different lines, causing inconsistency if one is modified.
+1. **Physically Indexed, Physically Tagged (PIPT)**: The virtual address is translated by the TLB first. The resulting physical address is then used to index the cache and compare tags. PIPT is free of aliasing problems, though it places the TLB latency directly on the critical path before the cache can begin line lookup.
+2. **Virtually Indexed, Virtually Tagged (VIVT)**: Both index and tag come from the virtual address, so caching occurs with zero TLB delay. However, VIVT suffers from homonyms (the same virtual address in two processes referring to different physical frames, forcing flushes or ASID tracking) and synonyms (two different virtual addresses mapped to the same physical frame sitting in two cache lines).
 3. **Virtually Indexed, Physically Tagged (VIPT)**: The high-performance compromise used in modern L1 caches.
 
-### Why VIPT Dominates Modern L1 Caches
+### Why VIPT dominates modern L1 caches
 
 Recall that a 4 KB page has 12 offset bits ($A_{11} \dots A_0$). Because the page offset is never modified during address translation, the lower 12 bits of a virtual address are **identical** to the lower 12 bits of the physical address.
 
-In a VIPT cache, the cache controller extracts the set index bits directly from these lower offset bits. The cache array can look up the set in parallel while the TLB translates the $VPN$ into the $PFN$. When the cache line tags are read out from the cache SRAM, the physical frame number arrives from the TLB just in time to compare tags.
+In a VIPT cache, the cache controller extracts the set index bits directly from these lower offset bits. The cache array looks up the set in parallel while the TLB translates the $VPN$ into the $PFN$, so when the cache line tags come out of the cache SRAM, the physical frame number arrives from the TLB in time to compare tags.
 
 <Callout tone="orange" label="VIPT aliasing when cache way exceeds page size">
-If the size of a single cache way exceeds the page size ($\text{Way Size} > \text{Page Size}$), the cache index requires bits from the Virtual Page Number ($VPN$). Because the operating system can map multiple virtual pages to the same physical frame with different high-order address bits, the exact same physical byte can map to two distinct cache sets simultaneously. This creates cache synonyms, where a write to one cache line does not update the other, corrupting program data.
+If the size of a single cache way exceeds the page size ($\text{Way Size} > \text{Page Size}$), the cache index requires bits from the Virtual Page Number ($VPN$). Because the operating system can map multiple virtual pages to the same physical frame with different high-order address bits, the same physical byte can map to two distinct cache sets at once. This creates cache synonyms, where a write to one cache line does not update the other, corrupting program data.
 </Callout>
 
 <Callout tone="sky" label="The VIPT aliasing limit">
@@ -209,11 +206,12 @@ A cache is managed 100% by hardware because a miss costs nanoseconds. Virtual me
 Virtual memory provides isolation, protection, and a large address space by translating virtual pages to physical frames via page tables. The TLB caches active translations to preserve memory performance. VIPT organization allows L1 caches to index in parallel with TLB translation, delivering single-cycle access while maintaining system-wide memory protection.
 </Callout>
 
-## Exam-Style Practice
+## Exam-style practice
 
-### Part 1: Written Exam & Lab Problems
+### Part 1: written exam & lab problems
 
-<ModelAnswer title="Problem 1: Two-level hierarchical page table address decoding and memory overhead">
+#### Problem 1: Two-level hierarchical page table address decoding and memory overhead
+
 A 32-bit byte-addressed computer architecture has a two-level hierarchical page table system with 4 KB pages ($2^{12}$ bytes).
 The 32-bit virtual address is partitioned as follows:
 - Bits $A_{31} \dots A_{22}$ (10 bits): Page Directory Index
@@ -229,16 +227,13 @@ The Page Table Base Register (PTBR) contains physical address `0x00200000`.
    - Determine the Page Offset (in hexadecimal).
    - Calculate the exact byte physical address of the PDE within the Page Directory.
 2. Consider a process whose active address space consists of:
-   - Code: 8 MB starting at virtual address `0x00000000`.
-   - Stack: 4 MB starting at virtual address `0xFFC00000` (growing downward).
+   - Code: 8 MB starting at virtual address `0x00000000` (occupying `0x00000000` to `0x007FFFFF`).
+   - Stack: 4 MB occupying `0xFFC00000` to `0xFFFFFFFF` (growing downward from `0xFFFFFFFF`, inside PDE 1023).
    Calculate the total memory (in bytes and kilobytes) required to store the page tables for this process under:
    - A single-level (linear) page table.
    - The two-level hierarchical page table.
 
----
-
-**Solution:**
-
+<ModelAnswer>
 **Part 1: Address decoding for `0x20803456`:**
 Convert `0x20803456` into 32-bit binary:
 $$
@@ -269,11 +264,10 @@ $$
 *Two-level page table:*
 - The top-level Page Directory is always allocated:
   1 Page Directory = 1,024 entries $\times 4\text{ bytes} = 4\text{ KB}$ (1 page frame).
-- Code segment: 8 MB.
-  Each secondary Page Table maps $1{,}024\text{ pages} \times 4\text{ KB per page} = 4\text{ MB}$ of virtual address space.
-  Therefore, an 8 MB code segment requires:
+- Code segment (`0x00000000` to `0x007FFFFF`, 8 MB):
+  Each secondary Page Table maps $1{,}024\text{ pages} \times 4\text{ KB per page} = 4\text{ MB}$ of virtual address space, so an 8 MB code segment requires:
   $$8\text{ MB} / 4\text{ MB per table} = 2\text{ secondary Page Tables}$$
-- Stack segment: 4 MB.
+- Stack segment (`0xFFC00000` to `0xFFFFFFFF`, 4 MB in PDE 1023):
   The 4 MB stack segment requires:
   $$4\text{ MB} / 4\text{ MB per table} = 1\text{ secondary Page Table}$$
 - Total secondary tables allocated = $2 + 1 = 3$ Page Tables.
@@ -287,7 +281,8 @@ $$
 The two-level hierarchical organization reduces page table memory footprint from 4,096 KB down to 16 KB (a 99.6% reduction in memory overhead).
 </ModelAnswer>
 
-<ModelAnswer title="Problem 2: Effective Memory Access Time (EMAT) with TLB and page faults">
+#### Problem 2: Effective Memory Access Time (EMAT) with TLB and page faults
+
 A computer system employs a two-level page table and an on-chip Translation Lookaside Buffer (TLB).
 The system timing and [probability](/courses/discrete-mathematics/probability-and-expectation#conditional-probability) parameters are:
 - TLB lookup time ($t_{\text{TLB}}$): 2 ns
@@ -298,22 +293,16 @@ The system timing and [probability](/courses/discrete-mathematics/probability-an
 
 1. Derive the expression for Effective Memory Access Time (EMAT) and calculate EMAT in nanoseconds.
 2. What would the effective memory access time be if the system had no TLB (every translation walked the two-level page table in memory, assuming zero page faults)?
-3. What is the maximum allowable page fault rate $p_{\max}$ (relative to all memory references) if the average access time must not exceed 65 ns?
+3. What is the maximum allowable global page fault rate $P_{f,\max}$ (relative to all memory references) if the average access time must not exceed 65 ns?
 
----
-
-**Solution:**
-
+<ModelAnswer>
 **Part 1: EMAT Calculation:**
 An access proceeds through three possible paths:
-1. **TLB Hit (probability $\alpha = 0.98$)**:
-   The physical address is produced in $t_{\text{TLB}} = 2\text{ ns}$. Then 1 memory access fetches the data operand ($t_{\text{mem}} = 50\text{ ns}$).
+1. TLB Hit (probability $\alpha = 0.98$): The physical address is produced in $t_{\text{TLB}} = 2\text{ ns}$, then 1 memory access fetches the data operand ($t_{\text{mem}} = 50\text{ ns}$).
    $$t_1 = t_{\text{TLB}} + t_{\text{mem}} = 2 + 50 = 52\text{ ns}$$
-2. **TLB Miss, Memory Hit (probability $(1 - \alpha)(1 - p) = 0.02 \times 0.9999 \approx 0.019998$)**:
-   The TLB lookup fails ($2\text{ ns}$). The MMU accesses the Page Directory ($50\text{ ns}$), then the Page Table ($50\text{ ns}$), and finally fetches the data operand ($50\text{ ns}$).
+2. TLB Miss, Memory Hit (probability $(1 - \alpha)(1 - p) = 0.02 \times 0.9999 \approx 0.019998$): The TLB lookup fails ($2\text{ ns}$), and the MMU accesses the Page Directory ($50\text{ ns}$), the Page Table ($50\text{ ns}$), and the data operand ($50\text{ ns}$).
    $$t_2 = t_{\text{TLB}} + 2 \times t_{\text{mem}} + t_{\text{mem}} = 2 + 100 + 50 = 152\text{ ns}$$
-3. **TLB Miss, Page Fault (probability $(1 - \alpha) \times p = 0.02 \times 0.0001 = 2 \times 10^{-6}$)**:
-   The page must be fetched from disk ($t_{\text{disk}} = 8{,}000{,}000\text{ ns}$) before accessing data:
+3. TLB Miss, Page Fault (probability $(1 - \alpha) \times p = 0.02 \times 0.0001 = 2 \times 10^{-6}$): The page must be fetched from disk ($t_{\text{disk}} = 8{,}000{,}000\text{ ns}$) before accessing data.
    $$t_3 \approx 8{,}000{,}000\text{ ns}$$
 
 Calculating EMAT:
@@ -326,16 +315,16 @@ $$
 $$
 \text{EMAT} = 50.96 + 3.0397 + 16.0 = 70.00\text{ ns}
 $$
-Notice that even a tiny page fault probability of 1 in 500,000 accesses ($2 \times 10^{-6}$) adds 16 ns (nearly 23%) to the entire system's average access latency.
+Even a tiny page fault probability of 1 in 500,000 accesses ($2 \times 10^{-6}$) adds 16 ns (nearly 23%) to the system's average access latency.
 
 **Part 2: Access time without TLB (zero page faults):**
-Without a TLB, every reference requires walking the two-level page table (2 memory accesses) followed by the actual data access:
+Without a TLB, every reference requires walking the two-level page table (2 memory accesses) followed by the data access:
 $$
 T_{\text{no TLB}} = 3 \times t_{\text{mem}} = 3 \times 50\text{ ns} = 150\text{ ns}
 $$
 The TLB speeds up average memory access from 150 ns down to 70 ns (even with page faults included).
 
-**Part 3: Maximum allowable page fault rate for $\text{EMAT} \le 65\text{ ns}$:**
+**Part 3: Maximum allowable global page fault rate $P_{f,\max}$ for $\text{EMAT} \le 65\text{ ns}$:**
 Let $P_f$ be the global page fault probability across all memory references:
 $$
 \text{EMAT} \approx (1 - P_f) \times (\alpha \times 52 + (1 - \alpha) \times 152) + P_f \times 8{,}000{,}000 \le 65
@@ -344,7 +333,7 @@ With $\alpha = 0.98$, the fault-free access time is:
 $$
 T_{\text{fault-free}} = 0.98(52) + 0.02(152) = 50.96 + 3.04 = 54\text{ ns}
 $$
-Now substitute into the equation:
+Substitute into the inequality:
 $$
 54 + P_f \times (8{,}000{,}000 - 54) \le 65
 $$
@@ -352,12 +341,13 @@ $$
 P_f \times 8{,}000{,}000 \le 65 - 54 = 11\text{ ns}
 $$
 $$
-P_f \le \frac{11}{8{,}000{,}000} \approx 1.375 \times 10^{-6}
+P_{f,\max} \approx \frac{11}{8{,}000{,}000} \approx 1.375 \times 10^{-6}
 $$
-To maintain an average memory access time below 65 ns, no more than 1 out of every 727,000 memory references may trigger a page fault.
+To keep average memory access time at or below 65 ns, at most 1 out of every 727,000 memory references may trigger a page fault.
 </ModelAnswer>
 
-<ModelAnswer title="Problem 3: 4-level x86-64 virtual memory address translation and table walking">
+#### Problem 3: 4-level x86-64 virtual memory address translation and table walking
+
 Modern 64-bit x86-64 processors implement a 48-bit canonical virtual address space with 4 KB page frames ($2^{12}$ bytes). Address translation uses a 4-level hierarchical page table composed of:
 1. Level 4: Page Map Level 4 (PML4)
 2. Level 3: Page Directory Pointer Table (PDPT)
@@ -373,10 +363,7 @@ Each entry across all 4 levels is 8 bytes (64 bits) wide. Control Register 3 (`C
 3. Compute the exact physical address of the Level 4 PML4 entry evaluated by the MMU hardware during the first step of the page walk.
 4. Explain how setting the Page Size bit ($PS = 1$) in a Level 2 Page Directory entry bypasses the Level 1 Page Table to create a 2 MB "Huge Page", and calculate how this affects TLB coverage.
 
----
-
-**Solution:**
-
+<ModelAnswer>
 **Part 1: Address bit budgeting:**
 - 4 KB page size $\implies 4{,}096\text{ bytes} \implies$ Page Offset $p = \log_2(4{,}096) = 12$ bits ($A_{11} \dots A_0$).
 - Each table is 1 page ($4{,}096\text{ bytes}$).
@@ -405,7 +392,7 @@ Partition the 48 bits into 9-bit table indices and the 12-bit page offset:
 | **PDPT Index** | $A_{38} \dots A_{30}$ (9 bits) | `1 1111 1100` | `0x1FC` | 508 |
 | **PD Index** | $A_{29} \dots A_{21}$ (9 bits) | `0 0000 1001` | `0x009` | 9 |
 | **PT Index** | $A_{20} \dots A_{12}$ (9 bits) | `0 0011 0100` | `0x034` | 52 |
-| **Page Offset** | $A_{11} \dots A_0$ (12 bits) | `0100 0101 0110 0111` | `0x567` | 1,383 |
+| **Page Offset** | $A_{11} \dots A_0$ (12 bits) | `0101 0110 0111` | `0x567` | 1,383 |
 
 **Part 3: Physical address of PML4 entry:**
 $$
@@ -417,10 +404,12 @@ $$
 
 **Part 4: 2 MB Huge Pages and TLB Coverage:**
 When bit 7 ($PS$, Page Size) of a Level 2 Page Directory entry is set ($PS = 1$), the entry points directly to a contiguous 2 MB physical frame instead of a Level 1 Page Table. The lower 21 bits of the virtual address ($A_{20} \dots A_0$, combining the PT index and offset: $9 + 12 = 21$ bits, $2^{21} = 2\text{ MB}$) serve as the byte offset within the huge page.
-- **Impact on TLB Reach**: A single TLB entry for a 4 KB page covers 4 KB of RAM. A 512-entry L1 TLB covers $512 \times 4\text{ KB} = 2\text{ MB}$. With 2 MB huge pages, a single TLB entry covers 2 MB, and 512 entries cover $512 \times 2\text{ MB} = 1\text{ GB}$ of RAM, virtually eliminating TLB misses for large databases and virtual machines.
+
+A single TLB entry for a 4 KB page covers 4 KB of RAM, so a 512-entry TLB covers $512 \times 4\text{ KB} = 2\text{ MB}$. With 2 MB huge pages, a single TLB entry covers 2 MB, and 512 entries cover $512 \times 2\text{ MB} = 1\text{ GB}$ of RAM, cutting TLB misses sharply for large databases and virtual machines.
 </ModelAnswer>
 
-<ModelAnswer title="Problem 4: Inverted page table design and hashing analysis">
+#### Problem 4: Inverted page table design and hashing analysis
+
 A 64-bit computer system has 16 GB of physical RAM ($2^{34}$ bytes) and uses 4 KB virtual pages ($2^{12}$ bytes).
 To avoid the memory footprint of forward-mapped multi-level page tables, the architects design an **Inverted Page Table** (IPT).
 
@@ -434,10 +423,7 @@ To avoid the memory footprint of forward-mapped multi-level page tables, the arc
 3. Trace the steps the MMU hardware follows to translate a virtual address under an IPT using a Hash Anchor Table (HAT).
 4. Explain why a Translation Lookaside Buffer (TLB) is strictly mandatory for acceptable performance on an inverted page table system.
 
----
-
-**Solution:**
-
+<ModelAnswer>
 **Part 1: Physical frames and IPT size:**
 - Physical RAM capacity: $16\text{ GB} = 16 \times 2^{30}\text{ bytes} = 2^{34}\text{ bytes}$.
 - Page size: $4\text{ KB} = 2^{12}\text{ bytes}$.
@@ -445,31 +431,32 @@ To avoid the memory footprint of forward-mapped multi-level page tables, the arc
   $$
   N_{\text{frames}} = \frac{2^{34}\text{ bytes}}{2^{12}\text{ bytes/frame}} = 2^{22} = 4{,}194{,}304\text{ frames}
   $$
-- In an inverted page table, there is exactly one entry per physical frame. Therefore, the IPT contains exactly **4,194,304 entries**.
+An inverted page table has one entry per physical frame, giving **4,194,304 entries**.
 
 **Part 2: Memory overhead comparison:**
-- **IPT memory footprint**:
+- IPT memory footprint:
   $$
   \text{IPT Storage} = 4{,}194{,}304\text{ entries} \times 16\text{ bytes/entry} = 67{,}108{,}864\text{ bytes} = 64\text{ MB}
   $$
-  The IPT consumes exactly 64 MB of RAM, regardless of how many processes are running or how large their virtual address spaces are.
-- **Hierarchical forward-mapped page table**:
-  In a 4-level page table, each process requires at least 1 PML4 table (4 KB) and several lower-level tables. For 1,000 active processes with moderately sparse address spaces (averaging 500 KB of page tables each), total memory consumed would be $1{,}000 \times 500\text{ KB} = 500\text{ MB}$, and grows linearly with the number of processes. The IPT scales strictly with physical RAM size, not virtual address space size.
+  The IPT consumes 64 MB of RAM regardless of how many processes are running or how large their virtual address spaces are.
+- Hierarchical forward-mapped page table:
+  In a 4-level page table, each process requires at least 1 PML4 table (4 KB) and several lower-level tables. For 1,000 active processes with moderately sparse address spaces (averaging 500 KB of page tables each), total memory consumed would be $1{,}000 \times 500\text{ KB} = 500\text{ MB}$, growing linearly with the number of processes. The IPT scales strictly with physical RAM size, not virtual address space size.
 
 **Part 3: Address translation steps using the Hash Anchor Table:**
 1. The CPU generates virtual address $(\text{PID}, \text{VPN}, \text{Offset})$.
-2. The hardware computes a hash: $\text{HashIndex} = \text{Hash}(\text{PID}, \text{VPN}) \bmod N_{\text{HAT}}$.
+2. The hardware computes a [hash](/courses/data-structures/hash-maps#keys-into-indexes): $\text{HashIndex} = \text{Hash}(\text{PID}, \text{VPN}) \bmod N_{\text{HAT}}$.
 3. The MMU accesses the Hash Anchor Table (HAT) at `HashIndex` to retrieve the frame index of the first entry in the collision chain.
 4. The MMU accesses the IPT entry at that frame index and compares its stored `PID` and `VPN` against the requested `PID` and `VPN`.
 5. If they match: Translation succeeds. The physical frame number ($PFN$) is the index of this IPT entry. Physical address $= (PFN \times 4096) + \text{Offset}$.
-6. If they do not match: The MMU follows the 24-bit hash chain pointer to the next IPT entry in the linked list and repeats the check.
+6. If they do not match: The MMU follows the 24-bit hash chain pointer to the next IPT entry in the [linked list](/courses/data-structures/linked-lists) and repeats the check.
 7. If the pointer is `NULL` (end of chain): A page fault trap is signaled to the operating system.
 
 **Part 4: Why a TLB is mandatory:**
-In a standard hierarchical page table, a translation takes a fixed number of lookups (4 memory reads for 4 levels). In an inverted page table, resolving an address involves hashing and chasing a linked list through memory. If each lookup requires 2 or 3 memory reads along the collision chain, memory access latency would triple. A high-hit-rate TLB (98%+) translates addresses in hardware in 1 cycle, making IPT hash table walks extremely rare.
+In a standard hierarchical page table, a translation takes a fixed number of lookups (4 memory reads for 4 levels). In an inverted page table, resolving an address involves hashing and chasing a linked list through memory. If each lookup requires 2 or 3 memory reads along the collision chain, memory access latency would triple. A high-hit-rate TLB (98%+) translates addresses in hardware in 1 cycle, making IPT hash table walks rare.
 </ModelAnswer>
 
-<ModelAnswer title="Problem 5: Virtually Indexed, Physically Tagged (VIPT) cache and page coloring">
+#### Problem 5: Virtually Indexed, Physically Tagged (VIPT) cache and page coloring
+
 An engineering team is designing a 64 KB L1 data cache with 64-byte blocks for a processor with 4 KB virtual pages ($p = 12$ bits).
 
 1. State the mathematical condition required for a Virtually Indexed, Physically Tagged (VIPT) cache to guarantee that no cache aliasing (synonyms) can occur without OS intervention. Explain the physical reason behind this inequality.
@@ -477,10 +464,7 @@ An engineering team is designing a 64 KB L1 data cache with 64-byte blocks for a
 3. Determine the minimum associativity $k$ required to make this 64 KB cache completely immune to aliasing with 4 KB pages.
 4. Suppose the hardware uses a 4-way set-associative 64 KB cache. Explain how the Operating System's memory manager uses **Page Coloring** to prevent cache aliasing, and calculate how many distinct page colors the OS must manage.
 
----
-
-**Solution:**
-
+<ModelAnswer>
 **Part 1: The VIPT Anti-Aliasing Condition:**
 $$
 s + b \le p
@@ -490,7 +474,7 @@ where:
 - $s = \text{cache set index bits}$
 - $p = \text{virtual memory page offset bits}$
 
-*Physical reason*: Virtual memory translates only the virtual page number (VPN) to a physical frame number (PFN). The page offset bits ($A_{p-1} \dots A_0$) are never modified; they are identical in both virtual and physical addresses. When $s + b \le p$, the cache index ($s$) and block offset ($b$) are derived entirely from within the unmodified page offset bits ($A_{p-1} \dots A_0$). Therefore, the cache index is identical whether computed from the virtual address or physical address, guaranteeing that any two virtual aliases to the same physical page will always map to the exact same cache set.
+Virtual memory translates only the virtual page number (VPN) to a physical frame number (PFN); the page offset bits ($A_{p-1} \dots A_0$) stay identical in both virtual and physical addresses. When $s + b \le p$, both the cache index ($s$) and block offset ($b$) come entirely from within the unmodified page offset bits ($A_{p-1} \dots A_0$), so any two virtual aliases to the same physical page produce the same cache index and map to the same cache set.
 
 **Part 2: Analysis of Direct-Mapped 64 KB Cache:**
 - Block size $B = 64\text{ bytes} \implies b = \log_2(64) = 6$ bits.
@@ -525,10 +509,11 @@ There are $14 - 12 = 2$ overlapping virtual index bits ($A_{13}, A_{12}$).
   $$
   \text{Colors} = 2^2 = 4\text{ distinct colors}
   $$
-- **Mechanism**: The OS divides physical memory frames into 4 bins (colors 0, 1, 2, 3) based on physical address bits $A_{13}, A_{12}$. Whenever the OS allocates a physical frame for a virtual page, it matches the physical frame color to the virtual address bits $A_{13}, A_{12}$. If two virtual addresses share the same physical frame, the OS maps them to the same virtual color so they always map to the same cache set and avoid aliasing.
+The OS divides physical memory frames into 4 bins (colors 0, 1, 2, 3) based on physical address bits $A_{13}, A_{12}$. Whenever the OS allocates a physical frame for a virtual page, it matches the physical frame color to the virtual address bits $A_{13}, A_{12}$, keeping shared virtual aliases on the same cache set.
 </ModelAnswer>
 
-<ModelAnswer title="Problem 6: Page replacement algorithm trace: FIFO vs. LRU vs. Clock (Second-Chance)">
+#### Problem 6: Page replacement algorithm trace: FIFO vs. LRU vs. Clock (Second-Chance)
+
 A process is allocated 3 physical page frames in main memory (initially empty).
 The process generates the following reference string of virtual page accesses:
 $$2, 3, 2, 1, 5, 2, 4, 5, 3, 2, 5, 2$$
@@ -542,10 +527,7 @@ $$2, 3, 2, 1, 5, 2, 4, 5, 3, 2, 5, 2$$
 3. Illustrate the state of reference bits and clock hand advancement during the Clock algorithm trace at each eviction.
 4. Explain Belady's Anomaly. Why can FIFO suffer more page faults when given more physical memory frames, while stack algorithms like LRU are mathematically guaranteed not to exhibit this behavior?
 
----
-
-**Solution:**
-
+<ModelAnswer>
 **Part 1: Step-by-step traces:**
 Initial state of frames: `[Empty, Empty, Empty]`.
 
@@ -580,8 +562,7 @@ Initial state of frames: `[Empty, Empty, Empty]`.
   *LRU Total*: **7 Faults, 5 Hits (Fault rate = 58.3%)**.
 
 - **Policy C: Clock / Second-Chance**
-  Each frame has a reference bit $R$. Clock hand points to frame to inspect.
-  When looking for victim: if $R = 1$, set $R = 0$ and advance hand; if $R = 0$, evict frame, set $R = 1$, advance hand. On hit, set $R = 1$.
+  Each frame has a reference bit $R$. Clock hand points to the frame to inspect. When searching for a victim: if $R = 1$, set $R = 0$ and advance hand; if $R = 0$, evict frame, set $R = 1$, and advance hand. On a hit, set $R = 1$.
   - Ref 1 (`2`): Fault $\to$ Frame 0: Page 2 ($R=1$). Hand $\to$ 1.
   - Ref 2 (`3`): Fault $\to$ Frame 1: Page 3 ($R=1$). Hand $\to$ 2.
   - Ref 3 (`2`): Hit $\to$ Frame 0: Page 2 ($R=1$). Hand stays 2.
@@ -598,12 +579,14 @@ Initial state of frames: `[Empty, Empty, Empty]`.
 
 - **Policy D: Optimal (Belady's MIN)**
   - Refs 1-4 (`2, 3, 2, 1`): Faults on 2, 3, 1 $\to$ `[2, 3, 1]`.
-  - Ref 5 (`5`): Fault $\to$ Evicts 3 (referenced latest: step 9) $\to$ `[2, 5, 1]`.
-  - Ref 6 (`2`): Hit.
-  - Ref 7 (`4`): Fault $\to$ Evicts 1 (never referenced again) $\to$ `[2, 5, 4]`.
-  - Ref 8 (`5`): Hit.
-  - Ref 9 (`3`): Fault $\to$ Evicts 4 (never referenced again) $\to$ `[2, 5, 3]`.
-  - Refs 10-12 (`2, 5, 2`): All Hits.
+  - Ref 5 (`5`): Fault. Looking ahead (`2, 4, 5, 3, 2, 5, 2`), page `1` is never referenced again, while `2` appears at step 6 and `3` at step 9. Evict `1` $\to$ `[2, 3, 5]`.
+  - Ref 6 (`2`): Hit $\to$ `[2, 3, 5]`.
+  - Ref 7 (`4`): Fault. Looking ahead (`5, 3, 2, 5, 2`), `5` appears at step 8, `3` at step 9, and `2` furthest away at step 10. Evict `2` $\to$ `[4, 3, 5]`.
+  - Ref 8 (`5`): Hit $\to$ `[4, 3, 5]`.
+  - Ref 9 (`3`): Hit $\to$ `[4, 3, 5]`.
+  - Ref 10 (`2`): Fault. Looking ahead (`5, 2`), `5` appears at step 11 while `4` is never referenced again. Evict `4` $\to$ `[2, 3, 5]`.
+  - Ref 11 (`5`): Hit $\to$ `[2, 3, 5]`.
+  - Ref 12 (`2`): Hit $\to$ `[2, 3, 5]`.
   *Optimal Total*: **6 Faults, 6 Hits (Fault rate = 50.0%)**.
 
 **Part 2: Hit and fault rate summary:**
@@ -612,114 +595,122 @@ Initial state of frames: `[Empty, Empty, Empty]`.
 - Clock: 8 Faults (66.7% fault rate)
 - Optimal: 6 Faults (50.0% fault rate)
 
-**Part 3: Clock hand advancement:**
-The Clock algorithm maintains a circular linked list of the 3 frames with a single reference bit per frame. By clearing reference bits as the hand sweeps past and evicting the first frame found with a 0 bit, the algorithm approximates LRU with $O(1)$ hardware cost per access, avoiding the expensive timestamp updates of true LRU.
+**Part 3: Clock hand advancement and `(page, R)` states at each eviction:**
+
+| Eviction Step | Reference | Hand Before | Frames Before `(page, R)` | Hand Sweep & Victim | Frames After `(page, R)` | Hand After |
+|---|---|---|---|---|---|---|
+| **1** | Ref 5 (`5`) | Frame 0 | `[(2, 1), (3, 1), (1, 1)]` | Clears `R` on F0, F1, F2; evicts F0 (`2`) | `[(5, 1), (3, 0), (1, 0)]` | Frame 1 |
+| **2** | Ref 6 (`2`) | Frame 1 | `[(5, 1), (3, 0), (1, 0)]` | F1 has `R=0`; evicts F1 (`3`) | `[(5, 1), (2, 1), (1, 0)]` | Frame 2 |
+| **3** | Ref 7 (`4`) | Frame 2 | `[(5, 1), (2, 1), (1, 0)]` | F2 has `R=0`; evicts F2 (`1`) | `[(5, 1), (2, 1), (4, 1)]` | Frame 0 |
+| **4** | Ref 9 (`3`) | Frame 0 | `[(5, 1), (2, 1), (4, 1)]` | Clears `R` on F0, F1, F2; evicts F0 (`5`) | `[(3, 1), (2, 0), (4, 0)]` | Frame 1 |
+| **5** | Ref 11 (`5`) | Frame 1 | `[(3, 1), (2, 1), (4, 0)]` | Clears `R` on F1; F2 has `R=0`; evicts F2 (`4`) | `[(3, 1), (2, 0), (5, 1)]` | Frame 0 |
 
 **Part 4: Belady's Anomaly and Stack Algorithms:**
-- **Belady's Anomaly**: For non-stack replacement algorithms like FIFO, increasing physical page frames can paradoxically increase page fault counts for certain reference strings (such as $1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5$, which generates 9 faults on 3 frames but 10 faults on 4 frames).
-- **Stack Algorithms**: An algorithm is a stack algorithm if the set of pages in memory for $m$ frames is always a [subset](/courses/discrete-mathematics/sets#subsets) of the pages in memory for $m+1$ frames ($M(m) \subset M(m+1)$). LRU and Optimal are stack algorithms: adding physical frames cannot evict a page that would have been kept with fewer frames. Therefore, LRU and Optimal are mathematically immune to Belady's Anomaly.
+For non-stack replacement algorithms like FIFO, increasing physical page frames can paradoxically increase page fault counts for certain reference strings (such as $1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5$, which generates 9 faults on 3 frames and 10 faults on 4 frames).
+
+An algorithm is a **stack algorithm** if the set of pages in memory for $m$ frames is always a [subset](/courses/discrete-mathematics/sets#subsets) of the pages in memory for $m+1$ frames ($M(m) \subseteq M(m+1)$). LRU and Optimal are stack algorithms: adding physical frames cannot evict a page that would have been kept with fewer frames, making LRU and Optimal mathematically immune to Belady's Anomaly.
 </ModelAnswer>
 
-### Part 2: Multiple-Choice Practice
+### Part 2: multiple-choice practice
 
 <Quiz
   practice
   questions={[
     {
       id: "vm-p1",
-      prompt: "What is the primary architectural purpose of the Translation Lookaside Buffer (TLB)?",
+      prompt: "What is the main hardware purpose of the Translation Lookaside Buffer (TLB)?",
       options: [
-        { id: "a", text: "To cache recently used virtual-to-physical address translations in high-speed hardware, avoiding multi-cycle page table walks in main memory" },
-        { id: "b", text: "To store dirty disk sectors before they are written to non-volatile storage" },
-        { id: "c", text: "To translate 32-bit CPU instructions into micro-operations" },
-        { id: "d", text: "To synchronize processor clock frequencies with external peripherals" },
+        { id: "a", text: "To store modified virtual pages before the operating system writes them back to swap storage" },
+        { id: "b", text: "To replace the L1 data cache by holding 4 KB memory pages directly inside the MMU" },
+        { id: "c", text: "To cache recent virtual-to-physical page translations in fast hardware, avoiding multi-access page table walks" },
+        { id: "d", text: "To assign Address Space Identifiers to processes so full page tables fit inside CPU registers" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: A page table walk in memory requires multiple memory reads (up to 4 reads in x86-64). The TLB is a fast associative cache on the CPU die that stores recent VPN-to-PFN mappings, resolving translations in a single clock cycle with hit rates exceeding 98%. Option (b) describes a disk write cache. Option (c) describes instruction decoding. Option (d) describes clock phase-locked loops.",
+      correctOptionId: "c",
+      explanation: "Walking a multi-level page table in RAM takes multiple memory accesses per lookup (up to 4 on x86-64). The TLB caches recent VPN-to-PFN mappings on the CPU die so translations usually finish in one cycle. Choice (a) describes dirty page writeback buffers. Choice (b) is wrong because the TLB stores address translations, not 4 KB page data. Choice (d) is wrong because full page tables live in RAM and only their base pointer (CR3) and active TLB entries sit in CPU hardware.",
     },
     {
       id: "vm-p2",
-      prompt: "Why do modern 64-bit operating systems use multi-level (hierarchical) page tables instead of a single flat page table?",
+      prompt: "Why do 64-bit operating systems use multi-level page tables instead of a single flat page table?",
       options: [
-        { id: "a", text: "Multi-level page tables allocate memory only for address regions currently in use, avoiding gigabytes of empty page table entries for sparse address spaces" },
-        { id: "b", text: "Single flat page tables are physically incapable of storing physical addresses" },
-        { id: "c", text: "Multi-level page tables eliminate the need for address translation hardware" },
-        { id: "d", text: "Hierarchical tables reduce the number of memory accesses required per translation from 1 to 4" },
+        { id: "a", text: "Flat page tables cannot store protection and dirty bits alongside the physical frame number" },
+        { id: "b", text: "Multi-level tables allocate tables only for active regions, avoiding huge empty tables" },
+        { id: "c", text: "Multi-level tables reduce the number of memory reads needed during a TLB miss from 4 down to 1" },
+        { id: "d", text: "Flat page tables force all processes to share the same virtual address mappings in CR3" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: In a 48-bit address space with 4 KB pages, a flat page table would require 2³⁶ entries (over 512 gigabytes of table storage per process). Multi-level tables allocate intermediate directory tables only for active virtual memory segments (code, stack, heap), keeping page table overhead to a few megabytes. Option (b) is wrong because flat tables store the same PFN and flag bits. Option (c) is wrong because the MMU and TLB are still required. Option (d) reverses the trade-off: multi-level tables increase memory accesses on TLB misses.",
+      correctOptionId: "b",
+      explanation: "For a 48-bit virtual address space with 4 KB pages and 8-byte PTEs, a flat table needs 2^36 × 8 = 512 GB per process. Multi-level tables allocate inner directory and page tables only for mapped segments (code, heap, stack), cutting storage to a tiny fraction. Choice (a) is wrong because flat and multi-level PTEs store the same PFN and flag bits. Choice (c) reverses the trade-off because multi-level tables increase memory reads on a TLB miss. Choice (d) is wrong because each process still gets its own CR3 page table base in either design.",
     },
     {
       id: "vm-p3",
-      prompt: "What happens when the CPU attempts to access a virtual address whose Page Table Entry (PTE) has its Valid bit set to 0?",
+      prompt: "What happens when the CPU accesses a virtual address whose Page Table Entry (PTE) has Valid = 0?",
       options: [
-        { id: "a", text: "The MMU triggers a Page Fault hardware exception, transferring execution to the operating system kernel to load the page from disk" },
-        { id: "b", text: "The processor resets the computer power supply immediately" },
-        { id: "c", text: "The hardware automatically rewrites the virtual address to 0x00000000" },
-        { id: "d", text: "The CPU halts instruction execution permanently until power cycled" },
+        { id: "a", text: "The MMU treats the access as a TLB miss and repeats the hardware page table walk until Valid becomes 1" },
+        { id: "b", text: "The processor masks the page offset bits and reads directly from physical address 0" },
+        { id: "c", text: "The cache controller evicts the matching cache line and writes the virtual address back to disk" },
+        { id: "d", text: "The MMU raises a page fault exception, transferring control to the OS kernel to handle the missing page" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: A Valid bit of 0 means the requested page does not reside in physical RAM (it may be swapped out to disk or unallocated). The MMU raises a page fault interrupt, saving processor state and invoking the OS page fault handler to allocate a frame, fetch data from disk, update the PTE to valid, and restart the faulted instruction. Options (b), (c), and (d) describe hardware resets, address zeroing, or permanent halts that never happen on a normal recoverable page fault.",
+      correctOptionId: "d",
+      explanation: "Valid = 0 means the virtual page is not currently mapped in physical RAM. The MMU stops the instruction and raises a page fault exception so the OS kernel can verify the address, allocate a frame, load the page from backing storage if valid, update the PTE, and restart the instruction. Choice (a) confuses a page fault with a TLB miss; repeating a hardware walk cannot load a page from disk. Choices (b) and (c) describe behavior that does not exist in virtual memory hardware.",
     },
     {
       id: "vm-p4",
-      prompt: "In a Virtually Indexed, Physically Tagged (VIPT) cache, what mathematical condition guarantees that cache aliasing (synonyms) cannot occur?",
+      prompt: "In a Virtually Indexed, Physically Tagged (VIPT) cache, what condition prevents cache aliasing (synonyms) in hardware?",
       options: [
-        { id: "a", text: "Index bits + Offset bits <= Page Offset bits (s + b <= p)" },
-        { id: "b", text: "Index bits >= Tag bits" },
-        { id: "c", text: "Page size must equal total physical memory capacity" },
-        { id: "d", text: "Associativity must equal 1 (direct-mapped)" },
+        { id: "a", text: "Index bits + Block Offset bits ≤ Page Offset bits (s + b ≤ p)" },
+        { id: "b", text: "Tag bits + Index bits ≤ Page Offset bits (t + s ≤ p)" },
+        { id: "c", text: "Way size must be at least twice the virtual page size" },
+        { id: "d", text: "Associativity must be set to 1 (direct-mapped) so each block has one slot" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: The lower p bits (page offset) are identical in virtual and physical addresses because virtual memory translation modifies only the virtual page number. If s + b <= p, the entire cache index sits within the unmodified offset bits, so any virtual alias to the same physical page maps to the exact same cache set. Option (b) compares tag and index widths, which does not stop virtual bits from entering the index. Option (c) would eliminate paging altogether. Option (d) makes aliasing worse because direct-mapped caches have larger index fields.",
+      explanation: "Because page offset bits pass through address translation unchanged, keeping s + b ≤ p ensures every set index bit comes from the unmodified page offset. Any two virtual aliases to the same physical frame therefore map to the same cache set. Choice (b) uses tag bits instead of block offset bits, which does not keep virtual VPN bits out of the index. Choice (c) violates Way Size ≤ Page Size and causes synonyms. Choice (d) forces more bits into the index field, making aliasing worse.",
     },
     {
       id: "vm-p5",
       prompt: "How does the Clock (Second-Chance) page replacement algorithm approximate LRU with low hardware overhead?",
       options: [
-        { id: "a", text: "It uses a circular pointer and 1 reference bit per frame, clearing the bit on first inspection and evicting the first page found with bit 0" },
-        { id: "b", text: "It records the exact nanosecond timestamp of every memory access in an internal SRAM register" },
-        { id: "c", text: "It evicts the page with the highest physical frame number" },
-        { id: "d", text: "It counts the total number of instructions executed since the last reboot" },
+        { id: "a", text: "It stores a 64-bit access timestamp in every PTE and sorts frames on each page fault" },
+        { id: "b", text: "It evicts the page with the lowest physical frame number whenever RAM fills up" },
+        { id: "c", text: "It sweeps a circular hand over frames with 1 reference bit each, clearing 1s to 0 and evicting the first 0 found" },
+        { id: "d", text: "It counts the total page faults per process and evicts pages only from the process with the highest count" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: True LRU requires hardware timestamps or complex priority lists. The Clock algorithm arranges frames in a circular queue. When an eviction is needed, the clock hand advances: if a page's reference bit is 1, it gets a 'second chance' (bit cleared to 0); if 0, it is selected for eviction. This gives near-LRU behavior with only 1 bit per page. Option (b) describes true LRU with hardware timestamps. Option (c) is wrong because physical frame numbers do not reflect recency of use. Option (d) is wrong because total uptime instructions do not identify which page is idle.",
+      correctOptionId: "c",
+      explanation: "Clock arranges frames in a circular list with 1 reference bit per frame. When an eviction is needed, the hand inspects frames in order: if R = 1, it clears R to 0 (giving a second chance) and moves on; if R = 0, it evicts that page. Choice (a) describes timestamp-based exact LRU. Choice (b) ignores whether pages were recently used. Choice (d) describes a global fault-count heuristic rather than Clock hand sweeping.",
     },
     {
       id: "vm-p6",
-      prompt: "What is the primary advantage of an Inverted Page Table over forward-mapped multi-level page tables?",
+      prompt: "What is the main memory advantage of an Inverted Page Table over forward-mapped multi-level page tables?",
       options: [
-        { id: "a", text: "Table size is bounded strictly by physical RAM size instead of the number of active processes or virtual address space width" },
-        { id: "b", text: "It eliminates all TLB misses entirely" },
-        { id: "c", text: "It allows virtual addresses to be translated without memory lookups" },
-        { id: "d", text: "It prevents memory fragmentation on disk" },
+        { id: "a", text: "It eliminates TLB misses completely because the hash table fits inside the L1 cache" },
+        { id: "b", text: "Its size scales with the number of physical RAM frames rather than the number of processes or virtual address width" },
+        { id: "c", text: "It translates virtual addresses in one arithmetic shift without reading RAM" },
+        { id: "d", text: "It avoids hash collisions by assigning every process its own private Hash Anchor Table" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: An inverted page table has exactly one entry per physical page frame. Regardless of how many processes exist or how sparse 64-bit virtual address spaces are, the IPT memory overhead stays fixed as a fraction of physical RAM (e.g. 64 MB for 16 GB RAM). Option (b) is wrong because TLB capacity is finite, so misses still occur. Option (c) is wrong because IPT misses still require hashing and walking a collision chain in RAM. Option (d) is wrong because page tables manage RAM mappings, not disk block fragmentation.",
+      correctOptionId: "b",
+      explanation: "An inverted page table stores one entry per physical page frame in RAM, so its size stays fixed for a given physical memory size no matter how many processes run or how wide virtual addresses are. Choice (a) is wrong because TLB capacity is finite and misses still happen. Choice (c) is wrong because an IPT miss hashes (PID, VPN) and walks a collision chain in RAM. Choice (d) is wrong because an IPT uses a shared Hash Anchor Table, and collisions still occur.",
     },
     {
       id: "vm-p7",
-      prompt: "On an architecture with a software-managed TLB (such as MIPS or SPARC), how is a TLB miss serviced?",
+      prompt: "On an architecture with a software-managed TLB (such as MIPS or SPARC), how is a TLB miss handled?",
       options: [
-        { id: "a", text: "The hardware raises a fast TLB miss exception, transferring control to an OS trap handler that walks the page table and writes the entry into the TLB" },
-        { id: "b", text: "The processor resets and reloads the kernel image from ROM" },
-        { id: "c", text: "The CPU pipeline halts and waits for an external DMA controller" },
-        { id: "d", text: "The hardware switches automatically to physical memory mode without virtual memory" },
+        { id: "a", text: "A hardware finite-state machine inside the MMU walks the page table automatically without waking the OS" },
+        { id: "b", text: "The CPU switches temporarily into unmapped physical mode until the process yields the core" },
+        { id: "c", text: "The memory controller raises a page fault and copies a 4 KB page from swap space on disk" },
+        { id: "d", text: "The hardware raises a TLB miss trap so an OS handler can walk the page table and load the TLB entry" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: In a software-managed TLB, the hardware contains no page table walker. On a TLB miss, it traps to an optimized kernel routine that walks the OS-defined page table structure, selects an entry to evict, writes the new translation into the TLB using special instructions, and resumes execution. Option (b) is wrong because a TLB miss is a routine trap, not a system reboot. Option (c) is wrong because DMA handles I/O peripherals, not MMU translations. Option (d) would break process isolation and virtual addressing.",
+      correctOptionId: "d",
+      explanation: "In a software-managed TLB, the MMU has no hardware page table walker. On a TLB miss, it raises a fast exception that runs a privileged OS kernel handler to look up the PTE and insert it into the TLB. Choice (a) describes a hardware-managed TLB like x86 or ARM. Choice (b) would break virtual memory isolation. Choice (c) confuses a TLB miss (mapping missing from TLB while page is in RAM) with a page fault (page missing from RAM).",
     },
     {
       id: "vm-p8",
-      prompt: "What is Belady's Anomaly in the context of virtual memory page replacement?",
+      prompt: "What is Belady's Anomaly in virtual memory page replacement?",
       options: [
-        { id: "a", text: "The phenomenon where increasing the number of physical page frames allocated to a process results in an increased number of page faults under FIFO replacement" },
-        { id: "b", text: "The condition where TLB reach exceeds physical RAM capacity" },
-        { id: "c", text: "A hardware failure where disk write buffers corrupt physical page frames" },
-        { id: "d", text: "The mathematical proof that LRU is optimal for all access patterns" },
+        { id: "a", text: "Giving a process more physical page frames can increase its page faults under non-stack policies like FIFO" },
+        { id: "b", text: "Increasing TLB associativity causes virtual address aliasing when page tables use 2 MB huge pages" },
+        { id: "c", text: "Running LRU with more physical frames increases page faults because older pages stay pinned in the stack" },
+        { id: "d", text: "Doubling the page size reduces internal fragmentation while increasing the number of PTEs per table" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: Laszlo Belady discovered in 1969 that under FIFO page replacement, increasing the frame allocation can cause more page faults because FIFO is not a stack algorithm. Stack algorithms like LRU and Optimal guarantee that pages held in m frames are always a subset of pages held in m+1 frames, preventing this anomaly. Option (b), Option (c), and Option (d) are factually incorrect.",
+      explanation: "Belady showed that FIFO can suffer more page faults when given more physical frames because FIFO does not satisfy the stack inclusion property M(m) ⊆ M(m+1). Choice (b) confuses Belady's Anomaly with VIPT cache aliasing. Choice (c) is wrong because LRU is a stack algorithm and is guaranteed never to fault more with extra frames. Choice (d) gets both effects backwards: larger pages increase internal fragmentation and halve the number of pages (reducing PTE count per byte of address space).",
     },
   ]}
 />

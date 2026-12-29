@@ -21,7 +21,7 @@ The two front-end NAND gates act as steering doors:
    Recall that any 0 input to a NAND gate unconditionally forces its output to 1.
    When $C = 0$, both front-end NAND gates output a logic 1, regardless of the values on $S$ and $R$.
    The internal active-LOW cross-coupled NAND latch sees inputs $\bar{S} = 1$ and $\bar{R} = 1$. As established in the [SR latch lesson](/courses/logic-design/sr-latch#the-nand-version), $(1, 1)$ is the **Hold** state ($Q_{next} = Q$).
-   Thus, while $C = 0$, the latch is completely insulated from noise and state changes on $S$ and $R$.
+   Thus, while $C = 0$, the latch is isolated from noise and state changes on $S$ and $R$.
 
 2. **Enable Mode ($C = 1$):**
    When $C = 1$, the front-end NAND gates act as simple inverters.
@@ -39,7 +39,7 @@ The main weakness of the SR latch remains: if an error causes $S = 1$ and $R = 1
 
 In digital memory, the inputs $S$ and $R$ are only ever useful when they are exact opposites: asserting $S$ stores a 1, and asserting $R$ stores a 0. An input combination that asserts both is illegal, while asserting neither holds the current state.
 
-We can completely eliminate the forbidden state by reducing the data interface to a single binary input, called **$D$** (for **Data**), and generating the complementary reset signal internally using an inverter:
+We can eliminate the forbidden state by reducing the data interface to a single binary input, called **$D$** (for **Data**), and generating the reset signal internally using an inverter:
 
 $$
 S = D \qquad R = D'
@@ -125,19 +125,23 @@ A periodic clock waveform is characterized by several fundamental timing paramet
 
 While transparency makes the D latch simple and fast, it creates a fatal problem when sequential circuits use feedback.
 
-Consider building a simple digital accumulator or counter where a stored bit must toggle on each clock cycle by connecting the inverted output $Q'$ back to the data input $D$.
+Consider building a simple counter or toggle stage by wiring output $Q$ back to data input $D$ through an external inverter ($D = Q'$).
 
 Suppose the clock rises to $C = 1$:
-1. At the rising edge, $Q = 0$ and $Q' = 1$, so $D = 1$.
+1. Just before the rising edge, $Q = 0$ and the inverter output sits at $D = 1$.
 2. Because $C = 1$, the latch is transparent. After propagation delay $t_{pd}$, $Q$ switches from $0 \to 1$.
-3. The new $Q = 1$ causes $Q'$ to switch from $1 \to 0$ after the inverter delay $t_{inv}$.
+3. The new $Q = 1$ travels through the feedback inverter, flipping $D$ from $1 \to 0$ after inverter delay $t_{inv}$.
 4. The new $D = 0$ arrives at the latch input.
-5. **Because $C$ is still high ($C = 1$), the latch is still open.** The latch accepts $D = 0$ and drives $Q$ back to $0$.
+5. **Because $C$ is still high ($C = 1$), the latch is still open.** It accepts $D = 0$ and drives $Q$ back to $0$.
 6. This cycle repeats continuously throughout the duration of $t_H$:
 
 $$0 \longrightarrow 1 \longrightarrow 0 \longrightarrow 1 \longrightarrow 0 \dots$$
 
-The circuit oscillates at a frequency set by its own gate delays. Notice that this oscillation only occurs while $C = 1$. When the clock pulse falls back to 0 ($C \to 0$), the front-end gates close, freezing whatever value happened to be on $D$ at that exact instant. Because gate delays vary with temperature and manufacturing tolerances, the final stored bit is completely unpredictable.
+The circuit oscillates at a frequency set by its own gate delays. When the clock pulse falls back to 0 ($C \to 0$), the front-end gates close, freezing whatever value happened to sit on $D$ at that exact instant. Because gate delays vary with temperature and manufacturing tolerances, the final stored bit is unpredictable.
+
+<Callout tone="orange" label="Trap: Transparent Latches vs Feedback Loops">
+Because a transparent latch passes $D$ directly to $Q$ throughout $C = 1$, wiring its output back to its input turns it into a ring oscillator rather than a divide-by-2 toggle. Also measure setup and hold times around the closing edge of $C$ (when the window shuts), never the opening edge.
+</Callout>
 
 This timing problem is known as the **race-around condition** (or feedback transparency hazard). A level-sensitive transparent latch cannot safely update its own state based on feedback.
 
@@ -169,19 +173,19 @@ To guarantee that a latch captures data reliably without entering an indetermina
 
 If data changes within the setup or hold window ($t_{su} + t_h$), the internal voltages may hover between levels, causing **metastability**, a condition where the output lingers at an intermediate voltage or oscillates before settling into a random state.
 
-<Callout tone="orange" label="Latches vs Flip-Flops in Modern Design">
-Because transparent latches are smaller and faster than edge-triggered flip-flops, high-performance processors sometimes use two-phase clocking with latches. In standard ASIC and FPGA design, edge-triggered flip-flops are preferred because they avoid transparency hazards during timing analysis.
+<Callout tone="violet" label="Latches vs Flip-Flops in Modern Design">
+Because transparent latches are smaller and faster than edge-triggered flip-flops, high-performance processors sometimes use two-phase clocking with latches. In standard ASIC (application-specific integrated circuit) and FPGA (field-programmable gate array) design, edge-triggered flip-flops are preferred because they avoid transparency hazards during static timing analysis.
 </Callout>
 
 ## Common exam pitfalls and student mistakes
 
 When working with gated latches and clock signals, students often make these six timing mistakes:
 
-1. **Confusing Level-Sensitivity (Transparency) with Edge-Triggering:** Assuming that a gated D latch only samples its data on the rising edge of enable $C$. In reality, whenever $C = 1$, the latch is completely transparent: any transient glitch, hazard, or data fluctuation on $D$ passes immediately through to $Q$.
-2. **Attempting State Feedback or Counters with Transparent Latches (Race-Around):** Connecting an inverted output $Q'$ back to $D$ on a transparent latch. Because the clock pulse high time $t_H$ is typically far longer than the internal loop delay ($t_H \gg t_{loop}$), the output oscillates continuously back and forth between 0 and 1 until $C$ falls, freezing a random value.
+1. **Confusing Level-Sensitivity (Transparency) with Edge-Triggering:** Assuming that a gated D latch only samples its data on the rising edge of enable $C$. Whenever $C = 1$, the latch is transparent: any transient glitch, hazard, or data fluctuation on $D$ passes immediately through to $Q$.
+2. **Attempting State Feedback or Counters with Transparent Latches (Race-Around):** Connecting an inverted output back to $D$ on a transparent latch. Because the clock pulse high time $t_H$ is typically far longer than the internal loop delay ($t_H \gg t_{loop}$), the output oscillates back and forth between 0 and 1 until $C$ falls, freezing a random value.
 3. **Misidentifying Setup and Hold Reference Edges in Latches:** Measuring setup time $t_{su}$ and hold time $t_h$ relative to the *rising* edge of $C$. For a transparent latch, data is actively passing during $C = 1$, so the critical capturing event is the **falling edge** of $C$ (when the transparent window shuts). Data must remain stable around this closing transition.
-4. **Believing D Latches Eliminate Metastability:** Assuming that because the D latch eliminates the forbidden input code ($S = R = 1$), it cannot experience metastability. If $D$ changes inside the setup/hold aperture ($t_{su} + t_h$) around the closing edge of $C$, the cross-coupled gates can hover in the analog switching region and produce severe metastable delays.
-5. **Treating Clock Gating with Latches as Glitch-Free without Verification:** Driving enable $C$ with an unsynchronized combinational signal. Glitches on $C$ can momentarily open the latch and latch corrupted data.
+4. **Believing D Latches Eliminate Metastability:** Assuming that because the D latch eliminates the forbidden input code ($S = R = 1$), it cannot experience metastability. If $D$ changes inside the setup-and-hold **aperture** (the $t_{su} + t_h$ keep-out window around the closing edge of $C$), the cross-coupled gates can hover in the analog switching region and produce severe metastable delays.
+5. **Treating Clock Gating with Latches as Glitch-Free without Verification:** Driving enable $C$ directly into a clock-gating AND gate (**clock gating** disables a block's clock when idle to save switching power) from unsynchronized combinational logic. Glitches on the enable line during $CLK = 1$ truncate clock pulses or inject false clock edges.
 6. **Inverting the Front-End Reset Inverter Polarity:** Placing the inverter on $S$ instead of $R$ ($S = D', R = D$). This creates an inverted latch where applying $D = 1$ resets the latch ($Q \to 0$) and $D = 0$ sets it ($Q \to 1$).
 
 ---
@@ -309,14 +313,14 @@ Analyze the behavior of a 4-NAND gated SR latch under invalid input conditions:
    - As $C$ falls to 0, both front-end NAND gates attempt to pull their outputs up to 1 ($\bar{S} \to 1$ and $\bar{R} \to 1$).
    - Gate 2 is faster ($t_2 = 1.1\text{ ns}$) than Gate 1 ($t_1 = 1.6\text{ ns}$).
    - At $t = 1.1\text{ ns}$: Gate 2 output $\bar{R}$ rises to 1.
-   - The bottom storage NAND gate (producing $Q'$) now sees inputs $\bar{R} = 1$ and $Q = 1$. It immediately pulls its output down:
+   - Assuming the bottom storage NAND gate switches within less than $0.5\text{ ns}$, it pulls $Q'$ down to $0$ before Gate 1's output $\bar{S}$ rises at $t = 1.6\text{ ns}$:
      $$Q' = (1 \cdot 1)' = 0$$
    - At $t = 1.6\text{ ns}$: Gate 1 output $\bar{S}$ rises to 1.
    - The top storage NAND gate (producing $Q$) now receives inputs $\bar{S} = 1$ and $Q' = 0$.
    - Because $Q' = 0$, the top gate's output is forced to stay at 1:
      $$Q = (1 \cdot 0)' = 1$$
    - Output $Q$ never leaves 1, while $Q'$ has settled solidly to 0.
-   - **Settled State:** The latch settles into the **Set** state ($Q = 1, Q' = 0$). If Gate 1 had been faster, it would have settled into the Reset state ($Q = 0, Q' = 1$).
+   - **Settled State:** The latch settles into the **Set** state ($Q = 1, Q' = 0$). If Gate 1 had been faster (with a similar sub-$0.5\text{ ns}$ margin on the storage gate), it would have settled into the Reset state ($Q = 0, Q' = 1$). If the storage gate delay exceeded $0.5\text{ ns}$, both outputs could temporarily race.
 
 3. **Architectural Immunity of the Gated D Latch:**
    - In a gated D latch, input $R$ is permanently wired to $D'$ through an inverter ($R = D'$).
@@ -363,13 +367,13 @@ Modern ASIC standard-cell libraries construct gated D latches using CMOS transmi
 An engineer attempts to reduce dynamic power in a digital block by gating the clock line with an AND gate: $CLK_{gated} = CLK \cdot EN$.
 1. Suppose $EN$ transitions from 1 to 0 while the clock is high ($CLK = 1$). Sketch or describe the resulting $CLK_{gated}$ waveform. What failure does this cause in downstream sequential circuits?
 2. Suppose $EN$ transitions from 0 to 1 while $CLK = 1$. Describe the resulting glitch on $CLK_{gated}$.
-3. Show how an Integrated Clock Gating (ICG) cell using a negative-level-sensitive latch (active-LOW enable latch) combined with an AND gate completely eliminates both hazards.
+3. Show how an Integrated Clock Gating (ICG) cell using a negative-level-sensitive latch (active-LOW enable latch) combined with an AND gate eliminates both hazards.
 
 <ModelAnswer>
 1. **Premature Deassertion while $CLK = 1$ (Runt Clock Glitch):**
    - If $EN$ drops from 1 to 0 in the middle of a high clock phase, the output of the AND gate ($CLK \cdot EN$) drops to 0 prematurely.
    - This creates a **shortened, truncated clock pulse** (known as a **runt clock**).
-   - If this runt pulse width is narrower than the minimum allowable pulse width ($t_{w(min)}$) of the downstream flip-flops, the master stage will fail to capture the data properly, inducing metastability and catastrophic state corruption.
+   - If this runt pulse width is narrower than the minimum allowable pulse width ($t_{w(min)}$) of the downstream flip-flops, the master stage will fail to capture the data properly, inducing metastability and state corruption.
 
 2. **Spurious Assertion while $CLK = 1$ (False Clock Edge):**
    - If $EN$ rises from 0 to 1 while $CLK = 1$, the AND gate output immediately transitions from 0 to 1.
@@ -377,7 +381,7 @@ An engineer attempts to reduce dynamic power in a digital block by gating the cl
    - The downstream registers clock prematurely, sampling data mid-cycle before combinational logic has settled, corrupting the pipeline.
 
 3. **Integrated Clock Gating (ICG) Solution:**
-   - An ICG cell inserts a **negative-level-sensitive latch** (transparent when $CLK = 0$, opaque hold when $CLK = 1$) between $EN$ and the AND gate: `EN` feeds the latch's `D` input, `CLK` feeds the latch's active-LOW control pin `C` and one input of the final AND gate, and the latch output `Q` ($EN_{latched}$) feeds the second input of the AND gate to produce `CLK_gated`.
+   - An ICG cell inserts a **negative-level-sensitive latch** (transparent when $CLK = 0$, opaque hold when $CLK = 1$) between $EN$ and the AND gate: `EN` feeds the latch's `D` input, `CLK` feeds the latch's active-LOW control pin `/C` and one input of the final AND gate, and the latch output `Q` ($EN_{latched}$) feeds the second input of the AND gate to produce `CLK_gated`.
    - **When $CLK = 0$:** The latch is transparent. Any changes on $EN$ propagate to the latch output $EN_{latched}$. Because $CLK = 0$, the AND gate output remains 0 regardless of $EN$.
    - **When $CLK = 1$:** The latch is in **Hold** mode. The latch output $EN_{latched}$ is frozen and cannot change, even if external $EN$ switches wildly.
    - Because $EN_{latched}$ is stable throughout the entire interval when $CLK = 1$, the AND gate passes a clean, full-width clock pulse without truncation or glitches.
@@ -397,72 +401,72 @@ An engineer attempts to reduce dynamic power in a digital block by gating the cl
       prompt: "In a 4-NAND gated SR latch, what occurs when the clock/enable input is deasserted (C = 0)?",
       options: [
         { id: "a", text: "Both front-end NAND gates output 0, forcing both Q and Q' to 1" },
-        { id: "b", text: "Both front-end NAND gates output 1, placing the internal storage latch in its quiescent Hold state" },
-        { id: "c", text: "Outputs Q and Q' are disconnected into high impedance (Hi-Z)" },
+        { id: "b", text: "Outputs Q and Q' are disconnected into high impedance (Hi-Z)" },
+        { id: "c", text: "Both front-end NAND gates output 1, placing the internal storage latch in its Hold state" },
         { id: "d", text: "The latch resets unconditionally to Q = 0" },
       ],
-      correctOptionId: "b",
-      explanation: "Option (b) is correct: Any 0 input into a NAND gate unconditionally forces its output to 1. When C = 0, both front-end NAND gates output 1 (/S = 1, /R = 1) regardless of S and R. The cross-coupled NAND storage latch sees (1, 1), which is its quiescent Hold state (Q_next = Q). Option (a) confuses NAND behavior with AND gates. Option (c) is incorrect because latches have active push-pull outputs, not tri-state buffers. Option (d) describes an active reset, whereas C = 0 holds whatever value was already stored.",
+      correctOptionId: "c",
+      explanation: "Any 0 input into a NAND gate forces its output to 1. When C = 0, both front-end NAND gates output 1 (/S = 1, /R = 1) regardless of S and R, which puts the cross-coupled NAND latch into Hold (Q_next = Q). Option (a) confuses NAND with AND; option (b) wrongly assumes tri-state buffers; option (d) describes an active reset rather than holding stored state.",
     },
     {
       id: "dl-p2",
-      prompt: "Why is a transparent gated D latch classified as 'level-sensitive' instead of 'edge-triggered'?",
+      prompt: "Why is a transparent gated D latch classified as level-sensitive rather than edge-triggered?",
       options: [
-        { id: "a", text: "It samples data only during the instantaneous 0-to-1 voltage threshold crossing of the clock" },
-        { id: "b", text: "Output Q continuously follows input D throughout the entire duration that enable C is held HIGH (C = 1)" },
-        { id: "c", text: "It requires three distinct voltage levels (0V, 2.5V, 5V) to operate" },
-        { id: "d", text: "Its internal storage relies on dynamic charge stored on gate oxide capacitance" },
+        { id: "a", text: "It samples data only during the 0-to-1 voltage threshold crossing of the clock" },
+        { id: "b", text: "It requires three distinct voltage levels (0 V, 2.5 V, 5 V) to operate" },
+        { id: "c", text: "Its internal storage relies on dynamic charge stored on gate oxide capacitance" },
+        { id: "d", text: "Output Q continuously follows input D throughout the entire duration that enable C is held HIGH (C = 1)" },
       ],
-      correctOptionId: "b",
-      explanation: "Option (b) is correct: A gated D latch is transparent whenever the control signal sits at its active voltage level (C = 1). During this time window, any changes on D pass directly through the combinational gates to Q after propagation delay. Edge-triggered flip-flops, by contrast, isolate input from output and capture data only during a clock transition. Option (a) describes edge triggering. Option (c) describes multi-level ternary logic. Option (d) describes dynamic RAM instead of static gate latches.",
+      correctOptionId: "d",
+      explanation: "A gated D latch is transparent whenever enable sits at its active level (C = 1), so changes on D pass directly to Q after gate delay. Edge-triggered flip-flops sample D only around a clock transition. Option (a) describes edge triggering; option (b) describes ternary logic; option (c) describes dynamic memory rather than static cross-coupled gates.",
     },
     {
       id: "dl-p3",
-      prompt: "How does the circuit architecture of a gated D latch permanently prevent the forbidden state (S = 1, R = 1)?",
+      prompt: "How does the circuit architecture of a gated D latch prevent the forbidden state (S = 1, R = 1)?",
       options: [
-        { id: "a", text: "By adding an external Schmitt trigger filter to the clock input" },
-        { id: "b", text: "By tying input S to D and deriving input R through an inverter (R = D'), ensuring S and R are strictly complementary" },
+        { id: "a", text: "By tying input S to D and deriving input R through an inverter (R = D'), ensuring S and R are strictly complementary" },
+        { id: "b", text: "By adding an external Schmitt trigger filter to the clock input" },
         { id: "c", text: "By slowing down the clock frequency until race conditions cannot occur" },
         { id: "d", text: "By replacing the NAND gates with XOR gates" },
       ],
-      correctOptionId: "b",
-      explanation: "Option (b) is correct: The gated D latch eliminates the two independent inputs (S, R) by feeding D directly to the Set steering gate and inverted D (D') to the Reset steering gate. Because a single digital line can never be 1 and 0 at the same time, S and R are always complementary (1, 0 or 0, 1). The forbidden state (S = 1, R = 1) is physically impossible. Option (a) cleans up slow signal rise times but does not prevent input combinations. Option (c) does not eliminate forbidden input logic. Option (d) alters the fundamental latch logic.",
+      correctOptionId: "a",
+      explanation: "Wiring D directly to the Set path and D' through an inverter to the Reset path ensures S and R are always opposite (1, 0 or 0, 1), making (1, 1) impossible. Option (b) shapes noisy transitions without restricting input combinations; option (c) does not prevent illegal input states; option (d) destroys cross-coupled latch storage.",
     },
     {
       id: "dl-p4",
-      prompt: "What is the primary cause of the 'race-around' condition when a transparent latch is used in a closed feedback loop?",
+      prompt: "What is the primary cause of the race-around condition when a transparent latch is used in a closed feedback loop?",
       options: [
         { id: "a", text: "The clock pulse high duration (t_H) is strictly shorter than the gate propagation delay" },
-        { id: "b", text: "The clock pulse high duration (t_H) is significantly longer than the loop feedback delay (t_loop), allowing the updated output to loop back and toggle repeatedly" },
+        { id: "b", text: "The clock pulse high duration (t_H) is longer than the loop feedback delay (t_loop), allowing the updated output to loop back and toggle repeatedly" },
         { id: "c", text: "The supply voltage drops below the CMOS threshold voltage" },
         { id: "d", text: "The pull-up resistor has an excessively high resistance value" },
       ],
       correctOptionId: "b",
-      explanation: "Option (b) is correct: In a transparent latch with inverted feedback, when C = 1 the output changes in t_loop nanoseconds. If the clock stays high longer than this delay (t_H > t_loop), the newly produced value feeds back into D while the latch is still open, causing Q to toggle repeatedly, oscillating until C drops to 0. Option (a) prevents toggling instead of causing oscillation. Option (c) describes power failure, not race-around. Option (d) affects switch pull-up time, not feedback loop oscillation.",
+      explanation: "With inverted feedback while C = 1, the new output arrives back at D after t_loop while the latch is still open, causing Q to toggle repeatedly until C returns to 0. Option (a) prevents feedback from re-entering before C closes; option (c) describes under-voltage failure; option (d) affects pull-up RC time, not latch feedback oscillation.",
     },
     {
       id: "dl-p5",
       prompt: "What is the characteristic equation of a gated D latch when enable C is asserted (C = 1)?",
       options: [
         { id: "a", text: "Q(t+1) = Q(t)" },
-        { id: "b", text: "Q(t+1) = D" },
-        { id: "c", text: "Q(t+1) = D ⊕ Q(t)" },
+        { id: "b", text: "Q(t+1) = D ⊕ Q(t)" },
+        { id: "c", text: "Q(t+1) = D" },
         { id: "d", text: "Q(t+1) = D'" },
       ],
-      correctOptionId: "b",
-      explanation: "Option (b) is correct: The complete characteristic equation of a gated D latch is Q(t+1) = C' Q(t) + C D. When C = 1, C' = 0 and C = 1, which reduces the equation directly to Q(t+1) = 0 · Q(t) + 1 · D = D. The next state equals the data input. Option (a) describes the disabled Hold mode (when C = 0). Option (c) is the characteristic equation of a T flip-flop. Option (d) describes an inverted latch.",
+      correctOptionId: "c",
+      explanation: "The full characteristic equation of a gated D latch is Q(t+1) = C' Q(t) + C D. When C = 1, C' = 0 and Q(t+1) = D. Option (a) describes Hold mode (C = 0); option (b) is a T flip-flop; option (d) adds an unwanted output inversion.",
     },
     {
       id: "dl-p6",
-      prompt: "What is the formal definition of 'setup time' (t_su) in a gated D latch?",
+      prompt: "What is the definition of setup time (t_su) in a gated D latch?",
       options: [
-        { id: "a", text: "The minimum time data input D must remain stable before the closing edge (1 → 0) of enable C" },
-        { id: "b", text: "The time required for output Q to transition from 10% to 90% of Vcc" },
-        { id: "c", text: "The delay between the rising edge of C and the appearance of valid data at Q" },
-        { id: "d", text: "The minimum time data input D must remain stable after enable C has fallen to 0" },
+        { id: "a", text: "The time required for output Q to transition from 10% to 90% of Vcc" },
+        { id: "b", text: "The delay between the rising edge of C and the appearance of valid data at Q" },
+        { id: "c", text: "The minimum time data input D must remain stable after enable C has fallen to 0" },
+        { id: "d", text: "The minimum time data input D must remain stable before the closing edge (1 → 0) of enable C" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: Setup time (t_su) is the minimum duration that data D must be held stable prior to the latch closing edge (the 1-to-0 transition of C) to guarantee that internal capacitance has charged past the switching threshold. Option (b) is the rise time (t_r). Option (c) is the propagation delay (t_pd). Option (d) is the definition of hold time (t_h).",
+      correctOptionId: "d",
+      explanation: "Setup time (t_su) is the minimum duration data D must remain steady before the closing edge (1 to 0) of C so internal storage nodes charge past the switching threshold. Option (a) is rise time; option (b) is propagation delay; option (c) is hold time (t_h).",
     },
     {
       id: "dl-p7",
@@ -470,23 +474,23 @@ An engineer attempts to reduce dynamic power in a digital block by gating the cl
       options: [
         { id: "a", text: "It replaces static CMOS pull-up and pull-down networks with bidirectional 2-transistor transmission gates and inverters" },
         { id: "b", text: "It uses bipolar junction transistors (BJTs) instead of MOSFETs" },
-        { id: "c", text: "It removes the feedback inverter entirely" },
+        { id: "c", text: "It removes the feedback inverter" },
         { id: "d", text: "It eliminates the need for power and ground supply connections" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: A transmission gate requires only 2 complementary transistors (1 PMOS, 1 NMOS) to steer a signal without the 4-transistor series/parallel structures of NAND gates. Using two TGs (4 transistors), three inverters (6 transistors), and a clock inverter (2 transistors) implements a complete D latch with only 12 transistors. Option (b) is incorrect because standard digital ICs are CMOS. Option (c) would leave the latch unable to hold static data when closed. Option (d) is physically impossible.",
+      explanation: "Two 2-transistor transmission gates (4 transistors), three inverters (6 transistors), and one clock inverter (2 transistors) implement the full D latch in 12 transistors instead of four 4-transistor NAND gates plus an inverter (18 transistors). Option (b) misidentifies the technology family; option (c) removes static hold memory; option (d) is physically impossible.",
     },
     {
       id: "dl-p8",
       prompt: "In an Integrated Clock Gating (ICG) cell, why must the gating latch be negative-level-sensitive (transparent when CLK = 0) when driving an AND gate?",
       options: [
         { id: "a", text: "To invert the system clock frequency" },
-        { id: "b", text: "To guarantee that the enable signal updates only while CLK is LOW, holding enable completely stable while CLK is HIGH and preventing runt clock glitches" },
+        { id: "b", text: "To ensure the enable signal updates only while CLK is LOW, holding enable steady while CLK is HIGH and preventing runt clock glitches" },
         { id: "c", text: "To double the output clock voltage swing" },
         { id: "d", text: "Because positive latches consume five times more leakage power" },
       ],
       correctOptionId: "b",
-      explanation: "Option (b) is correct: An AND gate passes the clock when enable is 1. If enable changes while CLK = 1, it will truncate the clock pulse (runt pulse) or insert a false rising edge. By using a negative-level-sensitive latch, enable updates only when CLK = 0 (when the AND gate output is already locked at 0). When CLK rises to 1, the latch freezes, ensuring enable cannot change during the active clock phase and preventing runt glitches. Option (a) is incorrect because ICG cells preserve clock frequency. Option (c) is incorrect because voltage swing remains rail-to-rail. Option (d) is incorrect because leakage characteristics are comparable.",
+      explanation: "When CLK = 0, the AND gate output is already locked at 0, so updating the latched enable is invisible at the output. When CLK rises to 1, the negative latch closes and holds enable steady across the whole high phase, preventing truncated runt pulses or false clock edges. Option (a) leaves frequency unchanged; option (c) does not boost rail voltage; option (d) makes a false power claim.",
     },
   ]}
 />

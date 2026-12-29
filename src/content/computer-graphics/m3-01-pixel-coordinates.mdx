@@ -9,8 +9,8 @@ Earlier modules [stored pixels in a flat list](/courses/computer-graphics/pixels
 
 A digital image is a two-dimensional grid of rows and columns. Two numbers locate each pixel:
 
-- **x represents the column index**, counted from left to right starting at 0.
-- **y represents the row index**, counted from 0 starting from either the top or bottom edge of the screen.
+- $x$ is the column index, counted from left to right starting at 0.
+- $y$ is the row index, counted from 0 starting from either the top or bottom edge of the screen.
 
 By convention, the horizontal coordinate comes first: $(x, y)$ means $(\text{column}, \text{row})$.
 
@@ -18,14 +18,14 @@ By convention, the horizontal coordinate comes first: $(x, y)$ means $(\text{col
 
 Different graphics environments define the vertical origin differently:
 
-- **Screen coordinates** (used by web browsers, HTML canvas, Windows desktop drawing, and image formats like PNG and BMP) place **(0, 0) at the top-left corner**, with $y$ increasing downwards. This matches the top-to-bottom sweep of raster displays and Western reading order.
-- **Cartesian coordinates** (used in mathematics and GPU drawing interfaces such as **OpenGL**) place **(0, 0) at the bottom-left corner**, with $y$ increasing upwards, matching standard algebraic graphing.
+- **Screen coordinates** (used by web browsers, HTML canvas, Windows desktop drawing, and image formats like PNG and BMP) place (0, 0) at the top-left corner, with $y$ increasing downwards. This matches the top-to-bottom sweep of raster displays and Western reading order.
+- **Cartesian coordinates** (used in mathematics and [GPU](/courses/computer-graphics/crt-and-raster-scan#scan-conversion-and-the-display-processor) drawing interfaces such as OpenGL) place (0, 0) at the bottom-left corner, with $y$ increasing upwards, matching standard algebraic graphing.
 
 Click a pixel in the visualizer below and toggle between conventions. The physical pixel remains unchanged, but its coordinates update:
 
 <CoordinatePicker />
 
-In an image grid with a height of $H$ rows, converting between the two conventions requires a single calculation:
+Because 0-based row indices run from $0$ to $H - 1$ rather than $1$ to $H$, the last row sits at index $H - 1$. In an image grid $H$ rows tall, converting between top-down and bottom-up row indices takes a single subtraction:
 
 $$
 y_{\text{up}} = (H - 1) - y_{\text{down}}
@@ -42,10 +42,8 @@ Passing an image from a top-left origin system into a bottom-left renderer witho
 A physical pixel covers a small rectangular area on screen, while a mathematical coordinate is a zero-size point. Graphics frameworks handle this in two ways:
 
 - In many systems, integer coordinates identify the **centers** of pixels: coordinate $(3, 5)$ lands directly at the center of the pixel in column 3, row 5.
-- In others, including the HTML canvas 2D context, integer coordinates lie on the **grid lines between pixels**. Under this rule, pixel $(3, 5)$ occupies the unit square bounded from $x = 3$ to $x = 4$ and $y = 5$ to $y = 6$, placing the center of the pixel at $(3.5, 5.5)$.
+- In others, including the HTML canvas 2D drawing context (the browser's 2D drawing API), integer coordinates lie on the **grid lines between pixels**. Under this rule, pixel $(3, 5)$ occupies the 1 × 1 unit square bounded from $x = 3$ to $x = 4$ and $y = 5$ to $y = 6$, placing the center of the pixel at $(3.5, 5.5)$.
 
-This distinction affects single-pixel line rendering. On an HTML canvas, drawing a horizontal line from $(100, 100)$ to $(120, 100)$ places the path directly on the border between row 99 and row 100. Because the stroke covers half of each row, the renderer blends both rows to 50% gray (a shading rule explained in the next lesson), producing a two-pixel-tall gray band instead of a crisp black line. Offsetting the coordinates by half a pixel to $(100.5, 100.5)$ and $(120.5, 100.5)$ shifts $y$ into the middle of row 100 and places both endpoints at pixel centers, giving a sharp, one-pixel black line. The [next lesson](/courses/computer-graphics/aliasing) details how renderers compute this partial coverage.
+This distinction affects single-pixel line rendering. On an HTML canvas, drawing a horizontal line from $(100, 100)$ to $(120, 100)$ places the path directly on the border between row 99 and row 100. Because the stroke covers half of each row, the renderer blends both rows to 50% gray, creating a two-pixel-tall gray band instead of a crisp black line. Offsetting the line's $y$-coordinate by half a pixel to $(100, 100.5)$ and $(120, 100.5)$ shifts the stroke into the middle of row 100, producing a sharp, one-pixel-tall black line. The [next lesson](/courses/computer-graphics/aliasing#antialiasing-partial-coverage-partial-color) explains how renderers compute that partial coverage.
 
-<Callout tone="sky" label="Coordinate convention in this course">
 The line-drawing lessons that follow use the Cartesian convention ($y$ increasing upwards, $(0, 0)$ at the bottom-left) with integer coordinates placed at pixel centers, matching standard computer graphics textbooks and classroom derivations.
-</Callout>

@@ -5,11 +5,11 @@ import { KnapsackTable, LeetCodeProblems } from "@/components/mdx/AlgoVisualizer
 
 <Epigraph quote="Those who cannot remember the past are condemned to repeat it." by="George Santayana" source="The Life of Reason, 1905" />
 
-Greedy algorithms make a single choice at each step and never reconsider. Sometimes that produces the right answer, but as the coin example showed, a greedy choice can miss the best solution entirely. Trying every combination guarantees an optimal answer, but brute-force search is usually far too slow. **Dynamic programming** solves this by evaluating all valid options efficiently, without repeating work.
+Suppose you need to pack the highest-value cargo into a truck with a strict weight limit, or compute a sequence like `fib(50)` without waiting years. A greedy choice can miss the best combination, and trying every subset takes exponential time. **Dynamic programming** solves problems like these by evaluating every valid choice without repeating work.
 
 ## The problem with plain recursion
 
-Consider the [Fibonacci sequence](/courses/discrete-mathematics/induction#recursion-is-induction): $F(0) = 0$, $F(1) = 1$, and each subsequent number is the sum of the two preceding values: $F(n) = F(n-1) + F(n-2)$. The mathematical definition translates directly into Java:
+Consider the [Fibonacci sequence](/courses/discrete-mathematics/induction#recursion-is-induction): $F(0) = 0$, $F(1) = 1$, and $F(n) = F(n-1) + F(n-2)$ for $n \ge 2$. Translating that directly into Java gives:
 
 ```java
 static long fib(int n) {
@@ -18,22 +18,20 @@ static long fib(int n) {
 }
 ```
 
-This implementation is correct, but very slow. Computing `fib(5)` calculates `fib(3)` twice, `fib(2)` three times, and `fib(1)` five times. The same subproblems are recalculated repeatedly. The number of recursive calls made to `fib(k)` is itself a Fibonacci number. The total number of recursive calls [grows exponentially](/courses/algorithm-design-and-analysis/counting-steps#getting-the-big-o-without-the-algebra), scaling by roughly 1.6 with each increase in $n$, making **$O(2^n)$** an upper bound. A call to `fib(50)` triggers billions of operations.
+This works on small inputs and stalls on medium ones. Computing `fib(5)` computes `fib(3)` twice, `fib(2)` three times, and `fib(1)` five times. Because each call branches into two smaller calls, the total call count [grows exponentially](/courses/algorithm-design-and-analysis/counting-steps#getting-the-big-o-without-the-algebra), roughly multiplying by 1.6 for each +1 in $n$, with an $O(2^n)$ upper bound. Calling `fib(50)` takes billions of steps.
 
-*(Recursion call-stack space):* While naive recursive Fibonacci takes $O(2^n)$ time, its maximum recursion call-stack depth is only $n$ active frames. Therefore, its auxiliary call-stack memory is $O(n)$, not $O(2^n)$.
+Even though naive `fib` takes $O(2^n)$ time, its [call-stack](/courses/data-structures/stacks#the-call-stack) depth is at most $n$ active frames, so its [auxiliary memory](/courses/algorithm-design-and-analysis/counting-steps#space-is-a-cost-too) is $O(n)$.
 
-When a recursive algorithm encounters identical subproblems again and again, those pieces are called **overlapping subproblems**. Dynamic programming is designed specifically for problems with this structure:
+When plain recursion solves the same subproblems over and over, the problem has **overlapping subproblems**. Dynamic programming fixes that by storing answers:
 
-> Solve each smaller subproblem **only once**, record its answer in a **table**, and look up the stored value whenever it is needed again.
+> Solve each smaller subproblem **only once**, save its answer in a **table**, and look it up whenever it is needed again.
 
-These subproblems usually arise from a **recurrence relation**, an equation that defines the solution to a problem in terms of solutions to smaller instances of itself. The relation $F(n) = F(n-1) + F(n-2)$ is a classic recurrence.
+Subproblems usually follow a **recurrence relation**, an equation defining a problem's answer from smaller subproblems, such as $F(n) = F(n-1) + F(n-2)$.
 
-Dynamic programming organizes this work in one of two ways:
+You can organize that table two ways:
 
-1. **Top-Down with Memoization:** Keep the natural recursive function, but pass along a cache array. Before computing, check if `memo[n]` is already recorded; if so, return it immediately without recursing.
-2. **Bottom-Up with Tabulation:** Fill an iterative table starting from base cases ($F[0] = 0, F[1] = 1$) and loop sequentially up to $n$.
-
-Here is bottom-up tabulation:
+1. Top-down with memoization: keep the recursive function and check a cache array before recursing.
+2. Bottom-up with tabulation: fill an array from the base cases ($F[0] = 0, F[1] = 1$) up to $n$:
 
 ```java
 static long fib(int n) {
@@ -46,9 +44,9 @@ static long fib(int n) {
 }
 ```
 
-The mathematical recurrence remains unchanged, but recording intermediate values in an array reduces the running time from exponential to $O(n)$.
+Saving each value once cuts runtime from exponential down to $O(n)$.
 
-**State compression ($O(1)$ space):** Notice that calculating $F[i]$ only requires the previous two numbers ($F[i - 1]$ and $F[i - 2]$). You do not need to preserve the entire array of size $n$; keeping just two variables reduces auxiliary memory from $O(n)$ to $O(1)$:
+**State compression ($O(1)$ space):** computing $F[i]$ only needs the previous two entries ($F[i - 1]$ and $F[i - 2]$). Keeping two variables instead of a length-$n$ array cuts memory from $O(n)$ to $O(1)$ (the same idea lets us shrink the 2D knapsack table to 1D later):
 
 ```java
 static long fibOptimized(int n) {
@@ -63,38 +61,36 @@ static long fibOptimized(int n) {
 }
 ```
 
-This same concept of state compression will later allow us to compress the 2D knapsack table into a single 1D array.
-
 ## The 0/1 knapsack problem
 
-Imagine you have a knapsack that can hold at most a total weight of $W$. You are given $n$ items, each having a weight $w_i$ and a value $v_i$. The objective is to select the highest-value [subset](/courses/discrete-mathematics/sets#subsets) of items that fits within the capacity limit. In textbooks, value is often called the **benefit** or **profit**, with arrays labeled `wt` and `val`. Each item is indivisible: you either take it (1) or leave it (0), giving the **0/1 knapsack problem** its name.
+Suppose a knapsack holds at most total weight $W$, and you have $n$ items, each with weight $w_i$ and value $v_i$. You want the highest-value [subset](/courses/discrete-mathematics/sets#subsets) of items with total weight at most $W$. (Textbooks also call value **benefit** or **profit**, with arrays `wt` and `val`.) Each item is indivisible: take it (1) or leave it (0), which gives the **0/1 knapsack problem** its name.
 
-*(Discrete capacity requirement):* Dynamic programming requires the item weights $w_i$ and the knapsack capacity $W$ to be non-negative integers so they can serve as discrete array indices $0, 1, 2, \ldots, W$. If weights are continuous real numbers (such as $w_1 = 3.75\text{ kg}$), table column indexing cannot be used; such continuous problems are solved using branch-and-bound or fractional approximations.
+Dynamic programming needs integer weights $w_i \ge 0$ and integer capacity $W \ge 0$ so they can index columns $0, 1, \ldots, W$. Real-valued weights like `3.75 kg` cannot serve as array indices and call for methods like [branch-and-bound](/courses/advanced-algorithms/greedy-algorithms#a-short-list-of-algorithm-types) (tree search that prunes branches using upper bounds) or fractional approximations.
 
-This is a computationally challenging problem. Evaluating every possible subset requires testing $2^n$ combinations. That is simple for 4 items (16 subsets), but impossible for 60 items (over $10^{18}$ subsets).
+Testing every subset checks $2^n$ combinations: easy for 4 items (16 subsets), impossible for 60 items (over $10^{18}$ subsets).
 
-A greedy approach also fails on this problem. Suppose the knapsack has capacity 50, and you have three items: weight 10 with value 60 (value density 6), weight 20 with value 100 (value density 5), and weight 30 with value 120 (value density 4). A greedy heuristic that chooses items with the highest value per unit of weight takes the first two items (total value 160), leaving no remaining capacity for the third. The optimal solution takes the second and third items, which fit within capacity 50 and achieve a total value of **220**.
+Greedy fails here too. With capacity 50 and three items (weight 10 value 60, density 6; weight 20 value 100, density 5; weight 30 value 120, density 4), picking highest value-per-weight takes the first two items for value 160, leaving no room for the third. The best choice takes items 2 and 3, fitting capacity 50 for value **220**.
 
 ## Breaking it into subproblems
 
-Define a two-dimensional table where each cell represents the solution to a smaller subproblem:
+Dynamic programming works here because 0/1 knapsack has **optimal substructure**: an optimal solution to the full problem contains optimal solutions to its smaller subproblems. Define a 2D table where each cell solves a smaller instance:
 
-> $V[i, w]$ represents the maximum value achievable using **only the first $i$ items** with a maximum **capacity $w$**.
+> $V[i, w]$ is the maximum value achievable using **only the first $i$ items** with **capacity $w$**.
 
-The answer to the complete problem will appear in cell $V[n, W]$. To determine the value of any cell $V[i, w]$, ask: **what happens with item $i$?**
+The answer to the full problem lands in $V[n, W]$. To fill cell $V[i, w]$, look at item $i$:
 
-- **It does not fit** ($w_i \gt w$). The item is too heavy for current capacity $w$, so you cannot take it. The best value is whatever you could achieve using only the first $i - 1$ items: $V[i, w] = V[i-1, w]$.
-- **It fits.** You have two choices and select whichever yields greater value:
-  - **Skip it:** do not take item $i$, giving value $V[i-1, w]$.
-  - **Take it:** collect its value $v_i$, and use the remaining capacity $w - w_i$ to take the best combination from the first $i - 1$ items: $v_i + V[i-1, w - w_i]$.
+- **It does not fit** ($w_i > w$): item $i$ exceeds capacity $w$, so the best value matches the first $i - 1$ items: $V[i, w] = V[i-1, w]$.
+- **It fits** ($w_i \le w$): pick the larger of two options:
+  - Skip it: $V[i-1, w]$.
+  - Take it: collect $v_i$, plus the best value from the first $i - 1$ items using the remaining capacity $w - w_i$, which is $v_i + V[i-1, w - w_i]$.
 
 $$
 V[i, w] = \max\big(V[i-1, w],\ \ v_i + V[i-1, w - w_i]\big)
 $$
 
-Row 0 (considering 0 items) and column 0 (having 0 capacity) are filled entirely with **zero**, because you cannot gain value without items or without capacity.
+Row 0 (0 items) and column 0 (0 capacity) are all **0**, because you earn nothing with zero items or zero capacity.
 
-Notice that every cell depends exclusively on values in the row **above** it. Filling the table row by row from top to bottom, and left to right within each row, guarantees that every prerequisite value is already calculated when needed.
+Every cell depends only on cells in row $i - 1$ above it. Filling the table top to bottom, left to right, guarantees those prerequisite cells are ready when needed.
 
 <Callout tone="orange" label="Common mistake: reading from the same row">
 The 'take' choice accesses $V[i-1, w - w_i]$, which comes from the row **above**. A frequent coding mistake is writing $V[i, w - w_i]$ from the current row instead. Reading from the current row allows item $i$ to be selected multiple times, solving the unbounded knapsack problem where item quantities are unlimited. In the four-item example below, that bug produces a corner value of **200** by taking item 4 five times (weight 1, value 40), instead of the correct 0/1 limit of 140.
@@ -113,9 +109,7 @@ Consider four items with a knapsack capacity $W = 5$:
 
 <KnapsackTable items={[{ name: "item 1", weight: 3, value: 100 }, { name: "item 2", weight: 2, value: 20 }, { name: "item 3", weight: 4, value: 60 }, { name: "item 4", weight: 1, value: 40 }]} capacity={5} />
 
-In the visualizer, each step highlights the active cell in neon. Sky blue highlights the one or two cells it inspects: directly above for the 'skip' option, and above and to the left by the item's weight for the 'take' option.
-
-Here is how cell $V[1, 5]$ is computed. Item 1 weighs 3, which fits within capacity 5:
+For cell $V[1, 5]$, item 1 weighs 3, which fits inside capacity 5:
 
 $$
 V[1, 5] = \max\big(V[0, 5],\ \ 100 + V[0, 5 - 3]\big) = \max(0,\ 100 + 0) = 100
@@ -127,9 +121,9 @@ $$
 V[2, 5] = \max\big(V[1, 5],\ \ 20 + V[1, 5 - 2]\big) = \max(100,\ 20 + V[1, 3]) = \max(100,\ 20 + 100) = 120
 $$
 
-Notice how cell $V[2, 5]$ captures the combination of item 2 and item 1: by looking back at $V[1, 3]$, it instantly recalls the best value achievable using the remaining capacity $5 - 2 = 3$ on earlier items.
+Cell $V[2, 5]$ combines item 2 and item 1: looking at $V[1, 3]$ recalls the best value from earlier items using the leftover capacity $5 - 2 = 3$.
 
-For the bottom-right corner, cell $V[4, 5]$, item 4 weighs 1 with value 40:
+For the bottom-right corner $V[4, 5]$, item 4 weighs 1 with value 40:
 
 $$
 V[4, 5] = \max\big(V[3, 5],\ \ 40 + V[3, 4]\big) = \max(120,\ 40 + 100) = 140
@@ -145,17 +139,15 @@ The completed table:
 | **3** | 0 | 0 | 20 | 100 | 100 | 120 |
 | **4** | 0 | 40 | 40 | 100 | 140 | **140** |
 
-Row 3 is identical to row 2 across all columns. Item 3 weighs 4, and for every capacity where it fits, taking it yields a lower total value than keeping the selection from row 2.
+Row 3 matches row 2 in every column. Item 3 weighs 4, and for every capacity where it fits, taking it earns less than keeping the selection from row 2.
 
 ## Which items were taken?
 
-The table computes the maximum possible value, but does not list the chosen items directly. To reconstruct the subset, **backtrack** through the table starting from the final cell, $V[n, W]$:
+The table finds the maximum value, without listing which items gave it. To recover the items, **backtrack** from $V[n, W]$:
 
-- If $V[i, w] = V[i-1, w]$, item $i$ did not improve the total, so it was **skipped**. Move up one row to $(i - 1, w)$.
+- If $V[i, w] = V[i-1, w]$, item $i$ added nothing, so it was **skipped**. Move up to $(i - 1, w)$.
 - If $V[i, w] \ne V[i-1, w]$, item $i$ was **taken**. Record item $i$, then move up one row and left by $w_i$ to $(i - 1, w - w_i)$.
 - Stop when $i = 0$ or $w = 0$.
-
-When you take an item, always subtract its weight from the current capacity before moving to the row above. Omitting this step checks the wrong column, which can cause the backtrack to select items that exceed the capacity.
 
 Tracing the backtrack on the completed table:
 
@@ -167,51 +159,53 @@ Tracing the backtrack on the completed table:
 | 1, 4 | 100 ≠ V[0, 4] = 0 | take item 1; new capacity w = 4 − 3 = 1 |
 | 0, 1 | i = 0 | stop |
 
-The optimal solution contains items 1 and 4, giving total weight $3 + 1 = 4$ and total value $100 + 40 = 140$. The knapsack does not need to be completely full: one unit of capacity remains unused because none of the remaining available items has a weight of 1.
+The best subset is items 1 and 4, with weight $3 + 1 = 4$ and value $100 + 40 = 140$. One unit of capacity goes unused because no remaining item weighs 1.
 
-Continuing the steps in the visualizer above highlights this backtracking traversal in violet.
+<Callout tone="orange" label="Common mistakes: backtracking column and 1D loop direction">
+When backtracking after taking item $i$, always jump left to column $w - w_i$ (forgetting `- w_i` stays in column `w` and packs overweight items). In the 1D array optimization (`knapsack1D` below), always loop capacity **backwards** from `W` down to `wt[i]`: looping forwards overwrites `dp[w - wt[i]]` early and turns 0/1 knapsack into unbounded knapsack.
+</Callout>
 
 ## Analysis
 
-The table contains $(n + 1) \times (W + 1)$ cells, and each cell requires $O(1)$ constant time arithmetic to compute. **Time and space: $O(nW)$.**
+The table has $(n + 1) \times (W + 1)$ cells, each taking $O(1)$ arithmetic. **Time and space: $O(nW)$.**
 
-Compare this with exhaustive brute-force search at $O(2^n)$. For 100 items and a capacity of 1,000, dynamic programming evaluates 100,000 cell updates instead of $2^{100} \approx 10^{30}$ subset combinations.
+For 100 items and capacity 1,000, DP runs 100,000 cell updates compared to $2^{100} \approx 10^{30}$ subsets for brute force.
 
-<Callout tone="violet" label="The fine print">
-While $O(nW)$ appears polynomial at first glance, $W$ is a numeric value, not a count of distinct input items. Adding one digit to the representation of $W$ multiplies its numeric value by ten and widens the table tenfold. Because the size of the input is measured in the number of bits required to encode $W$, the running time is exponential with respect to input length, an efficiency known as **[pseudo-polynomial](/courses/advanced-algorithms/p-and-np#np-complete)** time. This is why 0/1 knapsack remains NP-complete: dynamic programming solves it efficiently when capacity $W$ is small, but does not provide a general polynomial-time solution for arbitrarily large numbers.
+<Callout tone="orange" label="Common mistake: thinking O(nW) is truly polynomial">
+$O(nW)$ looks polynomial at first glance, yet $W$ is a numeric value, not an item count. Adding one decimal digit to $W$ multiplies $W$ by ten and makes the table ten times wider. Because input length is the number of bits needed to write $W$, $O(nW)$ is exponential in the bit length of $W$, which is called **[pseudo-polynomial](/courses/advanced-algorithms/dynamic-programming#the-0-1-knapsack-problem)** time. That is why 0/1 knapsack remains [NP-complete](/courses/advanced-algorithms/p-and-np#np-complete): fast when $W$ is small, slow when $W$ is large.
 </Callout>
 
 ## DP vs. greedy vs. divide and conquer
 
-| | Divide and conquer | Greedy | Dynamic programming |
+| | [Divide and conquer](/courses/algorithm-design-and-analysis/merge-sort#divide-and-conquer) | Greedy | Dynamic programming |
 | --- | --- | --- | --- |
 | Subproblems | Independent | One choice at a time | Overlapping |
-| Explores alternatives? | n/a | No, commits immediately | Yes, evaluates all viable options |
-| Always optimal? | n/a | Only with mathematical proof | Yes |
+| Explores alternatives? | n/a (combines disjoint halves) | No, commits at each step | Yes, checks all valid options |
+| Always optimal? | Yes, if recurrence is right | Only with proof | Yes, when optimal substructure holds |
 | Examples | Merge sort, quick sort | Prim, Kruskal | Fibonacci table, knapsack |
 
-Advanced Algorithms provides further worked problems, including the coin-row problem and longest common subsequence, in [dynamic programming](/courses/advanced-algorithms/dynamic-programming#examples-of-dynamic-programming-algorithms).
+Advanced Algorithms covers more worked DP problems, including coin-row and longest common subsequence, in [dynamic programming](/courses/advanced-algorithms/dynamic-programming#examples-of-dynamic-programming-algorithms).
 
 ## Where this shows up today
 
 <ApplicationsGrid>
   <PracticalApplication title="Diff and version control" tool="LCS">
-    Comparing two source files relies on finding the longest common subsequence, a classic dynamic programming problem over lines of text. Git's default diff engine uses Myers' algorithm to compute these edits quickly.
+    Comparing two source files relies on finding the [longest common subsequence](/courses/advanced-algorithms/dynamic-programming#longest-common-subsequence-lcs), a classic dynamic programming problem over lines of text. Git's default diff engine uses Myers' algorithm to compute these edits quickly.
   </PracticalApplication>
   <PracticalApplication title="Spell checkers" tool="AUTOCORRECT">
-    Autocorrect features rank candidate words by edit distance (Levenshtein distance), a dynamic programming table that counts the minimum insertions, deletions, and substitutions to transform one string into another.
+    Autocorrect ranks candidate words by edit distance (Levenshtein distance), a dynamic programming table that counts the fewest insertions, deletions, and substitutions to turn one string into another.
   </PracticalApplication>
   <PracticalApplication title="Budget and resource allocation" tool="OPERATIONS">
-    Selecting capital investments under budget constraints, packing cargo containers, and allocating cloud compute under spending caps are practical instances of the knapsack problem.
+    Picking projects under a budget cap, packing cargo containers, and scheduling cloud compute under spending limits are practical versions of the knapsack problem.
   </PracticalApplication>
   <PracticalApplication title="Genome alignment" tool="BIOINFORMATICS">
-    Comparing biological sequences uses dynamic programming over character pairs. The Needleman-Wunsch algorithm finds global alignments and the Smith-Waterman algorithm finds local alignments across DNA and protein sequences.
+    Comparing DNA and protein sequences uses DP tables over character pairs: Needleman-Wunsch for global alignments and Smith-Waterman for local alignments.
   </PracticalApplication>
 </ApplicationsGrid>
 
 ## The Java
 
-Here is a complete Java implementation including the 2D table with subset backtracking, alongside the space-optimized 1D array version:
+Complete Java code for the 2D table with backtracking, alongside the $O(W)$-space 1D array version:
 
 ```java
 import java.util.ArrayList;
@@ -467,26 +461,22 @@ Two indexing details to keep in mind:
 3. Compare Divide and Conquer, Greedy, and Dynamic Programming across three dimensions: subproblem overlap, decision commitment (reversibility), and optimality guarantee.
 
 <ModelAnswer>
-**(a) Why $\Theta(n \cdot W)$ is pseudo-polynomial:**
-- In computational complexity theory, the input size of an integer $W$ is measured by the number of bits required to encode it:
-  $$
-  k = \lceil \log_2(W + 1) \rceil\text{ bits}
-  $$
-- Therefore, $W = 2^k$. The running time $\Theta(n \cdot W) = \Theta(n \cdot 2^k)$ is **exponential** in the length of the input $k$.
-- An algorithm is called **pseudo-polynomial** if its running time is polynomial in the *numeric value* of the input numbers, but exponential in their *bit length*.
-- Because 0/1 knapsack is NP-complete, no truly polynomial algorithm ($O(n^c \cdot k^d)$) is known unless $P = NP$. When $W$ is a modest integer (e.g. $W \le 10{,}000$), DP is extremely fast; when $W$ is large, the table size explodes.
+(a) Why $\Theta(n \cdot W)$ is pseudo-polynomial:
+- The input length of integer $W$ is its bit count $k = \lceil \log_2(W + 1) \rceil$.
+- So $W \approx 2^k$, making $\Theta(n \cdot W) = \Theta(n \cdot 2^k)$ exponential in the bit length $k$.
+- An algorithm is **pseudo-polynomial** when its runtime is polynomial in the *numeric value* of $W$ yet exponential in its *bit length*. When $W$ is modest (like $W \le 10{,}000$), DP is fast; when $W$ is huge, the table blows up.
 
-**(b) Viability comparison for $n = 40$ and $W = 10^9$:**
-- **Dynamic programming:** Requires creating a table or array of size $W = 10^9$. Storing $10^9$ 32-bit integers requires **4 gigabytes** of memory for a single row, and $\Theta(n \cdot W) = 40 \times 10^9 = 4 \times 10^{10}$ operations. If $W$ were $10^{12}$, DP would fail completely with `OutOfMemoryError`.
-- **Brute force ($2^n$):** For $n = 40$, $2^{40} \approx 1.1 \times 10^{12}$ subsets. While very slow, a meet-in-the-middle bidirectional search splits the items into two sets of 20 ($2^{20} \approx 10^6$ subsets each) and runs in $O(n \cdot 2^{n/2}) \approx 40 \times 10^6$ operations, which solves the problem in a fraction of a second, completely outperforming dynamic programming when $W \gg 2^{n/2}$.
+(b) Viability comparison for $n = 40$ and $W = 10^9$:
+- Dynamic programming: a 1D array of size $W = 10^9$ takes **4 GB** of memory for 32-bit `int`s (a 2D table would need ~160 GB) and $\Theta(n \cdot W) = 4 \times 10^{10}$ operations; for $W = 10^{12}$, it fails with `OutOfMemoryError`.
+- Exhaustive brute force ($2^n$): $2^{40} \approx 1.1 \times 10^{12}$ subsets uses only $O(n)$ space, though $10^{12}$ steps still takes hours unless you cut the search space further.
 
-**(c) Comparison of algorithmic paradigms:**
+(c) Comparison of algorithmic paradigms:
 
 | Paradigm | Subproblem structure | Decision commitment | Optimality guarantee |
 | :--- | :--- | :--- | :--- |
-| **Divide and Conquer** | Independent subproblems (disjoint sub-arrays) | Combines answers after recursion; no local commitment | Guaranteed optimal if recurrence is correct (e.g., Merge Sort) |
-| **Greedy** | One local choice made at each step | **Irrevocable:** choices are never undone; no backtracking | Only optimal if problem exhibits greedy-choice property (e.g., Prim, Kruskal); otherwise can fail (e.g., coin change) |
-| **Dynamic Programming** | **Overlapping** subproblems with optimal substructure | Evaluates all viable options by table lookup without duplicate work | **Guaranteed optimal:** exhaustively considers all valid combinations in polynomial/pseudo-polynomial time |
+| **Divide and Conquer** | Independent subproblems (disjoint sub-arrays) | Combines answers after recursion; no local commitment | Guaranteed optimal if recurrence is right (e.g., Merge Sort) |
+| **Greedy** | One local choice per step | Irrevocable: choices are never undone | Optimal only with greedy-choice proof (e.g., Prim, Kruskal); otherwise can fail (coin change) |
+| **Dynamic Programming** | Overlapping subproblems with optimal substructure | Evaluates all viable options via table lookup | Optimal when optimal substructure holds |
 </ModelAnswer>
 
 ### Part 2: Exam multiple-choice questions
@@ -500,73 +490,73 @@ Two indexing details to keep in mind:
       id: "q1",
       prompt: "What two structural properties must an optimization problem possess to be solvable using Dynamic Programming?",
       options: [
-        { id: "a", text: "Overlapping subproblems and optimal substructure" },
-        { id: "b", text: "Independent subproblems and greedy-choice property" },
+        { id: "a", text: "Independent subproblems and greedy-choice property" },
+        { id: "b", text: "Overlapping subproblems and optimal substructure" },
         { id: "c", text: "Unbounded search space and deterministic hashing" },
         { id: "d", text: "Linear separability and convexity" },
       ],
-      correctOptionId: "a",
-      explanation: "Dynamic programming applies when a problem has overlapping subproblems (the same smaller subproblems are solved repeatedly by plain recursion, making table memoization useful) and optimal substructure (an optimal solution to the overall problem contains within it optimal solutions to its subproblems). Option B describes divide-and-conquer and greedy algorithms. Option C describes hash-based search. Option D describes mathematical convex programming.",
+      correctOptionId: "b",
+      explanation: "DP applies when recursion repeats the same smaller problems (overlapping subproblems) and an optimal solution builds from optimal subproblem answers (optimal substructure). Option A mixes divide-and-conquer and greedy. Option C describes hash lookup. Option D describes convex optimization.",
     },
     {
       id: "q2",
       prompt: "In the 0/1 knapsack table V[i, w], why are Row 0 (i = 0) and Column 0 (w = 0) initialized completely with zeros?",
       options: [
-        { id: "a", text: "With 0 items available the achievable value is zero, and with 0 knapsack capacity no items can be carried" },
-        { id: "b", text: "To avoid Java NullPointerException crashes during array allocation" },
-        { id: "c", text: "Because the greedy cashier begins each transaction with zero pennies" },
-        { id: "d", text: "Zeros represent negative infinity in integer dynamic programming tables" },
+        { id: "a", text: "To stop Java NullPointerException crashes during array allocation" },
+        { id: "b", text: "Because the greedy cashier begins every transaction with zero" },
+        { id: "c", text: "0 items or 0 weight capacity can hold no value at all" },
+        { id: "d", text: "Zeros stand for negative infinity in integer DP tables" },
       ],
-      correctOptionId: "a",
-      explanation: "The base cases represent physical boundary constraints: V[0, w] represents packing from a set of 0 items, which yields a value of 0 for any capacity w. Similarly, V[i, 0] represents a knapsack with 0 weight capacity, which can hold no items and thus earns value 0. Option B confuses language runtime defaults with mathematical base cases. Option C references the coin change analogy. Option D is incorrect because 0 represents zero value, not negative infinity.",
+      correctOptionId: "c",
+      explanation: "V[0, w] has 0 items to pick and V[i, 0] has 0 weight budget, so both earn 0 value. Option A confuses math base cases with Java null checks. Option B references the coin-change example. Option D is false because 0 means zero value, not minus infinity.",
     },
     {
       id: "q3",
       prompt: "In the 0/1 knapsack dynamic programming recurrence, what is the formula for cell V[i, w] when item i (weight wᵢ, value vᵢ) fits within capacity w (wᵢ ≤ w)?",
       options: [
-        { id: "a", text: "max(V[i - 1, w], vᵢ + V[i - 1, w - wᵢ])" },
-        { id: "b", text: "V[i - 1, w] + vᵢ" },
-        { id: "c", text: "max(V[i, w - 1], vᵢ + V[i - 1, w])" },
-        { id: "d", text: "vᵢ + V[i, w - wᵢ]" },
+        { id: "a", text: "V[i - 1, w] + vᵢ" },
+        { id: "b", text: "max(V[i, w - 1], vᵢ + V[i - 1, w])" },
+        { id: "c", text: "vᵢ + V[i, w - wᵢ]" },
+        { id: "d", text: "max(V[i - 1, w], vᵢ + V[i - 1, w - wᵢ])" },
       ],
-      correctOptionId: "a",
-      explanation: "When item i fits, we choose the maximum between skipping item i (which yields V[i - 1, w], the best value achievable using the first i - 1 items with capacity w) and taking item i (which yields vᵢ plus V[i - 1, w - wᵢ], the best value achievable using the first i - 1 items with the remaining capacity w - wᵢ). Option B takes the item without subtracting its weight. Option C compares adjacent cells incorrectly. Option D forces taking item i multiple times as in unbounded knapsack.",
+      correctOptionId: "d",
+      explanation: "When item i fits, compare skipping it (V[i - 1, w]) against taking it once (vᵢ + V[i - 1, w - wᵢ]). Option A adds vᵢ without subtracting weight wᵢ. Option B compares the wrong cells. Option C reads row i, allowing item i to be reused.",
     },
     {
       id: "q4",
       prompt: "During backtracking to identify which items were packed into the optimal knapsack, how do you determine whether item i was taken?",
       options: [
-        { id: "a", text: "Compare V[i, w] with V[i - 1, w]: if V[i, w] ≠ V[i - 1, w], item i was taken and capacity is reduced by wᵢ" },
-        { id: "b", text: "Check whether item i has the highest value density vᵢ / wᵢ among all items" },
-        { id: "c", text: "Check if cell V[i, w] contains an odd number" },
-        { id: "d", text: "If V[i, w] == V[i - 1, w], item i was taken and capacity remains unchanged" },
+        { id: "a", text: "If V[i, w] ≠ V[i - 1, w], item i was taken and w drops by wᵢ" },
+        { id: "b", text: "Check if item i has the highest vᵢ / wᵢ value density" },
+        { id: "c", text: "Check whether V[i, w] holds an odd integer" },
+        { id: "d", text: "If V[i, w] == V[i - 1, w], item i was taken and w stays unchanged" },
       ],
       correctOptionId: "a",
-      explanation: "If V[i, w] differs from V[i - 1, w], item i must have provided a value increase that exceeded the best combination of the first i - 1 items; therefore, item i was taken, its weight wᵢ is subtracted from remaining capacity w, and backtracking moves to cell (i - 1, w - wᵢ). If V[i, w] == V[i - 1, w], item i was skipped. Option B describes greedy heuristics. Option C is arbitrary nonsense. Option D inverts the decision rule.",
+      explanation: "When V[i, w] differs from V[i - 1, w] above it, item i raised the best value, so it was taken and capacity shrinks by wᵢ. Option B uses greedy density. Option C has nothing to do with packing. Option D reverses the take/skip rule.",
     },
     {
       id: "q5",
       prompt: "Why is the Θ(n · W) running time of the 0/1 knapsack dynamic programming algorithm classified as pseudo-polynomial instead of polynomial?",
       options: [
-        { id: "a", text: "Because W is a numerical value whose input size is measured in bits (k = log₂ W); the running time Θ(n · 2ᵏ) is exponential in the length of the input" },
-        { id: "b", text: "Because dynamic programming uses an approximation ratio of 2 instead of exact arithmetic" },
-        { id: "c", text: "Because the table only works on prime number capacities" },
-        { id: "d", text: "Because Java arrays cannot allocate more than 2³¹ elements" },
+        { id: "a", text: "Dynamic programming uses an approximation ratio of 2 instead of exact math" },
+        { id: "b", text: "Because W takes k = ⌈log₂(W + 1)⌉ bits, making Θ(n · 2ᵏ) exponential in input bits" },
+        { id: "c", text: "Because the table only handles prime number capacities" },
+        { id: "d", text: "Because Java arrays cannot allocate more than 2³¹ slots" },
       ],
-      correctOptionId: "a",
-      explanation: "An algorithm is pseudo-polynomial if its running time is a polynomial in the numeric value of the inputs, but exponential in the number of bits needed to represent those inputs. The number of bits required to write integer W is k = ⌈log₂ W⌉. Therefore, Θ(n · W) = Θ(n · 2ᵏ), which grows exponentially with input length k. Option B is false because 0/1 knapsack DP is exact, not an approximation. Option C is false because any integer capacity is valid. Option D describes a JVM implementation constraint, not complexity theory.",
+      correctOptionId: "b",
+      explanation: "Integer W takes k = ⌈log₂(W + 1)⌉ bits to write, so W ≈ 2ᵏ and Θ(n · W) = Θ(n · 2ᵏ) is exponential in bit length k. Option A is false because 0/1 knapsack DP is exact. Option C is false because any non-negative integer W works. Option D describes a Java array limit, not complexity theory.",
     },
     {
       id: "q6",
       prompt: "When compressing the 0/1 knapsack table into a 1D array dp[w], why MUST the capacity loop iterate backwards from W down to wᵢ?",
       options: [
-        { id: "a", text: "Iterating backwards ensures that when computing dp[w], the value dp[w - wᵢ] still holds the result from the previous item (i - 1), preventing an item from being used multiple times" },
-        { id: "b", text: "Java arrays only support backwards index lookups in cache memory" },
-        { id: "c", text: "Iterating backwards sorts the items by value density automatically" },
-        { id: "d", text: "Because the knapsack capacity starts full and must be emptied to zero" },
+        { id: "a", text: "Java arrays only support backwards scans in CPU cache" },
+        { id: "b", text: "Looping backwards sorts items by value density automatically" },
+        { id: "c", text: "So dp[w - wᵢ] still holds row i - 1's value, preventing item reuse" },
+        { id: "d", text: "Because the knapsack starts full and empties down to zero" },
       ],
-      correctOptionId: "a",
-      explanation: "In a 1D array, iterating backwards guarantees that dp[w - wᵢ] has not been updated yet for the current item i; it still holds the value from the previous item i - 1, preserving the 0/1 constraint. If the loop iterated forwards, dp[w - wᵢ] would be updated with item i first, and later dp[w] would read that updated value, allowing item i to be included multiple times (accidentally solving the unbounded knapsack problem). Option B is false because CPU caching works in both directions. Option C is false because sorting is unaffected. Option D is an intuitive metaphor, not the technical reason.",
+      correctOptionId: "c",
+      explanation: "Going backwards from W down to wᵢ ensures dp[w - wᵢ] has not been updated yet for item i, so it still holds row i - 1's value and each item is used at most once. Looping forwards overwrites smaller entries first and turns the code into unbounded knapsack. Option A is false because cache works either way. Option B is false because no sorting happens. Option D is a metaphor, not the technical reason.",
     },
   ]}
 />

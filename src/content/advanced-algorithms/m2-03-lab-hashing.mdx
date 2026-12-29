@@ -4,11 +4,11 @@ import { HashTableVisualizer } from "@/components/mdx/AdvancedVisualizers";
 
 # Lab: Hash Tables in Practice
 
-This lab practises building and probing [hash tables](/courses/advanced-algorithms/hashing) and [resolving collisions](/courses/advanced-algorithms/collision-resolution) by hand and in C++.
+Turning a [hash function](/courses/advanced-algorithms/hashing) and a [collision rule](/courses/advanced-algorithms/collision-resolution) into working C++ means choosing a table size $m$, keeping probe steps nonzero, and avoiding hash functions that collapse common keys onto the same slot.
 
 ## Direct-address tables
 
-**Direct addressing** stores each key directly at index $k$ in an array $T[0 \dots m-1]$ when the **universe** $U$ of possible keys is small (say, student IDs `0` to `999`). Operations take $O(1)$ time, using $\Theta(|U|)$ space.
+**[Direct addressing](/courses/advanced-algorithms/hashing#direct-hashing)** stores each key directly at index $k$ in an array $T[0 \dots m-1]$ when the **universe** $U$ of possible keys is small (say, student IDs `0` to `999`). Operations take $O(1)$ time, using $\Theta(|U|)$ space.
 
 When $U$ is huge, like all IP addresses, all names, or all chess board positions, storing a table of size $|U|$ is impossible on a real computer. And if the set $K$ of stored keys is tiny compared with $U$, most of the table is wasted.
 
@@ -43,6 +43,10 @@ int hashName(const std::string& name, int m) {
     return sum % m;
 }
 ```
+
+<Callout tone="orange" label="ASCII sums collide on anagrams">
+Adding character codes ignores letter order, so `"Mia"` and `"aim"` (or `"abc"` and `"cba"`) always produce the exact same sum. Real string hashes multiply the running hash by a prime base before adding each character so order changes the slot.
+</Callout>
 
 ## Collisions
 
@@ -98,11 +102,9 @@ The probe sequence follows $h(k, i) = (h_1(k) + i \cdot h_2(k)) \bmod m$:
   title="Example 2: inserting 14"
 />
 
-**Task:** insert the two keys **22** and **27** into the same table (after 14) using double hashing, and show the probes for each key. Work it out on paper first, then check below.
+**Task:** insert the two keys **22** and **27** into the same table (after 14) using double hashing, and show the probes for each key on paper first.
 
-<details>
-<summary>Check your answer</summary>
-
+<ModelAnswer>
 <HashTableVisualizer
   mode="double"
   m={13}
@@ -114,8 +116,7 @@ The probe sequence follows $h(k, i) = (h_1(k) + i \cdot h_2(k)) \bmod m$:
 
 - **22:** $h_1 = 22 \bmod 13 = 9$ (taken by 14), $h_2 = 1 + (22 \bmod 11) = 1$, so try $9 + 1 = 10$: empty. **22 goes in slot 10.**
 - **27:** $h_1 = 27 \bmod 13 = 1$ (taken), $h_2 = 1 + (27 \bmod 11) = 6$, so try $1 + 6 = 7$ (taken), then $1 + 12 = 13 \bmod 13 = 0$: empty. **27 goes in slot 0.**
-
-</details>
+</ModelAnswer>
 
 <Callout tone="orange" label="Why h₂ has a 1 +">
 It's tempting to use $h_2(k) = k \bmod m'$. But then $h_2(22) = 22 \bmod 11 = 0$, every probe is $h_1(22) + i \cdot 0$, and the search tries the **same slot forever**. Adding 1 makes the step at least 1. The step also must not share a factor with $m$, or the probes cycle through only part of the table; making $m$ prime (here 13) guarantees that.
@@ -130,7 +131,7 @@ Properties of a good hash function:
 1. It gives good performance: it **spreads the data out**.
 2. It's easy to store and **very fast to evaluate**.
 
-**Example:** the **division method** maps a key $k$ to one of $m$ slots by taking the remainder of $k$ divided by $m$: $h(k) = k \bmod m$. If the table has $m = 12$ slots and the key is $k = 100$, then $h(k) = 4$. It needs only a single division, so it's quite fast.
+**Example:** the **[division method](/courses/advanced-algorithms/hashing#the-division-method)** maps a key $k$ to one of $m$ slots by taking the remainder of $k$ divided by $m$: $h(k) = k \bmod m$. If the table has $m = 12$ slots and the key is $k = 100$, then $h(k) = 4$. It needs only a single division, so it's quite fast.
 
 ### How do we choose $m$?
 
@@ -150,7 +151,7 @@ $$
 
 <HashTableVisualizer mode="linear" m={11} ops={[10, 22, 31, 4, 15, 28, 17, 88, 59].map((key) => ({ op: "insert", key }))} />
 
-Notice 59. It starts at slot 4 and walks through slots 5, 6 and 7, which are all taken, before landing in slot 8. That's primary clustering: one long run of full slots.
+Notice 59. It starts at slot 4 and walks through slots 5, 6 and 7, which are all taken, before landing in slot 8. That's [primary clustering](/courses/advanced-algorithms/collision-resolution#linear-probing): one long run of full slots.
 
 ### 2. Quadratic probing with $c_1 = 1$, $c_2 = 3$
 
@@ -212,4 +213,4 @@ The hash is just the last digit: $1, 3, 3, 9, 4, 9, 9$.
 
 ### Part 2: Final exam questions
 
-The finals' hashing questions are in the two lessons before this one. No final has a question specific to this lab.
+Multiple-choice final questions on hashing are collected in [Hashing and Amortized Analysis](/courses/advanced-algorithms/hashing#part-2-final-exam-questions) and [Collisions](/courses/advanced-algorithms/collision-resolution#part-2-final-exam-questions).

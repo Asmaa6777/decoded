@@ -10,7 +10,7 @@ Many problems look like they require scanning every pair of items or multiplying
 2. **Conquer** the subproblems by solving them recursively.
 3. **Combine** the subproblem solutions into a solution for the whole.
 
-This lesson goes through six examples: [merge sort](/courses/advanced-algorithms/analysis-of-algorithms#merge-sort-recursion-first), binary search, powering a number, Fibonacci numbers, matrix multiplication (with Strassen's trick), and laying out a circuit on a chip. Each time the pattern is the same: **write the recurrence, then solve it with the master method.**
+Six problems show how divide and conquer cuts down work: [merge sort](/courses/advanced-algorithms/analysis-of-algorithms#merge-sort-recursion-first), [binary search](/courses/algorithm-design-and-analysis/linear-and-binary-search#binary-search-throw-away-half), powering a number, Fibonacci numbers, matrix multiplication (with Strassen's trick), and laying out a circuit on a chip. Each time the pattern is the same: **write the recurrence, then solve it with the master method.**
 
 The first look at this strategy is [merge sort](/courses/algorithm-design-and-analysis/merge-sort#divide-and-conquer) in Algorithm Design and Analysis.
 
@@ -22,9 +22,9 @@ For a [recurrence](/courses/advanced-algorithms/solving-recurrences) $T(n) = a\,
 | --- | --- | --- |
 | 1 | $f(n) = O(n^{\log_b a - \varepsilon})$ for a constant $\varepsilon > 0$ | $T(n) = \Theta(n^{\log_b a})$ |
 | 2 | $f(n) = \Theta(n^{\log_b a} \lg^k n)$ for a constant $k \ge 0$ | $T(n) = \Theta(n^{\log_b a} \lg^{k+1} n)$ |
-| 3 | $f(n) = \Omega(n^{\log_b a + \varepsilon})$ for a constant $\varepsilon > 0$, plus the regularity condition | $T(n) = \Theta(f(n))$ |
+| 3 | $f(n) = \Omega(n^{\log_b a + \varepsilon})$ for a constant $\varepsilon > 0$, plus [the regularity condition](/courses/advanced-algorithms/solving-recurrences#4-the-master-method) ($a\,f(n/b) \le c\,f(n)$ for some $c < 1$) | $T(n) = \Theta(f(n))$ |
 
-Case 2 here is a bit more general than last time. It allows an extra $\lg^k n$ factor. With $k = 0$ it's exactly the version you already know.
+Case 2 here generalizes [the earlier form](/courses/advanced-algorithms/solving-recurrences#4-the-master-method) by allowing an extra $\lg^k n$ factor. Setting $k = 0$ recovers the single-log version.
 
 ## Merge sort
 
@@ -86,7 +86,7 @@ $$
 Writing `power(a, n/2) * power(a, n/2)` computes the same half **twice**. That's two subproblems, $T(n) = 2T(n/2) + \Theta(1) = \Theta(n)$, and all the gain is gone. Compute it once, keep it in a variable, and square that.
 </Callout>
 
-You met this in the lab as [`fastPower`](/courses/advanced-algorithms/lab-algorithm-analysis#part-i-analysis-and-recurrence-relations), which squares the base first. It's the same idea, organised slightly differently. Cryptography does it modulo a number, reading the exponent's bits one by one, which is [square and multiply](/courses/computational-mathematics/fast-exponentiation#square-and-multiply):
+You met this in the lab as [`fastPower`](/courses/advanced-algorithms/lab-algorithm-analysis#part-i-analysis-and-recurrence-relations), which squares the base first. It's the same idea, organized slightly differently. Cryptography does it modulo a number, reading the exponent's bits one by one, which is [square and multiply](/courses/computational-mathematics/fast-exponentiation#square-and-multiply):
 
 <FastPowerVisualizer a={2} b={21} />
 
@@ -104,15 +104,19 @@ $$
 
 There are four ways to compute $F_n$, from worst to best:
 
-1. **Naive recursion.** This takes $\Omega(\varphi^n)$ time, which is exponential. Here $\varphi = \frac{1 + \sqrt 5}{2} \approx 1.618$ is the **golden ratio**, the positive root of $x^2 = x + 1$ (which mirrors $F_n = F_{n-1} + F_{n-2}$).
+1. **Naive recursion.** This takes $\Theta(\varphi^n)$ time, which is exponential. Here $\varphi = \frac{1 + \sqrt 5}{2} \approx 1.618$ is the **golden ratio**, the positive root of $x^2 = x + 1$ (which mirrors $F_n = F_{n-1} + F_{n-2}$).
 2. **Bottom-up.** Compute $F_0, F_1, F_2, \dots, F_n$ in order, each one the sum of the previous two: $\Theta(n)$.
 3. **Naive recursive squaring.** The closed form (Binet's formula) is $F_n = \frac{\varphi^n - (1 - \varphi)^n}{\sqrt{5}}$; since $|1 - \varphi| < 1$, $(1 - \varphi)^n / \sqrt{5}$ shrinks below $1/2$, so $F_n$ is $\varphi^n / \sqrt5$ rounded to the nearest integer. Computing $\varphi^n$ by recursive squaring takes $\Theta(\lg n)$ time. *But it's unreliable:* [floating-point](/courses/logic-design/codes-and-floating-point#floating-point-very-large-and-very-small-numbers) arithmetic has round-off errors, and for large $n$ the answer comes out wrong.
 4. **Recursive squaring with matrices.** Exact, and $\Theta(\lg n)$ (using the [rule for multiplying matrices](/courses/computational-mathematics/multiplying-matrices#the-rule)).
 
-<Callout tone="violet" label="Theorem">
+<Callout tone="sky" label="Theorem">
 $$
 \begin{bmatrix} F_{n+1} & F_n \\ F_n & F_{n-1} \end{bmatrix} = \begin{bmatrix} 1 & 1 \\ 1 & 0 \end{bmatrix}^n
 $$
+</Callout>
+
+<Callout tone="orange" label="Binet's formula vs. integer matrices">
+Because 64-bit `double` holds only 53 bits of precision, rounding $\varphi^n / \sqrt{5}$ fails starting around $n = 71$. Using exact $2 \times 2$ integer matrices (modulo $m$ when needed, or with big integers) keeps the $\Theta(\lg n)$ speedup without floating-point drift.
 </Callout>
 
 So $F_n$ is an entry of a matrix power, and we can compute matrix powers by recursive squaring, exactly like $a^n$. This takes $\Theta(\lg n)$ time and uses only integers, so there's no round-off.
@@ -176,7 +180,7 @@ $$
 T(n) = 8\,T(n/2) + \Theta(n^2)
 $$
 
-$n^{\log_b a} = n^{\log_2 8} = n^3$, so it's Case 1, and $T(n) = \Theta(n^3)$. **No better than the ordinary algorithm.** Splitting alone doesn't help. We need fewer subproblems.
+$n^{\log_b a} = n^{\log_2 8} = n^3$, so it's Case 1, and $T(n) = \Theta(n^3)$. That matches the ordinary three-loop algorithm, so splitting alone does not help; we need fewer recursive multiplications.
 
 ### Strassen's idea
 
@@ -231,14 +235,14 @@ Compare the two recurrences with the "matrix D&C" and "Strassen" presets:
 
 ## VLSI layout
 
-**Problem:** embed a **[complete binary tree](/courses/discrete-mathematics/trees#rooted-trees)** with $n$ leaves in a rectangular grid, where nodes sit at grid points and wires run along horizontal or vertical grid tracks without crossing, using as little area as possible. (VLSI means "very large scale integration": putting circuits onto a chip.)
+**Problem:** embed a **[complete binary tree](/courses/discrete-mathematics/trees#rooted-trees)** with $n$ leaves in a rectangular grid, where nodes sit at grid points and wires run along horizontal or vertical grid tracks without crossing, using as little area as possible. (**VLSI** means "very large scale integration": putting circuits onto a chip.)
 
 ### The obvious layout
 
 Put the root at the top and lay out the two subtrees of $n/2$ leaves side by side underneath, connecting the root to both:
 
-- **Height:** one subtree's height plus a constant number of tracks for the root's wires, so $H(n) = H(n/2) + \Theta(1) = \Theta(\lg n)$.
-- **Width:** two subtrees' widths plus a constant gap between them, so $W(n) = 2\,W(n/2) + \Theta(1) = \Theta(n)$.
+- The height is one subtree's height plus a constant number of tracks for the root's wires, so $H(n) = H(n/2) + \Theta(1) = \Theta(\lg n)$.
+- The width is two subtrees' widths plus a constant gap between them, so $W(n) = 2\,W(n/2) + \Theta(1) = \Theta(n)$.
 
 $$
 \text{Area} = H(n) \cdot W(n) = \Theta(n \lg n)
@@ -246,7 +250,7 @@ $$
 
 ### The H-tree
 
-Lay the tree out in the shape of a letter **H**, recursively. Place the root at the center of the H, its two children at the midpoints of the left and right vertical bars, and their four subtrees (each holding $n/4$ leaves) at the four corners of the H. Because those four corners form a $2 \times 2$ square grid, each side of the big square spans **two** smaller squares of side $L(n/4)$ plus a constant gap between them for the central wires:
+Lay the tree out recursively as an **H-tree**, shaped like a letter H. Place the root at the center of the H, its two children at the midpoints of the left and right vertical bars, and their four subtrees (each holding $n/4$ leaves) at the four corners of the H. Because those four corners form a $2 \times 2$ square grid, each side of the big square spans **two** smaller squares of side $L(n/4)$ plus a constant gap between them for the central wires:
 
 $$
 L(n) = 2\,L(n/4) + \Theta(1) = \Theta(\sqrt n)
@@ -264,11 +268,9 @@ Compare the two layouts for the same number of leaves. Each green dot is a leaf;
 
 <VlsiLayouts initialK={2} />
 
-## Conclusion
-
-- Divide and conquer is **one of several** powerful techniques for designing algorithms.
-- Divide-and-conquer algorithms can be analyzed with **recurrences and the master method**, so practise that maths.
-- The strategy often leads to **efficient** algorithms. The trick is usually making fewer or smaller subproblems, or combining them more cheaply.
+<Callout tone="mint" label="What you now have">
+Divide-and-conquer speedups come from solving fewer subproblems (like Strassen's 7 block products instead of 8), shrinking the problem faster (binary search and repeated squaring), or laying out work cleanly (the H-tree), each checked by writing its recurrence and applying the master method.
+</Callout>
 
 <ApplicationsGrid>
   <PracticalApplication title="Fast exponentiation in cryptography" tool="RSA · TLS">
@@ -294,7 +296,7 @@ int fib(int n) { return n < 2 ? n : fib(n - 1) + fib(n - 2); }
 
 $F(5)$ calls $F(4)$ and $F(3)$, and so on down; the recursion tree has 15 calls in all. $F(5) = 5$.
 
-**2. Bottom-up with an array (dynamic programming): $\Theta(n)$.**
+**2. Bottom-up with an array ([dynamic programming](/courses/advanced-algorithms/dynamic-programming)): $\Theta(n)$.**
 
 ```cpp
 int fib(int n) {
@@ -337,7 +339,7 @@ F2(A, l, mid, r):
 
 F1(A, l, r):
     if l == r: return A[l]
-    mid = (l + r) / 2
+    mid = ⌊(l + r) / 2⌋
     return max(F1(A, l, mid), F1(A, mid+1, r), F2(A, l, mid, r))
 ```
 
@@ -386,13 +388,13 @@ Trace, in the order found:
       id: "f1",
       prompt: "(Final 2026) The three steps of divide and conquer are:",
       options: [
-        { id: "a", text: "Divide, solve (conquer), combine" },
-        { id: "b", text: "Sort, search, merge" },
-        { id: "c", text: "Break, sort, combine" },
+        { id: "a", text: "Sort, search, merge" },
+        { id: "b", text: "Break, sort, combine" },
+        { id: "c", text: "Divide, conquer, combine" },
         { id: "d", text: "Divide, conquer, destroy" },
       ],
-      correctOptionId: "a",
-      explanation: "Divide the problem into subproblems, solve (conquer) them recursively, then combine their solutions. Sorting, searching, and 'destroy' aren't the steps of divide and conquer.",
+      correctOptionId: "c",
+      explanation: "Divide the problem into subproblems, conquer (solve) them recursively, then combine their solutions. Sorting, searching, and 'destroy' aren't the steps of divide and conquer.",
     },
     {
       id: "f2",
@@ -410,37 +412,37 @@ Trace, in the order found:
       id: "f3",
       prompt: "(Final 2026) Which algorithm uses divide and conquer for matrix multiplication?",
       options: [
-        { id: "a", text: "Strassen's algorithm" },
-        { id: "b", text: "Prim's algorithm" },
-        { id: "c", text: "Kruskal's algorithm" },
-        { id: "d", text: "Floyd's algorithm" },
+        { id: "a", text: "Prim's algorithm" },
+        { id: "b", text: "Kruskal's algorithm" },
+        { id: "c", text: "Floyd's algorithm" },
+        { id: "d", text: "Strassen's algorithm" },
       ],
-      correctOptionId: "a",
+      correctOptionId: "d",
       explanation: "Strassen splits each matrix into four blocks and uses 7 recursive block multiplications. Prim and Kruskal find minimum spanning trees, and Floyd's algorithm finds all-pairs shortest paths.",
     },
     {
       id: "f4",
       prompt: "(Final 2026) Binary search applies divide and conquer to:",
       options: [
-        { id: "a", text: "An unsorted array" },
-        { id: "b", text: "A sorted array" },
+        { id: "a", text: "A sorted array" },
+        { id: "b", text: "An unsorted array" },
         { id: "c", text: "A linked list" },
-        { id: "d", text: "A tree" },
+        { id: "d", text: "A general tree" },
       ],
-      correctOptionId: "b",
-      explanation: "Only a sorted array lets one comparison with the middle element rule out a whole half. A linked list also has no fast way to reach the middle.",
+      correctOptionId: "a",
+      explanation: "Only a sorted array lets one comparison with the middle element rule out a whole half in O(1) time. An unsorted array gives no order to discard a half, a linked list has no O(1) middle jump, and a general tree is not a sorted array.",
     },
     {
       id: "f5",
       prompt: "(Final 2026) In which algorithm is the combining step the most expensive?",
       options: [
         { id: "a", text: "Quicksort" },
-        { id: "b", text: "Merge sort" },
-        { id: "c", text: "Binary search" },
-        { id: "d", text: "Linear search" },
+        { id: "b", text: "Binary search" },
+        { id: "c", text: "Linear search" },
+        { id: "d", text: "Merge sort" },
       ],
-      correctOptionId: "b",
-      explanation: "Merge sort's divide step is trivial and its combine (the merge) is Θ(n). Quicksort (covered in the Quicksort lesson) is the opposite: the work is in the partition (divide), and combining is trivial.",
+      correctOptionId: "d",
+      explanation: "Merge sort's divide step is trivial and its combine (the merge) is Θ(n). [Quicksort](/courses/advanced-algorithms/quicksort) puts the work in the partition (divide) with a trivial combine, binary search has nothing to combine, and linear search does not split into subproblems.",
     },
   ]}
 />

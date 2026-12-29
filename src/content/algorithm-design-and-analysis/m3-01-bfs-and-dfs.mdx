@@ -9,64 +9,60 @@ import {
 
 # Graphs: BFS and DFS
 
-Earlier lessons stored data in arrays, where elements sit in a sequence with a fixed start and end. Many collections of information do not fit a linear sequence. Road maps connect cities, social networks connect friends, the web connects pages through hyperlinks, and academic curricula connect courses through prerequisites. In computer science, these interconnected networks are **graphs**.
+Earlier lessons stored data in arrays, where elements sit in a sequence with a fixed start and end. Many collections do not fit a straight line: road maps connect cities, social networks connect friends, the web links pages, and curricula connect prerequisite courses. In computer science, those networks are **graphs**, and the first problem on any graph is how to walk through every reachable node without looping forever around a cycle.
 
 ## What a graph is
 
 A [graph](/courses/discrete-mathematics/graphs#what-a-graph-is) $G = (V, E)$ consists of two sets:
 
-- $V$, the set of **vertices** (also called nodes), representing individual entities or locations. The number of vertices is denoted $n = |V|$.
-- $E$, the set of **edges** (also called arcs), representing links between pairs of vertices. The number of edges is denoted $m = |E|$.
+- $V$, the set of **vertices** (also called nodes), with count $n = |V|$.
+- $E$, the set of **edges** (also called arcs) connecting pairs of vertices, with count $m = |E|$.
 
-In asymptotic analysis, computer scientists conventionally drop the cardinality bars and write $V$ and $E$ directly inside Big-O notation, such as $O(V + E)$ or $\Theta(V^2)$, using the set names as integer counts.
+In asymptotic notation, computer scientists usually drop the bars and write $V$ and $E$ directly inside Big-O, such as $O(V + E)$ or $\Theta(V^2)$.
 
-An edge is written as a pair $(u, v)$, naming the two endpoints. Edges fall into three main categories:
+An edge is a pair $(u, v)$ naming its two endpoints:
 
-- **Undirected:** the connection works in both directions, like a two-way street or a mutual friendship. The pairs $(u, v)$ and $(v, u)$ refer to the same edge.
-- **Directed:** the connection runs in one specified direction, like a one-way street or a web hyperlink. The edge points from $u$ to $v$, drawn with an arrow, so $(u, v)$ is distinct from $(v, u)$.
-- **Weighted:** each edge carries a numerical value representing cost, distance, latency, or capacity. A graph with weighted edges is called a **weighted graph** or **network**.
+- **Undirected:** the link works both ways, like a two-way street. $(u, v)$ and $(v, u)$ name the same edge.
+- **Directed:** the link goes one way, like a one-way street or web link, drawn with an arrow from $u$ to $v$ so $(u, v)$ is distinct from $(v, u)$.
+- **Weighted:** each edge carries a number for cost, distance, or capacity, forming a **weighted graph** (or **network**). A graph whose edges carry no weights (every hop costs 1) is an **unweighted graph**.
 
-Unless stated otherwise, algorithm analysis assumes a **simple graph**: a graph with no **self-loops** (edges connecting a vertex directly to itself) and at most one edge between any pair of vertices.
+Unless stated otherwise, we assume a **simple graph**: no **self-loops** (edges from a vertex to itself) and at most one edge between any two vertices.
 
-Standard graph terminology:
+Standard graph terms:
 
-- Two vertices are **adjacent** (or neighbors) if an edge connects them directly. Two edges are **adjacent edges** if they share a common vertex.
-- The **degree** of a vertex is the count of edges connected to it, also described as edges **incident** with that vertex. In an undirected line graph A-B-C, vertex B has degree 2, while A and C each have degree 1. In a directed graph, this splits into **in-degree** (count of incoming edges) and **out-degree** (count of outgoing edges).
-- A **path** is an ordered sequence of vertices where each consecutive pair is adjacent. The **length** of a path is the number of edges it traverses. For example, the path A, B, C, D visits four vertices, crosses three edges, and has length 3. Because a path of $k$ vertices traverses $k - 1$ edges, path length is always $k - 1$. A path that visits no vertex more than once is a **simple path**.
-- A **cycle** is a path of length at least 1 that starts and finishes at the same vertex without repeating any other vertices. A graph containing no cycles is **[acyclic](/courses/discrete-mathematics/paths-and-dags#directed-acyclic-graphs)**.
-- An undirected graph is **connected** if a path exists between every pair of vertices. If some vertices cannot reach others, the graph divides into multiple isolated pieces called **[connected components](/courses/discrete-mathematics/paths-and-dags#connected-components)**.
+- Two vertices are **adjacent** (neighbors) if an edge connects them directly. Two edges are **adjacent edges** if they share a vertex.
+- The **degree** of a vertex is the count of edges **incident** with (touching) it. In an undirected path `A-B-C`, B has degree 2 while A and C have degree 1. In a directed graph, this splits into **in-degree** (incoming edges) and **out-degree** (outgoing edges).
+- A **path** is a sequence of vertices where each consecutive pair is adjacent; its **length** is its edge count (so $k$ vertices cross $k - 1$ edges). A **simple path** repeats no vertex.
+- A **cycle** is a closed path that starts and ends at the same vertex with no repeated intermediate vertices or repeated edges (at least 3 edges in a simple undirected graph, or at least 1 in a directed graph). A graph with no cycles is **[acyclic](/courses/discrete-mathematics/paths-and-dags#directed-acyclic-graphs)**, and one with at least one cycle is a **cyclic graph** (a *cycle graph* $C_n$ means a single loop of $n$ vertices like `A-B-C-A`).
+- An undirected graph is **connected** if every pair of vertices has a path between them. Otherwise it splits into separate **[connected components](/courses/discrete-mathematics/paths-and-dags#connected-components)**.
 
-Course materials often categorize graphs into five structural forms: **undirected** (containing only undirected edges), **directed** (containing only directed edges), **cyclic graph** (containing at least one cycle), **acyclic** (containing no cycles), and **weighted**. Two details deserve attention:
-
-- The lecture notes refer to any graph containing a cycle as a "cycle graph." Standard textbook terminology refers to such a structure as a **cyclic graph**, reserving the term *cycle graph* ($C_n$) specifically for a single circular polygon of $n$ vertices, such as A-B-C-A.
-- The lecture notes assume edge weights are always non-negative distances. In broader computer science, edge weights can represent arbitrary values, including negative numbers such as financial transactions or net energy changes. Certain algorithms, such as [Dijkstra's shortest-path algorithm](/courses/advanced-algorithms/shortest-paths#dijkstras-algorithm), require non-negative weights to guarantee correctness, while other algorithms, such as Bellman-Ford, accommodate negative values.
+Edge weights do not have to be positive distances: they can be negative, such as net costs or energy changes. Algorithms like [Dijkstra's shortest-path algorithm](/courses/advanced-algorithms/shortest-paths#dijkstras-algorithm) need non-negative weights, while algorithms like [Bellman-Ford](/courses/advanced-algorithms/shortest-paths) handle negative weights too.
 
 ## Storing a graph in Java
 
-The primary representation in algorithms is an **[adjacency list](/courses/discrete-mathematics/graphs#storing-a-graph)**, which stores an explicit list of neighbors for every vertex. Numbering vertices from `0` to `n - 1`:
+The standard choice for most graph algorithms is an **[adjacency list](/courses/discrete-mathematics/graphs#storing-a-graph)**, which stores a list of neighbors for every vertex. Numbering vertices from `0` to `n - 1`:
 
 ```java
-int n = 7;
+// Setup for a 7-vertex graph:
 List<List<Integer>> adj = new ArrayList<>();
-for (int i = 0; i < n; i++) {
+for (int i = 0; i < 7; i++) {
     adj.add(new ArrayList<>());
 }
 
-// Undirected edge between u and v: record the connection in both directions
+// Helper methods inside your graph class:
 static void addEdge(List<List<Integer>> adj, int u, int v) {
     adj.get(u).add(v);
     adj.get(v).add(u);
 }
 
-// Directed edge from u to v: record only the outgoing direction
 static void addDirectedEdge(List<List<Integer>> adj, int u, int v) {
     adj.get(u).add(v);
 }
 ```
 
-The type `List<List<Integer>>` nests lists: an inner `List<Integer>` stores the neighbors of one vertex, while the outer list indexes each vertex by its integer identifier. Calling `adj.get(3)` yields the list of neighbors for vertex 3. For a triangle with edges 0-1, 1-2, and 2-0, `adj` contains `[[1, 2], [0, 2], [1, 0]]`. Each undirected edge appears twice, once in the neighbor list of each endpoint.
+The type `List<List<Integer>>` nests lists: `adj.get(3)` returns the list of neighbors for vertex 3. For a triangle with edges 0-1, 1-2, and 2-0, `adj` holds `[[1, 2], [0, 2], [1, 0]]`, so each undirected edge appears twice, once in each endpoint's list.
 
-An alternative representation is an **adjacency matrix**, a two-dimensional `n × n` boolean array (stored as a [matrix](/courses/computational-mathematics/matrices-and-matlab#writing-a-matrix-down)) where `matrix[u][v]` indicates whether an edge connects vertex $u$ to vertex $v$:
+An alternative is an **adjacency matrix**, an `n × n` boolean [matrix](/courses/computational-mathematics/matrices-and-matlab#writing-a-matrix-down) where `matrix[u][v]` marks whether an edge connects $u$ to $v$:
 
 ```java
 int n = 7;
@@ -80,11 +76,9 @@ matrix[v][u] = true;
 boolean connected = matrix[u][v];
 ```
 
-For weighted graphs, `matrix[u][v]` stores the edge cost as an `int` or `double`, using `0` or infinity to represent absent edges.
+For weighted graphs, `matrix[u][v]` holds an `int` or `double` cost, using `0` or infinity for missing edges.
 
-Checking whether an edge exists between two specific vertices takes $O(1)$ time in an adjacency matrix. The matrix, though, allocates $\Theta(n^2)$ memory regardless of edge density.
-
-An adjacency list requires $O(n + m)$ space, allocating one list header per vertex and one element per edge endpoint ($2m$ entries total for undirected graphs). In a **sparse graph** where $m \ll n^2$, the difference in memory is substantial. A road network with 10,000 towns and an average of 4 roads per town requires 100,000,000 entries in an adjacency matrix, but only 40,000 entries in an adjacency list. In a **dense graph** where $m \approx n^2$, the adjacency matrix offers fast lookups without memory penalty.
+Checking whether `(u, v)` exists takes $O(1)$ time in a matrix, at the cost of $\Theta(n^2)$ memory even when few edges exist. An adjacency list uses $O(n + m)$ space ($2m$ edge entries for an undirected graph). In a **sparse graph** ($m \ll n^2$), the gap is huge: 10,000 towns with 4 roads each take 100,000,000 matrix entries versus 40,000 list entries. In a **dense graph** ($m \approx n^2$), the matrix gives fast lookups without wasted space.
 
 | Operation | Adjacency List | Adjacency Matrix |
 | --- | --- | --- |
@@ -100,34 +94,34 @@ An adjacency list requires $O(n + m)$ space, allocating one list header per vert
 
 **Graph traversal** (or **traversing** a graph) is the process of visiting every vertex reachable from a selected start vertex, visiting each vertex exactly once. Because graphs can contain cycles, an unconstrained search can revisit vertices indefinitely. Graph traversal algorithms maintain a `visited` array to guarantee that no vertex is processed more than once.
 
-In Java, allocate a `boolean[] visited = new boolean[n];`. Because Java automatically initializes primitive `boolean` arrays to `false`, every vertex begins unvisited. For graphs that identify vertices by strings or custom objects instead of integers from `0` to `n - 1`, use a `Set<String> visited = new HashSet<>();`.
+In Java, allocate `boolean[] visited = new boolean[n];`, which defaults to `false`. When vertices are strings or objects instead of `0..n - 1` integers, track visited nodes in a [hash set](/courses/data-structures/hash-maps#keys-into-indexes) (`Set<String> visited = new HashSet<>();`).
 
-Consider a triangle graph with edges A-B, B-C, and C-A. Starting a search at vertex A without tracking visited vertices causes an infinite loop: A explores neighbor B, B immediately explores neighbor A, and the search oscillates between them until the program exhausts memory. Marking vertices as **visited** allows vertex B to recognize that vertex A has already been handled, directing exploration forward to vertex C.
+Consider a triangle A-B-C. Searching from A without tracking visited vertices loops forever between A and B. Marking vertices **visited** lets B see that A is already handled and move on to C.
 
-Standard graph traversals place vertices into two operational states: **visited** and **not visited**. The two foundational graph traversal algorithms, breadth-first search and depth-first search, differ primarily in the underlying data structure used to manage discovered vertices awaiting exploration.
+Traversals separate vertices into **visited** and **not visited**. Breadth-first search and depth-first search differ in which data structure holds the frontier of discovered vertices.
 
 ## Breadth-first search: ripples in a pond
 
-**Breadth-first search** (**BFS**) explores a graph level by level, radiating outward from a start vertex. The algorithm visits the start vertex first, then all vertices one edge away, followed by all vertices two edges away, expanding through successive concentric layers.
+**Breadth-first search** (**BFS**) visits a graph layer by layer: first the start vertex, then everything 1 edge away, then everything 2 edges away.
 
-BFS manages vertices waiting for exploration with a **[queue](/courses/data-structures/queues-and-deques#the-interface)**, following a first-in, first-out (FIFO) discipline. When a vertex is explored, all of its unvisited neighbors are enqueued at the back. This ensures that vertices discovered earlier are evaluated before vertices discovered later.
+BFS stores waiting vertices in a **[queue](/courses/data-structures/queues-and-deques#the-interface)** (first-in, first-out), so vertices found earlier are explored first.
 
-In Java, `Queue` is an interface, so `new Queue<Integer>()` will not compile. Instantiate it using `new ArrayDeque<>()`, which runs faster and uses less memory than `new LinkedList<>()`. Add elements to the back with `queue.add(w)`, retrieve and remove the front element with `queue.poll()`, and check whether vertices remain with `queue.isEmpty()`.
+In Java, `Queue` is an interface, so `new Queue<Integer>()` will not compile. Use `new ArrayDeque<>()`, which is faster and slimmer than [`new LinkedList<>()`](/courses/data-structures/linked-lists). Add with `queue.add(w)`, remove the front with `queue.poll()`, and test with `queue.isEmpty()`.
 
 <GraphTraversal algorithm="bfs" />
 
-In the visualizer, observe how the queue operates at each step. Neighbors of vertex 0 (vertices 1 and 2) are evaluated before exploring the neighbors of vertex 1 or vertex 2. The highlighted edges trace the **BFS tree**, representing the edge along which each vertex was first reached.
+The highlighted edges form the **BFS tree**: the edge along which each vertex was first discovered.
 
-### Tracing the lecture BFS example
+### Tracing BFS on a 10-vertex graph
 
-The standard BFS algorithm executes four main steps:
+BFS follows four steps:
 
-1. Insert the start vertex into the back of a queue and mark it as visited.
+1. Mark the start vertex visited and put it at the back of the queue.
 2. Remove the vertex at the front of the queue.
-3. For each unvisited neighbor of this vertex, mark it as visited and enqueue it at the back.
+3. For each unvisited neighbor, mark it visited and add it to the back of the queue.
 4. Repeat steps 2 and 3 until the queue is empty.
 
-The lecture example examines a 10-vertex graph with vertices 1 through 10 and edges 1-2, 1-4, 2-3, 2-5, 2-7, 2-8, 3-4, 3-9, 3-10, 5-6, 5-7, 5-8, and 7-8. Starting at vertex 1, the lecture trace produces the visit sequence **1 4 2 3 5 8 7 10 9 6**:
+Take a 10-vertex graph with vertices 1 through 10 and edges 1-2, 1-4, 2-3, 2-5, 2-7, 2-8, 3-4, 3-9, 3-10, 5-6, 5-7, 5-8, and 7-8. Starting at vertex 1 with neighbors ordered counter-clockwise around each vertex gives **1 4 2 3 5 8 7 10 9 6**:
 
 | Dequeued vertex | Discovered neighbors added | Queue state |
 | --- | --- | --- |
@@ -142,32 +136,32 @@ The lecture example examines a 10-vertex graph with vertices 1 through 10 and ed
 | 9 | None (neighbor 3 already visited) | 6 |
 | 6 | None (neighbor 5 already visited) | Empty |
 
-In this trace, vertex 4 is dequeued before vertex 2, and vertex 8 is queued before vertex 7, reflecting the counter-clockwise layout order in the lecture diagram. Sorting neighbor lists numerically produces the sequence 1, 2, 4, 3, 5, 7, 8, 9, 10, 6. Both visit sequences represent valid BFS orderings. BFS determines the sequence of layers: layer 0 contains vertex 1; layer 1 contains vertices 2 and 4; layer 2 contains vertices 3, 5, 7, and 8; and layer 3 contains vertices 9, 10, and 6. Within any individual layer, the specific visit order depends on how the adjacency lists sort neighbors. In academic exercises, explicitly declare whether neighbor traversal follows numerical, alphabetical, or diagram order.
+Here 4 leaves before 2, and 8 enters before 7; sorting neighbor lists numerically gives `1, 2, 4, 3, 5, 7, 8, 9, 10, 6` instead. Both are valid BFS orders. BFS fixes the layers (layer 0: `{1}`; layer 1: `{2, 4}`; layer 2: `{3, 5, 7, 8}`; layer 3: `{6, 9, 10}`), while order inside each layer depends on neighbor order. On written traces, state how ties break (numerical, alphabetical, or diagram order).
 
 <GraphTraversal algorithm="bfs" preset="lecture-bfs" />
 
-On unweighted graphs, BFS identifies a **shortest path** (a path with the minimum number of edges) from the start vertex to every reachable vertex, because it discovers all vertices at distance $k$ before any vertex at distance $k + 1$.
+On unweighted graphs, BFS finds a **shortest path** (fewest edges) from the start vertex to every reachable vertex, because it visits every node at distance $k$ before any node at distance $k + 1$.
 
-To reconstruct the actual shortest path, not only its distance, maintain an array `parent` of size $n$, initialized to `-1`. Whenever an unvisited neighbor $w$ is discovered from vertex $v$, record `parent[w] = v` at the same time you mark `visited[w] = true`. Once the search finishes, trace backwards from any destination vertex through `parent` pointers to `start`, then reverse the list to recover the complete shortest path.
+To rebuild the path as well as its length, keep an `int[] parent` array filled with `-1`. Whenever you discover an unvisited neighbor `w` from `v`, set `parent[w] = v` alongside `visited[w] = true`. Afterward, walk backward from the target through `parent` pointers to `start` and reverse the list.
 
 ## Depth-first search: the maze explorer
 
-**Depth-first search** (**DFS**) explores a graph along a single path as deeply as possible before retreating. When the search reaches a vertex with no remaining unvisited neighbors, it **backtracks** to the most recently visited vertex that still has unexplored outgoing edges, continuing forward exploration from that point.
+**Depth-first search** (**DFS**) walks along one path as far as it goes before retreating. At a dead end (no unvisited neighbors), it **backtracks** to the most recent vertex that still has unexplored edges.
 
-DFS manages pending vertices using a **[stack](/courses/data-structures/stacks#the-interface)**, which operates on a last-in, first-out (LIFO) basis. The most recently discovered vertex is explored first. When implemented recursively, DFS uses the program's runtime **call stack**, pushing a frame for each deeper recursive call and popping the frame upon backtracking.
+DFS tracks pending vertices on a **[stack](/courses/data-structures/stacks#the-interface)** (last-in, first-out). Recursive DFS uses the runtime **call stack**, pushing a frame on each recursive call and popping on return.
 
 <GraphTraversal algorithm="dfs" />
 
-On the same graph, DFS produces a substantially different exploration path than BFS, traversing sequentially 0 to 1, 3, 6, 4, 2, and 5 along a single deep branch before returning.
+On the same graph, DFS walks `0, 1, 3, 6, 4, 2, 5` down one deep branch before backing up.
 
-### Tracing the lecture DFS example
+### Tracing DFS on a 7-vertex graph
 
-There are two common ways to structure iterative DFS with an explicit stack:
+There are two ways to write iterative DFS with an explicit stack:
 
-1. **Recursion simulation:** keep the active search path on the stack, inspect the top vertex, push its first unvisited neighbor, and pop only when reaching a dead end. This mirrors recursive method frames one by one.
-2. **Worklist stack:** pop the top vertex immediately and push all of its unvisited neighbors, matching BFS with a stack in place of a queue.
+1. **Recursion simulation:** keep the active path on the stack, look at the top vertex, push its first unvisited neighbor, and pop only at a dead end. This mirrors recursive frames one for one.
+2. **Worklist stack:** pop the top vertex right away and push all unvisited neighbors, just like BFS with a stack instead of a queue.
 
-The lecture example analyzes a 7-vertex graph with vertices A through G and edges A-B, A-D, A-E, B-C, B-E, C-E, C-F, C-G, D-E, E-F, and F-G using recursion simulation. Selecting neighbors alphabetically and starting at vertex A yields this trace:
+Take a 7-vertex graph with vertices A through G and edges A-B, A-D, A-E, B-C, B-E, C-E, C-F, C-G, D-E, E-F, and F-G, breaking ties alphabetically with recursion simulation from A:
 
 | Step | Top of stack | Evaluation | Stack contents (bottom to top) |
 | --- | --- | --- | --- |
@@ -186,20 +180,20 @@ The lecture example analyzes a 7-vertex graph with vertices A through G and edge
 | 13 | B | Neighbors A, C, E are already visited: dead end, pop B | A |
 | 14 | A | Neighbors B, D, E are already visited: dead end, pop A | Empty |
 
-The resulting traversal order is **A B C E D F G**. The tree edges traversed to discover new vertices (A-B, B-C, C-E, E-D, E-F, and F-G) form a **DFS [spanning tree](/courses/discrete-mathematics/trees#spanning-trees)**, connecting all 7 vertices using 6 edges with no cycles (a [tree](/courses/discrete-mathematics/trees#what-a-tree-is) on $V$ vertices). The remaining five edges connect vertices to ancestors already present in the search tree: A-D, A-E, B-E, C-F, and C-G. In graph theory, these non-tree edges are **back edges**. In an undirected graph, every non-tree edge is a back edge; cross edges between unrelated branches only occur in directed graphs.
+The visit order is **A B C E D F G**. The 6 discovery edges (`A-B, B-C, C-E, E-D, E-F, F-G`) form a **DFS [spanning tree](/courses/discrete-mathematics/trees#spanning-trees)** across all 7 vertices ([a tree](/courses/discrete-mathematics/trees#what-a-tree-is) on $V$ vertices always has $V - 1$ edges). The other five edges (`A-D, A-E, B-E, C-F, C-G`) lead to vertices already on the active stack and are **back edges**. On undirected graphs every non-tree edge is a back edge; **cross edges** (edges jumping between separate branches) appear only in directed graphs.
 
-A recursive implementation mirrors this behavior directly: each recursive invocation pushes a stack frame, and each method return pops that frame upon reaching a dead end. On deep graphs (such as a straight chain of 100,000 vertices), recursive DFS risks throwing a `StackOverflowError` if the recursion depth exceeds the Java Virtual Machine call stack limit. An iterative implementation using an explicit stack allocated on the heap avoids this limit.
+Recursive DFS mirrors this directly. On deep graphs (like a 100,000-node chain), recursive DFS can hit a [`StackOverflowError`](/courses/data-structures/stacks#the-call-stack) when recursion depth exceeds the JVM call-stack limit. An explicit stack on the heap avoids that limit.
 
 <GraphTraversal algorithm="dfs" preset="lecture-dfs" />
 
 ## Analysis
 
-Using an adjacency list, both BFS and DFS exhibit identical asymptotic performance:
+With an adjacency list, a single `bfs` or `dfs` from one start vertex visits its connected component in **$O(V + E)$** time (and **$\Theta(V + E)$** when the graph is connected or an outer loop visits every component):
 
-- Each vertex is marked visited and processed once: $\Theta(V)$.
-- Each edge is inspected a constant number of times when scanning adjacency lists (twice in an undirected graph, once from each endpoint): $\Theta(E)$.
+- Each vertex is marked visited and processed once: $O(V)$.
+- Each edge is inspected from its endpoints when scanning neighbor lists: $O(E)$.
 
-The overall time complexity is **$\Theta(V + E)$**. Space complexity is $O(V)$, requiring an array of size $V$ for tracking visited states and either a queue (BFS) or a recursion stack (DFS) holding at most $V$ vertices.
+Space complexity is $O(V)$ for the `visited` array plus the BFS queue or recursive call stack (note that the worklist iterative DFS variant shown below can push duplicates of a vertex onto the stack, using up to $O(E)$ stack entries unless you mark visited before pushing or simulate recursion).
 
 <Callout tone="orange" label="Common mistake: O(V × E)">
 Because the code contains a loop over vertices enclosing a loop over neighbors, students often mistakenly conclude that the running time is $O(V \times E)$. The inner loop does not iterate over all $E$ edges for every vertex; it scans only the edges incident to the current vertex. [Summing vertex degrees](/courses/discrete-mathematics/graphs#the-handshake-lemma) over the entire graph evaluates each edge exactly twice, contributing $2E$ total operations. The loops distribute the edges across all vertices instead of multiplying them.
@@ -250,39 +244,54 @@ This redundant queue allocation wastes memory and computation, often causing tim
 
 <BfsQueueExplosionVisualizer />
 
-<Callout tone="orange" label="BFS is iterative, not recursive">
-The lecture slides describe breadth-first search as a recursive algorithm. In practice, standard BFS is an iterative algorithm structured around a queue. DFS maps directly to recursion because the runtime call stack provides the necessary LIFO discipline.
+<Callout tone="orange" label="Common mistake: trying to write BFS recursively">
+Students sometimes try to write breadth-first search recursively like DFS. Because the runtime call stack is LIFO, recursion explores deep paths before wide layers; standard BFS must be iterative with a FIFO queue.
 </Callout>
+
+### Disconnected graphs: visiting every component
+
+Calling `bfs(adj, 0)` or `dfs(adj, 0)` reaches only the connected component containing vertex `0`. If the graph has isolated components, wrap the search in an outer loop over all vertices `0` to `n - 1` so every component is visited (and counted):
+
+```java
+static void traverseAll(List<List<Integer>> adj) {
+    boolean[] visited = new boolean[adj.size()];
+    for (int i = 0; i < adj.size(); i++) {
+        if (!visited[i]) {
+            bfsFrom(adj, i, visited); // or dfs(adj, i, visited)
+        }
+    }
+}
+```
+
+The outer loop checks every vertex once ($\Theta(V)$) and scans every edge across all components ($\Theta(E)$), taking $\Theta(V + E)$ total time.
 
 ### Spanning trees of the A to S graph
 
-The lecture problem set requests the spanning tree of a 9-vertex graph produced by DFS and BFS, starting from vertex A. The graph has vertices A, B, C, D, E, F, G, H, and S, connected by 10 edges: A-B, A-S, S-C, S-G, C-D, C-E, C-F, F-G, G-H, and E-H.
+Consider finding the spanning tree of a 9-vertex graph starting from A, with vertices A through H plus S and edges A-B, A-S, S-C, S-G, C-D, C-E, C-F, F-G, G-H, and E-H. Breaking ties alphabetically:
 
-Breaking ties alphabetically:
+- **DFS** gives visit order A B S C D E H G F (backtracking at D to C, then continuing through E, H, G, F), with tree edges A-B, A-S, S-C, C-D, C-E, E-H, H-G, and G-F.
+- **BFS** gives visit order A B S C G D E F H (layer 1: B, S; layer 2: C, G; layer 3: D, E, F, H), with tree edges A-B, A-S, S-C, S-G, C-D, C-E, C-F, and G-H.
 
-- **DFS** produces the visit order A B S C D E H G F. From vertex C, the search visits D, hits a dead end, backtracks to C, and advances through E, H, G, and F. The resulting tree edges are A-B, A-S, S-C, C-D, C-E, E-H, H-G, and G-F.
-- **BFS** produces the visit order A B S C G D E F H. In layer 1, dequeuing $A$ enqueues $B$ and $S$. Dequeuing $B$ discovers no unvisited nodes. Dequeuing $S$ discovers $C$ and $G$ in alphabetical order, giving queue `[C, G]`. Dequeuing $C$ enqueues $D, E$, and $F$ behind $G$, giving queue `[G, D, E, F]`. Next, dequeuing $G$ finds neighbor $F$ already queued, so $G$ enqueues only $H$ (`[D, E, F, H]`). This is why $D, E$, and $F$ are visited before $H$. The resulting tree edges are A-B, A-S, S-C, S-G, C-D, C-E, C-F, and G-H.
-
-Both resulting spanning trees contain exactly 8 edges, adhering to the mathematical property that any spanning tree of $n$ vertices contains exactly $n - 1$ edges. Because the graph edges are unweighted, every valid spanning tree has identical uniform weight. In graphs with weighted edges, finding an actual minimum weight spanning tree requires specialized greedy methods such as [Prim's or Kruskal's algorithm](/courses/algorithm-design-and-analysis/greedy-and-mst#minimum-spanning-trees).
+Both spanning trees have 8 edges ($V - 1$ for $V = 9$). In an unweighted graph, every spanning tree has equal total weight; on weighted graphs, finding a minimum-weight spanning tree uses greedy algorithms like [Prim's or Kruskal's algorithm](/courses/algorithm-design-and-analysis/greedy-and-mst#minimum-spanning-trees).
 
 <GraphTraversal preset="spanning-as" />
 
-The Advanced Algorithms course expands on these concepts, generalizing BFS from unweighted shortest paths to weighted networks in [shortest paths](/courses/advanced-algorithms/shortest-paths#unweighted-graphs).
+Advanced Algorithms generalizes unweighted BFS shortest paths to weighted graphs in [shortest paths](/courses/advanced-algorithms/shortest-paths#unweighted-graphs).
 
 ## Where this shows up today
 
 <ApplicationsGrid>
   <PracticalApplication title="Social networks" tool="BFS">
-    Friend recommendation systems and connection degrees rely on BFS layers. Direct connections form layer 1, while mutual acquaintances form layer 2.
+    Friend suggestions and degree-of-separation counts use BFS layers: direct friends sit at layer 1, friends-of-friends at layer 2.
   </PracticalApplication>
   <PracticalApplication title="Web crawlers" tool="BFS">
-    Search engine spiders discover pages by running BFS across web hyperlinks: fetching a document, enqueueing newly discovered URLs, and tracking visited addresses to prevent duplicate indexing.
+    Search crawlers explore links with BFS: fetch a page, enqueue newly found URLs, and track visited pages so no URL is crawled twice.
   </PracticalApplication>
   <PracticalApplication title="Build tools and package managers" tool="DFS">
-    Build engines such as Maven, Gradle, and npm order task and package dependencies using a DFS-based **[topological sort](/courses/discrete-mathematics/paths-and-dags#topological-sort)** (sequencing tasks so every prerequisite runs before anything depending on it), detecting circular dependencies as graph cycles.
+    Build tools like Maven, Gradle, and npm order dependencies with a DFS-based **[topological sort](/courses/discrete-mathematics/paths-and-dags#topological-sort)** (running prerequisites before dependents) and flag circular dependencies as cycles.
   </PracticalApplication>
   <PracticalApplication title="Flood fill and garbage collection" tool="DFS">
-    Graphics paint-bucket operations execute DFS over adjacent matching [pixels](/courses/computer-graphics/pixels-and-the-image-grid). The Java Virtual Machine garbage collector traverses the reference graph of reachable objects from root variables, reclaiming unreachable objects.
+    Paint-bucket tools run DFS over adjacent matching [pixels](/courses/computer-graphics/pixels-and-the-image-grid). The JVM garbage collector walks the graph of reachable objects from root references and frees the rest.
   </PracticalApplication>
 </ApplicationsGrid>
 
@@ -296,6 +305,11 @@ public class GraphTraversal {
     // Breadth-First Search: level-by-level using a FIFO queue
     static void bfs(List<List<Integer>> adj, int start) {
         boolean[] visited = new boolean[adj.size()];
+        bfsFrom(adj, start, visited);
+        System.out.println();
+    }
+
+    static void bfsFrom(List<List<Integer>> adj, int start, boolean[] visited) {
         Queue<Integer> queue = new ArrayDeque<>();
         visited[start] = true;
         queue.add(start);
@@ -309,7 +323,6 @@ public class GraphTraversal {
                 }
             }
         }
-        System.out.println();
     }
 
     // Depth-First Search: recursive using JVM call stack
@@ -323,7 +336,7 @@ public class GraphTraversal {
         }
     }
 
-    // Depth-First Search: iterative using explicit heap-allocated ArrayDeque stack
+    // Depth-First Search: worklist stack (can push up to O(E) entries)
     static void dfsIterative(List<List<Integer>> adj, int start) {
         boolean[] visited = new boolean[adj.size()];
         Deque<Integer> stack = new ArrayDeque<>();
@@ -370,9 +383,9 @@ public class GraphTraversal {
 }
 ```
 
-Modern Java uses `Deque<Integer> stack = new ArrayDeque<>()` instead of the legacy `java.util.Stack` class, avoiding the [thread-synchronization](/courses/operating-systems/lab-java-synchronization#java-synchronization) overhead inherited from `Vector`.
+Modern Java uses [`Deque<Integer> stack = new ArrayDeque<>()`](/courses/data-structures/queues-and-deques#deques) instead of legacy `java.util.Stack`, avoiding [thread-synchronization](/courses/operating-systems/lab-java-synchronization#java-synchronization) overhead from `Vector`.
 
-The sample graph matches the structure illustrated in the visualizer above, enabling direct verification of traversal orders.
+The sample graph matches the visualizer above, so you can check each step directly.
 
 <LeetCodeProblems
   problems={[
@@ -479,7 +492,7 @@ Adjacency lists in alphabetical order:
 - **Why BFS guarantees shortest paths:** BFS uses a FIFO queue. Vertices at distance $k$ are enqueued during iteration $k - 1$ and processed before any vertex at distance $k + 1$ can be explored. Therefore, the first time BFS reaches any vertex $v$, it does so along a path containing the minimum possible number of edges. DFS prioritizes depth along whatever arbitrary branch it selects first, frequently reaching target nodes via suboptimal winding detours before ever considering closer alternative routes.
 </ModelAnswer>
 
-**2.** *(Homework 9-vertex A-to-S spanning trees and edge counts)* A classic 9-vertex homework problem asks for the spanning tree of a graph produced by DFS and BFS, starting from vertex $A$. The vertices are $V = \{A, B, C, D, E, F, G, H, S\}$ and the 10 edges are:
+**2.** *(9-vertex A-to-S spanning trees and edge counts)* Find the spanning tree of a 9-vertex graph produced by DFS and BFS, starting from vertex $A$. The vertices are $V = \{A, B, C, D, E, F, G, H, S\}$ and the 10 edges are:
 $$
 (A, B), (A, S), (S, C), (S, G), (C, D), (C, E), (C, F), (F, G), (G, H), (E, H)
 $$
@@ -554,7 +567,7 @@ Adjacency lists in alphabetical order:
   $$
   |E_{\text{tree}}| = V - 1 = 9 - 1 = \mathbf{8\text{ edges}}
   $$
-- Both the DFS tree and the BFS tree contain **exactly 8 edges**. Traversal depth affects the tree's height and topology, but cannot alter the basic property of trees: any tree on 9 vertices must have exactly 8 edges. Exactly $E - (V - 1) = 10 - 8 = \mathbf{2\text{ edges}}$ are discarded as non-tree edges in both cases. An unweighted traversal spanning tree simply spans all vertices with $V - 1$ edges without regard to edge weights; in a weighted graph, finding a spanning tree with minimum total weight requires a specialized greedy method like Prim's or Kruskal's algorithm.
+- Both the DFS tree and the BFS tree contain **8 edges**. Traversal depth changes tree height, not edge count: any tree on 9 vertices has 8 edges, and $E - (V - 1) = 10 - 8 = \mathbf{2}$ edges are left out as non-tree edges. An unweighted traversal spanning tree spans all vertices with $V - 1$ edges regardless of weights; on a weighted graph, finding a minimum-weight spanning tree takes a greedy algorithm like Prim's or Kruskal's.
 </ModelAnswer>
 
 **3.** *(Adjacency matrix vs adjacency list: memory calculation and Handshaking Lemma)* A university department analyzes a campus network graph with $V = 10{,}000$ computer hosts and $E = 50{,}000$ undirected communication links (average degree $2E/V = 10$).
@@ -613,7 +626,7 @@ Adjacency lists in alphabetical order:
     $$
     \Theta(V) + \Theta(2E) = \mathbf{\Theta(V + E)}
     $$
-  - By contrast, with an adjacency matrix, checking neighbors for vertex $v$ requires reading all $V$ entries in row $v$ (even if empty). Summing across all $V$ rows yields $\sum_{v \in V} V = V^2 = \mathbf{\Theta(V^2)}$, making it far slower on sparse graphs.
+  - By contrast, with an adjacency matrix, checking neighbors for vertex $v$ reads all $V$ entries in row $v$ (even if empty). Across all $V$ rows, that takes $\sum_{v \in V} V = V^2 = \mathbf{\Theta(V^2)}$, which is slower on sparse graphs.
 </ModelAnswer>
 
 **4.** *(Traversal bugs: BFS queue explosion and disconnected components)*
@@ -699,73 +712,73 @@ Adjacency lists in alphabetical order:
       id: "q1",
       prompt: "Which data structure manages pending vertices in DFS versus BFS, and how does this choice dictate their exploration patterns?",
       options: [
-        { id: "a", text: "DFS uses a LIFO stack to explore as deeply as possible along a single path; BFS uses a FIFO queue to explore level by level in concentric ripples" },
-        { id: "b", text: "DFS uses a FIFO queue to backtrack along branches; BFS uses a LIFO stack to radiate outwards" },
-        { id: "c", text: "Both algorithms use a binary min-heap priority queue to greedily expand the minimum-cost edge" },
+        { id: "a", text: "DFS uses a FIFO queue to backtrack; BFS uses a LIFO stack to go level by level" },
+        { id: "b", text: "DFS uses a LIFO stack to go deep along one path; BFS uses a FIFO queue to go level by level" },
+        { id: "c", text: "Both use a min-heap priority queue to expand the cheapest edge" },
         { id: "d", text: "DFS uses an adjacency matrix; BFS uses an adjacency list" },
       ],
-      correctOptionId: "a",
-      explanation: "DFS relies on a Last-In, First-Out (LIFO) stack (either an explicit java.util.ArrayDeque or the JVM runtime call stack in recursion), so the most recently discovered vertex is explored immediately, pushing deep into the graph until reaching a dead end. BFS uses a First-In, First-Out (FIFO) queue, ensuring that all vertices at distance k from the source are processed before any vertex at distance k + 1. Option B inverts the data structures. Option C describes Dijkstra's algorithm or Prim's MST algorithm, which use priority queues. Option D names graph storage formats, not traversal frontier structures.",
+      correctOptionId: "b",
+      explanation: "DFS uses a LIFO stack (ArrayDeque or call stack) to plunge down one branch before backtracking. BFS uses a FIFO queue so distance-k vertices finish before distance-(k + 1) vertices start. Option A swaps the two structures. Option C describes Dijkstra's or Prim's algorithm. Option D names graph storage formats, not frontier structures.",
     },
     {
       id: "q2",
       prompt: "Why does BFS guarantee finding a shortest path (fewest edges) from the start vertex to every reachable vertex in an unweighted graph, while DFS does not?",
       options: [
-        { id: "a", text: "BFS explores vertices in strictly increasing order of their edge distance from the start vertex, so the first time a vertex is reached, the path taken must have the minimum number of edges" },
-        { id: "b", text: "BFS checks all possible paths and picks the shortest one using dynamic programming memoization" },
-        { id: "c", text: "DFS always hits dead ends and cannot reach distant vertices" },
-        { id: "d", text: "BFS calculates edge weights dynamically using an unweighted distance formula" },
+        { id: "a", text: "BFS enumerates every path and picks the shortest with DP" },
+        { id: "b", text: "DFS always hits dead ends and cannot reach distant vertices" },
+        { id: "c", text: "BFS visits nodes in increasing distance order, so first reach is shortest" },
+        { id: "d", text: "BFS computes edge weights dynamically with a distance formula" },
       ],
-      correctOptionId: "a",
-      explanation: "Because BFS uses a FIFO queue, it visits the start vertex at distance 0, then all neighbors at distance 1 (layer 1), then all neighbors at distance 2 (layer 2), and so on. The first time BFS encounters an unvisited vertex v, it is guaranteed to arrive via a path with the fewest possible edges. DFS plunges deep along whichever neighbor is listed first, often arriving at v via an unnecessarily long winding path before backtracking. Option B is incorrect because BFS does not enumerate all paths or use DP. Option C is incorrect because DFS visits all reachable vertices eventually. Option D is nonsensical because unweighted graphs have uniform edge distances.",
+      correctOptionId: "c",
+      explanation: "Because a FIFO queue visits distance 0, then all of distance 1, then distance 2, the first time BFS reaches any vertex is along a path with the fewest edges. DFS follows one arbitrary branch deep before trying closer routes. Option A is false because BFS does not list all paths. Option B is false because DFS visits every reachable node eventually. Option D is false because unweighted graphs have uniform 1-edge hops.",
     },
     {
       id: "q3",
       prompt: "In a standard BFS implementation on an undirected graph, what is the consequence of marking a vertex as visited when it is polled (removed from the queue) instead of when it is enqueued (added to the queue)?",
       options: [
-        { id: "a", text: "Multiple adjacent vertices can discover the same unvisited neighbor and enqueue duplicate copies of it, causing queue size to explode to O(E) and wasting time and memory" },
-        { id: "b", text: "The algorithm terminates prematurely and misses reachable vertices" },
-        { id: "c", text: "The algorithm throws an ArithmeticException due to division by zero in the queue index" },
-        { id: "d", text: "The traversal order reverses and becomes identical to DFS" },
+        { id: "a", text: "The algorithm stops early and misses reachable vertices" },
+        { id: "b", text: "The algorithm throws an ArithmeticException from dividing by zero" },
+        { id: "c", text: "The traversal reverses and becomes identical to DFS" },
+        { id: "d", text: "Multiple neighbors enqueue the same node, blowing queue memory to O(E)" },
       ],
-      correctOptionId: "a",
-      explanation: "If a vertex w is marked visited only when polled, any other neighbor of w that is polled while w is still waiting in the queue will see visited[w] == false and enqueue w a second (or third) time. In dense or bipartite graphs, this causes duplicate enqueues for every incident edge, increasing peak queue memory from O(V) to O(E) and causing timeouts or OutOfMemoryError on large graphs. Option B is incorrect because all vertices are still eventually visited. Option C is incorrect because queues do not perform division. Option D is incorrect because queue ordering remains FIFO.",
+      correctOptionId: "d",
+      explanation: "When a waiting node w stays visited[w] == false until polled, every neighbor polled earlier sees w as unvisited and enqueues it again, blowing queue size to O(E) on dense or bipartite graphs. Option A is false because all reachable nodes are still visited. Option B is false because queues do not divide. Option C is false because the queue stays FIFO.",
     },
     {
       id: "q4",
       prompt: "You need to traverse a sparse tree graph with V = 1,000 vertices and E = 999 edges. How many neighbor inspections will BFS or DFS perform using an adjacency matrix, compared to an adjacency list?",
       options: [
-        { id: "a", text: "Adjacency matrix: exactly V² = 1,000,000 cell checks; Adjacency list: 2E = 1,998 edge endpoint inspections" },
-        { id: "b", text: "Adjacency matrix: 999 checks; Adjacency list: 1,000,000 checks" },
-        { id: "c", text: "Adjacency matrix: V × E = 999,000 checks; Adjacency list: V = 1,000 checks" },
-        { id: "d", text: "Both representations require exactly 999 operations because they represent the same tree" },
+        { id: "a", text: "Matrix: V² = 1,000,000 cell checks; List: 2E = 1,998 edge checks" },
+        { id: "b", text: "Matrix: 999 checks; List: 1,000,000 checks" },
+        { id: "c", text: "Matrix: V × E = 999,000 checks; List: V = 1,000 checks" },
+        { id: "d", text: "Both take 999 checks because they store the same tree" },
       ],
       correctOptionId: "a",
-      explanation: "With an adjacency matrix, finding the neighbors of vertex v requires scanning the entire v-th row of length V. Across all V vertices, this requires inspecting V × V = 1,000 × 1,000 = 1,000,000 cells, even though almost all cells are 0. With an adjacency list, scanning the neighbors of all vertices visits each edge endpoint exactly twice (once from each end in an undirected graph), requiring exactly 2E = 2 × 999 = 1,998 operations. The adjacency list is over 500 times faster on this graph. Option B inverts the counts. Option C repeats the V × E fallacy. Option D confuses mathematical graph equivalence with representation performance.",
+      explanation: "An adjacency matrix scans all V cells in each of the V rows (V² = 1,000,000). An adjacency list scans only incident edge endpoints (2E = 1,998 for an undirected tree). Option B swaps the two counts. Option C repeats the O(V × E) fallacy. Option D confuses graph equality with representation cost.",
     },
     {
       id: "q5",
       prompt: "A connected undirected graph has V = 12 vertices and E = 18 edges. How many tree edges will any BFS or DFS spanning tree contain, and how many edges from the original graph are discarded as non-tree (back or cross) edges?",
       options: [
-        { id: "a", text: "11 tree edges and 7 discarded non-tree edges" },
-        { id: "b", text: "12 tree edges and 6 discarded non-tree edges" },
+        { id: "a", text: "12 tree edges and 6 discarded non-tree edges" },
+        { id: "b", text: "11 tree edges and 7 discarded non-tree edges" },
         { id: "c", text: "18 tree edges and 0 discarded non-tree edges" },
         { id: "d", text: "8 tree edges and 10 discarded non-tree edges" },
       ],
-      correctOptionId: "a",
-      explanation: "Any spanning tree connecting V vertices without cycles must contain exactly V − 1 edges. For V = 12, every spanning tree contains exactly 12 − 1 = 11 edges. The remaining E − (V − 1) = 18 − 11 = 7 edges in the graph would form cycles if included, so they are discarded during traversal as non-tree edges (back edges in DFS, or cross/back edges in BFS). Option B incorrectly uses V edges (which contains a cycle). Option C includes all edges, which is not a tree. Option D uses arbitrary counts.",
+      correctOptionId: "b",
+      explanation: "Any spanning tree on V vertices has V − 1 = 11 edges, leaving E − (V − 1) = 18 − 11 = 7 non-tree edges that would create cycles. Option A (12 edges) creates a cycle. Option C keeps all edges, which is not a tree. Option D leaves vertices disconnected.",
     },
     {
       id: "q6",
       prompt: "An undirected graph consists of 3 disjoint connected components with 20 vertices and 15 edges in total. What happens if a program executes a single call to bfs(adj, 0) where vertex 0 belongs to component 1 (which has 6 vertices)?",
       options: [
-        { id: "a", text: "It visits only the 6 vertices in component 1, leaving the 14 vertices in the other two components unvisited" },
-        { id: "b", text: "It visits all 20 vertices because the queue hops across disconnected components when it runs empty" },
-        { id: "c", text: "It throws a NullPointerException when the queue attempts to poll beyond component 1" },
-        { id: "d", text: "It enters an infinite loop waiting for edges to connect the other components" },
+        { id: "a", text: "It visits all 20 vertices because BFS jumps across empty components" },
+        { id: "b", text: "It throws a NullPointerException when polling past component 1" },
+        { id: "c", text: "It visits only component 1's 6 vertices and leaves the other 14 unvisited" },
+        { id: "d", text: "It enters an infinite loop waiting for edges to other components" },
       ],
-      correctOptionId: "a",
-      explanation: "A single BFS or DFS invocation only discovers vertices reachable by following paths of edges from the start vertex. Since no edges connect component 1 to components 2 or 3, the queue empties after processing component 1's 6 vertices, and the method terminates normally without visiting the remaining 14 vertices. To traverse all components, the program must wrap traversal in an outer loop: for (int i = 0; i < n; i++) if (!visited[i]) bfs(adj, i). Option B is false because BFS cannot hop across disconnected components. Option C is false because ArrayDeque.poll() returns null or isEmpty() halts cleanly. Option D is false because the loop condition while (!queue.isEmpty()) terminates as soon as the queue empties.",
+      correctOptionId: "c",
+      explanation: "A single BFS follows edges from vertex 0 and stops when the queue empties after visiting all 6 vertices in component 1. Visiting every component requires an outer loop over 0..V − 1. Option A is false because BFS cannot jump without edges. Option B is false because while (!queue.isEmpty()) guards poll(). Option D is false because the loop exits once the queue is empty.",
     },
   ]}
 />

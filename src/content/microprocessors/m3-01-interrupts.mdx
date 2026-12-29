@@ -15,7 +15,7 @@ At the hardware level, an interrupt acts like an involuntary subroutine call tri
 
 <InterruptFlow />
 
-The code that executes in response to an interrupt is called an **Interrupt Service Routine (ISR)**, or interrupt handler. An ISR is a normal procedure located in memory, but it ends with a special instruction: the **Interrupt Return (IRET)**. While a standard return instruction restores only the instruction pointer and code segment, `IRET` restores the instruction pointer, code segment, and the processor flags register.
+The code that executes in response to an interrupt is called an **Interrupt Service Routine (ISR)**, or interrupt handler. An ISR is a normal procedure located in memory, but it ends with a special instruction: the **Interrupt Return (IRET)**. A standard near `RET` restores only the [instruction pointer](/courses/microprocessors/registers#ip-and-flags) (and a far `RETF` restores `IP` and the [code segment](/courses/microprocessors/segments-and-addresses#four-segments-for-four-purposes)), whereas `IRET` restores `IP`, `CS`, and the processor [flags register](/courses/microprocessors/flags).
 
 The time between the moment a peripheral asserts an interrupt request and the moment the CPU executes the first instruction of the ISR is the **interrupt latency**. Latency includes finishing the current instruction, running the interrupt acknowledge bus cycles, saving processor state onto the stack, and fetching the handler address.
 
@@ -23,14 +23,14 @@ The time between the moment a peripheral asserts an interrupt request and the mo
 
 When an interrupt request reaches the 8086 processor, the hardware runs an eight-step sequence from request to return:
 
-1. **Complete current instruction**: The CPU finishes executing the active machine instruction. The processor never stops midway through an instruction cycle, with the exception of repeatable string instructions (`REP MOVS`), which suspend cleanly after the current iteration and save their state.
-2. **Push flags**: The processor decrements the stack pointer (`SP`) by 2 and pushes the 16-bit `FLAGS` register onto the stack.
-3. **Clear IF and TF**: The CPU clears the Interrupt Flag (`IF = 0`) to prevent other maskable interrupts from disrupting handler entry, and clears the Trap Flag (`TF = 0`) to disable single-step debugging during handler dispatch.
-4. **Push CS**: The processor decrements `SP` by 2 and pushes the current Code Segment register (`CS`) onto the stack.
-5. **Push IP**: The processor decrements `SP` by 2 and pushes the current Instruction Pointer (`IP`) onto the stack. This return address points to the exact instruction that should execute once the interrupt finishes.
-6. **Fetch target address**: The CPU uses the interrupt's type number to locate the handler's entry in the vector table, loading the new offset into `IP` and the new segment into `CS`.
-7. **Execute the ISR**: The CPU begins fetching and executing instructions from the handler routine at the newly loaded `CS:IP`.
-8. **Execute IRET**: When the handler completes, `IRET` pops the saved `IP`, pops the saved `CS`, and pops the saved `FLAGS` from the stack in reverse order. Execution resumes in the interrupted program with all processor registers and flags restored.
+1. The CPU finishes executing the active machine instruction. It never stops midway through an instruction cycle, except for repeatable string instructions (`REP MOVS`), which suspend cleanly after the current iteration and save their state.
+2. The processor decrements the [stack pointer (`SP`)](/courses/microprocessors/stack-and-procedures) by 2 and pushes the 16-bit `FLAGS` register onto the stack.
+3. The CPU clears the Interrupt Flag (`IF = 0`) to keep other maskable interrupts from interrupting handler entry, and clears the Trap Flag (`TF = 0`) to disable single-step debugging during handler dispatch.
+4. The processor decrements `SP` by 2 and pushes the current Code Segment register (`CS`) onto the stack.
+5. The processor decrements `SP` by 2 and pushes the current Instruction Pointer (`IP`) onto the stack. This return address points to the exact instruction that should execute once the interrupt finishes.
+6. The CPU uses the interrupt's type number to locate the handler's entry in the vector table, loading the new offset into `IP` and the new segment into `CS`.
+7. The CPU begins fetching and executing instructions from the handler routine at the newly loaded `CS:IP`.
+8. When the handler finishes, `IRET` pops the saved `IP`, `CS`, and `FLAGS` from the stack in reverse order, resuming the interrupted program with its registers and flags restored.
 
 <Callout tone="orange" label="Trap: ending an ISR with RET instead of IRET">
 Ending an interrupt handler with a standard `RET` instruction corrupts the stack. A normal near `RET` pops only two bytes into `IP`, leaving the saved `CS` and `FLAGS` stranded on the stack. The stack pointer remains misaligned, subsequent procedure returns read garbage, and the processor never restores its original condition flags. An ISR must always terminate with `IRET`.
@@ -48,13 +48,13 @@ The 8086 recognizes three distinct categories of interrupts depending on what tr
 
 A **hardware interrupt (external)** arrives from physical circuitry outside the processor chip via physical pins. Because peripherals operate on their own clocks, external hardware interrupts are asynchronous: they can arrive at any moment during program execution.
 
-A **software interrupt** is generated synchronously by the program itself through instructions such as `INT n`, where $n$ is the requested interrupt number. Software interrupts give user applications a safe way to call operating system functions and **BIOS** (Basic Input/Output System) routines without hardcoding their memory addresses.
+A **software interrupt** is generated synchronously by the program itself through instructions such as `INT n`, where $n$ is the requested interrupt number. Software interrupts give user applications a safe way to call operating system functions and **[BIOS](/courses/computer-organization/ram-and-rom#primary-memory-four-kinds-of-chip)** (Basic Input/Output System) routines without hardcoding their memory addresses.
 
 A **CPU exception** is an internal condition raised by the execution unit when an instruction hits an error. Exceptions fall into two classes:
-- A **fault** is reported before the offending instruction finishes execution. The saved return address points directly to the instruction that caused the fault. If the operating system fixes the problem (such as loading a missing memory page from disk), the instruction restarts and finishes normally. Examples include divide-by-zero errors (`INT 00h`) and [page faults](/courses/operating-systems/virtual-memory#page-fault).
+- A **fault** is reported before the offending instruction finishes execution. The saved return address points directly to the instruction that caused the fault. If the operating system fixes the problem (such as loading a missing memory page from disk), the instruction restarts and finishes normally. Examples include divide-by-zero errors (`INT 00h`, though on the original 8086 `DIV`/`IDIV` errors actually push the next instruction's address like a trap before the 80286 made them true faults) and [page faults](/courses/operating-systems/virtual-memory#page-fault).
 - A **[trap](/courses/operating-systems/what-an-os-does#interrupts)** is reported immediately after the instruction finishes execution. The saved return address points to the following instruction. Examples include single-step traps for debuggers (`INT 01h`) and arithmetic overflow traps triggered by `INTO` (Interrupt on Overflow, `INT 04h`).
 
-### The Interrupt Vector Table (IVT)
+### The interrupt vector table (IVT)
 
 The 8086 processor architecture reserves 256 interrupt types, identified by an 8-bit **interrupt vector** or **type number** ranging from 0 to 255 (`00h` to `FFh`).
 
@@ -89,7 +89,7 @@ The 8086 has two dedicated physical pins for receiving external hardware interru
 | Feature | Maskable Interrupt (INTR) | Non-Maskable Interrupt (NMI) |
 |---|---|---|
 | Pin name | INTR (pin 18) | NMI (pin 17) |
-| Can software disable it? | Yes, by clearing Interrupt Flag (`IF = 0` via `CLI`) | No, the CPU always responds |
+| Can software disable it? | Yes, by clearing [Interrupt Flag](/courses/microprocessors/flags#control-flags-how-to-behave) (`IF = 0` via `CLI`) | No, the CPU always responds |
 | Trigger method | Level-triggered (active high voltage) | Edge-triggered (positive 0 V to 5 V transition) |
 | Vector type identification | Supplied by external controller across data bus | Fixed internally to Type `02h` |
 | Typical use cases | Keyboards, serial ports, disks, network cards | Parity errors, memory bus faults, imminent power loss |
@@ -108,7 +108,7 @@ When the CPU accepts a request on INTR, it generates two consecutive active-low 
 1. **First INTA pulse**: Signals external hardware that the CPU has accepted the interrupt request. During this pulse, an external controller resolves competing priorities and locks the winning device.
 2. **Second INTA pulse**: Causes the external controller to place the 8-bit vector number (from 0 to 255) onto the lower data bus lines ($D_7\text{--}D_0$). The CPU reads this byte and multiplies it by 4 to locate the vector in the IVT.
 
-In practical IBM PC compatible systems, multiple devices share the single INTR pin through a dedicated chip: the **Programmable Interrupt Controller (PIC 8259A)**. The 8259A is a [priority encoder](/courses/logic-design/comparators-decoders-encoders#priority-encoders). It connects to eight peripheral request lines (IRQ0 through IRQ7), resolves which device has the highest priority, drives the CPU's INTR pin high, and supplies the programmed vector number during the second `INTA` pulse.
+In IBM PC compatible systems, multiple devices share the single INTR pin through a dedicated chip: the **Programmable Interrupt Controller (PIC 8259A)**. The 8259A is a [priority encoder](/courses/logic-design/comparators-decoders-encoders#priority-encoders). It connects to eight peripheral request lines (IRQ0 through IRQ7), resolves which device has the highest priority, drives the CPU's INTR pin high, and supplies the programmed vector number during the second `INTA` pulse.
 
 <Callout tone="violet" label="Why timer interrupts drive multitasking">
 A single CPU core can run only one instruction stream at any instant. Modern operating systems create the illusion of simultaneous [multitasking](/courses/operating-systems/os-architecture-and-operations#timesharing-multitasking) by programming an external hardware timer to fire an interrupt several hundred times per second. Each timer interrupt preempts the currently running [thread](/courses/operating-systems/lab-java-threads#programs-processes-and-threads), saves its register state, and hands the CPU to the [operating system scheduler](/courses/operating-systems/cpu-scheduling-basics#the-cpu-scheduler), which selects another thread to execute. Without hardware interrupts, a runaway loop in a user program would freeze the entire machine.
@@ -199,7 +199,7 @@ An external device triggers a hardware interrupt. The CPU completes the current 
      - `IP` receives the word at `31FFAh`, which is `0420h`.
      - `SP` increments from `1FFAh` to `1FFCh`.
    - The saved `CS` (`1500h`) and saved `FLAGS` (`0340h`) remain stranded on the stack.
-   - The stack is out of alignment by 4 bytes. When the resumed program next attempts to pop a value or return from a subroutine, it reads the leftover `CS` or `FLAGS` words instead of its own stack frame, crashing the program. On top of that, any flags the ISR changed are never restored.
+   - The stack is out of alignment by 4 bytes. When the resumed program next attempts to pop a value or return from a subroutine, it reads the leftover `CS` or `FLAGS` words instead of its own stack frame, crashing the program. Any flags the ISR changed are also never restored.
 
 3. **Terminating with far `RET` (`RETF`) vs `IRET`**:
    - A far `RET` pops two 16-bit words from the stack: the first into `IP` (`0420h`) and the second into `CS` (`1500h`). `SP` increments by 4 bytes to `1FFEh`.

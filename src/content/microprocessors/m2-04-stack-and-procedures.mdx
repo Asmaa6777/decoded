@@ -42,11 +42,11 @@ A reusable block of code designed to perform a specific task and return control 
 The processor solves this by saving the **return address** (the address of the instruction immediately following the call) onto the stack:
 
 - Calls come in two ranges:
-  - A **near call** (`CALL label`) invokes a procedure located within the same code segment. The processor decrements `SP` by 2, pushes the 16-bit instruction pointer (`IP`) containing the return address onto the stack, and loads the target procedure's offset into `IP`.
-  - A **far call** (`CALL FAR label`) invokes a procedure located in a different code segment. The processor decrements `SP` by 4, pushes both the code segment (`CS`) and the offset (`IP`) onto the stack, and loads the new segment and offset into `CS:IP`.
+  - A **near call** (`CALL label`) invokes a procedure located within the same code segment. The processor decrements `SP` by 2, pushes the 16-bit [instruction pointer (`IP`)](/courses/microprocessors/registers#ip-and-flags) containing the return address onto the stack, and loads the target procedure's offset into `IP`.
+  - A **far call** (`CALL FAR label`) invokes a procedure located in a different code segment. The processor decrements `SP` by 4, pushes the [code segment (`CS`)](/courses/microprocessors/segments-and-addresses#four-segments-for-four-purposes) first and then the offset (`IP`) onto the stack, and loads the new segment and offset into `CS:IP`.
 - The `RET` instruction reverses this operation:
   - A near `RET` pops the 16-bit return address from the stack directly into `IP`, resuming execution immediately after the `CALL`.
-  - A far `RET` pops both `IP` and `CS` from the stack.
+  - A far `RET` pops `IP` first and then `CS` from the stack.
 
 <AsmRunner stack source={`MOV AX, 3
 CALL double
@@ -57,7 +57,7 @@ double:
 ADD AX, AX
 RET`} />
 
-Because return addresses are stacked in LIFO order, procedures can call other procedures to any depth. When procedure A calls B, and B calls C, the return address for B sits on top of the return address for A. As each procedure finishes with `RET`, execution unwinds in exact reverse order.
+Because return addresses are stacked in LIFO order, procedures can call other procedures to any depth. When procedure A calls B, and B calls C, the return address back into B sits on top of the return address back into A. As each procedure finishes with `RET`, execution unwinds in exact reverse order.
 
 If a recursive procedure calls itself without a base case, or if a loop pushes data indefinitely without popping, the stack grows until it runs out of space in its segment. Exceeding the stack memory boundaries causes a crash called a **stack overflow**.
 
@@ -80,20 +80,20 @@ ADD AX, CX
 POP CX          ; restore it
 RET`} />
 
-When high-level languages like C compile functions with local variables and parameters, the compiler builds a structured block on the stack called a **stack frame** (or **activation record**).
+When a C compiler translates functions with local variables and parameters, it builds a structured block on the stack called a **stack frame** (or **activation record**).
 
 Because `SP` moves whenever values are pushed or popped inside the procedure, using `SP` to locate variables is unreliable. Instead, compilers use the **[base pointer (BP)](/courses/microprocessors/registers#pointers-and-indexes-sp-bp-si-di)** register as a fixed anchor that stays put throughout the function execution:
 
-1. **Prologue**: Upon entering the procedure, the code saves the caller's frame pointer and establishes its own:
+1. In the **prologue**, the procedure saves the caller's frame pointer and sets up its own:
    ```nasm
    PUSH BP          ; save caller's base pointer
    MOV BP, SP       ; establish new stack frame anchor
    SUB SP, 4        ; allocate 4 bytes for local variables
    ```
-2. **Accessing data**:
+2. **Accessing data** works from fixed offsets around `BP`:
    - Function arguments pushed by the caller before the call sit at positive offsets from `BP`: `[BP+4]` is the first parameter (above the 2-byte return address and 2-byte saved `BP`).
    - Local scratchpad variables allocated on the stack are accessed at negative offsets from `BP`: `[BP-2]` and `[BP-4]`.
-3. **Epilogue**: Before returning, the procedure deallocates its locals and restores the caller's frame:
+3. In the **epilogue**, the procedure discards its locals and restores the caller's frame before returning:
    ```nasm
    MOV SP, BP       ; discard local variables
    POP BP           ; restore caller's base pointer
@@ -109,8 +109,6 @@ Every `PUSH` inside a procedure must be paired with an exact corresponding `POP`
 In a stack frame, local arrays sit right beside the saved base pointer and the return address. If a program accepts user input into a local character buffer without checking its length, an attacker can input more bytes than the buffer can hold. The extra bytes overflow the buffer and overwrite the saved return address on the stack. When the function finishes and executes `RET`, the processor does not jump back to the caller; it jumps to whatever instruction address the attacker wrote into the return address slot. This vulnerability is a **buffer overflow**.
 
 ## Practice by hand
-
-Practice tracking stack pointer arithmetic and call frames with these step-by-step tracing exercises.
 
 ### Problem 1: Stack pointer tracking across nested calls
 

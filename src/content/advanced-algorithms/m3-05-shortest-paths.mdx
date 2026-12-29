@@ -4,7 +4,7 @@ import { DijkstraVisualizer } from "@/components/mdx/AdvancedVisualizers";
 
 # Shortest Paths: Dijkstra's Algorithm
 
-Every map app answers the same question millions of times a second: **what's the cheapest way from here to there?** This lesson defines shortest paths properly. Then it solves the problem with **Dijkstra's algorithm**, a [greedy algorithm](/courses/advanced-algorithms/greedy-algorithms#a-short-list-of-algorithm-types), and proves that it's correct.
+Every map app answers the same question millions of times a second: **what's the cheapest way from here to there?** When edge weights are non-negative, **Dijkstra's algorithm**, a [greedy algorithm](/courses/advanced-algorithms/greedy-algorithms#a-short-list-of-algorithm-types), computes the shortest path from one start vertex to every other vertex in one pass.
 
 ## Paths in graphs
 
@@ -28,7 +28,7 @@ $$
 
 ### Optimal substructure
 
-<Callout tone="violet" label="Theorem">
+<Callout tone="sky" label="Theorem">
 A subpath of a shortest path is a shortest path.
 </Callout>
 
@@ -40,7 +40,7 @@ This is what lets Dijkstra build distances out of other distances: if the best r
 
 ### Triangle inequality
 
-<Callout tone="violet" label="Theorem">
+<Callout tone="sky" label="Theorem">
 For all $u, v, x \in V$:
 
 $$
@@ -130,7 +130,7 @@ Here is the same run on paper. Each row is one extraction; the columns show $d$ 
 | 4 | B (7) | · | · | · | **9** | · |
 | 5 | D (9) | · | · | · | · | · |
 
-Worth noticing:
+Three details from the trace stand out:
 
 - **Round 2** lowers B from 10 to 7, the relaxation worked through above.
 - **Round 3** tries $E \to D$: $5 + 9 = 14$, which is not below 11, so nothing changes. A relaxation that fails is still a relaxation; it just finds no shortcut.
@@ -162,7 +162,11 @@ For D: $\pi[D] = B$, $\pi[B] = C$, $\pi[C] = A$. Reversed, that's A, C, B, D, wi
 | D | A → C → B → D | 9 |
 | E | A → C → E | 5 |
 
-The $\pi$ edges together form a tree rooted at $s$, the **shortest-path tree**. It has $|V| - 1$ edges, like a spanning tree, but it's a different thing from an MST: it minimises each path from $s$, not the total weight of the tree.
+The $\pi$ edges together form a tree rooted at $s$, the **shortest-path tree**. It has $|V| - 1$ edges, like a [spanning tree](/courses/discrete-mathematics/trees#spanning-trees), though it is not the same object as a [minimum spanning tree](/courses/advanced-algorithms/minimum-spanning-trees): it minimizes each path from $s$, not the total weight of the tree.
+
+<Callout tone="orange" label="Shortest-path tree vs. minimum spanning tree">
+In a triangle with edges $s\text{-}a = 3$, $s\text{-}b = 3$, and $a\text{-}b = 1$, the shortest-path tree from $s$ keeps $s\text{-}a$ and $s\text{-}b$ (total weight 6) because direct distances 3 and 3 are shortest. The MST keeps $s\text{-}a$ and $a\text{-}b$ (total weight 4) even though $s \to a \to b$ costs 4 instead of 3.
+</Callout>
 
 ### A worked table
 
@@ -221,7 +225,7 @@ and the algorithm sets $d[v] = d[u] + w(u, v) = \delta(s, v)$. ∎
 
 ### Part III
 
-<Callout tone="mint" label="Theorem">
+<Callout tone="sky" label="Theorem">
 Dijkstra's algorithm terminates with $d[v] = \delta(s, v)$ for all $v \in V$.
 </Callout>
 
@@ -246,7 +250,7 @@ The idea in one sentence: if $u$'s estimate were wrong, some vertex $y$ on the t
 This is exactly where **non-negative weights** are needed. With a negative edge further along the path, $\delta(s, y)$ could be *bigger* than $\delta(s, u)$, and the argument breaks.
 
 <Callout tone="orange" label="The usual slip: negative edges">
-Running Dijkstra on a graph with a negative edge. Take $A \xrightarrow{1} B$, $A \xrightarrow{3} C$, $C \xrightarrow{-3} B$, $B \xrightarrow{1} D$. Dijkstra finishes $B$ at 1, then $D$ at 2, and only then looks at $C$. The edge $C \to B$ lowers $d[B]$ to 0, but $D$ has already been finished and is never fixed. It reports $d[D] = 2$, while the real shortest path $A \to C \to B \to D$ costs $3 - 3 + 1 = 1$. With negative edges, use the Bellman–Ford algorithm instead.
+Running Dijkstra on a graph with a negative edge. Take $A \xrightarrow{1} B$, $A \xrightarrow{3} C$, $C \xrightarrow{-3} B$, $B \xrightarrow{1} D$. Dijkstra finishes $B$ at 1, then $D$ at 2, and only then looks at $C$. The edge $C \to B$ lowers $d[B]$ to 0, but $D$ has already been finished and is never fixed. It reports $d[D] = 2$, while the real shortest path $A \to C \to B \to D$ costs $3 - 3 + 1 = 1$. With negative edges, use the Bellman-Ford algorithm instead.
 </Callout>
 
 Step through that graph below and watch the moment the negative edge is found: B is already finished, so the cheaper route is ignored, and D keeps the wrong answer.
@@ -256,10 +260,10 @@ Step through that graph below and watch the moment the negative edge is found: B
 ## Analysis of Dijkstra
 
 - The `while` loop runs $|V|$ times, each with one EXTRACT-MIN.
-- The `for` loop runs $degree(u)$ times for each $u$. By the handshaking lemma that's $\Theta(E)$ implicit DECREASE-KEYs.
+- The `for` loop runs $degree(u)$ times for each $u$. By the [handshaking lemma](/courses/discrete-mathematics/graphs#the-handshake-lemma) that's $\Theta(E)$ relaxation checks and at most $O(E)$ implicit DECREASE-KEYs.
 
 $$
-\text{Time} = \Theta(V) \cdot T_{\text{EXTRACT-MIN}} + \Theta(E) \cdot T_{\text{DECREASE-KEY}}
+\text{Time} = \Theta(V) \cdot T_{\text{EXTRACT-MIN}} + O(E) \cdot T_{\text{DECREASE-KEY}}
 $$
 
 **Note:** it's the same formula as in the [analysis of Prim's MST algorithm](/courses/advanced-algorithms/minimum-spanning-trees#analysis-of-prim), because the two algorithms have the same shape. Only the key is different: the *edge weight* for Prim, and the *path length so far* for Dijkstra.
@@ -268,7 +272,7 @@ $$
 | --- | --- | --- | --- |
 | array | $O(V)$ | $O(1)$ | $O(V^2)$ |
 | binary heap | $O(\lg V)$ | $O(\lg V)$ | $O(E \lg V)$ |
-| Fibonacci heap | $O(\lg V)$ amortized | $O(1)$ amortized | $O(E + V \lg V)$ worst case |
+| Fibonacci heap | $O(\lg V)$ [amortized](/courses/advanced-algorithms/hashing#amortized-analysis) | $O(1)$ amortized | $O(E + V \lg V)$ worst case |
 
 ## Unweighted graphs
 
@@ -276,8 +280,8 @@ Suppose $w(u, v) = 1$ for all $(u, v) \in E$. **Can Dijkstra's algorithm be impr
 
 Yes:
 
-- Use a simple **FIFO queue** instead of a [priority queue](/courses/data-structures/heaps#the-interface). Vertices come out in order of distance automatically, because every edge adds exactly 1.
-- That's **breadth-first search**:
+- Use a simple **[FIFO queue](/courses/data-structures/queues-and-deques#the-interface)** instead of a [priority queue](/courses/data-structures/heaps#the-interface). Vertices come out in order of distance automatically, because every edge adds exactly 1.
+- That's **[breadth-first search](/courses/algorithm-design-and-analysis/bfs-and-dfs#breadth-first-search-ripples-in-a-pond)** (BFS):
 
 ```text
 while Q ≠ ∅
@@ -294,7 +298,7 @@ Now trace a *directed* graph on $a$ to $i$, with these edges:
 
 $a \to b,\ a \to d,\ b \to c,\ b \to e,\ d \to b,\ d \to e,\ e \to c,\ e \to g,\ e \to i,\ f \to d,\ f \to h,\ g \to f,\ g \to i,\ h \to g,\ i \to h$
 
-Start at $a$ with $d[a] = 0$. Each vertex that comes off the queue gives distance $d[u] + 1$ to every neighbour still at $\infty$:
+Start at $a$ with $d[a] = 0$. Each vertex that comes off the queue gives distance $d[u] + 1$ to every neighbor still at $\infty$:
 
 | dequeue $u$ | new vertices, with $d$ | queue afterwards |
 | --- | --- | --- |
@@ -310,7 +314,7 @@ Start at $a$ with $d[a] = 0$. Each vertex that comes off the queue gives distanc
 
 The vertices come out in the order `a b d c e g i f h`, with distances 0, 1, 1, 2, 2, 3, 3, 4, 4. The distances never go down, exactly as Dijkstra would take them. Note that $f$ is at distance 4 even though the edge $f \to d$ touches $d$: edges only count in their own direction.
 
-You met [BFS](/courses/algorithm-design-and-analysis/bfs-and-dfs#breadth-first-search-ripples-in-a-pond) in Algorithm Design and Analysis on undirected graphs. Here it runs on the directed graph above. The arrows show each edge's direction, and the queue fills in exactly the order of the table:
+Here BFS runs on the directed graph above (compare [BFS](/courses/algorithm-design-and-analysis/bfs-and-dfs#breadth-first-search-ripples-in-a-pond) on undirected graphs in Algorithm Design and Analysis). The arrows show each edge's direction, and the queue fills in the order of the table:
 
 <GraphTraversal algorithm="bfs" directed nodes={[{ id: 0, x: 40, y: 30, label: "a" }, { id: 1, x: 40, y: 135, label: "b" }, { id: 2, x: 40, y: 240, label: "c" }, { id: 3, x: 188, y: 80, label: "d" }, { id: 4, x: 188, y: 185, label: "e" }, { id: 5, x: 325, y: 30, label: "f" }, { id: 6, x: 325, y: 135, label: "g" }, { id: 7, x: 474, y: 30, label: "h" }, { id: 8, x: 474, y: 185, label: "i" }]} edges={[{ from: 0, to: 3 }, { from: 0, to: 1 }, { from: 3, to: 1 }, { from: 3, to: 4 }, { from: 1, to: 4 }, { from: 1, to: 2 }, { from: 4, to: 2 }, { from: 4, to: 6 }, { from: 4, to: 8 }, { from: 5, to: 3 }, { from: 5, to: 7 }, { from: 6, to: 5 }, { from: 6, to: 8 }, { from: 7, to: 6 }, { from: 8, to: 7 }]} />
 
@@ -445,7 +449,7 @@ Shortest distances: **2 = 9, 6 = 14, 7 = 15, 3 = 32, 5 = 34, 4 = 45, t = 50**. T
         { id: "d", text: "Sorting" },
       ],
       correctOptionId: "b",
-      explanation: "From one source s, it finds the shortest distance to every other vertex.",
+      explanation: "From one source s, it finds the shortest distance to every other vertex. All-pairs is Floyd-Warshall, network flow maximizes capacity, and sorting orders keys.",
     },
     {
       id: "f2",
@@ -457,7 +461,7 @@ Shortest distances: **2 = 9, 6 = 14, 7 = 15, 3 = 32, 5 = 34, 4 = 45, t = 50**. T
         { id: "d", text: "O(log N)" },
       ],
       correctOptionId: "c",
-      explanation: "V extractions at O(V) each, plus E O(1) decrease-keys: O(V²). With a binary heap it's O(E lg V).",
+      explanation: "N extractions at O(N) each plus up to E O(1) decrease-keys give O(N²). O(N) and O(log N) cannot scan all edges, and O(N³) is Floyd-Warshall.",
     },
     {
       id: "f3",
@@ -469,7 +473,7 @@ Shortest distances: **2 = 9, 6 = 14, 7 = 15, 3 = 32, 5 = 34, 4 = 45, t = 50**. T
         { id: "d", text: "Undirected, unweighted graphs" },
       ],
       correctOptionId: "b",
-      explanation: "Once a vertex is finished, Dijkstra never revisits it. A negative edge found later could have made it shorter (see the negative-edge example above).",
+      explanation: "Once a vertex is finished, Dijkstra never revisits it, so a negative edge found later can leave a wrong distance. Directed weighted graphs (with non-negative weights) and unweighted graphs (all weights 1) both work.",
     },
     {
       id: "f4",
@@ -481,19 +485,19 @@ Shortest distances: **2 = 9, 6 = 14, 7 = 15, 3 = 32, 5 = 34, 4 = 45, t = 50**. T
         { id: "d", text: "4" },
       ],
       correctOptionId: "b",
-      explanation: "Insert (to build Q), EXTRACT-MIN (to pick the next vertex) and DECREASE-KEY (when a relaxation succeeds).",
+      explanation: "It uses three priority-queue operations: Insert (to build Q), EXTRACT-MIN (to pick the next vertex), and DECREASE-KEY (when a relaxation succeeds). Fewer than three omits one of those steps, and Dijkstra needs no fourth operation.",
     },
     {
       id: "f5",
       prompt: "(Finals 2022 and undated) Which shortest-path algorithm cannot detect a negative-weight cycle?",
       options: [
-        { id: "a", text: "Bellman–Ford" },
-        { id: "b", text: "Floyd–Warshall" },
+        { id: "a", text: "Bellman-Ford" },
+        { id: "b", text: "Floyd-Warshall" },
         { id: "c", text: "Dijkstra" },
         { id: "d", text: "None of them" },
       ],
       correctOptionId: "c",
-      explanation: "Dijkstra assumes there are no negative edges at all. Bellman–Ford and Floyd–Warshall can report a negative cycle.",
+      explanation: "Dijkstra assumes there are no negative edges at all. Bellman-Ford and Floyd-Warshall can report a negative cycle.",
     },
     {
       id: "f6",
@@ -517,7 +521,7 @@ Shortest distances: **2 = 9, 6 = 14, 7 = 15, 3 = 32, 5 = 34, 4 = 45, t = 50**. T
         { id: "d", text: "0" },
       ],
       correctOptionId: "a",
-      explanation: "Every vertex enters the queue once and leaves it once. Later improvements use DECREASE-KEY instead.",
+      explanation: "Every vertex enters the queue once and leaves it once; updates to d[v] call DECREASE-KEY in place instead of inserting the vertex again. Performing 0 omits the vertex altogether, while 2 or 3 would re-insert already queued vertices.",
     },
     {
       id: "f8",
@@ -529,7 +533,7 @@ Shortest distances: **2 = 9, 6 = 14, 7 = 15, 3 = 32, 5 = 34, 4 = 45, t = 50**. T
         { id: "d", text: "The number of edges − 1" },
       ],
       correctOptionId: "b",
-      explanation: "Each edge is relaxed once, when its tail is extracted, and each relaxation can trigger at most one DECREASE-KEY.",
+      explanation: "Each edge is relaxed once, when its tail is extracted, and each relaxation can trigger at most one DECREASE-KEY. Counting vertices (V or V − 1) misses graphs with many edges per vertex, and E − 1 undercounts by one edge.",
     },
     {
       id: "f9",
@@ -553,7 +557,7 @@ Shortest distances: **2 = 9, 6 = 14, 7 = 15, 3 = 32, 5 = 34, 4 = 45, t = 50**. T
         { id: "d", text: "Dynamic programming" },
       ],
       correctOptionId: "a",
-      explanation: "At each step it takes the unfinished vertex with the smallest estimate and never reconsiders it.",
+      explanation: "At each step it takes the unfinished vertex with the smallest estimate and never reconsiders it. It does not explore and backtrack over partial paths, prune an exponential search tree with bounds, or tabulate overlapping subproblems bottom-up.",
     },
   ]}
 />
