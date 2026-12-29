@@ -364,3 +364,30 @@ describe("classical ciphers (lecture 21)", () => {
     expect(r.decrypted.replace(/ /g, "")).toBe("GRADUATIONPROJECTSHOULDREFLECTTHEPRACTICALSKILLSOFENGINEERSX");
   });
 });
+
+describe("RSA (public-key lecture)", () => {
+  it("builds the lecture's key pair and round-trips M = 88", async () => {
+    const { rsaSetup, rsaRoundTrip } = await import("@/lib/ciphers");
+    const s = rsaSetup(17, 11, 7);
+    expect([s.n, s.phi, s.d, s.problem]).toEqual([187, 160, 23, null]);
+    expect(rsaRoundTrip(s, 88)).toEqual({ c: 11, back: 88 });
+  });
+
+  it("works the lecture's exercises", async () => {
+    const { rsaSetup, rsaRoundTrip } = await import("@/lib/ciphers");
+    expect(rsaRoundTrip(rsaSetup(3, 11, 7), 5)).toEqual({ c: 14, back: 5 });
+    expect(rsaSetup(3, 11, 7).d).toBe(3);
+    expect(rsaRoundTrip(rsaSetup(5, 11, 3), 9)).toEqual({ c: 14, back: 9 });
+    expect(rsaSetup(5, 11, 3).d).toBe(27);
+    const s35 = rsaSetup(5, 7, 5);
+    expect(s35.d).toBe(5);
+    expect(rsaRoundTrip(s35, 5)?.c).toBe(10);
+  });
+
+  it("rejects numbers that don't make a key", async () => {
+    const { rsaSetup, rsaRoundTrip } = await import("@/lib/ciphers");
+    expect(rsaSetup(15, 11, 7).problem).toMatch(/15 isn't prime/);
+    expect(rsaSetup(17, 11, 4).problem).toMatch(/gcd/);
+    expect(rsaRoundTrip(rsaSetup(17, 11, 7), 187)).toBeNull();
+  });
+});

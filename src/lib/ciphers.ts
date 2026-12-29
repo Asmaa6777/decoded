@@ -1,5 +1,5 @@
 import type { Frame } from "@/lib/algorithms";
-import { gcd, inverseMod, mod } from "@/lib/numberTheory";
+import { gcd, inverseMod, isPrime, mod, modPow } from "@/lib/numberTheory";
 
 /* ============================================================
    Classical ciphers and a toy stream cipher. Letters map to
@@ -183,3 +183,36 @@ export function transposeBlocks(text: string, perm: number[], pad = "X"): { bloc
 
 /** Groups letters in fives, the usual way ciphertext is written down. */
 export const groupsOfFive = (text: string) => lettersOnly(text).replace(/(.{5})/g, "$1 ").trim();
+
+/* ------------------------------------ RSA ----------------------------------- */
+
+export type RsaSetup = {
+  p: number;
+  q: number;
+  e: number;
+  n: number;
+  phi: number;
+  d: number | null;
+  /** The first rule the numbers break, or null when they make a working key pair. */
+  problem: string | null;
+};
+
+/** Textbook RSA key setup on small numbers: n = pq, φ(n) = (p − 1)(q − 1), d = e⁻¹ mod φ(n). */
+export function rsaSetup(p: number, q: number, e: number): RsaSetup {
+  const n = p * q;
+  const phi = (p - 1) * (q - 1);
+  let problem: string | null = null;
+  if (!isPrime(p) || !isPrime(q)) problem = `${isPrime(p) ? q : p} isn't prime`;
+  else if (p === q) problem = "p and q must be different primes";
+  else if (e <= 1 || e >= phi) problem = `e must be between 1 and φ(n) = ${phi}`;
+  else if (gcd(e, phi) !== 1) problem = `gcd(${e}, ${phi}) = ${gcd(e, phi)}, not 1, so e has no inverse`;
+  const d = problem ? null : inverseMod(e, phi);
+  return { p, q, e, n, phi, d, problem };
+}
+
+/** C = M^e mod n and back again with M = C^d mod n. */
+export function rsaRoundTrip(setup: RsaSetup, m: number): { c: number; back: number } | null {
+  if (setup.problem || setup.d === null || m < 0 || m >= setup.n) return null;
+  const c = modPow(m, setup.e, setup.n);
+  return { c, back: modPow(c, setup.d, setup.n) };
+}

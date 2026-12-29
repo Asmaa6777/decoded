@@ -1,0 +1,53 @@
+import { Callout } from "@/components/mdx/MdxComponents";
+import { RsaVisualizer } from "@/components/mdx/CipherVisualizers";
+
+# Public-Key Cryptography and RSA
+
+Every cipher in the earlier lessons needs the sender and receiver to share a secret key first. Over the internet you talk to shops and banks you have never met. How do you agree on a key with a stranger, when anyone can read the conversation?
+
+## Private-key and public-key cryptography
+
+A **private-key** system uses one key, shared by sender and receiver. If that key leaks, every message is exposed. Both sides are equal, so it can't stop the receiver from forging a message and claiming the sender wrote it.
+
+A **public-key** system uses two keys:
+
+- a **public key**, which anyone may know, used to encrypt messages and to check signatures;
+- a **private key**, known only to its owner, used to decrypt messages and to create signatures.
+
+It is **asymmetric**: someone who can encrypt or check a signature can't decrypt or sign. Public-key cryptography adds to private-key cryptography; it doesn't replace it.
+
+## Why public-key cryptography?
+
+It solves two problems: **key distribution** (talking securely without first trusting someone with your key) and **digital signatures** (checking that a message comes, unchanged, from who it claims).
+
+## RSA key setup
+
+RSA (1977) is the best-known public-key scheme. Each user makes a key pair:
+
+1. Choose two large primes at random, $p$ and $q$.
+2. Compute $N = pq$ and $\varphi(N) = (p - 1)(q - 1)$.
+3. Choose $e$ with $1 < e < \varphi(N)$ and $\gcd(e, \varphi(N)) = 1$.
+4. Find $d$ with $e \cdot d \equiv 1 \pmod{\varphi(N)}$.
+5. Publish the public key $\{e, N\}$. Keep the private key $\{d, p, q\}$ secret.
+
+## Encrypting and decrypting
+
+To encrypt a message $M$ (a number with $0 \le M < N$): $C = M^e \bmod N$. To decrypt: $M = C^d \bmod N$.
+
+## A worked example
+
+$p = 17$, $q = 11$, so $N = 187$ and $\varphi(N) = 160$. Choose $e = 7$. Then $d = 23$, since $7 \times 23 = 161 = 160 + 1$. For $M = 88$: $C = 88^7 \bmod 187 = 11$, and $11^{23} \bmod 187 = 88$.
+
+<RsaVisualizer />
+
+## Why RSA works
+
+Euler's theorem gives $M^{\varphi(N)} \equiv 1 \pmod N$, and $ed = 1 + k\varphi(N)$, so $C^d = M^{ed} = M \cdot (M^{\varphi(N)})^k \equiv M \pmod N$.
+
+## How secure is RSA?
+
+Brute-force search for $d$ is hopeless at real key sizes. The real attack is factoring $N$: anyone who finds $p$ and $q$ can compute $\varphi(N)$ and then $d$.
+
+<Callout tone="orange" label="Common mistake">
+Computing $d$ as the inverse of $e$ modulo $N$. It is the inverse modulo $\varphi(N)$.
+</Callout>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Panel, Stepper, Toggle, btn, inputCls, useTween } from "@/components/mdx/vizKit";
-import { affineDecrypt, affineEncrypt, affineTable, ALPHABET, groupsOfFive, inversePermutation, isPermutation, lettersOnly, polyShift, transposeBlocks, bitsToText, findPeakLetter, FLOW_CODE, flowFrames, keystream, letterCounts, letterFrequencies, MATLAB_XOR, shiftDecrypt, shiftEncrypt, textToBits, validAffineKey, xorBits, xorFrames } from "@/lib/ciphers";
+import { rsaRoundTrip, rsaSetup, affineDecrypt, affineEncrypt, affineTable, ALPHABET, groupsOfFive, inversePermutation, isPermutation, lettersOnly, polyShift, transposeBlocks, bitsToText, findPeakLetter, FLOW_CODE, flowFrames, keystream, letterCounts, letterFrequencies, MATLAB_XOR, shiftDecrypt, shiftEncrypt, textToBits, validAffineKey, xorBits, xorFrames } from "@/lib/ciphers";
 import { gcd, inverseMod } from "@/lib/numberTheory";
 
 /* ------------------------------ secret-key flow ----------------------------- */
@@ -683,6 +683,85 @@ export function OneTimeKeyVisualizer({ cipher = "XMCKL", guess = "HELLO" }: { ci
       <div className="font-mono text-[12px] text-muted-foreground">
         {p.length === c.length ? <>Key {key} turns {p} into {c}: K<sub>i</sub> = (C<sub>i</sub> − P<sub>i</sub>) mod 26. Every guess has its own key, so the ciphertext can't tell an attacker which message was sent.</> : <>Type {c.length} letters.</>}
       </div>
+    </Panel>
+  );
+}
+
+/* ------------------------------------ RSA ----------------------------------- */
+
+const RSA_PRESETS: [string, [number, number, number, number]][] = [
+  ["p=17, q=11, e=7, M=88", [17, 11, 7, 88]],
+  ["p=3, q=11, e=7, M=5", [3, 11, 7, 5]],
+  ["p=5, q=11, e=3, M=9", [5, 11, 3, 9]],
+];
+
+function NumberField({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  return (
+    <label className="flex items-center gap-1.5 font-mono text-sm">
+      <span className="text-muted-foreground">{label} =</span>
+      <input
+        aria-label={label}
+        inputMode="numeric"
+        className={`${inputCls} w-20`}
+        value={Number.isFinite(value) ? String(value) : ""}
+        onChange={(ev) => onChange(Math.min(999, Math.max(0, parseInt(ev.target.value.replace(/\D/g, "") || "0", 10))))}
+      />
+    </label>
+  );
+}
+
+export function RsaVisualizer({ p: p0 = 17, q: q0 = 11, e: e0 = 7, m: m0 = 88 }: { p?: number; q?: number; e?: number; m?: number }) {
+  const [[p, q, e, m], setVals] = useState<[number, number, number, number]>([p0, q0, e0, m0]);
+  const set = (i: number) => (v: number) => setVals((old) => old.map((x, j) => (j === i ? v : x)) as [number, number, number, number]);
+  const s = rsaSetup(p, q, e);
+  const trip = rsaRoundTrip(s, m);
+  const k = s.d !== null ? (e * s.d - 1) / s.phi : null;
+  const rows: [string, React.ReactNode, string][] = [
+    ["1", <>n = p × q = {p} × {q} = {s.n}</>, "text-foreground"],
+    ["2", <>φ(n) = (p − 1)(q − 1) = {p - 1} × {q - 1} = {s.phi}</>, "text-foreground"],
+    ["3", <>gcd(e, φ(n)) = gcd({e}, {s.phi}) = {gcd(e, s.phi)}</>, gcd(e, s.phi) === 1 ? "text-foreground" : "text-orange"],
+    ["4", s.d !== null ? <>d = {s.d}, because {e} × {s.d} = {e * s.d} = {k} × {s.phi} + 1</> : <>no d: e needs an inverse mod φ(n)</>, s.d !== null ? "text-foreground" : "text-orange"],
+  ];
+  return (
+    <Panel title="RSA from two primes" legend={[["bg-mint", "public key"], ["bg-violet", "private key"], ["bg-orange", "ciphertext"]]}>
+      <div className="flex flex-wrap gap-2">
+        {RSA_PRESETS.map(([label, v]) => (
+          <button type="button" key={label} className={btn} onClick={() => setVals(v)}>{label}</button>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <NumberField label="p" value={p} onChange={set(0)} />
+        <NumberField label="q" value={q} onChange={set(1)} />
+        <NumberField label="e" value={e} onChange={set(2)} />
+        <NumberField label="M" value={m} onChange={set(3)} />
+      </div>
+      <ol className="flex flex-col gap-1 font-mono text-[13px]">
+        {rows.map(([n, body, tone]) => (
+          <li key={n} className={tone}><span className="text-muted-foreground mr-2">{n}.</span>{body}</li>
+        ))}
+      </ol>
+      {s.problem ? (
+        <div className="font-mono text-[13px] text-orange">Not a valid key: {s.problem}.</div>
+      ) : (
+        <div className="grid gap-2 sm:grid-cols-2 font-mono text-[13px]">
+          <div className="rounded-md border border-mint/40 bg-mint/5 p-2">
+            <div className="text-[11px] uppercase tracking-wider text-mint">public key, for anyone</div>
+            KU = {"{"}e, n{"}"} = {"{"}{e}, {s.n}{"}"}
+          </div>
+          <div className="rounded-md border border-violet/40 bg-violet/5 p-2">
+            <div className="text-[11px] uppercase tracking-wider text-violet">private key, kept secret</div>
+            KR = {"{"}d, p, q{"}"} = {"{"}{s.d}, {p}, {q}{"}"}
+          </div>
+        </div>
+      )}
+      {!s.problem && (trip ? (
+        <div className="flex flex-col gap-1 font-mono text-[13px]">
+          <div>encrypt: C = M<sup>e</sup> mod n = {m}<sup>{e}</sup> mod {s.n} = <span className="text-orange font-semibold">{trip.c}</span></div>
+          <div>decrypt: M = C<sup>d</sup> mod n = {trip.c}<sup>{s.d}</sup> mod {s.n} = <span className="text-mint font-semibold">{trip.back}</span></div>
+        </div>
+      ) : (
+        <div className="font-mono text-[13px] text-orange">The message must be a number from 0 to n − 1 = {s.n - 1}.</div>
+      ))}
     </Panel>
   );
 }

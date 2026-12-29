@@ -2,52 +2,58 @@
 
 Tracked on GitHub as [STACK-42/decoded#65](https://github.com/STACK-42/decoded/issues/65). Tracks the Advanced Algorithms & Analysis course through the rounds in [Build in iterations](../building-a-course.md#build-in-iterations). Each round is committed on its own, ticks its box here, and adds its report below.
 
-Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** Hashing and Search Trees · **M3** Design Strategies · **M4** P and NP · **M5** Cryptography (added 2026-12-28, from lecture 21)
+Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** Hashing and Search Trees · **M3** Design Strategies · **M4** P and NP · **M5** Security and Cryptography (added 2026-12-28 from lecture 21; the software security and RSA lectures added 2026-12-29 as "M5 additions": m5-00 and m5-04)
 
-- [x] 1. Skeleton (whole course; M5 added later, see its report)
-- [x] 2. Source fidelity
+- [x] 1. Skeleton (whole course; M5 and the M5 additions added later, see their reports)
+- [ ] 2. Source fidelity
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
   - [x] M5
-- [x] 3. Depth
+  - [ ] M5 additions
+- [ ] 3. Depth
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
   - [x] M5
-- [x] 4. Plain language
+  - [ ] M5 additions
+- [ ] 4. Plain language
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
   - [x] M5
-- [x] 5. Visualizations
+  - [ ] M5 additions
+- [ ] 5. Visualizations
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
   - [x] M5
-- [x] 6. Practice
+  - [ ] M5 additions
+- [ ] 6. Practice
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
   - [x] M5
-- [x] 7. Connections (whole course)
-- [x] 8. Student read-through
+  - [ ] M5 additions
+- [ ] 7. Connections (whole course; the M5 additions are pending)
+- [ ] 8. Student read-through
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
   - [x] M5
+  - [ ] M5 additions
 - [ ] 9. Real readers (whole course)
 
 **Done before this checklist, informally (not to the round's full bar):** the course was linked to Algorithm Design and Analysis, Discrete Mathematics and Logic Design (round 7, partly).
@@ -722,4 +728,44 @@ I read all three lessons top to bottom as someone meeting the topic for the firs
 **Tests:**
 - The course test passes, including its banned-word check. lesson-links passes, and so does every link-preview check. Lint is clean.
 - The 10 known baseline failures remain: 8 lesson-preview fixture tests and 2 question-bank Windows path tests.
+
+### Round 1, skeleton: M5 additions (software security, RSA)
+
+Two more lectures arrived: a software security introduction (an older `.ppt`) and public-key cryptography with RSA (`.pptx`). Neither file converts with the tools on this machine, so the text was read straight out of the files. About half of the software security lecture repeats lecture 21 (the attacks, services and cipher model, and the classical ciphers), which m5-01 to m5-03 already teach. The rest is new.
+
+**Added:**
+- **m5-00 Software Security: Assets, Threats and Goals,** first in the module: assets and risk, stakeholders, threats and attackers, countermeasures, the CIA goals, the four A's, each threat and the goal it breaks, and common software weaknesses. A `BoxDiagram` shows how owners, countermeasures, attackers and vulnerabilities relate to risk.
+- **m5-04 Public-Key Cryptography and RSA,** last in the module: private-key against public-key systems, why public-key cryptography exists, RSA key setup, encryption and decryption, the lecture's worked example, why RSA works, and its security.
+- **`RsaVisualizer` in `CipherVisualizers.tsx`:**
+  - you enter p, q, e and M, and it shows n, φ(n), the gcd check, d with its proof $ed = k\varphi(n) + 1$, both keys, and the encryption and decryption;
+  - it explains any rule the numbers break;
+  - it has presets for the lecture's example and two of its exercises.
+- **Its helpers:** `rsaSetup` and `rsaRoundTrip` in `src/lib/ciphers.ts`, built on `modPow`, `inverseMod` and `isPrime` from `numberTheory.ts`.
+- **Tests:** three new ones covering the lecture's key pair, all three exercises, and the rejected inputs.
+- **The module:** it is now "Security and Cryptography". Its blurb and the course description mention software security and RSA.
+
+**Checked in Python:**
+- the RSA example: n = 187, φ = 160, d = 23, $88^7 \bmod 187 = 11$ and back;
+- the three exercises: d = 3 and C = 14; d = 27 and C = 14; and from C = 10 with n = 35, d = 5 gives M = 5;
+- Euler's examples: $3^4 \bmod 10 = 1$ and $2^{10} \bmod 11 = 1$;
+- gcd(18, 300) = 6, and 3600 = 2⁴·3²·5²;
+- every cell of the brute-force table: 2³¹ µs = 35.8 minutes, 2⁵⁵ µs = 1142 years, and so on.
+
+**Source errors found (fixed in round 2):**
+- "1 is prime";
+- "0 ≤ d ≤ N" (d lies between 1 and φ(N));
+- RSA described as working "modulo a prime" (it works modulo the composite N);
+- keys "over 512 bits" called large (2048 bits is today's minimum);
+- the definitions slide repeats lecture 21's reversed decryption definition.
+
+**Left for round 2:**
+- **m5-00:** the trade-offs, security policy and mechanisms, the extra goals (non-repudiation, privacy, traceability), prevention, detection and reaction, and the ten weaknesses one by one.
+- **m5-01:** what an attacker is assumed to know.
+- **m5-02:** the brute-force time table.
+- **m5-04:** primes, factorization, gcd, Fermat's and Euler's theorems, the totient, and key generation.
+
+**Checks:**
+- **Passing:** the course test, lesson-links and the build.
+- **Still failing:** the 10 known baseline failures (8 lesson-preview fixtures and 2 Windows question-bank tests).
+- **Not checked:** no browser check.
 
