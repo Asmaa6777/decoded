@@ -37,14 +37,14 @@ Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** H
   - [x] M4
   - [x] M5
   - [x] M5 additions
-- [ ] 6. Practice
+- [x] 6. Practice
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
   - [x] M5
-  - [ ] M5 additions
+  - [x] M5 additions
 - [ ] 7. Connections (whole course; the M5 additions are pending)
 - [ ] 8. Student read-through
   - [x] M0
@@ -888,3 +888,29 @@ Reread m5-00 and m5-04 in full, and ran a scan for em-dashes, the guide's banned
 - **Lessons render:** the course test renders every lesson, so the new components render without throwing.
 
 **Not checked:** no browser check.
+
+### Round 6, practice: M5 additions (software security, RSA)
+
+No past midterm or final asks about these topics, so each lesson's Practice section says so and gives exam-style questions, as the other M5 lessons do.
+
+**m5-00, software security:**
+- **4 practice MCQs:** the broken goal in a flooding attack, a mechanism against a policy, the right fix for SQL injection, and detection against prevention.
+- **2 written questions:** four threats to a banking app, each with its goal and a mechanism; and the query that `' OR 1=1 --` produces, why it returns every row, and the fix.
+
+**m5-04, RSA:**
+- **4 practice MCQs:** which key encrypts a secret for Bob, φ(N) for p = 5 and q = 7, d for e = 5 (d = e = 5), and why security depends on factoring.
+- **3 written questions,** which are the lecture's three exercises worked in full:
+  - p = 3, q = 11, e = 7, M = 5: d = 3, C = 14, back to 5;
+  - p = 5, q = 11, e = 3, M = 9: d = 27, C = 14, with 14²⁷ mod 55 computed by repeated squaring;
+  - the interception (C = 10, e = 5, N = 35): factor, d = 5, M = 5, checked back.
+
+**The scored bank (`questions.ts`):** 8 new questions under a "Software security and RSA" heading, 4 per lesson.
+- **Fresh numbers and cases:**
+  - m5-00: a tampered invoice, a denied order, restoring from a backup, a password in the source code;
+  - m5-04: p = 7 and q = 13, d = 29 for e = 5 mod 72, which key signs, and an attack on N = 143.
+- **Option lengths:** kept close within each question.
+- **Sections:** a script checked every `section` against the lessons' real headings. The bank's own heading test fails on Windows for every lesson.
+
+**Checked in Python:** every hand calculation and every computed MCQ answer, including the wrong options' remainders.
+
+**Tests:** the course test, lesson-links, generated-questions and lint pass. question-bank shows only its 2 known Windows failures, and neither message names the new lessons.

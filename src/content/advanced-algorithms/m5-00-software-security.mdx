@@ -1,4 +1,4 @@
-import { Callout } from "@/components/mdx/MdxComponents";
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
 import { BoxDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
 import { SqlInjectionDemo, IntegerOverflowCalculator } from "@/components/mdx/SecurityVisualizers";
 
@@ -164,3 +164,93 @@ Judging security by "nothing bad has happened". A system with no visible attacks
 <Callout tone="orange" label="Common mistake">
 Fixing SQL injection by removing quote marks from the input. Attackers find other characters and encodings that slip past a hand-made filter, and the filter also breaks real names such as O'Brien. Use parameterized queries, so input is never treated as code.
 </Callout>
+
+## Practice
+
+No past midterm or final asked about this topic, so these questions are written in the style the course's exams use for other topics: multiple choice, then hand calculations or short answers to check against a model answer.
+
+<Quiz
+  courseSlug="advanced-algorithms"
+  lessonSlug="software-security"
+  practice
+  questions={[
+    {
+      id: "p1",
+      prompt: "On results day, a flood of fake requests stops students from loading the results page. Which security goal is broken?",
+      options: [
+        { id: "a", text: "Confidentiality" },
+        { id: "b", text: "Integrity" },
+        { id: "c", text: "Availability" },
+        { id: "d", text: "Non-repudiation" },
+      ],
+      correctOptionId: "c",
+      explanation: "Availability means people with permission can always reach the information. Nothing was read or changed, so confidentiality and integrity hold, and nobody is denying an action.",
+    },
+    {
+      id: "p2",
+      prompt: "Which of these is a security mechanism, not a security policy?",
+      options: [
+        { id: "a", text: "Only staff may change grades" },
+        { id: "b", text: "A role check before the edit page" },
+        { id: "c", text: "Students see only their own grades" },
+        { id: "d", text: "Results stay secret until results day" },
+      ],
+      correctOptionId: "b",
+      explanation: "A policy says what must be achieved; a mechanism enforces it. The role check is code that enforces the first policy. The other three are rules, which still need mechanisms behind them.",
+    },
+    {
+      id: "p3",
+      prompt: "Typing ' OR '1'='1 into a login box shows every user's data. What is the right fix?",
+      options: [
+        { id: "a", text: "Delete quote marks from the input" },
+        { id: "b", text: "Use a parameterized query" },
+        { id: "c", text: "Hide the database's error messages" },
+        { id: "d", text: "Make the user IDs longer" },
+      ],
+      correctOptionId: "b",
+      explanation: "This is SQL injection: the input runs as part of the query. A parameterized query sends the input only as a value. Removing quotes breaks real names and misses other tricks, and hiding errors or lengthening IDs doesn't stop the input from running.",
+    },
+    {
+      id: "p4",
+      prompt: "A log alert fires after 50 failed logins on one account in a minute. Which kind of measure is the alert?",
+      options: [
+        { id: "a", text: "Prevention" },
+        { id: "b", text: "Detection" },
+        { id: "c", text: "Reaction" },
+        { id: "d", text: "Authentication" },
+      ],
+      correctOptionId: "b",
+      explanation: "The alert notices a likely attack in progress, which is detection. Locking the account would be prevention, and resetting the password afterwards would be reaction.",
+    },
+  ]}
+/>
+
+**Written question 1.** An online banking app lets customers view balances and send money. List four threats to it. For each, name the security goal it breaks and one mechanism that defends against it.
+
+<ModelAnswer>
+| Threat | Goal | A mechanism |
+| --- | --- | --- |
+| someone reads another customer's balance | confidentiality | an ownership check on every account page, and HTTPS |
+| someone changes a transfer's amount on the way | integrity | HTTPS, or a digital signature on each transfer |
+| a stolen password is used to log in | authentication | a second factor, such as a code sent to the customer's phone |
+| attackers flood the servers so nobody can pay | availability | rate limits, firewalls and spare capacity |
+
+Other good answers: a customer denies sending a transfer (non-repudiation, defended by signed and logged transfers), or a teller's account opens the admin pages (access control, defended by role checks).
+</ModelAnswer>
+
+**Written question 2.** A page builds its query as `SELECT * FROM results WHERE student_id = '` + input + `';`. An attacker types `' OR 1=1 --`. Write the query the database runs, explain why it returns every row, and give the fix.
+
+<ModelAnswer>
+The database runs:
+
+```sql
+SELECT * FROM results WHERE student_id = '' OR 1=1 --';
+```
+
+1. The attacker's first quote mark closes the string, so `student_id = ''` is a complete condition (and matches nobody).
+2. `OR 1=1` adds a condition that is true for every row, so the whole WHERE clause is true for every row.
+3. `--` starts a comment, so the page's own closing `';` is ignored and the query has no syntax error.
+
+The fix is a parameterized query, `SELECT * FROM results WHERE student_id = ?;`, with the input sent separately as a value. The database then looks for a student whose ID is literally `' OR 1=1 --`, and finds none.
+</ModelAnswer>
+

@@ -1,4 +1,4 @@
-import { Callout } from "@/components/mdx/MdxComponents";
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
 import { RsaVisualizer, RsaFactorAttack } from "@/components/mdx/CipherVisualizers";
 import { DiagramTabs } from "@/components/mdx/SoftwareEngineeringVisualizers";
 
@@ -191,3 +191,94 @@ Computing $d$ as the inverse of $e$ modulo $N$. It is the inverse modulo $\varph
 <Callout tone="orange" label="Common mistake">
 Encrypting a message larger than $N$. RSA works modulo $N$, so $M = 200$ with $N = 187$ comes back as $200 \bmod 187 = 13$, not 200. Split the message into blocks smaller than $N$ first.
 </Callout>
+
+## Practice
+
+No past midterm or final asked about this topic, so these questions are written in the style the course's exams use for other topics: multiple choice, then hand calculations or short answers to check against a model answer.
+
+<Quiz
+  courseSlug="advanced-algorithms"
+  lessonSlug="public-key-and-rsa"
+  practice
+  questions={[
+    {
+      id: "p1",
+      prompt: "Alice wants to send Bob a message only Bob can read. Which key does she encrypt with?",
+      options: [
+        { id: "a", text: "Alice's private key" },
+        { id: "b", text: "Alice's public key" },
+        { id: "c", text: "Bob's public key" },
+        { id: "d", text: "Bob's private key" },
+      ],
+      correctOptionId: "c",
+      explanation: "Anyone can encrypt with Bob's public key, and only Bob's private key decrypts. Alice's private key is for signing, which proves who sent a message but doesn't hide it. Alice never has Bob's private key.",
+    },
+    {
+      id: "p2",
+      prompt: "RSA with p = 5 and q = 7. What is φ(N)?",
+      options: [
+        { id: "a", text: "35" },
+        { id: "b", text: "24" },
+        { id: "c", text: "12" },
+        { id: "d", text: "30" },
+      ],
+      correctOptionId: "b",
+      explanation: "φ(N) = (p − 1)(q − 1) = 4 × 6 = 24. 35 is N itself, and 30 or 12 come from subtracting in the wrong place.",
+    },
+    {
+      id: "p3",
+      prompt: "Continuing with φ(N) = 24 and e = 5, what is the decryption key d?",
+      options: [
+        { id: "a", text: "5" },
+        { id: "b", text: "19" },
+        { id: "c", text: "7" },
+        { id: "d", text: "29" },
+      ],
+      correctOptionId: "a",
+      explanation: "5 × 5 = 25 = 1 × 24 + 1, so d = 5: here d happens to equal e. 29 is too large (d must be less than φ(N)), and 19 × 5 = 95 leaves remainder 23, not 1.",
+    },
+    {
+      id: "p4",
+      prompt: "Why does RSA's security depend on factoring being hard?",
+      options: [
+        { id: "a", text: "Factoring N gives p and q, then φ(N), then d" },
+        { id: "b", text: "Factoring N reveals the message M directly" },
+        { id: "c", text: "The public key e is a factor of N" },
+        { id: "d", text: "Encryption itself has to factor N each time" },
+      ],
+      correctOptionId: "a",
+      explanation: "N is public. Its factors p and q give φ(N) = (p − 1)(q − 1), and the inverse of e modulo φ(N) is the private key d. Encryption never factors anything, and e isn't a factor of N.",
+    },
+  ]}
+/>
+
+**Written question 1.** Use RSA with p = 3, q = 11, e = 7. Find the private key, then encrypt M = 5 and decrypt the result.
+
+<ModelAnswer>
+1. N = 3 × 11 = 33, and φ(N) = 2 × 10 = 20.
+2. d: 7d ≡ 1 (mod 20). 7 × 3 = 21 = 20 + 1, so d = 3. Public key {7, 33}, private key {3, 3, 11}.
+3. Encrypt: C = 5⁷ mod 33. 5² = 25; 5⁴ = 625 mod 33 = 31; 5⁷ = 5⁴ × 5² × 5 = 31 × 25 × 5 = 3875 mod 33 = 14. So C = 14.
+4. Decrypt: M = 14³ mod 33 = 2744 mod 33 = 5 (since 83 × 33 = 2739). The message comes back.
+</ModelAnswer>
+
+**Written question 2.** Use RSA with p = 5, q = 11, e = 3. Find the private key, then encrypt M = 9 and decrypt the result.
+
+<ModelAnswer>
+1. N = 55, and φ(N) = 4 × 10 = 40.
+2. d: 3d ≡ 1 (mod 40). 3 × 27 = 81 = 2 × 40 + 1, so d = 27. Public key {3, 55}, private key {27, 5, 11}.
+3. Encrypt: C = 9³ mod 55 = 729 mod 55 = 14 (since 13 × 55 = 715).
+4. Decrypt: M = 14²⁷ mod 55. Square repeatedly, reducing each time: 14² = 196 → 31, 14⁴ = 31² = 961 → 26, 14⁸ = 26² = 676 → 16, 14¹⁶ = 16² = 256 → 36. Since 27 = 16 + 8 + 2 + 1: 36 × 16 = 576 → 26, then 26 × 31 = 806 → 36, then 36 × 14 = 504 → 9. M = 9.
+</ModelAnswer>
+
+**Written question 3.** You intercept the ciphertext C = 10 sent to a user whose public key is e = 5, N = 35. What is the plaintext M?
+
+<ModelAnswer>
+N is small, so factor it: 35 = 5 × 7.
+
+1. φ(N) = 4 × 6 = 24.
+2. d: 5d ≡ 1 (mod 24). 5 × 5 = 25 = 24 + 1, so d = 5.
+3. M = 10⁵ mod 35. 10² = 100 → 30, 10⁴ = 30² = 900 → 25, 10⁵ = 25 × 10 = 250 → 5. So M = 5.
+
+Check: 5⁵ = 3125, and 3125 mod 35 = 10, the intercepted ciphertext. This is the factoring attack in miniature: with a 617-digit N, step one is impossible.
+</ModelAnswer>
+
