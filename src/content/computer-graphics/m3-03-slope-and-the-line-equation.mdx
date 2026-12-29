@@ -31,39 +31,39 @@ Slope is always the change in $y$ divided by the change in $x$, never the revers
 |---|---|---|
 | $m > 0$ | Rises from left to right | Between 0° and 90° |
 | $m < 0$ | Falls from left to right | Between −90° and 0° (or 90° to 180° counterclockwise) |
-| $m = 0$ | Purely horizontal ($\Delta y = 0$): $y$ remains constant | 0° |
+| $m = 0$ | Purely horizontal ($\Delta y = 0$): $y$ stays constant | 0° |
 | Undefined | Purely vertical ($\Delta x = 0$): division by zero | 90° |
-| $\lvert m \rvert < 1$ | Gentle: horizontal run exceeds vertical rise | Magnitude less than 45° |
-| $\lvert m \rvert = 1$ | Perfect diagonal | Magnitude 45° |
-| $\lvert m \rvert > 1$ | Steep: vertical rise exceeds horizontal run | Magnitude greater than 45° |
+| $\lvert m \rvert < 1$ | **Gentle**: horizontal run exceeds vertical rise | $\lvert\theta\rvert < 45°$ |
+| $\lvert m \rvert = 1$ | Perfect diagonal | $\lvert\theta\rvert = 45°$ |
+| $\lvert m \rvert > 1$ | **Steep**: vertical rise exceeds horizontal run | $\lvert\theta\rvert > 45°$ |
 
-The slope equals the trigonometric tangent of the angle $\theta$ that the line forms with the positive x-axis: $m = \tan\theta$. A 45° diagonal line has a slope of $\tan 45° = 1$. In our example, $\theta = \tan^{-1}(2/3) \approx 33.7°$, which is below 45° because its slope is less than 1.
+The slope equals the tangent (rise over run) of the angle $\theta$ that the line forms with the positive x-axis: $m = \tan\theta$. A 45° diagonal line has a slope of $\tan 45° = 1$. In our example, the inverse tangent gives $\theta = \tan^{-1}(2/3) \approx 33.7°$, which is below 45° because its slope is less than 1.
 
 Drag the endpoints in the visualizer below to observe how rise, run, and slope behave across gentle, steep, horizontal, and vertical lines:
 
 <SlopeExplorer />
 
-<Callout tone="sky" label="The unit slope boundary">
+<Callout tone="violet" label="The unit slope boundary">
 The threshold $\lvert m \rvert = 1$ decides how raster line algorithms work. When $\lvert m \rvert > 1$, the line rises more than one row per column, so stepping only along $x$ skips rows and leaves gaps. Whether the absolute slope is below or above 1 decides which axis to step along.
 </Callout>
 
 ## The slope-intercept equation
 
-Any non-vertical straight line can be expressed in slope-intercept form:
+You can write any non-vertical straight line in slope-intercept form:
 
 $$
 y = mx + c
 $$
 
-Here $m$ is the slope and $c$ is the **y-intercept**, the value of $y$ where the line crosses the y-axis (at $x = 0$). Given slope $m$ and endpoint $P_1(x_1, y_1)$, solve for $c$:
+Here $m$ is the slope and $c$ is the **y-intercept**, the value of $y$ where the line crosses the y-axis (at $x = 0$). Substitute endpoint $P_1(x_1, y_1)$ into $y_1 = m x_1 + c$ and solve for $c$:
 
 $$
 c = y_1 - m x_1 = 10 - \frac{2}{3} \times 5 = 10 - 3.333 = 6.667
 $$
 
-The line passing through $P_1(5, 10)$ and $P_2(11, 14)$ is $y = \frac{2}{3}x + \frac{20}{3}$, or roughly $y = 0.667x + 6.667$. Plugging in the second endpoint with the exact fraction checks out: $\frac{2}{3} \times 11 + \frac{20}{3} = \frac{42}{3} = 14$ (whereas the rounded decimals give $0.667 \times 11 + 6.667 = 14.004$, already showing small rounding drift).
+In exact fractions, $c = 10 - \frac{10}{3} = \frac{20}{3}$. The line passing through $P_1(5, 10)$ and $P_2(11, 14)$ is $y = \frac{2}{3}x + \frac{20}{3}$, or roughly $y = 0.667x + 6.667$. Plugging in the second endpoint with the exact fraction checks out: $\frac{2}{3} \times 11 + \frac{20}{3} = \frac{42}{3} = 14$ (whereas the rounded decimals give $0.667 \times 11 + 6.667 = 14.004$, already showing small rounding drift).
 
-## The naive algorithm: just use the equation
+## The naive algorithm: evaluate the equation
 
 The most direct line-drawing approach evaluates this equation directly at each integer step:
 
@@ -75,7 +75,7 @@ Step through the calculation for $P_1(5, 10)$ to $P_2(11, 14)$. The blue indicat
 
 <LineStepper algorithm="naive" from={[5, 10]} to={[11, 14]} />
 
-| x | y = 0.667x + 6.667 | rounded | pixel |
+| x | y (exact) | rounded | pixel |
 |---|---|---|---|
 | 5 | 10 | 10 | (5, 10) |
 | 6 | 10.667 | 11 | (6, 11) |
@@ -91,7 +91,7 @@ Rounding the intercept $c = 6.667$ to $7$ before plotting shifts the whole line 
 
 ### Rounding vs truncation
 
-Some software implementations cast floating-point coordinates to integer types, which **truncates** instead of rounding: it drops the fraction, turning both 10.99 and 10.01 into 10. Truncating this sample line gives:
+Some software implementations convert (**cast**) [floating-point](/courses/logic-design/codes-and-floating-point#floating-point-very-large-and-very-small-numbers) coordinates to integer types, which **truncates** instead of rounding: it drops the fraction toward zero, turning both 10.99 and 10.01 into 10. Truncating this sample line gives:
 
 | x | exact y | rounded | truncated |
 |---|---|---|---|
@@ -103,14 +103,14 @@ Some software implementations cast floating-point coordinates to integer types, 
 | 10 | 13.333 | 13 | 13 |
 | 11 | 14 | 14 | 14 |
 
-Truncation consistently rounds downward, causing plotted pixels to deviate up to nearly a full pixel below the mathematical line. True rounding keeps every plotted pixel within half a pixel of the continuous line. In C and C++, `round(y)` or `static_cast<int>(y + 0.5)` rounds non-negative numbers to the nearest integer (rounding `.5` upward).
+For positive coordinates, truncation always rounds downward, so plotted pixels fall up to nearly a full pixel below the mathematical line. True rounding keeps every plotted pixel within half a pixel of the continuous line. In C and C++, `round(y)` rounds to the nearest integer, and for non-negative coordinates `(int)(y + 0.5)` (or `static_cast<int>(y + 0.5)` in C++) rounds `.5` upward.
 
 ## Where the naive algorithm breaks
 
 Evaluating $y = mx + c$ sequentially across $x$ has three drawbacks:
 
-1. **Steep lines ($\lvert m \rvert > 1$)**: For a line spanning 9 rows ($\Delta y = 8$) across only 3 columns ($\Delta x = 2$), such as from $(2, 1)$ to $(4, 9)$, stepping along $x$ plots only 3 pixels. The resulting line has large vertical gaps between rows. To draw steep lines without gaps, the algorithm has to step along $y$ by 1 and solve for $x = (y - c) / m$.
-2. **Vertical lines**: When a line is purely vertical ($\Delta x = 0$), the slope $m = \Delta y / \Delta x$ divides by zero, so the formula breaks.
-3. **Repeated multiplication**: Every pixel needs a [floating-point](/courses/logic-design/codes-and-floating-point#floating-point-very-large-and-very-small-numbers) multiplication ($m \cdot x$), a floating-point addition, and a rounding step. On hardware drawing thousands of lines per frame, repeated floating-point multiplication slows rendering down.
+1. Steep lines ($\lvert m \rvert > 1$): For a line spanning 9 rows ($\Delta y = 8$) across only 3 columns ($\Delta x = 2$), such as from $(2, 1)$ to $(4, 9)$, stepping along $x$ plots only 3 pixels. The resulting line has large vertical gaps between rows. To draw steep lines without gaps, the algorithm has to step along $y$ by 1 and solve for $x = (y - c) / m$.
+2. Vertical lines: When a line is purely vertical ($\Delta x = 0$), the slope $m = \Delta y / \Delta x$ divides by zero, so the formula breaks.
+3. Repeated multiplication: Every pixel needs a floating-point multiplication ($m \cdot x$), a floating-point addition, and a rounding step. On hardware drawing thousands of lines per frame, repeated floating-point multiplication slows rendering down.
 
-The [next lesson](/courses/computer-graphics/dda) introduces the Digital Differential Analyzer, resolving these limitations through incremental arithmetic.
+The [next lesson](/courses/computer-graphics/dda) introduces the Digital Differential Analyzer, which fixes these three limits by replacing multiplication with step-by-step addition.
