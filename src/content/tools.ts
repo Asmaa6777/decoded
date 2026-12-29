@@ -127,6 +127,7 @@ export const tools: Tool[] = [
       { course: "computer-networks", lesson: "routing", mentions: "Dijkstra" },
       { course: "data-structures", lesson: "heaps", mentions: "Google Maps" },
       { course: "data-structures", lesson: "tries", mentions: "router" },
+      { course: "discrete-mathematics", lesson: "graphs", mentions: "Google Maps" },
     ],
   },
   {
