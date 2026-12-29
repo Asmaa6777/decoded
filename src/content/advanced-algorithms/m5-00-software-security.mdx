@@ -9,7 +9,9 @@ A school puts exam results online. Students like it: no queue, no notice board. 
 
 **Security** is about controlling access to **assets**: things of value, such as information (the grades) or functionality (the power to publish them). Software provides the functionality, and with it the risks. For the results page, two risks are a privacy leak (someone reads another student's score) and modification (someone changes one).
 
-Security is always a secondary goal. Nobody builds a results page in order to be secure; they build it to show results. So security often competes with what the program is for, and with how convenient it is to use.
+Security is always a secondary goal. Nobody builds a results page in order to be secure; they build it to show results. So security often competes with what the program is for, and with how convenient it is to use. Asking for a password on every page is more secure and more annoying; a "remember me" box is more convenient and less secure.
+
+Security is also hard to measure. When it works, nothing happens, and "nothing happened" looks the same whether the defences held or nobody tried.
 
 ## Assets, threats and countermeasures
 
@@ -19,6 +21,8 @@ Any discussion of security should start with four lists:
 - their **assets**: data, services, customer information;
 - the **threats** to those assets: erasing, stealing, changing;
 - the **attackers**: employees, clients, automated scripts, criminals.
+
+Without these lists, a security discussion has nothing to stand on: you can't judge a defence without knowing what it protects and from whom.
 
 <BoxDiagram
   title="Who does what to an asset"
@@ -44,6 +48,13 @@ Any discussion of security should start with four lists:
 
 A **countermeasure** is anything that reduces a risk. The aim is to bring risk down to an acceptable level, not to zero: perfect security is unnecessary and too expensive.
 
+Two more words make this precise:
+
+- A **security policy** says what the countermeasures must achieve: secure against what, and from whom. It also says what to do when an attack happens.
+- A **security mechanism** is what enforces the policy: a password check, an encryption step, a firewall rule.
+
+For the results page, a policy might say "a student can see only their own grades, and only staff can change them". A login and a permission check are the mechanisms that enforce it.
+
 ## Security goals
 
 The three classic goals, known as **CIA**:
@@ -52,9 +63,33 @@ The three classic goals, known as **CIA**:
 - **Integrity:** people without permission can't change it.
 - **Availability:** people with permission can always reach it.
 
+Two more appear in almost every system:
+
+- **Non-repudiation:** a user can't deny an action they took. It makes people accountable.
+- **Privacy and anonymity:** information about a person, or who they are, isn't revealed.
+
+Real systems often add more concrete goals:
+
+- **traceability and auditing:** recording who did what, so it can be checked later, for example in a forensic investigation after an attack;
+- **monitoring:** auditing in real time, while the system runs;
+- **multi-level security:** information at different levels (public, confidential, secret) kept apart, so each user sees only their level.
+
 ## How the goals are reached
 
-Four A's: **authentication** (who are you?), **access control** (who may do what?), **auditing** (did anything go wrong?) and **action** (if so, respond).
+Four A's:
+
+1. **Authentication:** who are you?
+2. **Access control** (or **authorization**): who is allowed to do what? This needs a written rule for each user and each action.
+3. **Auditing:** check whether anything went wrong.
+4. **Action:** if something did, respond.
+
+The last three have other names, which say *when* each one acts:
+
+- **Prevention:** measures that stop a breach of the security goals.
+- **Detection:** measures that notice a breach.
+- **Reaction:** measures that recover assets and repair the damage.
+
+Good prevention doesn't make detection and reaction unnecessary. No lock is perfect, so you still need to know when one fails and what to do next.
 
 ## Threats and the goal each one breaks
 
@@ -68,8 +103,21 @@ Four A's: **authentication** (who are you?), **access control** (who may do what
 
 ## Common software weaknesses
 
-Most attacks on software exploit a small set of programming mistakes, collected in the public CWE list (Common Weakness Enumeration). Ten of the most common, among them SQL injection, cross-site scripting and buffer overflows.
+Most attacks on software exploit a small set of programming mistakes. The **CWE** list (Common Weakness Enumeration) is a public catalogue of them, kept by the security community. Tools and teams use it as a shared vocabulary, and OWASP (the Open Web Application Security Project) publishes a similar list for web applications. Ten of the most common:
+
+| Weakness | What goes wrong |
+| --- | --- |
+| SQL injection | user input is pasted into a database query and runs as part of it |
+| cross-site scripting | user input is shown on a web page and runs as script in other visitors' browsers |
+| OS command injection | user input is pasted into a system command and runs on the server |
+| classic buffer overflow | a program copies more data into a memory buffer than it holds, overwriting what comes after it |
+| integer overflow | a calculation exceeds the largest number the type can hold and wraps round |
+| unrestricted upload of a dangerous file type | the server accepts any file, such as a script, and may run it |
+| trusting unchecked input in a security decision | the program believes a value the user can change, such as a hidden "isAdmin" field |
+| hard-coded credentials | a password or key is written into the source code, where anyone with the code can read it |
+| missing authentication for a critical function | an important action, such as deleting accounts, needs no login |
+| missing encryption of sensitive data | passwords or personal data are stored or sent as plain text |
 
 <Callout tone="orange" label="Common mistake">
-Judging security by "nothing bad has happened". A system with no visible attacks may be secure, or may be broken in a way nobody has noticed yet.
+Judging security by "nothing bad has happened". A system with no visible attacks may be secure, or may be broken in a way nobody has noticed yet. That is why detection matters even when prevention seems to work.
 </Callout>

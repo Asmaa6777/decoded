@@ -5,14 +5,14 @@ Tracked on GitHub as [STACK-42/decoded#65](https://github.com/STACK-42/decoded/i
 Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** Hashing and Search Trees · **M3** Design Strategies · **M4** P and NP · **M5** Security and Cryptography (added 2026-12-28 from lecture 21; the software security and RSA lectures added 2026-12-29 as "M5 additions": m5-00 and m5-04)
 
 - [x] 1. Skeleton (whole course; M5 and the M5 additions added later, see their reports)
-- [ ] 2. Source fidelity
+- [x] 2. Source fidelity
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
   - [x] M5
-  - [ ] M5 additions
+  - [x] M5 additions
 - [ ] 3. Depth
   - [x] M0
   - [x] M1
@@ -769,3 +769,47 @@ Two more lectures arrived: a software security introduction (an older `.ppt`) an
 - **Still failing:** the 10 known baseline failures (8 lesson-preview fixtures and 2 Windows question-bank tests).
 - **Not checked:** no browser check.
 
+### Round 2, source fidelity: M5 additions (software security, RSA)
+
+Checked both new lectures slide by slide against m5-00 and m5-04. Where a slide repeats lecture 21, I checked it against m5-01 to m5-03 instead.
+
+**Added:**
+- **m5-00:**
+  - the trade-off between security, functionality and convenience;
+  - why security is hard to measure;
+  - why the four lists come first;
+  - security policy against security mechanism, with the results-page example;
+  - non-repudiation, privacy and anonymity;
+  - the concrete goals (traceability and auditing, monitoring, multi-level security);
+  - the four A's in full, with prevention, detection and reaction;
+  - all ten common weaknesses from the CWE list, each in one line, plus what CWE and OWASP are.
+- **m5-01:** what the attacker is assumed to know (Kerckhoffs's principle) and what makes a cipher strong.
+- **m5-02:** the brute-force time table, from 32-bit keys to the random alphabet, at one and at a million decryptions per microsecond.
+- **m5-04:**
+  - the two directions keys are used in (secrecy and authentication);
+  - the key distribution centre;
+  - the three groups of uses;
+  - the easy and hard problems, and why public-key schemes are slower;
+  - the number theory RSA needs, with the lecture's examples: primes, factorization, gcd by least powers, Fermat, the totient (n = 10, 37, 21) and Euler's theorem (3⁴ mod 10, 2¹⁰ mod 11);
+  - KU and KR;
+  - splitting long messages into blocks;
+  - the full worked example in steps;
+  - the proof of why RSA works;
+  - key generation in practice;
+  - the two attacks.
+
+**Source errors fixed:**
+- **"1 is prime":** the lesson says 1 isn't prime.
+- **"0 ≤ d ≤ N":** the lesson gives $0 < d < \varphi(N)$.
+- **"exponentiation in a finite (Galois) field over integers modulo a prime":** RSA works modulo the composite N, so the lesson says "powers of whole numbers modulo a large number N".
+- **Key sizes:** "over 512 bits" and "1024 bits" are now described as past sizes; 2048 bits is today's minimum for RSA.
+
+**Left out on purpose:**
+- the course's topic list (it would promise lessons that don't exist);
+- the textbook list;
+- the vocabulary slide translating terms into Arabic;
+- the slide listing the primes below 200.
+
+**Checked in Python:** the key counts in the brute-force table ($2^{32} \approx 4.3 \times 10^9$, and so on); all other numbers were checked in round 1.
+
+**Tests:** the course test and lesson-links pass. No browser check.

@@ -7,47 +7,112 @@ Every cipher in the earlier lessons needs the sender and receiver to share a sec
 
 ## Private-key and public-key cryptography
 
-A **private-key** system uses one key, shared by sender and receiver. If that key leaks, every message is exposed. Both sides are equal, so it can't stop the receiver from forging a message and claiming the sender wrote it.
+A **private-key** system (also called secret-key, single-key or symmetric) uses one key, shared by sender and receiver. If that key leaks, every message is exposed. The two sides are equal: both hold the same key, so both can make any message. That means it can't stop the receiver from forging a message and claiming the sender wrote it.
 
-A **public-key** system uses two keys:
+A **public-key** system (also called two-key or asymmetric) uses two keys:
 
 - a **public key**, which anyone may know, used to encrypt messages and to check signatures;
 - a **private key**, known only to its owner, used to decrypt messages and to create signatures.
 
-It is **asymmetric**: someone who can encrypt or check a signature can't decrypt or sign. Public-key cryptography adds to private-key cryptography; it doesn't replace it.
+It is **asymmetric** because the two sides aren't equal: someone who can encrypt a message or check a signature can't decrypt the message or create the signature. Public-key cryptography adds to private-key cryptography; it doesn't replace it.
+
+The two keys are used in two directions:
+
+- **For secrecy,** Alice encrypts with Bob's public key. Only Bob's private key decrypts it, so only Bob can read it.
+- **For authentication,** Alice signs with her own private key. Anyone can check the signature with Alice's public key, and only Alice could have made it.
 
 ## Why public-key cryptography?
 
-It solves two problems: **key distribution** (talking securely without first trusting someone with your key) and **digital signatures** (checking that a message comes, unchanged, from who it claims).
+It was invented to solve two problems:
 
-## RSA key setup
+- **Key distribution:** how to communicate securely without first handing your key to someone you must trust, such as a key distribution centre (a server that gives out keys).
+- **Digital signatures:** how to check that a message arrived unchanged and came from the person who claims to have sent it.
 
-RSA (1977) is the best-known public-key scheme. Each user makes a key pair:
+Its uses fall into three groups:
+
+| Use | What it gives |
+| --- | --- |
+| encryption and decryption | secrecy |
+| digital signatures | authentication |
+| key exchange (agreeing on a session key) | a shared private key for a faster cipher |
+
+Some algorithms do all three (RSA does); others do only one.
+
+## How secure is a public-key scheme?
+
+As with private-key schemes, a brute-force search of every key is always possible in theory. In practice the keys are far too large. Keys of 512 bits were once thought large; for RSA today the minimum is 2048 bits.
+
+The security rests on a gap between an **easy problem** and a **hard problem**. Encrypting and decrypting with the key must be easy. Breaking the cipher without the key must be hard. Making that gap large enough needs very large numbers, so public-key schemes are much slower than private-key ones.
+
+## RSA
+
+**RSA**, published in 1977 by Rivest, Shamir and Adleman, is the best-known and most widely used public-key scheme. It works with powers of whole numbers modulo a large number $N$, using numbers hundreds of digits long (1024 bits was common for years; 2048 or more is used today). Its security comes from how expensive it is to factor large numbers.
+
+### The number theory it needs
+
+- A **prime** has no divisors except 1 and itself: 2, 3, 5, 7 are prime; 4, 6, 8, 9, 10 aren't. (1 isn't prime.)
+- The **prime factorization** of a number writes it as a product of primes: $91 = 7 \times 13$, $3600 = 2^4 \times 3^2 \times 5^2$. Multiplying primes together is easy. Factoring the result back is hard.
+- Two numbers are **relatively prime** when their only common divisor is 1. For example, 8 (divisors 1, 2, 4, 8) and 15 (divisors 1, 3, 5, 15). The greatest common divisor comes from the factorizations, by taking each prime to its lower power: $300 = 2^2 \times 3 \times 5^2$ and $18 = 2 \times 3^2$, so $\gcd(18, 300) = 2 \times 3 = 6$.
+- **Fermat's theorem:** if $p$ is prime and $\gcd(a, p) = 1$, then $a^{p-1} \bmod p = 1$.
+- **Euler's totient** $\varphi(n)$ counts the numbers from 1 to $n$ that are relatively prime to $n$. For $n = 10$ they are 1, 3, 7, 9, so $\varphi(10) = 4$. For a prime, $\varphi(p) = p - 1$, and for two different primes, $\varphi(pq) = (p - 1)(q - 1)$: $\varphi(37) = 36$, $\varphi(21) = 2 \times 6 = 12$.
+- **Euler's theorem** extends Fermat's to any $N$: if $\gcd(a, N) = 1$, then $a^{\varphi(N)} \bmod N = 1$. For example, $3^4 = 81 \equiv 1 \pmod{10}$, and $2^{10} = 1024 \equiv 1 \pmod{11}$.
+
+### Key setup
+
+Each user makes a key pair:
 
 1. Choose two large primes at random, $p$ and $q$.
-2. Compute $N = pq$ and $\varphi(N) = (p - 1)(q - 1)$.
-3. Choose $e$ with $1 < e < \varphi(N)$ and $\gcd(e, \varphi(N)) = 1$.
-4. Find $d$ with $e \cdot d \equiv 1 \pmod{\varphi(N)}$.
-5. Publish the public key $\{e, N\}$. Keep the private key $\{d, p, q\}$ secret.
+2. Compute the modulus $N = pq$ and $\varphi(N) = (p - 1)(q - 1)$.
+3. Choose the encryption key $e$ at random, with $1 < e < \varphi(N)$ and $\gcd(e, \varphi(N)) = 1$.
+4. Solve $e \cdot d \equiv 1 \pmod{\varphi(N)}$ for the decryption key $d$, with $0 < d < \varphi(N)$.
+5. Publish the public key $KU = \{e, N\}$. Keep the private key $KR = \{d, p, q\}$ secret.
 
-## Encrypting and decrypting
+### Encrypting and decrypting
 
-To encrypt a message $M$ (a number with $0 \le M < N$): $C = M^e \bmod N$. To decrypt: $M = C^d \bmod N$.
+To send a message $M$, the sender gets the receiver's public key $\{e, N\}$ and computes
 
-## A worked example
+$$C = M^e \bmod N, \qquad 0 \le M < N.$$
 
-$p = 17$, $q = 11$, so $N = 187$ and $\varphi(N) = 160$. Choose $e = 7$. Then $d = 23$, since $7 \times 23 = 161 = 160 + 1$. For $M = 88$: $C = 88^7 \bmod 187 = 11$, and $11^{23} \bmod 187 = 88$.
+The receiver decrypts with the private key:
+
+$$M = C^d \bmod N.$$
+
+The message must be smaller than $N$. A longer message is split into blocks, each smaller than $N$.
+
+### A worked example
+
+1. Choose the primes $p = 17$ and $q = 11$.
+2. $N = 17 \times 11 = 187$, and $\varphi(N) = 16 \times 10 = 160$.
+3. Choose $e = 7$: $\gcd(7, 160) = 1$.
+4. Find $d$ with $7d \equiv 1 \pmod{160}$ and $d < 160$: $d = 23$, since $7 \times 23 = 161 = 1 \times 160 + 1$.
+5. Public key $KU = \{7, 187\}$, private key $KR = \{23, 17, 11\}$.
+
+For the message $M = 88$ (less than 187):
+
+- encryption: $C = 88^7 \bmod 187 = 11$;
+- decryption: $M = 11^{23} \bmod 187 = 88$.
 
 <RsaVisualizer />
 
-## Why RSA works
+### Why RSA works
 
-Euler's theorem gives $M^{\varphi(N)} \equiv 1 \pmod N$, and $ed = 1 + k\varphi(N)$, so $C^d = M^{ed} = M \cdot (M^{\varphi(N)})^k \equiv M \pmod N$.
+Because $e$ and $d$ are inverses modulo $\varphi(N)$, $e \cdot d = 1 + k\,\varphi(N)$ for some whole number $k$. Then
 
-## How secure is RSA?
+$$C^d = (M^e)^d = M^{1 + k\varphi(N)} = M \cdot \left(M^{\varphi(N)}\right)^k \equiv M \cdot 1^k = M \pmod N,$$
 
-Brute-force search for $d$ is hopeless at real key sizes. The real attack is factoring $N$: anyone who finds $p$ and $q$ can compute $\varphi(N)$ and then $d$.
+using Euler's theorem, $M^{\varphi(N)} \equiv 1 \pmod N$.
+
+### Key generation in practice
+
+- The primes $p$ and $q$ must be large enough that nobody can find them from $N = pq$.
+- To find a large prime, guess a random number and test it with a fast **probabilistic primality test**, which says "almost certainly prime" or "certainly not".
+- Choose either $e$ or $d$ and compute the other with the inverse algorithm (the extended Euclidean algorithm).
+
+### How RSA can be attacked
+
+- **Brute-force key search:** infeasible at these sizes.
+- **Mathematical attacks:** compute $\varphi(N)$, which in practice means factoring $N$. Anyone who finds $p$ and $q$ gets $\varphi(N)$, and then $d$ from $e$.
 
 <Callout tone="orange" label="Common mistake">
-Computing $d$ as the inverse of $e$ modulo $N$. It is the inverse modulo $\varphi(N)$.
+Computing $d$ as the inverse of $e$ modulo $N$. It is the inverse modulo $\varphi(N)$. With $N = 187$, $\varphi(N) = 160$, $e = 7$, the right answer is $d = 23$.
 </Callout>
