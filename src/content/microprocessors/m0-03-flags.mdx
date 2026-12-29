@@ -3,15 +3,15 @@ import { FlagsLab } from "@/components/mdx/MicroprocessorVisualizers";
 
 # The Flags Register
 
-After calculating an arithmetic sum, you might notice three things about the result: it is zero, it turned negative, or it did not fit. The CPU detects these conditions automatically after each arithmetic or logic instruction and records them in single-bit **flags**, grouped inside a dedicated 16-bit **flags register** (also called the Program Status Word).
+After calculating an arithmetic sum, you might check three things about the result: whether it is zero, whether it turned negative, or whether it fit in the register. The CPU detects these conditions automatically after arithmetic and logic instructions. It records each condition in a 1-bit **flag**, grouped inside a dedicated 16-bit **flags register** (also called the Program Status Word).
 
 A **flag** is a single binary bit inside the processor that records a status outcome or sets a CPU behavior.
 
-Hardware contains no high-level `if` statements. When a program executes `if (x == y)`, the 8086 subtracts `y` from `x`, inspects whether the subtraction produced a zero result, and branches based on that bit. All decision-making, conditional loops, and multi-precision arithmetic in assembly rely on flags.
+Hardware contains no high-level `if` statements. When a program executes `if (x == y)`, the 8086 subtracts `y` from `x`, inspects whether the subtraction produced a zero result, and branches based on that bit. All decision-making, conditional loops, and multi-precision arithmetic (math on numbers wider than 16 bits) in assembly rely on flags.
 
 Of the 16 bits in the 8086 flags register, only 9 bits are active. They fall into two categories: six **status flags** that report operation results, and three **control flags** that control how the CPU runs.
 
-In computer arithmetic, the **MSB** (most significant bit) is the leftmost bit carrying the highest positional weight ($2^7$ in an 8-bit byte, or $2^{15}$ in a 16-bit word), and the **LSB** (least significant bit) is the rightmost bit carrying weight $2^0 = 1$. A **nibble** is a group of 4 binary bits, matching one hexadecimal digit, so an 8-bit [byte](/courses/computer-organization/bits-and-bytes#the-byte) consists of an upper nibble (bits 7 to 4) and a lower nibble (bits 3 to 0).
+In computer arithmetic, the **MSB** (most significant bit) is the leftmost bit with the highest positional weight ($2^7$ in an 8-bit byte, or $2^{15}$ in a 16-bit word). The **LSB** (least significant bit) is the rightmost bit with weight $2^0 = 1$. A **nibble** is 4 binary bits, matching one [hexadecimal](/courses/logic-design/number-systems#why-programmers-love-hex) digit. An 8-bit [byte](/courses/computer-organization/bits-and-bytes#the-byte) has an upper nibble (bits 7 to 4) and a lower nibble (bits 3 to 0).
 
 ## Status flags: what just happened
 
@@ -21,22 +21,22 @@ The six status flags are:
 
 - **Zero Flag (ZF)**: Set to 1 if the result of an operation is exactly zero. Cleared to 0 if the result is non-zero.
 - **Sign Flag (SF)**: Copied directly from the MSB of the result (bit 7 for an 8-bit operation, bit 15 for a 16-bit operation). In [two's complement](/courses/logic-design/binary-arithmetic#3-signed-twos-complement) notation, `SF = 1` indicates a negative result, while `SF = 0` indicates a positive or zero result.
-- **Parity Flag (PF)**: Set to 1 if the lowest 8 bits of the result contain an even number of 1 bits (**even parity**). Set to 0 if the count of 1 bits is odd. Parity is mainly used for communication error checking.
+- **Parity Flag (PF)**: Set to 1 if the lowest 8 bits of the result contain an even number of 1 bits (**[even parity](/courses/logic-design/codes-and-floating-point#parity-bits-for-error-detection)**). Set to 0 if the count of 1 bits is odd. Parity is mainly used for communication error checking.
 - **Carry Flag (CF)**: Set to 1 if an unsigned addition produces a carry out of the MSB, or if an unsigned subtraction requires a borrow into the MSB. Cleared to 0 otherwise.
 - **Overflow Flag (OF)**: Set to 1 if a signed arithmetic operation produces a result that exceeds the maximum positive or negative limit that the destination register can store in two's complement.
-- **Auxiliary Carry Flag (AF)**: Set to 1 if an addition or subtraction generates a carry or borrow from bit 3 into bit 4 (between the lower nibble and the upper nibble). The 8086 uses AF internally for [Binary Coded Decimal (BCD)](/courses/logic-design/codes-and-floating-point#bcd-decimal-digits-one-at-a-time) adjustments like `DAA` and `AAA`.
+- **Auxiliary Carry Flag (AF)**: Set to 1 if an addition generates a carry from bit 3 into bit 4, or if a subtraction needs a borrow from bit 4 into bit 3 (between the lower and upper nibbles). The 8086 uses AF internally for [Binary Coded Decimal (BCD)](/courses/logic-design/codes-and-floating-point#bcd-decimal-digits-one-at-a-time) decimal adjustment instructions like `DAA` and `AAA`.
 
-Test how arithmetic instructions flip these bits in the interactive flags laboratory:
+Test how `ADD` and `SUB` flip these bits in the interactive flags laboratory. Notice that on `SUB`, `CF` acts as an unsigned borrow bit: subtracting a larger number from a smaller one sets `CF = 1`.
 
 <FlagsLab />
 
 <Callout tone="orange" label="Trap: MOV does not affect flags">
-A frequent trap is assuming that copying data with `MOV` updates the flags. In the 8086 architecture, `MOV` instructions never alter any flags. If you write `MOV AX, 0000h`, the Zero Flag does not become 1. Only arithmetic operations (`ADD`, `SUB`, `CMP`, `INC`, `DEC`, `NEG`) and logic operations (`AND`, `OR`, `XOR`, `TEST`) modify status flags. To check whether a register is zero without altering it, use `TEST AX, AX` or `CMP AX, 0`.
+A frequent trap is assuming that copying data with `MOV` updates the flags. In the 8086 architecture, `MOV` never alters any flags: writing `MOV AX, 0000h` leaves `ZF` unchanged. Arithmetic instructions (`ADD`, `SUB`, `CMP`, `MUL`, `DIV`, and `INC`/`DEC` except for `CF`), bit shifts, and bitwise logic instructions (`AND`, `OR`, `XOR`, `TEST`, though not `NOT`) update status flags. To check whether a register is zero without changing it, run `TEST AX, AX` (bitwise AND that discards the result) or `CMP AX, 0` (subtraction that keeps only flags).
 </Callout>
 
 ## Carry and overflow
 
-The two flags that cause the most confusion are the Carry Flag and the Overflow Flag. The reason is that raw binary bits have no built-in sign. The byte `11001000b` represents the unsigned number $200$, or the signed two's complement number $-56$.
+The two flags that cause the most confusion are the Carry Flag and the Overflow Flag. The reason is that raw binary bits have no built-in sign. The byte `11001000b` represents the [unsigned](/courses/logic-design/binary-arithmetic#unsigned-binary-arithmetic) number $200$, or the signed two's complement number $-56$.
 
 Because the CPU cannot know how your program interprets the bits, it evaluates both interpretations at the same time:
 
@@ -45,7 +45,7 @@ Because the CPU cannot know how your program interprets the bits, it evaluates b
 
 ### Worked example 1: Unsigned carry without signed overflow
 
-Consider adding two 8-bit numbers: `AL = 0FFh` and `BL = 01h`.
+Consider executing `ADD AL, BL` with `AL = 0FFh` and `BL = 01h`.
 
 ```
   Bit index:   7 6 5 4   3 2 1 0
@@ -69,7 +69,7 @@ The status flags reflect these changes:
 
 ### Worked example 2: Signed overflow without unsigned carry
 
-Now consider adding `AL = 7Fh` and `BL = 01h`.
+Now consider executing `ADD AL, BL` with `AL = 7Fh` and `BL = 01h`.
 
 ```
   Bit index:   7 6 5 4   3 2 1 0
@@ -92,7 +92,7 @@ The status flags update accordingly:
 - **AF = 1**: A carry occurred from bit 3 into bit 4.
 
 <Callout tone="orange" label="Trap: CF versus OF">
-The Carry Flag and Overflow Flag are completely independent. CF detects unsigned arithmetic overflow beyond $2^n - 1$. OF detects signed arithmetic overflow beyond the range $-2^{n-1} \dots 2^{n-1}-1$. When checking conditional branches after an operation, use unsigned jumps (`JA`, `JB`, `JAE`, `JBE`) for unsigned data, and signed jumps (`JG`, `JL`, `JGE`, `JLE`) for signed numbers.
+The Carry Flag and Overflow Flag are completely independent. CF detects unsigned arithmetic overflow beyond $2^n - 1$. OF detects signed arithmetic overflow beyond the range $-2^{n-1} \dots 2^{n-1}-1$. When checking [conditional branches](/courses/microprocessors/jumps-and-loops#which-jump-to-use) after an operation, use unsigned jumps (`JA`, `JB`, `JAE`, `JBE`) for unsigned data, and signed jumps (`JG`, `JL`, `JGE`, `JLE`) for signed numbers.
 </Callout>
 
 ## Control flags: how to behave
@@ -101,21 +101,20 @@ A **control flag** is a 1-bit setting inside the flags register that the program
 
 The three control flags are:
 
-- **Trap Flag (TF)**: When set to 1, the processor enters single-step debugging mode. The CPU executes exactly one instruction, suspends execution, and triggers internal interrupt type 1 so a debugger can inspect registers and memory. When cleared to 0, instructions run continuously at full speed.
-- **Interrupt Flag (IF)**: When set to 1, the CPU recognizes and responds to external hardware [interrupts](/courses/microprocessors/interrupts) arriving on the INTR pin. When cleared to 0, the CPU ignores maskable hardware interrupts.
-- **Direction Flag (DF)**: Controls the direction of [string operations](/courses/microprocessors/jumps-and-loops#string-instructions) (such as `MOVS`, `CMPS`, `SCAS`). When `DF = 0` (cleared), string instructions automatically increment index registers (SI and DI), processing memory from low addresses to high addresses. When `DF = 1` (set), string instructions decrement SI and DI, processing memory backward from high addresses to low addresses.
+- **Trap Flag (TF)**: When set to 1, the processor enters single-step debugging mode, which debuggers such as `gdb`, `lldb`, and `DOS DEBUG` use to step through code. The CPU executes one instruction, pauses, and triggers internal [interrupt](/courses/microprocessors/interrupts) type 1 so the debugger can inspect registers and memory. When cleared to 0, instructions run continuously at full speed.
+- **Interrupt Flag (IF)**: When set to 1, the CPU responds to maskable external hardware interrupts (requests that software can turn off) arriving on the INTR pin. When cleared to 0, the CPU ignores them.
+- **Direction Flag (DF)**: Controls the direction of [string operations](/courses/microprocessors/jumps-and-loops#string-instructions) (such as `MOVS`, `CMPS`, `SCAS`). When `DF = 0` (cleared), string instructions automatically increment the [index registers (SI and DI)](/courses/microprocessors/registers#pointers-and-indexes-sp-bp-si-di), processing memory from low addresses to high addresses. When `DF = 1` (set), string instructions decrement `SI` and `DI`, processing memory backward from high addresses to low addresses.
 
-You can modify control flags directly using dedicated instructions:
+You can modify the interrupt and direction control flags directly:
 
 - `STI` sets the interrupt flag (`IF = 1`); `CLI` clears it (`IF = 0`).
 - `STD` sets the direction flag (`DF = 1`); `CLD` clears it (`DF = 0`).
-- For the carry flag: `STC` sets it (`CF = 1`), `CLC` clears it (`CF = 0`), and `CMC` complements (toggles) it.
 
-Conditional branches in [jumps and loops](/courses/microprocessors/jumps-and-loops) read these status flags directly.
+Three dedicated instructions also let you change the Carry Flag (a status flag) directly: `STC` sets it (`CF = 1`), `CLC` clears it (`CF = 0`), and `CMC` complements (toggles) it.
+
+Compilers such as `gcc` and `clang` emit `CMP` instructions followed by conditional jumps in [jumps and loops](/courses/microprocessors/jumps-and-loops) to turn `if` statements into flag checks.
 
 ## Practice by hand
-
-Practice calculating status flags by hand to build intuition for machine arithmetic.
 
 ### Problem 1: Subtraction and the zero flag
 

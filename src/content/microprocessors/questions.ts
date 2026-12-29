@@ -12,13 +12,13 @@ export const questions: Question[] = [
     prompt: "Why does the 8086 have an instruction queue?",
     options: [
       { id: "a", text: "To store a program permanently in non-volatile memory" },
-      { id: "b", text: "So the BIU can fetch ahead while the EU is busy, keeping the memory bus active" },
-      { id: "c", text: "To hold intermediate mathematical results from the ALU" },
-      { id: "d", text: "To expand physical address reach from 16 bits to 20 bits" },
+      { id: "b", text: "To hold intermediate mathematical results from the ALU" },
+      { id: "c", text: "To expand physical address reach from 16 bits to 20 bits" },
+      { id: "d", text: "So the BIU can fetch ahead while the EU is busy, keeping the memory bus active" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "d",
     explanation:
-      "The 6-byte instruction queue decouples memory access from instruction execution. Option b is correct because the Bus Interface Unit (BIU) prefetches upcoming instruction bytes across the bus whenever the queue has room, while the Execution Unit (EU) decodes and runs instructions internally. Option a is incorrect because the queue is a temporary volatile FIFO buffer, not permanent storage (ROM/disk). Option c is wrong because general registers and the accumulator hold ALU outputs. Option d is wrong because the segment-offset adder expands addresses, not the queue.",
+      "The 6-byte instruction queue decouples memory access from instruction execution: the Bus Interface Unit (BIU) prefetches upcoming instruction bytes across the bus whenever the queue has room, while the Execution Unit (EU) decodes and runs instructions internally. It is a temporary volatile FIFO buffer rather than permanent storage (ROM/disk), general registers hold ALU results, and the internal segment-offset adder expands addresses to 20 bits.",
   },
   {
     id: "microprocessors/final-quiz/q2",
@@ -27,14 +27,14 @@ export const questions: Question[] = [
     section: "general-purpose-ax-bx-cx-dx",
     prompt: "If register AX contains the value 1234h, what value is stored in AL?",
     options: [
-      { id: "a", text: "12h" },
-      { id: "b", text: "34h" },
+      { id: "a", text: "34h" },
+      { id: "b", text: "12h" },
       { id: "c", text: "1234h" },
       { id: "d", text: "0034h" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "a",
     explanation:
-      "AX is a 16-bit register split into two 8-bit halves: the high byte AH (bits 15 to 8) and the low byte AL (bits 7 to 0). In 1234h, the lower two hex digits (34h) form the low byte in AL, so option b is correct. Option a (12h) is AH. Option c (1234h) is the full 16-bit register AX. Option d is a 16-bit word instead of an 8-bit byte.",
+      "AX is a 16-bit register split into two 8-bit halves: the high byte AH (bits 15 to 8) and the low byte AL (bits 7 to 0). In 1234h, the lower two hex digits (34h) form the low byte in AL. 12h is the high byte AH, 1234h is the full 16-bit register AX, and 0034h is a 16-bit word rather than an 8-bit byte.",
   },
   {
     id: "microprocessors/final-quiz/q3",
@@ -44,13 +44,13 @@ export const questions: Question[] = [
     prompt: "After adding 100 + 50 in 8-bit register AL, which flag is set to 1?",
     options: [
       { id: "a", text: "Carry Flag (CF), because 150 exceeds 8 bits" },
-      { id: "b", text: "Overflow Flag (OF), because 150 exceeds the signed 8-bit limit" },
-      { id: "c", text: "Zero Flag (ZF), because the result wrapped around" },
+      { id: "b", text: "Zero Flag (ZF), because the result wrapped around" },
+      { id: "c", text: "Overflow Flag (OF), because 150 exceeds the signed 8-bit limit" },
       { id: "d", text: "None, because both signed and unsigned math fit within a byte" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "c",
     explanation:
-      "100 + 50 = 150. In 8-bit unsigned arithmetic, values can range up to 255, so 150 fits easily without generating a carry out of bit 7 (CF = 0). In 8-bit signed two's complement arithmetic, the valid range is -128 to +127. Because 150 exceeds +127, signed overflow occurs, and bit 7 flips to 1 (representing -106), setting OF = 1. Option b is correct and option a is incorrect. Option c is incorrect because the result is non-zero (ZF = 0). Option d is wrong because signed limits were breached.",
+      "100 + 50 = 150. In 8-bit signed two's complement arithmetic, the valid range is -128 to +127, so 150 overflows and flips bit 7 to 1 (representing -106), setting OF = 1. In 8-bit unsigned arithmetic, values go up to 255, so 150 fits without a carry out of bit 7 (CF = 0). ZF is 0 because the result is non-zero, and signed limits were exceeded so \"None\" is wrong.",
   },
   {
     id: "microprocessors/final-quiz/q4",
@@ -66,7 +66,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "The 8086 computes physical addresses using the formula: Base = Segment × 10h + Offset. Shifting segment 2000h left by 4 bits yields 20000h. Adding offset 0150h produces 20000h + 0150h = 20150h, making option b correct. Option a is wrong because it adds the 16-bit numbers without shifting the segment left by 4 bits. Option c is wrong because it shifts both numbers. Option d mixes the hex digits without shifting.",
+      "The 8086 computes physical addresses using Base = Segment × 10h + Offset. Shifting segment 2000h left by 4 bits gives 20000h, and adding offset 0150h produces 20000h + 0150h = 20150h. 2150h adds the 16-bit numbers without shifting the segment, 21500h shifts both numbers, and 03500h shifts the wrong digits.",
   },
   {
     id: "microprocessors/final-quiz/q5",
@@ -82,7 +82,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "c",
     explanation:
-      "Option c is valid based-indexed addressing: it pairs one allowed base register (BX) with one allowed index register (SI). Option a is illegal because DX cannot serve as a base or index pointer in bracket notation (only BX, BP, SI, and DI can). Option b is illegal because 8086 machine instructions cannot perform memory-to-memory moves. Option d is illegal because memory operands can contain at most one index register, not two.",
+      "MOV AX, [BX+SI] is valid based-indexed addressing: it pairs one allowed base register (BX) with one allowed index register (SI). MOV AX, [DX] is illegal because DX cannot act as a pointer in brackets (only BX, BP, SI, and DI can). MOV [1000h], [2000h] is illegal because 8086 instructions cannot move directly from memory to memory. MOV AX, [SI+DI] is illegal because an operand can use at most one index register, not two.",
   },
   {
     id: "microprocessors/final-quiz/q6",
@@ -98,7 +98,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "d",
     explanation:
-      "In based-indexed with displacement addressing ([BX+SI+disp]), the base register (BX) holds the starting address of the matrix in memory, the index register (SI) selects the offset of the specific row, and the constant displacement (disp) selects the column offset within that row. This maps directly to 2D arrays, making option d correct. Option a uses literal constants encoded in the instruction. Option b operates strictly inside CPU registers without memory. Option c accesses a fixed single scalar variable at a static offset.",
+      "In based-indexed with displacement addressing ([BX+SI+disp]), the base register (BX) holds the starting address of the matrix, the index register (SI) selects the row offset, and the constant displacement (disp) selects the column offset within that row. Immediate addressing uses constants inside the instruction, register addressing works strictly inside CPU registers, and direct addressing reads a single fixed offset.",
   },
   {
     id: "microprocessors/final-quiz/q7",
@@ -114,7 +114,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "CMP performs the subtraction 200 - 100 = 100. In unsigned arithmetic, 200 is greater than 100, requiring no borrow (CF = 0, ZF = 0), so the unsigned jump JA (Jump if Above) is taken. In signed two's complement, 0C8h represents -56 because bit 7 is set. Because -56 is not greater than 100, the signed jump JG (Jump if Greater) is not taken. Option a is correct, and options b, c, and d are incorrect.",
+      "CMP subtracts 200 - 100 = 100 (64h). Unsigned, 200 > 100 needs no borrow (CF = 0, ZF = 0), so JA (Jump if Above) is taken. Signed, 0C8h has bit 7 set and means -56, which is less than 100 (-56 - 100 = -156 overflows, so OF = 1 while SF = 0), meaning JG (which checks ZF = 0 and SF = OF) is not taken. That rules out \"JG, but not JA\", \"Both JA and JG\", and \"Neither JA nor JG\".",
   },
   {
     id: "microprocessors/final-quiz/q8",
@@ -130,7 +130,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "c",
     explanation:
-      "The 8086 stack grows downward in memory, toward lower addresses. PUSH first decrements SP by 2 bytes (the size of a 16-bit word) and then writes the data: FFFEh - 2 = FFFCh. Thus option c is correct. Option a represents an increment. Option b represents decrementing by only 1 byte, but the 8086 stack operates strictly in 16-bit words. Option d represents a zeroed pointer.",
+      "The 8086 stack grows downward toward lower addresses. PUSH first decrements SP by 2 bytes (one 16-bit word) and then writes the data: FFFEh - 2 = FFFCh. FFFFh increments SP instead of decrementing it, FFFDh subtracts only 1 byte rather than a 16-bit word, and 0000h zeroes the pointer.",
   },
   {
     id: "microprocessors/final-quiz/q9",
@@ -146,7 +146,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "A JMP instruction only overwrites the instruction pointer (IP). A CALL instruction first decrements SP and pushes the address of the next instruction (the return address) onto the stack before updating IP with the target procedure address. When the procedure finishes, RET pops this return address back into IP to resume execution, making option a correct. Option b is incorrect because CALL does not modify flags. Option c is incorrect because registers retain their caller values. Option d is incorrect because CLI disables interrupts, not CALL.",
+      "A JMP instruction only overwrites the instruction pointer (IP). A CALL instruction decrements SP and pushes the address of the next instruction (the return address) onto the stack before updating IP so RET can resume there later. CALL does not modify flags, leaves general-purpose registers untouched, and leaves interrupts enabled (CLI disables maskable interrupts).",
   },
   {
     id: "microprocessors/final-quiz/q10",
@@ -162,7 +162,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "NMI (Non-Maskable Interrupt) is an edge-triggered pin that the processor cannot ignore; it is hardwired to have higher priority than INTR and ignores the Interrupt Flag (IF). Running CLI clears IF and masks only the INTR pin. Emergency hardware events like power loss or parity errors use NMI, making option b correct and option a incorrect. Option c (RD) is an output read strobe, not an interrupt input. Option d (ALE) is an output strobe for address latching.",
+      "NMI (Non-Maskable Interrupt) is an edge-triggered input pin that ignores the Interrupt Flag (IF) and has higher priority than INTR, so emergency events like power loss use NMI. CLI clears IF and masks INTR. RD and ALE are CPU output control strobes for reading memory and latching addresses, not interrupt inputs.",
   },
   {
     id: "microprocessors/inside-the-8086/one-megabyte",
@@ -223,7 +223,7 @@ export const questions: Question[] = [
   {
     id: "microprocessors/registers/size-mismatch",
     lesson: "registers",
-    section: "mov-the-instruction-youll-use-most",
+    section: "why-mov-ax-bl-is-illegal",
     prompt: "Why does the assembler reject MOV AX, BL?",
     options: [
       { id: "a", text: "AX is 16 bits and BL is 8 bits, and MOV needs both operands the same size" },
@@ -260,7 +260,7 @@ export const questions: Question[] = [
       { id: "d", text: "CF = 1, OF = 0" },
     ],
     correctOptionId: "d",
-    explanation: "Unsigned, 200 + 100 = 300 doesn't fit in 8 bits, so CF = 1 and AL = 2Ch. Signed, −56 + 100 = 44 fits easily, so OF = 0. A negative plus a positive can never overflow.",
+    explanation: "Unsigned, 200 + 100 = 300 exceeds 255 (8 bits), so a carry out of bit 7 sets CF = 1 (making CF = 0 wrong) and leaves AL = 2Ch. Signed, −56 + 100 = 44 fits inside −128 to +127, so OF = 0 (adding a negative and a positive number can never overflow).",
   },
   {
     id: "microprocessors/flags/cli",
@@ -321,7 +321,7 @@ export const questions: Question[] = [
   {
     id: "microprocessors/segments-and-addresses/overlap",
     lesson: "segments-and-addresses",
-    section: "four-segments-for-four-purposes",
+    section: "the-size-of-a-segment",
     prompt: "Are 2000:0010 and 2001:0000 the same memory location?",
     options: [
       { id: "a", text: "No: different segments never share memory" },
@@ -377,7 +377,7 @@ export const questions: Question[] = [
   {
     id: "microprocessors/addressing-modes/byte-ptr",
     lesson: "addressing-modes",
-    section: "the-rules",
+    section: "ambiguous-memory-operands-and-size-directives",
     prompt: "Why must you write MOV BYTE PTR [BX], 5 instead of MOV [BX], 5?",
     options: [
       { id: "a", text: "Because BX can't be used as a pointer" },
@@ -498,7 +498,7 @@ export const questions: Question[] = [
       { id: "d", text: "AL = 01h, CF = 0" },
     ],
     correctOptionId: "b",
-    explanation: "Adding 1 to 0FFh wraps the 8-bit register AL to 00h, and INC leaves the carry flag untouched so CF stays 0. That lets loop counters increment inside multi-precision addition without wiping out a carry bit. Option a confuses INC with ADD AL, 1 (which sets CF = 1), option c ignores the increment, and option d miscalculates 0FFh + 1.",
+    explanation: "Adding 1 to 0FFh wraps the 8-bit register AL to 00h, and INC leaves the carry flag untouched so CF stays 0. That lets loop counters increment inside multi-precision addition without wiping out a carry bit. \"AL = 00h, CF = 1\" confuses INC with ADD AL, 1 (which sets CF = 1), \"AL = 0FFh, CF = 1\" ignores the increment, and \"AL = 01h, CF = 0\" miscalculates 0FFh + 1.",
   },
   {
     id: "microprocessors/jumps-and-loops/loop-sum",
@@ -573,7 +573,7 @@ export const questions: Question[] = [
   {
     id: "microprocessors/stack-and-procedures/buffer-overflow",
     lesson: "stack-and-procedures",
-    section: "saving-registers",
+    section: "buffer-overflows-and-the-stack",
     prompt: "Why can writing past the end of a local array in C let an attacker take control of a program?",
     options: [
       { id: "a", text: "It changes the value of IP directly" },
@@ -587,7 +587,7 @@ export const questions: Question[] = [
   {
     id: "microprocessors/interrupts/vector-address",
     lesson: "interrupts",
-    section: "types-of-interrupt",
+    section: "the-interrupt-vector-table-ivt",
     prompt: "Each interrupt type has a 4-byte entry in the interrupt vector table, starting at address 0. Where is the entry for INT 21h?",
     options: [
       { id: "a", text: "At address 21h" },
@@ -652,7 +652,7 @@ export const questions: Question[] = [
       { id: "d", text: "When it is in protected mode" },
     ],
     correctOptionId: "c",
-    explanation: "Maximum mode is for multiprocessor systems: a separate bus controller chip produces the control signals, and the freed pins coordinate the processors. Minimum mode is a single processor producing its own signals. Neither is about speed or memory size.",
+    explanation: "Maximum mode is for multiprocessor systems: a separate bus controller chip produces the control signals, and the freed pins coordinate the processors. Minimum mode is a single processor producing its own signals. Neither mode sets clock speed or memory size, and protected mode did not exist on the 8086 (it was added on the 80286 and controls memory protection, not pin wiring).",
   },
   {
     id: "microprocessors/bus-cycles/real-mode",

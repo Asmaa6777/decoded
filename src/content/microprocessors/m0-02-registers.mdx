@@ -47,10 +47,10 @@ Each general-purpose register also has a special hardware role that its name ref
 |---|---|---|
 | AX | **Accumulator** | Primary register for arithmetic, multiplication, division, and I/O port transfers |
 | BX | **Base** | Holds base memory addresses for calculating data offsets in RAM |
-| CX | **Count** | Automatic counter for loops, string repeats, and bit shifts |
-| DX | **Data** | Holds high-order bits of 32-bit math results, and specifies 16-bit I/O port addresses |
+| CX | **Count** | Automatic counter for loops, [string](/courses/microprocessors/jumps-and-loops#string-instructions) repeats (byte or word blocks), and bit shifts |
+| DX | **Data** | Holds high-order bits of 32-bit math results, and specifies 16-bit I/O port addresses (hardware device numbers) |
 
-The **accumulator (AX)** is central: instructions like `MUL` and `DIV` always use AX without naming it, and several instructions run in fewer cycles or take fewer instruction bytes with AX than with other registers. The **base (BX)** register is the only general-purpose register that can be enclosed in brackets (such as `[BX]`) to read or write memory. The **count (CX)** register automatically decrements during `LOOP` instructions, and the **data (DX)** register pairs with AX to hold large arithmetic values.
+The **accumulator (AX)** is central because `MUL` and `DIV` use `AX` implicitly without naming it. Several instructions also run faster or take fewer bytes when using `AX` than with other registers. The **base (BX)** register is the only general-purpose register that can sit inside brackets (such as `[BX]`) to read or write memory. The **count (CX)** register decrements automatically during `LOOP` instructions, and the **data (DX)** register pairs with `AX` to hold 32-bit math values.
 
 ## MOV: the instruction you'll use most
 
@@ -62,13 +62,13 @@ MOV BH, AL      ; and the low half
 MOV CX, BX      ; registers can copy to registers
 MOV AL, 0FFh    ; changes only part of AX`} />
 
-In assembly notation, a leading zero before a hexadecimal letter (`0FFh`) tells the assembler that the token is a number instead of a variable or register name. The suffix `h` denotes hexadecimal, `b` denotes binary, and numbers without a suffix are treated as decimal.
+In assembly notation, a leading zero before a hexadecimal letter (`0FFh`) tells the assembler that the token is a number instead of a variable or register name. The suffix `h` marks [hexadecimal](/courses/logic-design/number-systems#why-programmers-love-hex), `b` marks binary, and numbers with no suffix are decimal.
 
 ### Why MOV AX, BL is illegal
 
-Try writing `MOV AX, BL` into the simulator editor. The assembler immediately rejects it.
+Click **Edit this program** above and try typing `MOV AX, BL`. The assembler immediately rejects it.
 
-This fails because of an **operand size mismatch**. `AX` is a 16-bit register, while `BL` is an 8-bit register. The 8086 processor requires both operands in a `MOV` instruction to be the exact same size: either both 8-bit or both 16-bit. The hardware cannot guess whether to fill the missing upper byte with zeros or with the sign bit.
+This fails because of an **operand size mismatch**. `AX` is a 16-bit register, while `BL` is an 8-bit register. The 8086 processor requires both operands in a `MOV` instruction to be the same size: either both 8-bit or both 16-bit. The hardware cannot guess whether to fill the missing upper byte with zeros or with the [sign bit](/courses/logic-design/binary-arithmetic#3-signed-twos-complement).
 
 To copy an 8-bit value into a 16-bit register safely:
 
@@ -79,17 +79,17 @@ MOV AH, 00h     ; explicitly zero the upper half of AX
 
 ### Why memory-to-memory moves are not allowed
 
-Another common mistake is attempting to copy data directly from one memory location to another, such as `MOV [BX], [SI]`.
+Another common mistake is trying to copy data directly from one memory location to another, such as `MOV [BX], [SI]`.
 
-The 8086 instruction set does not support memory-to-memory `MOV`. The processor has only one external memory bus interface and instruction encodings allow at most one memory address per instruction. A memory-to-memory transfer requires two separate bus cycles: reading the source and writing to the destination. You must route the data through an intermediate CPU register:
+The 8086 instruction set does not support memory-to-memory `MOV`. The processor has only one external memory bus interface, and instruction encodings allow at most one memory address per instruction. A memory-to-memory transfer requires two separate bus cycles: reading the source and writing to the destination. You must route the data through an intermediate CPU register:
 
 ```x86
 MOV AL, [SI]    ; Cycle 1: read from source memory location into register AL
 MOV [BX], AL    ; Cycle 2: write from register AL into destination memory location
 ```
 
-<Callout tone="orange" label="Trap: size mismatch in MOV">
-Both operands of a `MOV` instruction must be the same width. An instruction like `MOV AX, CL` or `MOV DH, BX` produces an assembly error. Always match 8-bit registers with 8-bit operands, and 16-bit registers with 16-bit operands.
+<Callout tone="orange" label="Trap: mismatched sizes and memory-to-memory MOV">
+Both operands of `MOV` must have the same width (`MOV AX, CL` fails) and at most one operand can be in memory (`MOV [BX], [SI]` fails). Always pair 8-bit registers with 8-bit operands, 16-bit registers with 16-bit operands, and copy between two memory addresses through a register.
 </Callout>
 
 ## Pointers and indexes: SP, BP, SI, DI
@@ -98,12 +98,12 @@ Both operands of a `MOV` instruction must be the same width. An instruction like
 
 The pointer registers navigate the stack segment:
 
-- The **stack pointer (SP)** always contains the offset address pointing to the current top of the [stack](/courses/microprocessors/stack-and-procedures). When data is pushed onto the stack, the hardware decrements SP automatically.
-- The **base pointer (BP)** provides a stable reference point inside the stack segment. Unlike SP, which shifts whenever values are pushed or popped, BP stays fixed to locate subroutine parameters and local variables on the stack frame.
+- The **stack pointer (SP)** always holds the offset pointing to the current top of the [stack](/courses/microprocessors/stack-and-procedures). When data is pushed onto the stack, the hardware decrements `SP` automatically.
+- The **base pointer (BP)** gives a stable reference point inside the stack segment. Unlike `SP`, which shifts whenever values are pushed or popped, `BP` stays fixed so a reusable block of code (a **subroutine**) can locate parameters and local variables in its [stack frame](/courses/microprocessors/stack-and-procedures#saving-registers).
 
-The index registers navigate arrays and text strings:
+The index registers navigate arrays and text buffers (which 8086 assembly treats as contiguous byte or word strings):
 
-- The **source index (SI)** holds the memory offset pointing to source data in string operations and indexed memory lookups.
+- The **source index (SI)** holds the memory offset pointing to source data in [string operations](/courses/microprocessors/jumps-and-loops#string-instructions) and indexed memory lookups.
 - The **destination index (DI)** holds the memory offset pointing to destination buffers in string and memory-copy operations.
 
 <Callout tone="orange" label="Trap: pointer and index registers cannot split">
@@ -112,7 +112,7 @@ Unlike the general-purpose registers (AX, BX, CX, DX), pointer and index registe
 
 ## Segment registers: CS, DS, SS, ES
 
-The 8086 divides its 1 MB memory space into blocks called segments. The four **segment registers** are 16-bit registers that hold the base addresses of these regions:
+The 8086 divides its 1 MB memory space into blocks called segments. The four **segment registers** are 16-bit registers that hold the segment values used to locate these regions:
 
 - **CS** (Code Segment): Holds the base address of the memory area containing running program instructions.
 - **DS** (Data Segment): Holds the base address of global and static program variables.
@@ -128,18 +128,16 @@ The final two registers control program flow and track execution state:
 The **instruction pointer (IP)** is the 8086's name for the [Program Counter](/courses/computer-organization/inside-the-cpu#the-registers-that-matter-most). It holds the 16-bit offset of the next instruction byte to fetch from the Code Segment (CS:IP).
 
 <Callout tone="orange" label="Trap: IP cannot be written with MOV">
-You cannot modify the instruction pointer directly using a `MOV` instruction. Writing `MOV IP, 0200h` is illegal, and the assembler rejects it. If code could freely overwrite IP with `MOV`, it would bypass the instruction pipeline and prefetch mechanism. IP can only be changed indirectly through control-transfer instructions: jumps (`JMP`), subroutine calls (`CALL`), returns (`RET`), and software or hardware interrupts.
+You cannot modify the instruction pointer directly using a `MOV` instruction. Writing `MOV IP, 0200h` is illegal, because `IP` has no register encoding inside `MOV`. To change `IP`, use a control-transfer instruction: a jump (`JMP`), subroutine call (`CALL`), return (`RET`), or [interrupt](/courses/microprocessors/interrupts).
 </Callout>
 
 The **[flags register](/courses/microprocessors/flags)** is a 16-bit register containing individual 1-bit indicators. Six status flags report the result of recent arithmetic and logic calculations, while three control flags control how the CPU runs.
 
 ### Later processors: 32-bit and 64-bit expansion
 
-When Intel created the 32-bit 80386 processor, it widened all general-purpose, pointer, and index registers to 32 bits, prefixing their names with **E** (Extended): EAX, EBX, ECX, EDX, ESP, EBP, ESI, EDI, and EIP. The 64-bit x86-64 architecture widened them again to 64 bits, using the prefix **R**: RAX, RBX, and so on. In modern processors, AX remains the lowest 16 bits of EAX and RAX, and AH and AL still refer to its lowest two bytes.
+When Intel created the 32-bit 80386 processor, it widened all general-purpose, pointer, and index registers to 32 bits and prefixed their names with **E** (Extended): `EAX`, `EBX`, `ECX`, `EDX`, `ESP`, `EBP`, `ESI`, `EDI`, and `EIP`. The 64-bit x86-64 architecture widened them again to 64 bits with the prefix **R**: `RAX`, `RBX`, and so on. On modern processors, `AX` is still the lowest 16 bits of `EAX` and `RAX`, and `AH` and `AL` still name the lowest two bytes.
 
 ## Practice by hand
-
-Trace register state and evaluate instruction legality to test your understanding of 8086 registers.
 
 ### Problem 1: Register tracing
 
@@ -196,7 +194,7 @@ Examine each of the following four 8086 assembly instructions. State whether eac
 <ModelAnswer>
 1. **`MOV AX, CL`: Invalid.**
    - **Reason**: Operand size mismatch. `AX` is a 16-bit register, while `CL` is an 8-bit register. Operands must be the same size.
-   - **Correction**: `MOV AL, CL` followed by `MOV AH, 00h` (or `CBW` if [sign-extending](/courses/logic-design/binary-arithmetic#sign-extension)).
+   - **Correction**: `MOV AL, CL` followed by `MOV AH, 00h` (or `MOV AL, CL` followed by `CBW` if [sign-extending](/courses/logic-design/binary-arithmetic#sign-extension)).
 
 2. **`MOV [DI], [SI]`: Invalid.**
    - **Reason**: Memory-to-memory moves are not supported. The processor architecture allows at most one memory operand per standard data movement instruction.

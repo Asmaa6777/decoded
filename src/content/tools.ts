@@ -185,6 +185,7 @@ export const tools: Tool[] = [
       { course: "computer-organization", lesson: "memory-hierarchy", mentions: "cache" },
       { course: "computer-architecture", lesson: "cache-mapping", mentions: "cache" },
       { course: "computer-architecture", lesson: "cache-policies", mentions: "cache" },
+      { course: "microprocessors", lesson: "bus-cycles", mentions: "cache" },
       { course: "data-structures", lesson: "arrays-and-memory", mentions: "cache" },
     ],
   },
@@ -329,6 +330,7 @@ export const tools: Tool[] = [
       { course: "microprocessors", lesson: "registers", mentions: "register" },
       { course: "microprocessors", lesson: "flags", mentions: "debugger" },
       { course: "microprocessors", lesson: "stack-and-procedures", mentions: "stack" },
+      { course: "microprocessors", lesson: "interrupts", mentions: "debugger" },
     ],
   },
   {

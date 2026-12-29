@@ -3,7 +3,7 @@ import { AsmRunner } from "@/components/mdx/MicroprocessorVisualizers";
 
 # Jumps and Loops
 
-Assembly language contains no high-level keywords like `if`, `else`, `while`, or `for`. The microprocessor controls execution with a branch instruction that [overwrites the instruction pointer](/courses/computer-organization/machine-cycle) to jump to a different memory address.
+Assembly language contains no high-level keywords like `if`, `else`, `while`, or `for`. When compilers such as `gcc` or `clang` compile those control structures, they turn them into branch instructions that [overwrite the instruction pointer](/courses/microprocessors/registers#ip-and-flags) to jump to another memory address.
 
 Branches come in two forms:
 
@@ -14,9 +14,9 @@ When encoding jumps, the machine instruction usually stores a **relative displac
 
 The 8086 classifies jumps by distance:
 
-- A **short jump (-128 to +127 bytes)** stores an 8-bit signed relative displacement. All conditional jumps on the 8086 processor are always short jumps.
+- A **short jump (-128 to +127 bytes)** stores an 8-bit signed relative displacement. Every conditional jump on the 8086 processor is a short jump.
 - A **near jump** reaches any address within the current 64 KB code segment using a 16-bit signed relative displacement (-32,768 to +32,767 bytes).
-- A **far jump** transfers control across segments to a completely different code segment by updating both the code segment register (`CS`) and the instruction pointer (`IP`).
+- A **far jump** transfers control across segments to a different code segment by updating both the [code segment register (`CS`)](/courses/microprocessors/segments-and-addresses#four-segments-for-four-purposes) and the instruction pointer (`IP`).
 
 ## An if statement
 
@@ -54,7 +54,7 @@ The 8086 provides distinct conditional jumps for unsigned numbers and signed num
 
 Consider comparing `AL = 0C8h` with `BL = 64h` (100 decimal).
 - As an unsigned number, `0C8h` is 200. Because $200 > 100$, `0C8h` is **above** `64h`.
-- As a signed two's complement number, `0C8h` has bit 7 set, representing -56. Because $-56 < 100$, `0C8h` is **less** than `64h`.
+- As a signed [two's complement](/courses/logic-design/binary-arithmetic#3-signed-twos-complement) number, `0C8h` has bit 7 set, representing -56. Because $-56 < 100$, `0C8h` is **less** than `64h`.
 
 When `CMP AL, 100` executes:
 1. Subtraction: $0\text{C8h} - 64\text{h} = 64\text{h}$ ($200 - 100 = 100$).
@@ -90,7 +90,7 @@ skip_jump:
 
 ## Loops
 
-Loops appear in nearly every program, so the 8086 provides a dedicated **loop instruction (LOOP)**. The processor assigns register `CX` as the hardware **loop counter**. When the CPU runs `LOOP label`, it performs two actions in hardware without changing any status flags:
+Repeating a block a fixed number of times is common enough that the 8086 provides a dedicated **loop instruction (LOOP)**. The processor assigns register `CX` as the hardware **loop counter**. When the CPU runs `LOOP label`, it performs two actions in hardware without changing any status flags:
 
 1. It automatically decrements `CX` by 1: $CX = CX - 1$.
 2. It tests whether $CX \ne 0$. If `CX` is not zero, it executes a short jump back to `label`. When `CX` reaches zero, execution falls through to the next instruction.
@@ -104,7 +104,7 @@ ADD AX, CX
 LOOP again      ; CX = CX - 1, repeat until it's 0`} />
 
 <Callout tone="orange" label="Trap: entering LOOP with CX set to zero">
-The `LOOP` instruction decrements `CX` before testing whether it is zero. If `CX` is already 0 when entering a loop, the first execution of `LOOP` decrements `CX` from `0000h` to `0FFFFh` (65,535 in decimal). Because `0FFFFh` is not zero, the loop will repeat 65,535 times instead of terminating immediately. If a loop count can potentially be zero, test it before entering using `JCXZ label` (Jump if CX is Zero).
+The `LOOP` instruction decrements `CX` before testing whether it is zero. If `CX` is already 0 when entering a loop, the loop body runs once and `LOOP` then decrements `CX` from `0000h` to `0FFFFh` (65,535 in decimal). Because `0FFFFh` is not zero, the loop jumps back 65,535 more times (65,536 total iterations) instead of stopping right away. If a loop count can be zero, test it before entering with `JCXZ label` (Jump if CX is Zero).
 </Callout>
 
 ## Walking an array
@@ -125,7 +125,7 @@ LOOP next`} />
 
 Tracing through the 5 iterations step by step:
 
-1. **Iteration 1**: `SI` points to `nums[0]` (12). `CMP AL, [SI]` evaluates $0 - 12$. Because $0 < 12$, `JAE` falls through and `MOV AL, [SI]` loads 12 into `AL`. `INC SI` moves to offset 1, and `LOOP` decrements `CX` to 4.
+1. **Iteration 1**: `SI` points to `nums[0]` (12). `CMP AL, [SI]` evaluates $0 - 12$. Because $0 < 12$, `JAE` falls through and `MOV AL, [SI]` loads 12 into `AL`. `INC SI` advances `SI` to the second element (`nums[1]`), and `LOOP` decrements `CX` to 4.
 2. **Iteration 2**: `SI` points to `nums[1]` (45). `CMP AL, [SI]` evaluates $12 - 45$. Because $12 < 45$, `AL` receives 45. `INC SI` advances `SI`, and `LOOP` decrements `CX` to 3.
 3. **Iteration 3**: `SI` points to `nums[2]` (7). `CMP AL, [SI]` evaluates $45 - 7$. Because $45 \ge 7$, `JAE keep` branches, skipping the update to `AL`. `INC SI` advances `SI`, and `LOOP` decrements `CX` to 2.
 4. **Iteration 4**: `SI` points to `nums[3]` (88). `CMP AL, [SI]` evaluates $45 - 88$. Because $45 < 88$, `AL` receives 88. `INC SI` advances `SI`, and `LOOP` decrements `CX` to 1.
@@ -133,7 +133,7 @@ Tracing through the 5 iterations step by step:
 
 ## String instructions
 
-The 8086 also includes **string primitive instructions (MOVSB, CMPSB, SCASB, LODSB, STOSB)** for copying, comparing, and scanning sequential blocks of memory:
+The 8086 also includes **string primitive instructions (MOVSB, CMPSB, SCASB, LODSB, STOSB)** for copying, comparing, and scanning sequential blocks of memory using [default segment pairs `DS:SI` and `ES:DI`](/courses/microprocessors/segments-and-addresses#four-segments-for-four-purposes):
 
 - `MOVSB` (Move String Byte): Copies a byte from source `DS:SI` to destination `ES:DI`.
 - `CMPSB` (Compare String Byte): Compares a byte at `DS:SI` with `ES:DI` and sets status flags.
@@ -141,13 +141,11 @@ The 8086 also includes **string primitive instructions (MOVSB, CMPSB, SCASB, LOD
 - `LODSB` (Load String Byte): Loads the byte at `DS:SI` into `AL`.
 - `STOSB` (Store String Byte): Stores the byte from `AL` into memory at `ES:DI`.
 
-After each operation, the CPU automatically increments (if [direction flag](/courses/microprocessors/flags#control-flags-how-to-behave) `DF = 0`) or decrements (if `DF = 1`) both `SI` and `DI` by 1 (or by 2 for 16-bit word variants like `MOVSW`).
+After each operation, the CPU automatically increments (if the [direction flag](/courses/microprocessors/flags#control-flags-how-to-behave) `DF = 0`) or decrements (if `DF = 1`) the index register(s) used by that instruction by 1 (or by 2 for 16-bit word variants like `MOVSW`). `LODSB` updates only `SI`, `SCASB` and `STOSB` update only `DI`, and `MOVSB` and `CMPSB` update both `SI` and `DI`.
 
-To run these operations across an entire block, pair the instruction with a **repeat prefix (REP, REPE, REPNE)** placed directly before it in machine code. While `CX != 0`, the processor executes the primitive instruction, updates the pointers, and decrements `CX`. For example, `REP MOVSB` copies `CX` bytes from `DS:SI` to `ES:DI` in one instruction, and `REPE CMPSB` compares strings until a mismatch occurs or `CX` reaches zero.
+To run these operations across an entire block, pair the instruction with a **repeat prefix (REP, REPE, REPNE)** placed directly before it in machine code. While `CX != 0`, the processor executes the primitive instruction, updates the pointers, and decrements `CX`. For example, `REP MOVSB` copies `CX` bytes from `DS:SI` to `ES:DI` in one instruction (used inside C library functions like `memcpy`), `REPE CMPSB` compares buffers (like `memcmp`) until a mismatch occurs or `CX` reaches zero, and `REPNE SCASB` scans for a zero byte (like `strlen`).
 
 ## Practice by hand
-
-Test your ability to trace conditional branches and loop mechanics by solving these hand-tracing problems.
 
 ### Problem 1: Signed versus unsigned jump branch analysis
 
