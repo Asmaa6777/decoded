@@ -3,9 +3,7 @@ import { ArraySwapVisualizer, ArrayReferenceVisualizer, LeetCodeProblems } from 
 
 # Practical: Arrays, Swaps and a Stopwatch
 
-Most algorithms labs share the same structure: generate an array of random numbers, print the initial array, execute an algorithm, print the result, and measure elapsed time. While the algorithm changes each week, the surrounding scaffolding remains identical.
-
-Writing this harness once provides a reusable foundation for every subsequent sorting and searching lab.
+Most algorithms labs share the same setup: fill an array with random numbers, print it, run an algorithm, print the result, and measure how long it took. Write this helper class once and reuse it in every sorting and searching lab.
 
 ## Arrays in Java, quickly
 
@@ -17,7 +15,7 @@ int b[];              // C-style, also legal
 int[] c = new int[10]; // declare and allocate 10 slots, all 0
 ```
 
-The third line demonstrates **instantiation**: `new` allocates array storage in memory. When the elements are already known, you can declare and populate the array immediately using an **initializer list**:
+The third line allocates 10 slots in memory with `new`, known as **instantiation**. When the elements are already known, you can declare and populate the array right away with an **initializer list**:
 
 ```java
 int[] a2 = {12, 24, 16};          // length 3, decided by the list
@@ -27,13 +25,13 @@ System.out.println(a2[2]);        // 16, the third element
 System.out.println(a.length);     // 4
 ```
 
-The compact syntax `{12, 24, 16}` is valid only at declaration time. To reassign an already declared variable later, write `a = new int[] {...}`.
+The compact syntax `{12, 24, 16}` works only on the declaration line. To reassign an existing variable later, write `a = new int[] {...}`.
 
 A few facts that matter for algorithms:
 
-- An array has a **fixed size** determined at creation. The property `c.length` returns its capacity without parentheses because length is a field, not a method.
-- Valid indices range from `0` to `length - 1`. Attempting to read index `c[10]` on a 10-element array throws an `ArrayIndexOutOfBoundsException`.
-- Reading or writing `a[i]` runs in **$O(1)$** [constant time](/courses/data-structures/arrays-and-memory#memory-is-one-long-array), regardless of array size. Constant-time index access makes arrays the standard structure for in-place sorting algorithms.
+- An array has a fixed size set at creation. `c.length` returns its capacity without parentheses because length is a field, not a method.
+- Valid indices run from `0` to `length - 1`. Reading `c[10]` on a 10-element array throws an `ArrayIndexOutOfBoundsException`.
+- Reading or writing `a[i]` runs in **$O(1)$** [constant time](/courses/data-structures/arrays-and-memory#memory-is-one-long-array) for any array size. Constant-time index access makes arrays the usual choice for [in-place](/courses/algorithm-design-and-analysis/selection-and-bubble-sort#selection-sort-find-the-smallest-put-it-first) sorting algorithms that reorder items inside the same array.
 
 Two-dimensional arrays work the same way, as an array of arrays:
 
@@ -99,21 +97,23 @@ public class AlgoLab {
 
 The Java standard library also provides `java.util.Arrays.toString(array)`, which produces clean bracketed output like `[12, 24, 16]` without a trailing comma.
 
-`Math.random()` returns a `double` in the [half-open interval](/courses/discrete-mathematics/sets#what-a-set-is) $[0, 1)$, meaning values at least 0 and strictly less than 1. Multiplying by `dataRange` scales the interval, and prefixing `(int)` performs a type **cast** that truncates the fractional portion. For example, with `dataRange = 100`, a generated value of $0.734$ scales to $73.4$ and truncates to $73$. Because the maximum random return is strictly below $1.0$, multiplying by 100 never reaches 100, yielding integers from `0` through `dataRange - 1`.
+`Math.random()` returns a `double` in the [half-open interval](/courses/discrete-mathematics/sets#what-a-set-is) $[0, 1)$, meaning values at least 0 and strictly less than 1. Multiplying by `dataRange` scales the interval, and prefixing `(int)` performs a type **cast** that drops the decimal part. For example, with `dataRange = 100`, `0.734` scales to `73.4` and casts to `73`. Because the random value stays strictly below `1.0`, multiplying by 100 never reaches 100, giving integers from `0` through `dataRange - 1`.
 
 To generate random integers across an arbitrary range $[min, max]$ (such as $[-50, 50]$ or $[10, 99]$), scale by the span and add the minimum offset: `min + (int) (Math.random() * (max - min + 1))`.
 
-Operator precedence requires parentheses: writing `(int) Math.random() * dataRange` evaluates the cast before the multiplication. Because `Math.random()` is always less than 1, truncating it immediately yields 0, producing an array filled entirely with zeros.
+The `swap` method needs a temporary variable `temp` so it does not overwrite data. Tracing `swap(array, 0, 1)` on `[5, 9]`: `temp` saves 5, `array[0]` gets 9, and `array[1]` gets `temp` (5), producing `[9, 5]`. When $x$ and $y$ are the same index ($x = y$), the method runs three harmless assignments and leaves the element unchanged, which happens when a sort checks an element already in its spot.
 
-The `swap` method requires a temporary variable `temp` to avoid overwriting data. Tracing `swap(array, 0, 1)` on `[5, 9]` shows the sequence: `temp` stores 5, `array[0]` receives 9, and `array[1]` retrieves `temp` (5), resulting in `[9, 5]`. Omitting `temp` by writing `array[x] = array[y]; array[y] = array[x];` overwrites the original value at index `x` before it can be copied, leaving both slots holding 9. If $x$ and $y$ are the same index ($x = y$), the method performs three harmless assignments and leaves the element unchanged, which frequently happens when sorting passes encounter an element already in position.
+<Callout tone="orange" label="Common mistakes: cast precedence and swapping without temp">
+Parentheses matter: `(int) Math.random() * dataRange` casts `Math.random()` to `0` before multiplying, filling the array with zeros. In `swap`, leaving out `temp` (`array[x] = array[y]; array[y] = array[x];`) overwrites `array[x]` first, so both slots end up holding `9`.
+</Callout>
 
 <ArraySwapVisualizer />
 
-<Callout tone="violet" label="Why swap requires the array reference">
-Java passes **primitive** arguments (`int`, `long`, `double`, `boolean`) by **value**, meaning `swap(int x, int y)` only swaps local copies and leaves the caller's variables untouched. An array variable of type `int[]`, by contrast, stores an object **reference** (the memory address of the array). Passing the array copies that reference, so the method modifies the original array in place.
+<Callout tone="violet" label="Why swap takes the array reference">
+Java passes **primitive** arguments (`int`, `long`, `double`, `boolean`) by **value**, so `swap(int x, int y)` swaps only local copies and leaves the caller's variables unchanged. An `int[]` variable holds an object **reference** (the address of the array). Passing the array copies that reference, so the method updates the original array in place.
 </Callout>
 
-Some labs put the parameters in a different order, like `swap(x, y, array)`. The three lines inside are the same. Pick one order and stick to it.
+Some code puts the parameters in a different order, like `swap(x, y, array)`. The three lines inside are the same. Pick one order and stick to it.
 
 ## The trap: copying an array
 
@@ -128,7 +128,11 @@ selectionSort(copy);          // imaginary sort call (Module 1's method)
 printArray(original);         // ...original is sorted too!
 ```
 
-The assignment `copy = original` copies the object reference instead of the underlying array data. Both variables reference the identical array in memory. To create a separate, independent duplicate, clone the array:
+<Callout tone="orange" label="Common mistake: copying only the reference">
+`copy = original` copies the array reference, not the numbers inside it. Both variables point to the same array in memory, so sorting `copy` sorts `original` too.
+</Callout>
+
+To make a separate duplicate, clone the array:
 
 ```java
 int[] copy = original.clone();          // or: Arrays.copyOf(original, original.length)
@@ -156,12 +160,12 @@ long end = System.currentTimeMillis();
 System.out.println("Took " + (end - start) + " ms");
 ```
 
-`System.currentTimeMillis()` measures wall-clock time in milliseconds. For small inputs, fast algorithms complete in less than one millisecond, reporting 0 ms. To measure accurately:
+`System.currentTimeMillis()` reads the system clock in milliseconds. For small inputs, fast algorithms finish under one millisecond and report `0 ms`. To time accurately:
 
-- Use `System.nanoTime()`, which measures elapsed time in nanoseconds and is designed for performance benchmarks.
-- Increase the array size $n$ so execution takes measurable time, aligning with asymptotic analysis.
+- Use `System.nanoTime()`, which counts elapsed nanoseconds for microbenchmarks.
+- Increase the array size $n$ so the run takes measurable time and matches asymptotic growth.
 
-Place **only** the algorithm under test between the timing calls. Including array initialization or console output inside the timed block measures I/O overhead instead of algorithm complexity, because terminal printing is much slower than memory operations.
+Put only the algorithm under test between the timing calls. Putting array setup or terminal printing (`System.out`) inside the timed block measures input/output (I/O) time instead of algorithm work, because printing to a terminal is much slower than memory access.
 
 ## Putting it together
 
@@ -185,13 +189,13 @@ public static void main(String[] args) {
 }
 ```
 
-`System.nanoTime()` measures in nanoseconds, so dividing by $1{,}000{,}000$ converts the duration to milliseconds. In Java numeric literals, underscores (as in `1_000_000.0`) improve readability and do not affect the value. Appending `.0` produces a floating-point `double` division, preserving fractional milliseconds. Dividing by an integer `1_000_000` would perform integer division, truncating a 0.8 ms elapsed duration down to 0.
+`System.nanoTime()` measures in nanoseconds, so dividing by $1{,}000{,}000$ converts to milliseconds. Underscores in Java literals (`1_000_000.0`) improve readability without changing the number. Dividing by `1_000_000.0` keeps fractional milliseconds as a `double`, whereas dividing by integer `1_000_000` uses integer division and truncates `0.8 ms` down to `0`.
 
 ## Your turn: three warm-up exercises
 
-These are the usual first-lab exercises. Write them yourself before peeking.
+These are common warm-up exercises. Try writing each method (and printing its result in `main`) before peeking.
 
-**1. Print the largest number in a random array.** (Adapted from [the first lesson](/courses/algorithm-design-and-analysis/what-is-an-algorithm#a-first-algorithm-three-ways).)
+**1. Find and print the largest number in a random array.** (Adapted from [the first lesson](/courses/algorithm-design-and-analysis/what-is-an-algorithm#a-first-algorithm-three-ways).)
 
 ```java
 public static int findMax(int[] a) {
@@ -203,7 +207,7 @@ public static int findMax(int[] a) {
 }
 ```
 
-**2. Print the sum of all the items in a random array.**
+**2. Compute and print the sum of all the items in a random array.**
 
 ```java
 public static long sum(int[] a) {
@@ -229,18 +233,19 @@ public static void printPositions(int[] a, int x) {
 }
 ```
 
-Using `long` prevents integer overflow. In Java, a 32-bit signed `int` has a maximum value of $2^{31} - 1 \approx 2.14 \times 10^9$. Summing one million integers of up to 10,000 can reach 10 billion, exceeding this bound. When an arithmetic operation exceeds the range of an `int`, Java wraps around modulo $2^{32}$ without throwing an exception. Crossing $2^{31} - 1$ flips the sign bit to produce negative numbers, and accumulating past $-2^{31}$ wraps back around to produce incorrectly small positive numbers (as demonstrated in Practice Question 1).
+<Callout tone="orange" label="Common mistake: 32-bit int overflow in sum">
+A 32-bit signed `int` tops out at $2^{31} - 1 \approx 2.14 \times 10^9$. Summing one million numbers up to 10,000 can hit 10 billion and wrap modulo $2^{32}$ without any error. Crossing $2^{31} - 1$ wraps around to $-2^{31}$ (negative), and continuing past $-1$ wraps back past $0$ to small positive numbers (Practice Question 1 works an example). Using `long` prevents this.
+</Callout>
 
-All three exercises run in $O(n)$ linear time with one pass and constant work per element. The third exercise always checks every slot, so its best case requires $n$ comparisons as well, unlike [linear search](/courses/algorithm-design-and-analysis/counting-steps#best-worst-and-average-case) which halts upon encountering the first matching element.
+All three exercises run in $O(n)$ linear time with one pass and constant work per element. The third exercise always checks every slot, so its best case takes $n$ comparisons too, unlike [linear search](/courses/algorithm-design-and-analysis/counting-steps#best-worst-and-average-case), which stops at the first match.
 
 ## The real experiment
 
-Benchmark measurements allow you to verify theoretical complexity. After implementing [selection sort](/courses/algorithm-design-and-analysis/selection-and-bubble-sort#selection-sort-find-the-smallest-put-it-first) in the next lesson, record execution times across input sizes of 1,000, 2,000, 4,000, and 8,000 elements.
+Benchmark measurements let you test your theoretical growth rates. After implementing [selection sort](/courses/algorithm-design-and-analysis/selection-and-bubble-sort#selection-sort-find-the-smallest-put-it-first) in the next lesson, record runtimes at sizes 1,000, 2,000, 4,000, and 8,000.
 
-For an $O(n^2)$ algorithm, doubling the input size quadruples execution time because $(2n)^2 = 4n^2$. For an $O(n)$ algorithm, doubling $n$ roughly doubles the duration. Comparing empirical timing against theoretical growth confirms [Big-O](/courses/algorithm-design-and-analysis/counting-steps#the-three-notations) as a predictive tool.
+For an $O(n^2)$ algorithm, doubling the input size quadruples the runtime because $(2n)^2 = 4n^2$. For an $O(n)$ algorithm, doubling $n$ roughly doubles the runtime. Your measured timings should follow the theoretical [Big-O](/courses/algorithm-design-and-analysis/counting-steps#the-three-notations) curve.
 
-<Callout tone="sky" label="Benchmarking best practices">
-Use `.clone()` so every test run sorts identical data. Run multiple trials at each input size and record the minimum or median duration. Repeating trials mitigates JVM warm-up distortion, where just-in-time (JIT) compilation initially interprets bytecode before compiling frequently executed paths into optimized native machine code:
+To keep benchmarks clean, clone the input with `.clone()` before each run so every trial sorts the same data. Run several trials per input size and keep the minimum or median time. Multiple trials smooth out Java Virtual Machine (JVM) warm-up: the just-in-time (JIT) compiler starts by interpreting bytecode before compiling hot loops into native machine code.
 
 ```java
 int trials = 5;
@@ -254,13 +259,12 @@ for (int t = 0; t < trials; t++) {
 }
 System.out.println("Best duration: " + (minDuration / 1_000_000.0) + " ms");
 ```
-</Callout>
 
 ## Practice from past exams
 
 ### Part 1: Lab and written exam questions
 
-**1.** *(Lab 1 & 2)* A student writes the following method to compute the total sum of an integer array:
+**1.** *(Lab practice)* A student writes the following method to compute the total sum of an integer array:
 
 ```java
 static int sum(int[] a) {
@@ -275,39 +279,24 @@ static int sum(int[] a) {
 If the array contains $1{,}000{,}000$ elements, each holding the value $5{,}000$, what happens when this method runs? Calculate the expected mathematical sum and the exact value Java returns, explaining why.
 
 <ModelAnswer>
-**Mathematical sum:**
+Mathematical sum:
 $$
 1{,}000{,}000 \times 5{,}000 = \mathbf{5{,}000{,}000{,}000} \quad (5 \times 10^9)
 $$
 
-**What happens in Java:**
-In Java, a signed 32-bit `int` stores values from $-2^{31}$ to $2^{31} - 1$, where:
-$$
-2^{31} - 1 = 2{,}147{,}483{,}647
-$$
+What happens in Java: a signed 32-bit `int` stores values from $-2^{31}$ to $2^{31} - 1 = 2{,}147{,}483{,}647$. Because $5{,}000{,}000{,}000 > 2{,}147{,}483{,}647$, the sum overflows modulo $2^{32}$ without throwing an exception.
 
-Because $5{,}000{,}000{,}000 > 2{,}147{,}483{,}647$, the sum overflows the 32-bit integer range. In Java, integer arithmetic wraps around modulo $2^{32}$ without throwing an exception or warning.
-
-In [two's complement](/courses/logic-design/binary-arithmetic#3-signed-twos-complement) arithmetic, adding values past $2^{31} - 1$ flips into negative values and wraps around by subtracting $2^{32} = 4{,}294{,}967{,}296$:
+In [two's complement](/courses/logic-design/binary-arithmetic#3-signed-twos-complement) arithmetic, wrapping around subtracts $2^{32} = 4{,}294{,}967{,}296$:
 $$
 5{,}000{,}000{,}000 - 4{,}294{,}967{,}296 = \mathbf{705{,}032{,}704}
 $$
 
-The method completes silently and returns **$705{,}032{,}704$**, an incorrect positive number.
+The method finishes silently and returns **$705{,}032{,}704$**, an incorrect positive number.
 
-**Correction:**
-Declare the accumulator as a 64-bit `long`:
-```java
-static long sum(int[] a) {
-    long total = 0;
-    for (int i = 0; i < a.length; i++) total += a[i];
-    return total;
-}
-```
-A signed 64-bit `long` accommodates values up to $2^{63} - 1 \approx 9.22 \times 10^{18}$, comfortably holding the 5 billion total.
+Correction: use a 64-bit `long` accumulator (`long total = 0;`), which holds up to $2^{63} - 1 \approx 9.22 \times 10^{18}$.
 </ModelAnswer>
 
-**2.** *(Lab 2 exam problem)* Consider the two swap methods below:
+**2.** *(Lab exam problem)* Consider the two swap methods below:
 
 ```java
 // Method A
@@ -336,18 +325,17 @@ System.out.println(arr[0] + ", " + arr[1]);
 ```
 
 <ModelAnswer>
-**Console output:**
+Console output:
 ```text
 10, 20
 20, 10
 ```
 
-**Explanation:**
-- **First call `swap(arr[0], arr[1])`:** Method A takes two primitive `int` arguments. Java passes primitive arguments strictly **by value**. The values 10 and 20 are copied into local parameter variables `x` and `y`. Exchanging `x` and `y` modifies only Method A's local stack frame. When Method A returns, that stack frame is discarded, leaving the original array `arr` completely unchanged (`10, 20`).
-- **Second call `swap(arr, 0, 1)`:** Method B receives the object reference to `arr` in heap memory. Accessing `a[i]` and `a[j]` modifies the elements stored at those heap locations directly. The values at indices 0 and 1 are exchanged, updating `arr` to `[20, 10]`.
+- First call `swap(arr[0], arr[1])`: Method A takes two primitive `int` values, copied by value into local parameters `x` and `y` on Method A's [stack frame](/courses/data-structures/stacks#the-call-stack). Swapping `x` and `y` changes only that local frame, which disappears on return, leaving `arr` unchanged (`10, 20`).
+- Second call `swap(arr, 0, 1)`: Method B receives a copy of the reference pointing to `arr`'s elements in **heap memory** (the shared memory region where Java stores arrays and objects). Writing `a[i]` and `a[j]` updates `arr` directly to `[20, 10]`.
 </ModelAnswer>
 
-**3.** *(Lab 1 & 2)* Predict the exact output of this code snippet, and explain the memory difference between reference assignment and `.clone()`:
+**3.** *(Lab practice)* Predict the exact output of this code snippet, and explain the memory difference between reference assignment and `.clone()`:
 
 ```java
 int[] a = {1, 2, 3};
@@ -359,38 +347,33 @@ System.out.println(a[0] + " " + a[1] + " " + b[0] + " " + c[0] + " " + c[1]);
 ```
 
 <ModelAnswer>
-**Output:**
+Output:
 ```text
 99 2 99 1 88
 ```
 
-**Memory explanation:**
-- `int[] b = a` performs a **reference copy**. No new array is created. Variables `a` and `b` point to the identical array object in heap memory. When `b[0] = 99` is executed, it modifies the memory slot shared by both variables, so `a[0]` and `b[0]` both evaluate to 99.
-- `int[] c = a.clone()` allocates a **new, independent array** in heap memory and copies the values `{1, 2, 3}` into it. Variable `c` references this distinct memory object. When `c[1] = 88` executes, only `c[1]` changes; `a[1]` remains 2. When printed, `c[0]` retains its initial copied value of 1.
+- `int[] b = a` copies the reference, so `a` and `b` point to the same array in heap memory. Setting `b[0] = 99` updates that shared slot, so both `a[0]` and `b[0]` read `99`.
+- `int[] c = a.clone()` allocates a separate array in heap memory and copies `{1, 2, 3}` into it. Setting `c[1] = 88` updates only `c`, leaving `a[1]` as `2` and `c[0]` as `1`.
 </ModelAnswer>
 
-**4.** *(Benchmarking analysis)* During an empirical lab experiment, selection sort ($O(n^2)$) took $15.0\text{ ms}$ to sort a random array of $n = 2{,}000$ integers. Assuming execution time strictly follows $T(n) = c \cdot n^2$:
+**4.** *(Benchmarking analysis)* During an empirical experiment, selection sort ($O(n^2)$) took $15.0\text{ ms}$ to sort a random array of $n = 2{,}000$ integers. Assuming execution time follows $T(n) = c \cdot n^2$:
 
 1. Predict the running time for $n = 4{,}000$.
 2. Predict the running time for $n = 8{,}000$.
 3. What would the predicted running time for $n = 4{,}000$ be if the algorithm instead had linear time complexity $O(n)$?
 
 <ModelAnswer>
-1. **For $n = 4{,}000$:**
-   Doubling the input size from $2{,}000$ to $4{,}000$ represents a factor of $k = 2$. For an $O(n^2)$ algorithm, doubling $n$ quadruples the duration ($k^2 = 2^2 = 4$):
+1. For $n = 4{,}000$: doubling the input size from $2{,}000$ to $4{,}000$ is a factor of $k = 2$. For $O(n^2)$, time scales by $k^2 = 2^2 = 4$:
    $$
    T(4{,}000) = 15.0\text{ ms} \times 4 = \mathbf{60.0\text{ ms}}
    $$
 
-2. **For $n = 8{,}000$:**
-   Doubling $n$ again from $4{,}000$ to $8{,}000$ quadruples the time once more:
+2. For $n = 8{,}000$: doubling $n$ again quadruples the time once more (equivalently, $4^2 = 16$ times $15.0\text{ ms}$):
    $$
    T(8{,}000) = 60.0\text{ ms} \times 4 = \mathbf{240.0\text{ ms}}
    $$
-   (Equivalently, increasing $n$ by $4\times$ from $2{,}000$ scales runtime by $4^2 = 16$: $15.0\text{ ms} \times 16 = 240.0\text{ ms}$.)
 
-3. **If the algorithm were linear $O(n)$:**
-   For a linear algorithm, doubling the input size doubles the running time:
+3. If the algorithm were linear $O(n)$: doubling the input size doubles the running time:
    $$
    T(4{,}000) = 15.0\text{ ms} \times 2 = \mathbf{30.0\text{ ms}}
    $$
@@ -407,37 +390,37 @@ System.out.println(a[0] + " " + a[1] + " " + b[0] + " " + c[0] + " " + c[1]);
       id: "q1",
       prompt: "Which of the following causes a compiler error when working with arrays in Java?",
       options: [
-        { id: "a", text: "int[] a; a = {1, 2, 3};" },
-        { id: "b", text: "int[] a = {1, 2, 3};" },
+        { id: "a", text: "int[] a = {1, 2, 3};" },
+        { id: "b", text: "int[] a; a = {1, 2, 3};" },
         { id: "c", text: "int a[] = new int[3];" },
         { id: "d", text: "int[] a; a = new int[] {1, 2, 3};" },
       ],
-      correctOptionId: "a",
-      explanation: "In Java, the brace initializer shortcut {1, 2, 3} is syntactically valid only directly on the declaration line (Option B). When assigning to an already declared array variable, the instantiation keyword new int[] must be written explicitly (Option D). Option C is valid C-style array declaration.",
+      correctOptionId: "b",
+      explanation: "In Java, the brace shortcut {1, 2, 3} only compiles on the declaration line (Option A). Assigning to an already declared array variable needs new int[] (Option D). Option C is valid C-style array declaration.",
     },
     {
       id: "q2",
       prompt: "Given int[][] grid = {{1, 2, 3}, {4, 5}};, what are the values of grid.length, grid[0].length, and grid[1].length?",
       options: [
-        { id: "a", text: "grid.length = 2, grid[0].length = 3, grid[1].length = 2" },
-        { id: "b", text: "grid.length = 3, grid[0].length = 2, grid[1].length = 2" },
-        { id: "c", text: "grid.length = 5, grid[0].length = 3, grid[1].length = 2" },
+        { id: "a", text: "grid.length = 3, grid[0].length = 2, grid[1].length = 2" },
+        { id: "b", text: "grid.length = 5, grid[0].length = 3, grid[1].length = 2" },
+        { id: "c", text: "grid.length = 2, grid[0].length = 3, grid[1].length = 2" },
         { id: "d", text: "grid.length = 2, grid[0].length = 3, grid[1].length = 3" },
       ],
-      correctOptionId: "a",
-      explanation: "In Java, a multidimensional array is an array of row references. grid.length counts the rows (2). The first row has 3 elements ({1, 2, 3}), so grid[0].length is 3. The second row has 2 elements ({4, 5}), so grid[1].length is 2. Assuming all rows share the same length is a common error in ragged arrays.",
+      correctOptionId: "c",
+      explanation: "A 2D array in Java is an array of row references. grid.length counts the rows (2), grid[0].length is 3 for {1, 2, 3}, and grid[1].length is 2 for {4, 5}. Option A swaps row count and first row length. Option B counts total elements as grid.length. Option D assumes every row has the same length.",
     },
     {
       id: "q3",
       prompt: "A student writes int r = (int) Math.random() * 100; to produce a random integer between 0 and 99. What does r always equal?",
       options: [
-        { id: "a", text: "0" },
-        { id: "b", text: "A random integer from 0 to 99" },
-        { id: "c", text: "A random integer from 1 to 100" },
-        { id: "d", text: "100" },
+        { id: "a", text: "A random integer from 0 to 99" },
+        { id: "b", text: "A random integer from 1 to 100" },
+        { id: "c", text: "100" },
+        { id: "d", text: "0" },
       ],
-      correctOptionId: "a",
-      explanation: "Type cast (int) has higher operator precedence than multiplication *. Because Math.random() returns a double in [0.0, 1.0), casting it first truncates the fractional value to 0. Multiplying 0 by 100 yields 0 every time. The correct expression requires parentheses: (int) (Math.random() * 100).",
+      correctOptionId: "d",
+      explanation: "The cast (int) binds tighter than multiplication *. Because Math.random() is in [0.0, 1.0), casting first truncates it to 0, and 0 * 100 gives 0 every time. Option A requires parentheses around (Math.random() * 100). Options B and C cannot occur without adding an offset or reaching 1.0.",
     },
     {
       id: "q4",
@@ -449,31 +432,31 @@ System.out.println(a[0] + " " + a[1] + " " + b[0] + " " + c[0] + " " + c[1]);
         { id: "d", text: "[4, 7]" },
       ],
       correctOptionId: "a",
-      explanation: "Without a temporary variable, the first assignment a[0] = a[1] copies 7 into a[0], overwriting the original 4. The next assignment a[1] = a[0] copies the current value of a[0] (now 7) back into a[1]. Both elements end up holding 7.",
+      explanation: "Without temp, a[0] = a[1] overwrites 4 with 7, so [4, 7] becomes [7, 7]. Then a[1] = a[0] copies 7 back into a[1], leaving [7, 7]. Option B requires saving 4 in temp first. Option C would overwrite a[1] with a[0] first. Option D leaves the array untouched.",
     },
     {
       id: "q5",
       prompt: "Why is System.nanoTime() preferred over System.currentTimeMillis() when timing algorithm microbenchmarks?",
       options: [
-        { id: "a", text: "System.nanoTime() provides high-resolution nanosecond measurement and measures elapsed time monotonically" },
-        { id: "b", text: "System.nanoTime() automatically forces JVM JIT compilation before running" },
-        { id: "c", text: "System.currentTimeMillis() can only time operations exceeding one second" },
-        { id: "d", text: "System.nanoTime() halts background operating system threads during benchmarking" },
+        { id: "a", text: "System.nanoTime() forces JVM JIT compilation before running" },
+        { id: "b", text: "System.currentTimeMillis() can only time runs longer than one second" },
+        { id: "c", text: "System.nanoTime() gives nanosecond resolution and measures elapsed time monotonically" },
+        { id: "d", text: "System.nanoTime() pauses background OS threads while timing" },
       ],
-      correctOptionId: "a",
-      explanation: "System.currentTimeMillis() depends on the operating system wall clock, which has coarse resolution (often 1 to 15 ms) and can jump if time synchronizes with an NTP server. System.nanoTime() measures elapsed nanoseconds using a high-precision CPU counter. It does not alter JVM compilation (Option B) or stop OS threads (Option D), and currentTimeMillis() can measure intervals under one second down to its clock tick (Option C).",
+      correctOptionId: "c",
+      explanation: "System.currentTimeMillis() uses the OS wall clock, which has coarse 1 to 15 ms ticks and can jump on clock sync. System.nanoTime() uses a high-resolution monotonic timer. Option A is false because nanoTime does not trigger JIT compilation. Option B is false because currentTimeMillis measures sub-second durations down to its tick. Option D is false because no timer pauses OS threads.",
     },
     {
       id: "q6",
       prompt: "An O(n²) sorting algorithm takes 8 ms to process an array of n = 500 elements. What is the expected duration to sort an array of n = 2,000 elements?",
       options: [
-        { id: "a", text: "128 ms" },
-        { id: "b", text: "32 ms" },
+        { id: "a", text: "32 ms" },
+        { id: "b", text: "128 ms" },
         { id: "c", text: "64 ms" },
         { id: "d", text: "16 ms" },
       ],
-      correctOptionId: "a",
-      explanation: "Increasing input size from n = 500 to n = 2,000 is an increase by a factor of k = 4. For an O(n²) algorithm, running time scales by k² = 4² = 16. The expected time is 8 ms × 16 = 128 ms. Option B (32 ms) assumes linear scaling (8 ms × 4). Option C (64 ms) multiplies by 8 instead of 4² = 16. Option D (16 ms) only doubles the time.",
+      correctOptionId: "b",
+      explanation: "Increasing n from 500 to 2,000 multiplies input size by k = 4. For O(n²), time scales by k² = 4² = 16, giving 8 ms × 16 = 128 ms. Option A (32 ms) uses linear scaling (8 × 4). Option C (64 ms) multiplies by 8 instead of 16. Option D (16 ms) only doubles the time.",
     },
   ]}
 />

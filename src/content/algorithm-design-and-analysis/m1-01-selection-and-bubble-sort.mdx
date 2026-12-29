@@ -3,9 +3,9 @@ import { SortVisualizer, StabilityCompare, LeetCodeProblems, BubbleEarlyExitVisu
 
 # Selection Sort and Bubble Sort
 
-A **sorting algorithm** arranges elements in a specific [order](/courses/discrete-mathematics/relations#partial-orders): numerical order for numbers, alphabetical order for strings, either ascending or descending. Sorting makes fast searching possible, forms the initial step in many data processing pipelines, and is the standard introduction to algorithm analysis.
+Suppose you have a shuffled table of ten thousand usernames or product prices and want to look one up fast, group duplicates, or find the cheapest item. On an unsorted list, every lookup has to scan from start to finish. Putting the elements into a defined [order](/courses/discrete-mathematics/relations#partial-orders) (numerical for numbers, lexical or alphabetical for strings, ascending or descending) is **sorting**, and it unlocks fast searching and grouping.
 
-We begin with two simple algorithms: selection sort and bubble sort. Both require quadratic time, but their operations are easy to trace and count step by step.
+We start with two simple sorting algorithms: selection sort and bubble sort. Both take quadratic time, and their small loops make them easy to trace and count step by step.
 
 ## Selection sort: find the smallest, put it first
 
@@ -29,11 +29,11 @@ Exams often ask students to trace sorting pass by pass. The trace below shows ea
 | 7 | 7 (at index 7) | **1 2 3 4 5ᵇ 5ᵃ 7** 9 8 |
 | 8 | 8 (at index 8) | **1 2 3 4 5ᵇ 5ᵃ 7 8 9** |
 
-Notice that the input contains two 5s, tagged 5ᵃ and 5ᵇ. In pass 4, swapping the minimum element 4 with index 3 displaces 5ᵃ all the way to index 8, sending it past 5ᵇ. We will return to this when analyzing stability below. Sorting nine elements takes eight passes. After pass 8, the single remaining element is already in its correct final position.
+Notice that the input has two 5s, tagged 5ᵃ and 5ᵇ. In pass 4, swapping the minimum element 4 with index 3 moves 5ᵃ all the way to index 8, past 5ᵇ. We return to this when checking stability below. Sorting nine elements takes eight passes; after pass 8, the last remaining element is already in its final spot.
 
-The notes use a smaller example: 6, 2, 11, 7, 5. Pass 1 finds 2 and swaps it with 6, producing 2, 6, 11, 7, 5. Pass 2 finds 5 and swaps it with 6, producing 2, 5, 11, 7, 6. Pass 3 swaps 6 with 11, producing 2, 5, 6, 7, 11. Pass 4 finds that 7 is already the smaller of 7 and 11, leaving the array unchanged.
+For a smaller example, take 6, 2, 11, 7, 5. Pass 1 finds 2 and swaps it with 6, giving 2, 6, 11, 7, 5. Pass 2 finds 5 and swaps it with 6, giving 2, 5, 11, 7, 6. Pass 3 swaps 6 with 11, giving 2, 5, 6, 7, 11. Pass 4 sees that 7 is already the smaller of 7 and 11, leaving the array unchanged.
 
-The notes write the algorithm in the textbook's pseudocode, where `←` means "gets" (assignment) and `A[0..n − 1]` is an array of $n$ elements:
+In pseudocode, where `←` means "gets" (assignment) and `A[0..n − 1]` is an array of $n$ elements:
 
 ```text
 ALGORITHM SelectionSort(A[0..n − 1])
@@ -48,27 +48,27 @@ The outer loop stops at index $n - 2$, the second-to-last position. By that poin
 
 ### Analysis
 
-The input size is $n$, the number of elements. The basic operation is the **key comparison** `A[j] < A[min]`. How often it runs depends only on $n$, not on the values. On pass 1 ($i = 0$) it runs $n - 1$ times, on pass 2 ($i = 1$) it runs $n - 2$ times, and so on down to 1 on pass $n - 1$ ($i = n - 2$):
+The input size is $n$, the number of elements. The basic operation is the **key comparison** `A[j] < A[min]`. How often it runs depends only on $n$, not on the values. On pass 1 ($i = 0$) it runs $n - 1$ times, on pass 2 ($i = 1$) it runs $n - 2$ times, and so on down to 1 on pass $n - 1$ ($i = n - 2$), forming an [arithmetic series](/courses/discrete-mathematics/induction#a-first-proof):
 
 $$
 (n-1) + (n-2) + \dots + 1 = \frac{n(n-1)}{2}
 $$
 
-The comparison count is $\Theta(n^2)$, and it remains identical regardless of input order. Even an already sorted array requires $n(n-1)/2$ comparisons, because basic selection sort never checks whether the array is already ordered. Best, average, and worst cases are all $O(n^2)$. (Step through the visualizer with `1, 2, 3, 4, 5` to observe this redundant work.)
+The comparison count is [$\Theta(n^2)$](/courses/algorithm-design-and-analysis/counting-steps#the-three-notations), and it stays the same for any input order (so best, average, and worst cases are all $O(n^2)$ and $\Theta(n^2)$). Even an already sorted array runs $n(n-1)/2$ comparisons, because basic selection sort never checks whether the array is sorted. (Step through the visualizer with `1, 2, 3, 4, 5` to watch this.)
 
 <Callout tone="orange" label="Common mistake: swapping too early">
-Students often swap every time they find a value smaller than `A[min]`, instead of recording its index in `min` and swapping once at the end of the pass. Swapping repeatedly still sorts the array, but it alters the algorithm: it performs multiple swaps per pass instead of one, and exam trace answers will not match the expected state. Each pass of selection sort must end with **exactly one** swap (which may swap an element with itself).
+Students often swap every time they find a value smaller than `A[min]`, instead of saving its index in `min` and swapping once at the end of the pass. Swapping early still sorts the array, yet it changes the algorithm: it runs multiple swaps per pass instead of one, so exam trace answers will not match. Each pass of selection sort ends with **one** swap (which may swap an element with itself).
 </Callout>
 
-Selection sort minimizes write operations, performing at most $n - 1$ **swaps**, or at most one swap per pass. If the minimum element is already at index `i`, basic selection sort performs a self-swap (swapping `A[i]` with itself). An optional check `if (min != i)` skips self-swaps, reducing the best-case swap count to 0. Even without that check, selection sort uses at most $n - 1$ writes to memory, which is useful when write operations to physical storage are costly or cause hardware wear.
+Selection sort minimizes writes, making at most $n - 1$ **swaps** (at most $2(n - 1)$ array writes, or one swap per pass). If the minimum is already at index `i`, basic selection sort swaps `A[i]` with itself. An optional check `if (min != i)` skips self-swaps, dropping the best-case swap count to 0. Even without that check, doing at most $n - 1$ swaps helps when writes to flash or EEPROM storage are slow or wear out hardware.
 
-Selection sort is also **in place**, meaning it reorganizes elements within the original array instead of allocating auxiliary memory. It requires only a few index variables, so its [space complexity](/courses/algorithm-design-and-analysis/counting-steps#space-is-a-cost-too) is $O(1)$.
+Selection sort is also **in place**, meaning it reorders elements inside the original array instead of allocating extra memory. It uses only a few index variables, so its [space complexity](/courses/algorithm-design-and-analysis/counting-steps#space-is-a-cost-too) is $O(1)$.
 
 ## Bubble sort: fix the neighbours
 
-**Bubble sort** repeatedly inspects two adjacent elements at a time. If they are in the wrong order, it swaps them. One complete traversal across the array, called a **pass** (or **scan**), moves the largest remaining element to the end of the unsorted segment. In literature this is described as "bubbling up" or "bubbling down" to its correct position. Subsequent passes repeat this process for the remaining elements.
+**Bubble sort** inspects two adjacent elements at a time and swaps them if they are out of order. One sweep across the array, called a **pass** (or **scan**), pushes the largest remaining element to the end of the unsorted part, like a bubble rising to the top. Each later pass repeats this on the shrinking unsorted prefix.
 
-Here is the notes' example, 6, 2, 11, 7, 5. On each pass `i`, the index `j` walks from 0 and compares `A[j]` with `A[j + 1]`:
+Here is the same example: 6, 2, 11, 7, 5. On each pass `i`, `j` walks from 0 and compares `A[j]` with `A[j + 1]`:
 
 | Pass | j | Compare | Array after |
 | --- | --- | --- | --- |
@@ -85,7 +85,7 @@ Here is the notes' example, 6, 2, 11, 7, 5. On each pass `i`, the index `j` walk
 
 Each pass makes one fewer comparison because the suffix of the array is already sorted: 4 + 3 + 2 + 1 = 10 comparisons and 5 swaps ($3 + 1 + 1 + 0 = 5$). Pass `i = 3` makes zero swaps because 2 and 5 are already in order.
 
-The notes' pseudocode:
+In pseudocode:
 
 ```text
 ALGORITHM BubbleSort(A[0..n − 1])
@@ -98,9 +98,9 @@ The inner loop bound `j ← 0 to n − 2 − i` has two parts. It subtracts $i$ 
 
 <SortVisualizer algorithm="bubble" initial={[5, 1, 4, 2, 8, 3]} />
 
-This basic pseudocode always executes all $n - 1$ passes, even if the array becomes sorted early. An optimized variant adds a boolean `swapped` flag. If a complete pass finishes with **zero swaps**, all adjacent elements are in order, meaning the entire array is sorted and the algorithm can terminate immediately.
+This basic pseudocode runs all $n - 1$ passes even if the array finishes sorting early. Adding a boolean `swapped` flag fixes that: if a full pass makes **zero swaps**, every adjacent pair is already in order, so the sort stops right away.
 
-The comparison stepper below contrasts both versions. Select the **Sorted** preset with **With swapped flag** enabled to observe the algorithm terminate after a single linear pass ($O(n)$ best case). Then switch to **Without flag** to watch the standard loops execute all 5 passes despite the array already being sorted.
+The comparison stepper below contrasts both versions. Select the **Sorted** preset with **With swapped flag** enabled to watch the algorithm stop after one linear pass ($O(n)$ best case). Then switch to **Without flag** to watch the standard loops run all 5 passes even though the array is already sorted.
 
 <BubbleEarlyExitVisualizer initial={[1, 2, 3, 4, 5, 6]} />
 
@@ -114,23 +114,23 @@ The comparison stepper below contrasts both versions. Select the **Sorted** pres
 Because the inner loop accesses both `A[j]` and `A[j + 1]`, `j` must stop before reaching the final index. In Java, the loop bound is `j < array.length - 1 - i`. Setting `j < array.length - i` causes `j + 1` to evaluate to `array.length` on the first pass, throwing an `ArrayIndexOutOfBoundsException`.
 </Callout>
 
-Without the flag, bubble sort requires $O(n^2)$ time even on sorted inputs, because the nested loops always run to completion. The $O(n)$ best-case bound applies strictly to the version with early termination. When answering questions regarding the best case of bubble sort, explicitly mention the early termination flag to justify the $O(n)$ running time.
+Without the flag, bubble sort takes $O(n^2)$ time even on sorted inputs, because the nested loops always run to the end. The $O(n)$ best case applies only when early exit is included; mention the `swapped` flag on best-case exam questions to explain why it reaches $O(n)$.
 
 <Callout tone="orange" label="Common mistake: assuming one is always better">
-Neither algorithm is suitable for large datasets, as both run in $O(n^2)$ on random input. Selection sort performs significantly fewer swaps, whereas bubble sort with an early exit flag can detect sorted data in linear time. Production systems rely on faster algorithms like `Arrays.sort`. These two sorts are studied because their operation counts and nested loop structures illustrate algorithmic analysis clearly.
+Both sorts run in $O(n^2)$ on random data, so neither fits large inputs. Selection sort makes far fewer swaps, while bubble sort with an early-exit flag spots sorted arrays in linear time. Real libraries use faster algorithms like `Arrays.sort`, and these two mainly teach how to count nested loops and swaps.
 </Callout>
 
 ## Stability
 
-A sorting algorithm is **stable** if elements with equal keys preserve their original relative order after sorting. Bubble sort is stable: it only swaps adjacent elements when they are strictly out of order, so equal values never cross each other. Selection sort is **not stable** because its long-range swaps can displace an earlier duplicate past a later one.
+A sorting algorithm is **stable** if elements with equal keys keep their original relative order after sorting. Bubble sort is stable because it swaps adjacent elements only when they are strictly out of order, so equal values never cross. Selection sort is **not stable** because a long-range swap can move an earlier duplicate past a later one.
 
 The selection sort example at the top of this lesson has two 5s, tagged 5ᵃ and 5ᵇ in the order they start. Here is where each algorithm leaves them:
 
 <StabilityCompare initial={[3, 7, 8, 5, 2, 1, 9, 5, 4]} />
 
-Step through the visualizer above to observe this behavior: in pass 4, swapping the minimum value 4 into index 3 moves 5ᵃ past 5ᵇ.
+Step through the visualizer above to watch this happen: in pass 4, swapping 4 into index 3 moves 5ᵃ past 5ᵇ.
 
-Stability is important during multi-criteria sorting. For example, sorting records by student name and then re-sorting by grade using a stable sort keeps students with equal grades in alphabetical order. An unstable sort can disrupt that initial ordering.
+Stability matters when sorting by multiple columns. For instance, if you sort students by name and then re-sort by grade with a stable sort, students who share the same grade stay in alphabetical order. An unstable sort can scramble that earlier order.
 
 ## Side by side
 
@@ -147,16 +147,16 @@ Stability is important during multi-criteria sorting. For example, sorting recor
 
 <ApplicationsGrid>
   <PracticalApplication title="Tiny arrays inside fast sorts" tool="LIBRARIES">
-    Production sorting routines switch to simple quadratic sorts for small partitions, where minimal overhead outperforms complex divide-and-conquer logic. They typically use [insertion sort](/courses/algorithm-design-and-analysis/insertion-sort#the-idea), discussed in the next lesson.
+    Production sorting routines switch to simple quadratic sorts for small partitions, where low overhead beats [divide-and-conquer](/courses/algorithm-design-and-analysis/merge-sort#divide-and-conquer) setup. They usually use [insertion sort](/courses/algorithm-design-and-analysis/insertion-sort#the-idea), covered next.
   </PracticalApplication>
   <PracticalApplication title="Top-k selection" tool="DATA">
-    Finding the $k$ smallest values in a dataset does not require sorting all elements. Running $k$ passes of selection sort identifies the $k$ lowest elements in $O(kn)$ comparisons, which is faster than sorting the entire array when $k$ is small.
+    Finding the $k$ smallest values does not need a full sort. Running $k$ passes of selection sort finds the $k$ smallest elements in $O(kn)$ comparisons, which beats sorting everything when $k$ is small.
   </PracticalApplication>
 </ApplicationsGrid>
 
 ## The lab version
 
-Add these to your `AlgoLab` class from the previous lesson, then sort a random array of 1,000 numbers and time it.
+Add these to your [`AlgoLab`](/courses/algorithm-design-and-analysis/java-lab-toolkit#the-toolkit) class from the previous lesson, then sort a random array of 1,000 numbers and time it.
 
 ```java
 // Requires swap(array, i, j) from AlgoLab in the previous lesson:
@@ -187,12 +187,12 @@ public static void bubbleSort(int[] array) {
 }
 ```
 
-The lab benchmarks both algorithms on identical datasets: it populates `array_1`, clones it into `array_2 = array_1.clone()`, and measures execution times using `System.currentTimeMillis()`. Without creating an independent copy, the second algorithm would receive an already sorted array, distorting the timing comparison.
+To benchmark both algorithms on the same input, populate `array_1`, make a separate copy with [`array_2 = array_1.clone()`](/courses/algorithm-design-and-analysis/java-lab-toolkit#the-trap-copying-an-array), and time each run. Without a separate copy, the second algorithm gets an already sorted array, which ruins the timing comparison.
 
-Measure execution times at input sizes of 2,000 and 4,000 elements. Because both algorithms have quadratic complexity, doubling $n$ approximately quadruples execution time.
+Measure runtimes at sizes 2,000 and 4,000. Because both algorithms are quadratic, doubling $n$ roughly quadruples the runtime.
 
-<Callout tone="orange" label="Errors in the lab sheet">
-The original lab handout calls `Selection_Sort(array_1)`, whereas the method definition is named `SelectionSort`; matching the identifiers resolves the compilation error. Its `BubbleSort` loop also uses `i <= array.length - 1`, executing one redundant pass where no comparisons occur. Its helper method signature places the array parameter last as `(x, y, array)`, while the code above uses the standardized toolkit method `swap(array, i, j)`.
+<Callout tone="orange" label="Common implementation bugs">
+Watch out for three bugs that break simple implementations: calling a mismatched method name (such as `Selection_Sort` when the method is `selectionSort`), writing `i <= array.length - 1` on `bubbleSort`'s outer loop (which runs one extra empty pass), or reversing `swap`'s parameter order relative to `swap(array, i, j)`.
 </Callout>
 
 <LeetCodeProblems
@@ -233,89 +233,77 @@ Selection sort runs for $n - 1 = 8$ passes. In each pass $i$ (from $0$ to $7$), 
 - **Stability:** In pass 4, finding 4 at index 8 causes a swap with $A[3]$ ($5_a$). This moves $5_a$ to index 8, past $5_b$ at index 7. The final sorted array has $5_b$ before $5_a$, proving selection sort is **not stable**.
 </ModelAnswer>
 
-**2.** *(Lecture & exam trace)* Trace Bubble Sort step by step on `[6, 2, 11, 7, 5]`. List each comparison and swap during every pass. Then contrast how Bubble Sort behaves on the already sorted array `[2, 5, 6, 7, 11]` with and without the boolean `swapped` early-exit flag.
+**2.** *(Exam trace)* Trace Bubble Sort step by step on `[6, 2, 11, 7, 5]`. List each comparison and swap during every pass. Then contrast how Bubble Sort behaves on the already sorted array `[2, 5, 6, 7, 11]` with and without the boolean `swapped` early-exit flag.
 
 <ModelAnswer>
 Input array: $\langle 6, 2, 11, 7, 5 \rangle$ ($n = 5$).
 
-**Pass 0 ($i = 0$):**
+Pass 0 ($i = 0$):
 - Compare $A[0]$ (6) and $A[1]$ (2): $6 > 2 \implies$ swap $\to \langle 2, 6, 11, 7, 5 \rangle$.
 - Compare $A[1]$ (6) and $A[2]$ (11): $6 < 11 \implies$ no swap.
 - Compare $A[2]$ (11) and $A[3]$ (7): $11 > 7 \implies$ swap $\to \langle 2, 6, 7, 11, 5 \rangle$.
 - Compare $A[3]$ (11) and $A[4]$ (5): $11 > 5 \implies$ swap $\to \langle 2, 6, 7, 5, \mathbf{11} \rangle$.
 *(Pass 0: 4 comparisons, 3 swaps. 11 reaches its final position).*
 
-**Pass 1 ($i = 1$):**
+Pass 1 ($i = 1$):
 - Compare $A[0]$ (2) and $A[1]$ (6): $2 < 6 \implies$ no swap.
 - Compare $A[1]$ (6) and $A[2]$ (7): $6 < 7 \implies$ no swap.
 - Compare $A[2]$ (7) and $A[3]$ (5): $7 > 5 \implies$ swap $\to \langle 2, 6, 5, \mathbf{7, 11} \rangle$.
 *(Pass 1: 3 comparisons, 1 swap. 7 reaches its final position).*
 
-**Pass 2 ($i = 2$):**
+Pass 2 ($i = 2$):
 - Compare $A[0]$ (2) and $A[1]$ (6): $2 < 6 \implies$ no swap.
 - Compare $A[1]$ (6) and $A[2]$ (5): $6 > 5 \implies$ swap $\to \langle 2, 5, \mathbf{6, 7, 11} \rangle$.
 *(Pass 2: 2 comparisons, 1 swap. 6 reaches its final position).*
 
-**Pass 3 ($i = 3$):**
+Pass 3 ($i = 3$):
 - Compare $A[0]$ (2) and $A[1]$ (5): $2 < 5 \implies$ no swap.
 *(Pass 3: 1 comparison, 0 swaps).*
 
-**Totals for `[6, 2, 11, 7, 5]`:**
-- Comparisons: $4 + 3 + 2 + 1 = 10$.
-- Swaps: $3 + 1 + 1 + 0 = 5$.
+Totals for `[6, 2, 11, 7, 5]`: 10 comparisons ($4 + 3 + 2 + 1$) and 5 swaps ($3 + 1 + 1 + 0$).
 
-**Behavior on sorted array `[2, 5, 6, 7, 11]`:**
-- **With `swapped` flag:** Pass 0 performs 4 comparisons ($2 < 5$, $5 < 6$, $6 < 7$, $7 < 11$) and 0 swaps. The flag remains false, terminating execution immediately after **1 pass (4 comparisons, 0 swaps)**, giving **$O(n)$** best-case time.
-- **Without flag:** The outer loop executes all 4 passes, making $4 + 3 + 2 + 1 = 10$ comparisons despite performing zero swaps, wasting time in $O(n^2)$.
+Behavior on sorted array `[2, 5, 6, 7, 11]`:
+- With `swapped` flag: Pass 0 runs 4 comparisons ($2 < 5$, $5 < 6$, $6 < 7$, $7 < 11$) and 0 swaps. The flag stays false, stopping right away after **1 pass (4 comparisons, 0 swaps)**, giving **$O(n)$** best-case time.
+- Without flag: The outer loop runs all 4 passes, making $4 + 3 + 2 + 1 = 10$ comparisons despite doing zero swaps, taking $O(n^2)$ time.
 </ModelAnswer>
 
 **3.** *(Complexity derivation)* For an arbitrary array of size $n$, derive the exact number of key comparisons performed by Selection Sort in the best, average, and worst cases. Compare the maximum number of write operations (swaps) in Selection Sort versus Bubble Sort on a reverse-sorted array of size $n = 6$.
 
 <ModelAnswer>
-**Selection sort comparisons:**
-The outer loop runs for $i = 0$ to $n - 2$. For each $i$, the inner loop executes for $j = i + 1$ to $n - 1$, executing the comparison `A[j] < A[min]` exactly $n - 1 - i$ times.
+Selection sort comparisons: the outer loop runs for $i = 0$ to $n - 2$. For each $i$, the inner loop runs for $j = i + 1$ to $n - 1$, running `A[j] < A[min]` $n - 1 - i$ times.
 
-Summing over all iterations:
+Summing over all passes:
 $$
 \sum_{i=0}^{n-2} (n - 1 - i) = (n - 1) + (n - 2) + \dots + 2 + 1 = \frac{n(n - 1)}{2}
 $$
 
-Because the loop conditions do not depend on array values, Selection Sort performs **exactly $\frac{n(n - 1)}{2}$ comparisons** in the best case, worst case, and average case. Its comparison count is strictly $\Theta(n^2)$.
+Because the loop bounds do not depend on array values, Selection Sort makes **$\frac{n(n - 1)}{2}$ comparisons** in the best, worst, and average cases ($\Theta(n^2)$).
 
-**Swap counts on reverse-sorted input ($n = 6$, $\langle 6, 5, 4, 3, 2, 1 \rangle$):**
-- **Selection sort:** Executes at most one swap per outer pass. For $n = 6$, it executes at most $n - 1 = 5$ swaps. Specifically, pass 0 swaps 6 with 1, pass 1 swaps 5 with 2, pass 2 swaps 4 with 3, and subsequent passes find elements already in place, totaling **3 swaps**.
-- **Bubble sort:** Swaps adjacent out-of-order elements. In a reverse-sorted array, every pair is inverted. It performs the maximum possible swaps:
+Swap counts on reverse-sorted input ($n = 6$, $\langle 6, 5, 4, 3, 2, 1 \rangle$):
+- Selection sort makes at most one swap per pass, so at most $n - 1 = 5$ swaps. Pass 0 swaps 6 with 1, pass 1 swaps 5 with 2, pass 2 swaps 4 with 3, and the last two passes find elements already in place, totaling **3 swaps that move distinct elements** (or 5 `swap` calls if self-swaps are not skipped with `if (min != i)`).
+- Bubble sort swaps adjacent out-of-order pairs. In a reverse-sorted array, every pair is inverted:
 $$
 \frac{n(n - 1)}{2} = \frac{6 \times 5}{2} = \mathbf{15\text{ swaps}}
 $$
 
-Selection sort is preferable when writes to memory or storage are expensive, because it performs at most $O(n)$ swaps compared to Bubble Sort's $O(n^2)$ swaps.
+Selection sort is better when writes to storage are expensive, because it makes at most $O(n)$ swaps compared to Bubble Sort's $O(n^2)$ swaps.
 </ModelAnswer>
 
 **4.** *(Stability analysis)* Formally define stability in sorting. Prove why Bubble Sort is stable, and provide a minimal counterexample demonstrating why Selection Sort is unstable.
 
 <ModelAnswer>
-**Definition:**
-A sorting algorithm is **stable** if elements with identical keys appear in the sorted output in the exact same relative order as in the input array.
+Definition: a sorting algorithm is **stable** if elements with equal keys appear in the sorted output in the same relative order as in the input.
 
-**Proof that Bubble Sort is stable:**
-Bubble Sort uses the comparison `if (array[j + 1] < array[j]) swap(...)`.
-- When two adjacent elements have distinct values ($A[j] > A[j + 1]$), they are swapped.
-- When two adjacent elements have identical values ($A[j] == A[j + 1]$), the strict inequality evaluates to false and no swap occurs.
-- Because swaps only happen between adjacent elements and equal keys never swap past one another, equal keys maintain their initial order throughout all passes.
+Proof that Bubble Sort is stable: Bubble Sort uses `if (array[j + 1] < array[j]) swap(...)`.
+- When two adjacent elements differ ($A[j] > A[j + 1]$), they swap.
+- When two adjacent elements are equal ($A[j] == A[j + 1]$), `<` is false, so no swap happens.
+- Because swaps happen only between neighbors and equal keys never cross, equal keys keep their input order.
 
-**Counterexample showing Selection Sort is unstable:**
-Consider the 3-element array:
-$$
-\langle 2_a, 2_b, 1 \rangle
-$$
-where $2_a$ sits at index 0 and $2_b$ sits at index 1.
-- In pass 1 ($i = 0$), the algorithm scans indices 1 and 2, finding the minimum value 1 at index 2.
-- It swaps $A[0]$ with $A[2]$, placing 1 at index 0 and moving $2_a$ to index 2.
-- The resulting array is $\langle 1, 2_b, 2_a \rangle$.
-- In the output, $2_b$ appears before $2_a$, reversing their original order.
+Counterexample showing Selection Sort is unstable: consider $\langle 2_a, 2_b, 1 \rangle$, where $2_a$ is at index 0 and $2_b$ is at index 1.
+- In pass 1 ($i = 0$), the scan finds the minimum 1 at index 2 and swaps $A[0]$ with $A[2]$.
+- The array becomes $\langle 1, 2_b, 2_a \rangle$, putting $2_b$ before $2_a$.
 
-Because Selection Sort performs long-distance swaps across unexamined elements, it cannot guarantee stability.
+Because Selection Sort swaps across unexamined elements, it is unstable.
 </ModelAnswer>
 
 ### Part 2: Exam multiple-choice questions
@@ -329,73 +317,73 @@ Because Selection Sort performs long-distance swaps across unexamined elements, 
       id: "q1",
       prompt: "What is the best-case and worst-case time complexity of Bubble Sort when implemented with an early-exit 'swapped' flag?",
       options: [
-        { id: "a", text: "Best case O(n), worst case O(n²)" },
-        { id: "b", text: "Best case O(1), worst case O(n²)" },
+        { id: "a", text: "Best case O(1), worst case O(n²)" },
+        { id: "b", text: "Best case O(n), worst case O(n²)" },
         { id: "c", text: "Best case O(n²), worst case O(n²)" },
         { id: "d", text: "Best case O(n log n), worst case O(n²)" },
       ],
-      correctOptionId: "a",
-      explanation: "With an early exit flag, an already sorted array requires one pass of n − 1 comparisons with zero swaps, exiting in O(n) time. The worst case (reverse sorted) requires n(n − 1)/2 comparisons and swaps, taking O(n²). Option B is wrong because confirming order requires inspecting all n − 1 adjacent pairs, which takes Ω(n) time. Option C applies only to the basic version without the flag. Option D incorrectly applies divide-and-conquer complexity to a comparison scan.",
+      correctOptionId: "b",
+      explanation: "With an early-exit flag, a sorted array needs one pass of n − 1 comparisons with zero swaps, finishing in O(n) time. A reverse-sorted array needs n(n − 1)/2 comparisons and swaps, taking O(n²). Option A fails because confirming order requires inspecting all n − 1 adjacent pairs (Ω(n)). Option C describes the version without the flag. Option D applies divide-and-conquer complexity.",
     },
     {
       id: "q2",
       prompt: "You run Selection Sort on [4, 1, 3, 2]. What is the state of the array after the first pass completes?",
       options: [
-        { id: "a", text: "[1, 4, 3, 2]" },
-        { id: "b", text: "[1, 3, 2, 4]" },
-        { id: "c", text: "[1, 2, 3, 4]" },
+        { id: "a", text: "[1, 3, 2, 4]" },
+        { id: "b", text: "[1, 2, 3, 4]" },
+        { id: "c", text: "[1, 4, 3, 2]" },
         { id: "d", text: "[4, 1, 2, 3]" },
       ],
-      correctOptionId: "a",
-      explanation: "Pass 1 of selection sort finds the minimum value (1 at index 1) and swaps it with the first position (index 0), producing [1, 4, 3, 2]. Option B is the state after pass 1 of bubble sort, which bubbles 4 to the end. Option C is the completely sorted array. Option D represents shifting without swapping.",
+      correctOptionId: "c",
+      explanation: "Pass 1 of selection sort finds the minimum (1 at index 1) and swaps it with index 0, giving [1, 4, 3, 2]. Option A is the state after pass 1 of bubble sort (bubbling 4 to the end). Option B is the fully sorted array. Option D swaps 3 and 2 at the end while leaving 4 at index 0.",
     },
     {
       id: "q3",
       prompt: "How many key comparisons does Selection Sort perform when given an already sorted array of n = 5 elements?",
       options: [
-        { id: "a", text: "10 comparisons" },
-        { id: "b", text: "4 comparisons" },
-        { id: "c", text: "0 comparisons" },
-        { id: "d", text: "20 comparisons" },
+        { id: "a", text: "4 comparisons" },
+        { id: "b", text: "0 comparisons" },
+        { id: "c", text: "20 comparisons" },
+        { id: "d", text: "10 comparisons" },
       ],
-      correctOptionId: "a",
-      explanation: "Selection sort does not check whether the array is sorted early; its nested loops always run n(n − 1)/2 times. For n = 5, this is 4 + 3 + 2 + 1 = 10 comparisons. Option B (4 comparisons) is what bubble sort with an early exit flag would do. Option C is impossible because an algorithm must inspect elements to confirm order. Option D confuses n(n − 1)/2 with n(n − 1).",
+      correctOptionId: "d",
+      explanation: "Selection sort never checks for early exit; its nested loops always run n(n − 1)/2 comparisons. For n = 5, that is 4 + 3 + 2 + 1 = 10 comparisons. Option A (4) is what bubble sort with an early-exit flag does. Option B (0) is impossible without inspecting elements. Option C (20) confuses n(n − 1)/2 with n(n − 1).",
     },
     {
       id: "q4",
       prompt: "On an inverted, reverse-sorted array of size n, how do the swap counts of Selection Sort and Bubble Sort compare?",
       options: [
-        { id: "a", text: "Selection sort makes at most n − 1 swaps, while bubble sort makes n(n − 1)/2 swaps" },
-        { id: "b", text: "Both algorithms make n(n − 1)/2 swaps" },
-        { id: "c", text: "Selection sort makes n(n − 1)/2 swaps, while bubble sort makes n − 1 swaps" },
+        { id: "a", text: "Both algorithms make n(n − 1)/2 swaps" },
+        { id: "b", text: "Selection sort makes at most n − 1 swaps; bubble sort makes n(n − 1)/2" },
+        { id: "c", text: "Selection sort makes n(n − 1)/2 swaps; bubble sort makes n − 1" },
         { id: "d", text: "Both algorithms make at most n − 1 swaps" },
       ],
-      correctOptionId: "a",
-      explanation: "Selection sort performs at most one swap per pass of its outer loop, yielding at most n − 1 swaps in all cases. Bubble sort swaps adjacent inverted pairs; in a reverse-sorted array, every comparison triggers a swap, totaling n(n − 1)/2 swaps. Options B, C, and D confuse the swap mechanics of the two algorithms.",
+      correctOptionId: "b",
+      explanation: "Selection sort swaps at most once per pass, giving at most n − 1 swaps. Bubble sort swaps every adjacent inverted pair, so a reverse-sorted array triggers n(n − 1)/2 swaps. Option A gives bubble sort's swap count to both algorithms. Option C swaps the two algorithms' counts. Option D gives selection sort's bound to both.",
     },
     {
       id: "q5",
       prompt: "Why is Selection Sort classified as an unstable sorting algorithm?",
       options: [
-        { id: "a", text: "Its long-range swaps can displace an earlier duplicate element past a later identical element" },
-        { id: "b", text: "It fails to terminate when given arrays containing negative numbers" },
-        { id: "c", text: "Its running time varies unpredictably between O(n) and O(n²)" },
-        { id: "d", text: "It requires allocating additional auxiliary arrays that reorder pointers" },
+        { id: "a", text: "Its long-range swaps can move an earlier duplicate past a later one" },
+        { id: "b", text: "It fails to halt when an array contains negative numbers" },
+        { id: "c", text: "Its runtime fluctuates unpredictably between O(n) and O(n²)" },
+        { id: "d", text: "It allocates temporary arrays that scramble element pointers" },
       ],
       correctOptionId: "a",
-      explanation: "Selection sort swaps the minimum element into position i across intermediate elements. For example, in [2a, 2b, 1], swapping 1 with 2a yields [1, 2b, 2a], reversing the original order of the duplicates. Option B is false because selection sort handles negative numbers without issue. Option C is false because its runtime is consistently Θ(n²). Option D is false because selection sort operates strictly in place with O(1) extra space.",
+      explanation: "Selection sort swaps the minimum element into position i across intervening elements. On [2a, 2b, 1], swapping 1 with 2a produces [1, 2b, 2a], flipping the duplicates. Option B is false because selection sort handles negatives normally. Option C is false because its runtime is Θ(n²) on every input. Option D is false because selection sort runs in place with O(1) extra space.",
     },
     {
       id: "q6",
       prompt: "In Java, what happens if Bubble Sort's inner loop condition is written as j < array.length - i instead of j < array.length - 1 - i?",
       options: [
-        { id: "a", text: "It throws an ArrayIndexOutOfBoundsException on pass i = 0 when evaluating array[j + 1]" },
-        { id: "b", text: "It skips comparing the last element on each pass" },
-        { id: "c", text: "It executes without error but runs twice as fast" },
-        { id: "d", text: "It converts the bubble sort into an insertion sort" },
+        { id: "a", text: "It skips comparing the last element on each pass" },
+        { id: "b", text: "It runs without error and finishes twice as fast" },
+        { id: "c", text: "It throws an ArrayIndexOutOfBoundsException when reading array[j + 1]" },
+        { id: "d", text: "It converts bubble sort into insertion sort" },
       ],
-      correctOptionId: "a",
-      explanation: "When i = 0, j < array.length allows j to reach array.length − 1. Evaluating array[j + 1] then accesses array[array.length], which exceeds the array bounds and throws ArrayIndexOutOfBoundsException. Option B describes stopping too early (j < array.length − 2 − i). Option C is impossible because invalid array indexing is a fatal runtime exception in Java. Option D is false because changing a loop bound cannot turn bubble sort into insertion sort.",
+      correctOptionId: "c",
+      explanation: "When i = 0, j < array.length lets j reach array.length − 1, so array[j + 1] reads array[array.length] and throws ArrayIndexOutOfBoundsException. Option A describes stopping one step too early (j < array.length − 2 − i). Option B is impossible because out-of-bounds access throws an exception. Option D is false because changing a loop bound does not change the algorithm into insertion sort.",
     },
   ]}
 />

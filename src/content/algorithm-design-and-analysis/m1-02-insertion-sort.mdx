@@ -3,22 +3,22 @@ import { SortVisualizer, LeetCodeProblems, InsertionShiftVisualizer } from "@/co
 
 # Insertion Sort: Sorting Like a Card Player
 
-Insertion sort mirrors how people commonly organize playing cards in hand. A person holds sorted cards in one hand, picks the next card from the table, shifts larger cards aside to make space, and places the card in its sorted spot. Repeating this procedure until no cards remain completes the sort.
+Insertion sort works the same way you sort playing cards in your hand. You hold sorted cards in one hand, pick the next card from the table, slide larger cards right to make space, and drop the card into its spot. Repeat until every card is placed.
 
 ## The idea
 
-In **insertion sort**, the algorithm maintains two contiguous partitions of an array:
+In **insertion sort**, the algorithm keeps two side-by-side parts of the array:
 
-- **Left partition:** elements that are already sorted relative to each other.
-- **Right partition:** elements awaiting placement.
+- **Left part:** elements already sorted relative to each other.
+- **Right part:** elements still waiting to be placed.
 
-Each step extracts the first element of the unsorted partition, known as the **key**, and inserts it into its proper position within the sorted segment. To make space, every sorted element larger than the key **shifts one position right**.
+Each step takes the first item of the unsorted part, called the **key**, and inserts it into the sorted part. To open a spot, every sorted element bigger than the key **shifts one place right**.
 
 <SortVisualizer algorithm="insertion" initial={[12, 11, 13, 5, 6, 3, 9]} />
 
-In the visualizer above, watch the purple **key** indicator. As elements larger than the key shift right, they leave open the target slot. When the comparison encounters an element less than or equal to the key, or reaches the beginning of the array, the key drops into place.
+In the visualizer above, watch the purple **key** marker. As values larger than the key shift right, they open the target slot. Once the comparison hits a value less than or equal to the key, or reaches index 0, the key drops into place.
 
-The notes walk through 6, 2, 11, 7, 5. A single element (`[6]`) is already sorted by definition as the base case, so the outer loop starts with the second element at index 1:
+Take the sequence 6, 2, 11, 7, 5. A one-element list (`[6]`) is already sorted on its own, so the outer loop starts at index 1:
 
 | Key | Compared with | What moves | Array after |
 | --- | --- | --- | --- |
@@ -28,9 +28,9 @@ The notes walk through 6, 2, 11, 7, 5. A single element (`[6]`) is already sorte
 | 7 ($i = 3$) | 11, 6 | 7 < 11: shift 11; 7 > 6, stop | **2 6 7 11** 5 |
 | 5 ($i = 4$) | 11, 7, 6, 2 | 5 < 11, 7, 6: shift all three; 5 > 2, stop | **2 5 6 7 11** |
 
-Comparisons proceed backwards from the end of the sorted prefix. Because 11 is greater than 6 (the largest value in the sorted prefix), it requires only a single comparison.
+Comparisons walk backward from the end of the sorted prefix. Because 11 is bigger than 6 (the largest item in the sorted prefix), it stops after one comparison.
 
-The notes' pseudocode, in the textbook's notation:
+In pseudocode:
 
 ```text
 ALGORITHM InsertionSort(A[0..n − 1])
@@ -60,9 +60,9 @@ Exams frequently ask for step-by-step traces showing each shifted key. For the s
 | 3 ($i = 7$) | 46, 46, 37, 12, 6, 5 | **1 3 5 6 12 37 46 46** 32 |
 | 32 ($i = 8$) | 46, 46, 37 | **1 3 5 6 12 32 37 46 46** |
 
-The duplicate value 46 remains behind the first 46 because the condition shifts only values strictly greater than the key. This strict inequality preserves stability. Each step shifts an element leftward into position, which distinguishes an insertion sort trace from [selection sort](/courses/algorithm-design-and-analysis/selection-and-bubble-sort#selection-sort-find-the-smallest-put-it-first), where each pass swaps the minimum value forward.
+The duplicate 46 stays after the first 46 because the condition shifts only values strictly greater than the key, keeping the sort stable. Each step shifts an element leftward into place, unlike [selection sort](/courses/algorithm-design-and-analysis/selection-and-bubble-sort#selection-sort-find-the-smallest-put-it-first), which swaps the minimum forward.
 
-Insertion sort also **shifts** elements instead of doing repeated swaps like [bubble sort](/courses/algorithm-design-and-analysis/selection-and-bubble-sort#bubble-sort-fix-the-neighbours). Shifting requires one assignment per step instead of three, making insertion sort noticeably faster in practice despite sharing the same [Big-O](/courses/algorithm-design-and-analysis/counting-steps#the-three-notations) worst-case class.
+Insertion sort also **shifts** elements instead of doing repeated swaps like [bubble sort](/courses/algorithm-design-and-analysis/selection-and-bubble-sort#bubble-sort-fix-the-neighbours). A shift takes one assignment per step instead of three, so insertion sort runs faster in practice even with the same [Big-O](/courses/algorithm-design-and-analysis/counting-steps#the-three-notations) worst case.
 
 In the comparison stepper below, toggle between **Shifting** and **Adjacent Swapping**. Watch how shifting saves the key into a temporary variable, slides larger elements right into the open gap in single writes, and drops the key into place in one final write. Swapping calls `swap` repeatedly, using three writes for every shifted position.
 
@@ -78,28 +78,28 @@ $$
 1 + 2 + \dots + (n-1) = \frac{n(n-1)}{2} = \Theta(n^2)
 $$
 
-- **Best case** (already sorted input): every key is greater than the preceding element. The `while` condition fails immediately on its first check, leaving the key in place. This requires one comparison per element, yielding **$O(n)$** comparisons (specifically $n - 1$ comparisons).
+- **Best case** (already sorted input): every key is larger than the item to its left. The `while` check fails on the first comparison, leaving the key where it is. That takes one comparison per element, giving **$O(n)$** comparisons ($n - 1$ total).
 
-- **Average case**: for randomly ordered input, each key travels roughly halfway through the sorted prefix. This requires approximately $n^2 / 4$ comparisons, which is $\Theta(n^2)$ (and $O(n^2)$).
+- **Average case**: on random input, each key walks roughly halfway back through the sorted prefix, taking about $n^2 / 4$ comparisons, which is $\Theta(n^2)$ (and $O(n^2)$).
 
-Insertion sort is inefficient for large random datasets due to its quadratic worst and average cases. When the array is already partially sorted, it requires far fewer operations.
+Insertion sort is slow on large random arrays because of its quadratic worst and average cases. When the array is already mostly sorted, it does far less work: each shift fixes one **inversion**, a pair of indices $(p, q)$ with $p < q$ and $A[p] > A[q]$. With $k$ inversions, insertion sort makes $k$ shifts and $O(n + k)$ total work.
 
-Test this behavior in the visualizer: enter `1, 2, 3, 4, 5, 6, 7` to count the minimal comparisons, and then enter `7, 6, 5, 4, 3, 2, 1` to observe the worst case.
+Try both extremes in the visualizer: enter `1, 2, 3, 4, 5, 6, 7` to see the best case, then enter `7, 6, 5, 4, 3, 2, 1` to see the worst case.
 
 ## Why it's the best of the simple sorts
 
-The execution time of **insertion sort** depends directly on the initial order of input elements. If every item is within a few positions of where it belongs (a nearly sorted array), each key shifts only a few places, allowing the sort to complete in nearly linear time.
+Insertion sort's runtime depends directly on how close the items already are to their sorted positions. If every item starts a few spots from where it belongs (a nearly sorted array), each key shifts only a few times, so the sort finishes in close to linear time.
 
-Real-world datasets often exhibit this property, such as transaction logs with occasional delayed entries or leaderboard updates where only a few scores change.
+Real data often looks like this, such as transaction logs with a few late entries or game leaderboards where only one or two scores change.
 
-Key characteristics:
+Three properties stand out:
 
-- **In place:** it uses only temporary variables `key` and `j`, requiring $O(1)$ auxiliary memory.
-- **Stable:** it shifts only elements strictly greater than the key (`a[j] > key`), ensuring equal elements maintain their relative order (preserving [stability](/courses/algorithm-design-and-analysis/selection-and-bubble-sort#stability)). Changing `>` to `>=` disrupts stability, which is a frequent question on exams.
-- **Online:** it can process streaming data as items arrive incrementally, without needing the entire collection in advance.
+- **In place:** it uses only scalar variables `key` and `j`, taking $O(1)$ [auxiliary memory](/courses/algorithm-design-and-analysis/counting-steps#space-is-a-cost-too).
+- **Stable:** it shifts only items strictly bigger than the key (`a[j] > key`), so equal items keep their original order ([stability](/courses/algorithm-design-and-analysis/selection-and-bubble-sort#stability)).
+- **Online:** it can sort items as they arrive one by one, without seeing the whole list up front.
 
-<Callout tone="sky" label="The headline facts">
-Insertion sort: $O(n^2)$ average and worst, $O(n)$ best, in place, stable. Highly effective on small or nearly sorted input.
+<Callout tone="mint" label="What you just saw">
+Insertion sort runs in $O(n^2)$ average and worst time, $O(n)$ best time, in place, and stable. It is fast on small or nearly sorted inputs.
 </Callout>
 
 ## Where this shows up today
@@ -131,11 +131,14 @@ public static void insertionSort(int[] array) {
 }
 ```
 
-Saving `key = array[i]` before the loop is required. The first shift operation, `array[j + 1] = array[j]`, overwrites index `i`. Without saving the value first, that element is overwritten and lost.
+<Callout tone="orange" label="Common mistakes: forgetting key, reversing &&, and using >=">
+Three bugs hit insertion sort often:
+1. Forgetting `int key = array[i]`: the first shift `array[j + 1] = array[j]` overwrites `array[i]`, so unsaved `array[i]` is lost.
+2. Putting `array[j] > key` before `j >= 0`: when an item belongs at index 0, `j` drops to `-1`, and reading `array[-1]` throws `ArrayIndexOutOfBoundsException` instead of short-circuiting.
+3. Writing `array[j] >= key`: the code still sorts, yet equal keys shift past each other and break stability.
+</Callout>
 
-In the `while` condition, `j >= 0` must precede `array[j] > key`. Java evaluates boolean `&&` with short-circuit evaluation: once `j >= 0` evaluates to false at index `-1`, execution stops before evaluating `array[-1]`. Reversing this condition causes an `ArrayIndexOutOfBoundsException` whenever an element belongs at index 0.
-
-Compare its performance against [selection sort](/courses/algorithm-design-and-analysis/selection-and-bubble-sort#selection-sort-find-the-smallest-put-it-first) on 5,000 random integers. Then test both algorithms on an already sorted array. Selection sort takes the same time as before, whereas insertion sort finishes almost instantaneously.
+Compare its runtime against [selection sort](/courses/algorithm-design-and-analysis/selection-and-bubble-sort#selection-sort-find-the-smallest-put-it-first) on 5,000 random integers, then on an already sorted array. Selection sort takes just as long on sorted data, while insertion sort finishes right away.
 
 <LeetCodeProblems
   problems={[
@@ -149,7 +152,7 @@ Compare its performance against [selection sort](/courses/algorithm-design-and-a
 
 ### Part 1: Midterm and written exam questions
 
-**1.** *(Lecture trace)* Trace Insertion Sort step by step on `[6, 2, 11, 7, 5]`. For each pass of the outer loop ($i = 1$ to $4$), list the extracted `key`, the comparisons made in the `while` loop, the values shifted right, the insertion position, and the array state after the pass.
+**1.** *(Exam trace)* Trace Insertion Sort step by step on `[6, 2, 11, 7, 5]`. For each pass of the outer loop ($i = 1$ to $4$), list the extracted `key`, the comparisons made in the `while` loop, the values shifted right, the insertion position, and the array state after the pass.
 
 <ModelAnswer>
 The input array is $\langle 6, 2, 11, 7, 5 \rangle$ ($n = 5$). The first element $A[0] = 6$ forms the initial sorted prefix. The outer loop runs for $i = 1$ to $4$:
@@ -194,7 +197,7 @@ The input array is $\langle 6, 2, 11, 7, 5 \rangle$ ($n = 5$). The first element
 The array contains two equal elements: $46_a$ initially at index 2, and $46_b$ initially at index 6.
 
 1. When $i = 2$, $key = 46_a$. It is compared with $A[1] = 12$. Since $12 > 46_a$ is false, $46_a$ stays at index 2.
-2. In subsequent steps, elements 6, 37, and 5 shift into the sorted prefix before $46_a$.
+2. In later steps, elements 6, 37, and 5 are inserted ahead of $46_a$.
 3. When $i = 6$, $key = 46_b$. The sorted prefix so far is $\langle 1, 5, 6, 12, 37, 46_a \rangle$.
    - The inner loop compares $key$ ($46_b$) with $A[5]$ ($46_a$).
    - The loop condition is `array[j] > key`, which evaluates to $46_a > 46_b$. Because $46_a == 46_b$, this condition evaluates to **false**.
@@ -215,7 +218,7 @@ If the programmer writes `while (j >= 0 && array[j] >= key)`, then $46_a \ge 46_
 
 <ModelAnswer>
 **Definition:**
-An **inversion** is a pair of indices $(p, q)$ such that $p < q$ but $A[p] > A[q]$. It represents a pair of elements that are out of order.
+An **inversion** is a pair of indices $(p, q)$ such that $p < q$ and $A[p] > A[q]$, meaning two elements are out of order.
 
 **Proof that shifts equal inversions:**
 When element $A[i]$ is picked as the $key$, the subarray $A[0 \dots i - 1]$ is already sorted. The number of elements in $A[0 \dots i - 1]$ that are strictly greater than $key$ is exactly the number of inversions with $q = i$. Each of these greater elements shifts right by one position, and no other elements shift. Summing over all elements from $i = 1$ to $n - 1$, the total number of shifts equals the total number of inversions in the original array.
@@ -229,9 +232,9 @@ When element $A[i]$ is picked as the $key$, the subarray $A[0 \dots i - 1]$ is a
    - Inversions: every pair is inverted, so $\frac{n(n - 1)}{2} = \frac{5 \times 4}{2} = \mathbf{10\text{ inversions}}$.
    - Shifts: each key $A[i]$ shifts all $i$ preceding elements: $1 + 2 + 3 + 4 = \mathbf{10\text{ shifts}}$.
    - Comparisons: $1 + 2 + 3 + 4 = \mathbf{10\text{ comparisons}}$, taking **$O(n^2)$** time.
-3. **Nearly sorted array with $k$ inversions:**
-   - Insertion sort performs exactly $k$ shifts and $n - 1 + k'$ comparisons (where $k' \le k$).
-   - Total operations scale as **$O(n + k)$**. When each element is at most $c$ positions away from its sorted destination, $k \le c \cdot n$, allowing Insertion Sort to complete in linear $O(n)$ time.
+3. Nearly sorted array with $k$ inversions:
+   - Insertion sort makes $k$ shifts and $n - 1 + k'$ comparisons, where $k' \le k$ ($k'$ is the number of shifts, minus any key that reaches index 0 and stops on `j >= 0` instead of comparing again).
+   - Total operations scale as **$O(n + k)$**. When every element starts at most $c$ spots from its sorted position, $k \le c \cdot n$, so Insertion Sort finishes in $O(n)$ time.
 </ModelAnswer>
 
 **4.** *(Implementation traps)* In the standard Java implementation of Insertion Sort:
@@ -278,37 +281,37 @@ Explain why:
       id: "q1",
       prompt: "What is the best-case time complexity of Insertion Sort, and what input ordering produces it?",
       options: [
-        { id: "a", text: "O(n), when the array is already sorted in non-decreasing order" },
-        { id: "b", text: "O(1), when the array has only positive numbers" },
+        { id: "a", text: "O(1), when the array has only positive numbers" },
+        { id: "b", text: "O(n), when the array is already sorted in non-decreasing order" },
         { id: "c", text: "O(n²), when the array is in random order" },
         { id: "d", text: "O(n log n), when the array contains powers of two" },
       ],
-      correctOptionId: "a",
-      explanation: "When an array is already sorted, each key is compared once against its immediate left neighbour. Since array[j] > key evaluates to false on the first check, zero shifts occur, and the algorithm terminates in O(n) time after n − 1 comparisons. Option B is incorrect because verifying order across n elements requires at least n − 1 inspections. Option C describes the average/worst-case runtime, not the best case. Option D belongs to divide-and-conquer algorithms.",
+      correctOptionId: "b",
+      explanation: "When an array is already sorted, each key is compared once against its left neighbor. Since array[j] > key is false on the first check, zero shifts happen, and the sort finishes in O(n) time after n − 1 comparisons. Option A fails because confirming order across n items needs at least n − 1 checks. Option C is the average or worst case. Option D applies to divide-and-conquer sorts.",
     },
     {
       id: "q2",
       prompt: "Why is Insertion Sort faster in practice than Bubble Sort on average, even though both share an O(n²) worst-case complexity?",
       options: [
-        { id: "a", text: "Insertion sort shifts elements using 1 assignment per step, whereas bubble sort swaps elements using 3 assignments per step" },
-        { id: "b", text: "Insertion sort uses divide-and-conquer recursion to halve the array" },
-        { id: "c", text: "Insertion sort never compares elements that are more than one index apart" },
-        { id: "d", text: "Bubble sort requires allocating an auxiliary array of size O(n)" },
+        { id: "a", text: "Insertion sort uses divide-and-conquer recursion to split the array in half" },
+        { id: "b", text: "Insertion sort never compares elements more than one slot apart" },
+        { id: "c", text: "Insertion sort shifts with 1 write per step, while bubble sort swaps with 3" },
+        { id: "d", text: "Bubble sort allocates a separate O(n) temporary array during sorting" },
       ],
-      correctOptionId: "a",
-      explanation: "A swap requires 3 assignments using a temporary variable (temp = a[x]; a[x] = a[y]; a[y] = temp). Insertion sort saves the key once, slides larger elements right with a single assignment (a[j + 1] = a[j]), and drops the key into place once. This requires approximately one-third the memory write operations. Option B is false because insertion sort is an incremental, iterative algorithm. Option C is false because a key can shift past many elements. Option D is false because bubble sort is in-place.",
+      correctOptionId: "c",
+      explanation: "A swap takes 3 assignments through a temp variable. Insertion sort saves the key once, slides larger elements right in 1 assignment (a[j + 1] = a[j]), and places the key once, cutting writes by about two-thirds. Option A is false because insertion sort is iterative. Option B is false because a key can shift across many positions. Option D is false because bubble sort runs in place.",
     },
     {
       id: "q3",
       prompt: "In Insertion Sort, what happens if the loop condition while (j >= 0 && array[j] > key) is changed to array[j] >= key?",
       options: [
-        { id: "a", text: "The algorithm still sorts correctly, but it becomes unstable by shifting equal keys past one another" },
-        { id: "b", text: "The algorithm goes into an infinite loop whenever duplicate elements are present" },
-        { id: "c", text: "The algorithm throws an ArrayIndexOutOfBoundsException on duplicates" },
-        { id: "d", text: "The time complexity drops to O(n log n)" },
+        { id: "a", text: "The loop runs forever whenever the array contains duplicate values" },
+        { id: "b", text: "The code throws an ArrayIndexOutOfBoundsException on duplicates" },
+        { id: "c", text: "The time complexity drops from O(n²) down to O(n log n)" },
+        { id: "d", text: "It still sorts correctly, yet equal keys shift past each other (unstable)" },
       ],
-      correctOptionId: "a",
-      explanation: "Using array[j] >= key forces an element with an identical value to shift right, allowing the new duplicate to be placed ahead of it. This inverts the original relative order of equal keys, breaking stability. It does not cause an infinite loop or array crash because j still decrements normally. It has no effect on asymptotic complexity.",
+      correctOptionId: "d",
+      explanation: "With array[j] >= key, an equal value shifts right so the later duplicate lands ahead of it, breaking stability while still sorting. Option A is false because j still counts down to -1. Option B is false because j >= 0 still guards index bounds. Option C is false because changing > to >= does not change complexity.",
     },
     {
       id: "q4",
@@ -320,31 +323,31 @@ Explain why:
         { id: "d", text: "1 comparison and 0 shifts" },
       ],
       correctOptionId: "a",
-      explanation: "Key 5 is compared against 11 (11 > 5: shift 11), then 7 (7 > 5: shift 7), then 6 (6 > 5: shift 6), and finally 2 (2 > 5: false, stop). That yields 4 comparisons and 3 shifts. Option B forgets that stopping the loop requires one final comparison against 2 that evaluates to false. Option C assumes 2 shifts, which is incorrect. Option D corresponds to inserting a value larger than 11.",
+      explanation: "Key 5 checks 11 (shift), 7 (shift), 6 (shift), and 2 (false, stop), giving 4 comparisons and 3 shifts. Option B misses the stopping comparison against 2. Option C counts 4 shifts, forgetting that comparing against 2 stops the loop without shifting 2. Option D matches inserting a value larger than 11.",
     },
     {
       id: "q5",
       prompt: "What is the auxiliary space complexity of Insertion Sort?",
       options: [
-        { id: "a", text: "O(1), because it sorts in place using a constant number of scalar variables" },
-        { id: "b", text: "O(n), because it allocates an auxiliary copy of the sorted prefix" },
-        { id: "c", text: "O(log n), due to the recursion call stack" },
-        { id: "d", text: "O(n²), to store the shifted elements" },
+        { id: "a", text: "O(n), for an auxiliary copy of the sorted prefix" },
+        { id: "b", text: "O(log n), for a balanced recursion call stack" },
+        { id: "c", text: "O(1), for a fixed set of scalar variables" },
+        { id: "d", text: "O(n²), for a table of shifted elements" },
       ],
-      correctOptionId: "a",
-      explanation: "Insertion sort operates directly within the input array, needing only scalar variables (key, i, j). It requires O(1) auxiliary space. Option B is incorrect because elements shift within the existing array, not in a new buffer. Option C applies to quick sort's recursive stack. Option D is incorrect because shifting moves elements inside the original array without allocating a quadratic table.",
+      correctOptionId: "c",
+      explanation: "Insertion sort shifts values inside the input array using only scalar variables (key, i, j), so it takes O(1) auxiliary space. Option A is false because no prefix copy is allocated. Option B describes balanced recursive algorithms, whereas insertion sort uses a loop. Option D is false because no 2D table is allocated.",
     },
     {
       id: "q6",
       prompt: "In Java, what occurs if the inner while condition is written as while (array[j] > key && j >= 0) when inserting the smallest element in the array?",
       options: [
-        { id: "a", text: "It throws an ArrayIndexOutOfBoundsException when j reaches -1 because array[-1] is evaluated first" },
-        { id: "b", text: "It successfully inserts the element at index 0 without issue" },
-        { id: "c", text: "It terminates the loop one element early, leaving the array unsorted" },
-        { id: "d", text: "The Java compiler rejects the code with a syntax error" },
+        { id: "a", text: "It inserts the element at index 0 with no errors" },
+        { id: "b", text: "It stops one step early and leaves the array unsorted" },
+        { id: "c", text: "The Java compiler rejects the code with a syntax error" },
+        { id: "d", text: "It throws an ArrayIndexOutOfBoundsException when j hits -1" },
       ],
-      correctOptionId: "a",
-      explanation: "Because Java evaluates expressions from left to right, placing array[j] > key before j >= 0 causes Java to evaluate array[-1] when j decrements to -1, throwing an immediate ArrayIndexOutOfBoundsException. Putting j >= 0 first relies on short-circuit evaluation to safely abort before array[-1] is read. Option B is wrong because negative indexing is illegal in Java. Option C is wrong because the failure is an unhandled exception crash. Option D is wrong because the syntax is valid Java code.",
+      correctOptionId: "d",
+      explanation: "Java checks && from left to right, so putting array[j] > key first reads array[-1] when j hits -1 and throws ArrayIndexOutOfBoundsException. Option A fails because negative array indices are illegal in Java. Option B is false because the program crashes on an exception. Option C is false because the code compiles cleanly.",
     },
   ]}
 />

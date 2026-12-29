@@ -30,7 +30,7 @@ There are multiple ways to partition an array. The lab uses the **first element 
 
 <SortVisualizer algorithm="quick" initial={[25, 10, 30, 15, 20, 28]} />
 
-The purple indicator marks the active pivot. Each partition step concludes when the pivot bar turns mint, indicating it is locked into its permanent position. The active boundary then focuses on one subarray, repeating the process on smaller segments.
+The purple marker tracks the active pivot. Each partition finishes when the pivot bar turns mint, locked into its final spot. The active boundary then zooms in on one subarray and repeats on smaller ranges.
 
 ### Why `right` has to move first
 
@@ -42,9 +42,9 @@ Test both pointer directions in the two-pointer partition visualizer below. Step
 
 <PartitionVisualizer initial={[25, 10, 30, 15, 20, 28]} />
 
-### The notes' version: loc, left and right
+### Moving-pivot variant: loc, left, and right
 
-The course notes illustrate a variation using pointers `loc`, `left`, and `right` on the sequence 25, 10, 30, 15, 20, 28. In this scheme, the pivot does not remain stationary at index 0. It **moves with each swap**, and `loc` continuously tracks its position. Whichever pointer is not pointing at the pivot performs the traversal:
+Another common variation uses pointers `loc`, `left`, and `right` on the same sequence 25, 10, 30, 15, 20, 28 (assuming distinct elements here; the Java code below uses `<=` and `>=` to handle duplicates as well). In this scheme, the pivot **moves with each swap** and `loc` tracks where it sits, while whichever pointer is not at the pivot scans inward:
 
 - When `loc = left`, advance `right` leftward while `a[loc] < a[right]`. When `a[loc] > a[right]`, swap them, updating `loc` to `right`.
 - When `loc = right`, advance `left` rightward while `a[left] < a[loc]`. When `a[left] > a[loc]`, swap them, updating `loc` to `left`.
@@ -62,9 +62,9 @@ The course notes illustrate a variation using pointers `loc`, `left`, and `right
 | 7 | 25 > 15, swap; pivot goes right | 20 10 15 **25** 30 28 | 3, 2, 3 |
 | 8 | 15 < 25, move `left` | 20 10 15 **25** 30 28 | 3, 3, 3 |
 
-All three pointers meet at index 3, establishing 25 in its final position with smaller values to its left and larger values to its right. The visualizer method also places 25 at index 3, leaving the left partition ordered as 15, 10, 20. Both outcomes are correct: partitioning guarantees only which **partition** each element enters, not its internal order.
+All three pointers meet at index 3, placing 25 in its final spot with smaller values left and larger values right. The visualizer's partition leaves the left side as `15, 10, 20`, while this trace leaves `20, 10, 15`. Both are valid: partitioning settles only which side of the pivot each item goes to, not the order inside each side.
 
-The notes also provide the classic pseudocode for this partition, named **Hoare partition** after Tony Hoare, who invented quick sort. It expresses this two-pointer scan using `repeat … until` loops. Here is the high-level recursion where `s` denotes the **split position** (the pivot's final index):
+Tony Hoare invented quick sort, so this two-pointer scheme is called **Hoare partition** (the version below swaps the pivot into its split position `s`, then recurses on both sides):
 
 ```text
 ALGORITHM Quicksort(A[l..r])
@@ -76,37 +76,37 @@ if l < r
 
 ## Analysis: it depends on the pivot
 
-Partitioning a subarray of size $n$ requires $O(n)$ time because the two pointers traverse the subarray once. Overall performance depends on how evenly the pivot splits the array into subarrays.
+Partitioning a subarray of size $n$ takes $O(n)$ time because the two pointers scan the subarray once. Overall runtime depends on how evenly the pivot splits the array.
 
-- **Balanced partitions (average case):** when the pivot divides subarrays roughly in half, the recursion tree reaches a depth of approximately $\log_2 n$ levels. Each level performs $O(n)$ partitioning work, yielding **$O(n \log n)$** total time. Even uneven splits, such as a 25/75 ratio, still reduce subproblem sizes exponentially, preserving $O(n \log n)$ asymptotic growth. On randomly ordered inputs, quick sort achieves $O(n \log n)$ on average. Advanced Algorithms provides a rigorous mathematical proof in [randomized quicksort](/courses/advanced-algorithms/quicksort#randomized-quicksort).
+- **Balanced partitions (average case):** when the pivot splits subarrays roughly in half, the recursion tree has depth about $\log_2 n$. Each level does $O(n)$ work, giving **$O(n \log n)$** total time. Even uneven splits like 25/75 shrink subproblems exponentially and stay $O(n \log n)$. On random inputs, quick sort averages $O(n \log n)$. Advanced Algorithms proves this in [randomized quicksort](/courses/advanced-algorithms/quicksort#randomized-quicksort).
 
-- **Unbalanced partitions (worst case):** if the pivot is consistently the smallest or largest element, one partition remains empty while the other contains $n - 1$ elements. Partitioning shrinks the problem by only one element at a cost of $O(n)$ operations, forming an [arithmetic series](/courses/discrete-mathematics/induction#a-first-proof):
+- **Unbalanced partitions (worst case):** if the pivot is always the smallest or largest item, one side is empty and the other holds $n - 1$ items. Each partition removes one element at $O(n)$ cost, forming an [arithmetic series](/courses/discrete-mathematics/induction#a-first-proof):
 
 $$
 n + (n-1) + (n-2) + \dots + 1 = O(n^2)
 $$
 
-When using the first element as the pivot, this worst case occurs on inputs that are **already sorted in ascending or descending order**. Every chosen pivot is either the minimum or maximum remaining element, producing $n$ recursive levels. Test this in the visualizer with `1, 2, 3, 4, 5, 6, 7, 8` to observe each partition strip away only a single element.
+When picking the first element as pivot, this worst case hits arrays that are **already sorted in ascending or descending order**. Every pivot is an extreme, creating $n$ recursive levels. Try `1, 2, 3, 4, 5, 6, 7, 8` in the visualizer to watch each pass peel off a single element.
 
-The notes represent the worst case as $f(n) = n \times (n-1)$, and the best case as $f(n) = n \times \log_2 n$. Lecture slides often use $n(n - 1)$ as an unnormalized upper bound on loop passes; the exact comparison count is $\frac{n(n - 1)}{2}$. Both formulations correspond asymptotically to $O(n^2)$ and $O(n \log n)$.
+Some textbooks write the worst case as $f(n) = n \times (n - 1)$ (an upper bound of $n - 1$ passes with up to $n$ comparisons each) and the best case as $f(n) = n \times \log_2 n$; the exact worst-case comparison count is $\frac{n(n - 1)}{2}$. Both give $O(n^2)$ and $O(n \log n)$.
 
 <Callout tone="orange" label="Common mistake: thinking one partition sorts the sides">
-A partition step separates elements into lower and higher groups, but does not sort those groups internally. For instance, partitioning `25, 10, 30, 15, 20, 28` around 25 yields `15, 10, 20, 25, 30, 28`. The subarray `15, 10, 20` remains unsorted; only 25 has reached its final sorted index. Quick sort must recursively sort both partitions.
+Partitioning separates elements into smaller and larger groups without sorting either side internally. Partitioning `25, 10, 30, 15, 20, 28` around 25 gives `15, 10, 20, 25, 30, 28`. Only 25 is in its final spot; `15, 10, 20` is still unsorted until the recursive calls finish.
 </Callout>
 
-Consequently, input that represents the best case for [insertion sort](/courses/algorithm-design-and-analysis/insertion-sort#the-idea) represents the worst case for naive quick sort.
+So the best-case input for [insertion sort](/courses/algorithm-design-and-analysis/insertion-sort#the-idea) is the worst-case input for naive quick sort.
 
 ### Picking a better pivot
 
-Selecting pivots deliberately mitigates unbalanced partitioning. Standard strategies include:
+Choosing the pivot carefully avoids unbalanced splits. Standard choices include:
 
-- **First** or **last** element: straightforward to implement, but quadratic on pre-sorted arrays.
-- **Middle** element: handles pre-sorted data efficiently.
-- **Random** element: makes worst-case inputs virtually impossible regardless of input ordering.
-- **Median of three**: uses the median of the first, middle, and last elements to avoid extreme values.
+- **First** or **last** element: simple to write, yet quadratic on sorted arrays.
+- **Middle** element: splits pre-sorted arrays cleanly.
+- **Random** element: makes worst-case inputs vanishingly rare for any input order.
+- **Median of three**: uses the median of the first, middle, and last items to avoid extremes.
 
-<Callout tone="violet" label="Quick sort vs merge sort">
-Merge sort guarantees $O(n \log n)$ worst-case time and provides [stability](/courses/algorithm-design-and-analysis/selection-and-bubble-sort#stability), but requires $O(n)$ auxiliary memory. Quick sort requires $O(n \log n)$ average time and $O(n^2)$ worst-case time, and is unstable. Quick sort, though, operates **in place** and typically executes faster in practice because it minimizes data movement and exhibits strong CPU cache locality. The **CPU cache** is high-speed memory within the processor, and sequential array access keeps data readily available without repeated fetches from main memory.
+<Callout tone="violet" label="Why quick sort often wins in practice">
+Merge sort guarantees $O(n \log n)$ worst-case time and [stability](/courses/algorithm-design-and-analysis/selection-and-bubble-sort#stability), at the cost of $O(n)$ extra memory. Quick sort averages $O(n \log n)$ with an $O(n^2)$ worst case and is unstable, yet it runs **in place** with sequential memory scans that fit the [CPU cache](/courses/computer-organization/memory-hierarchy#cache-the-desk-next-to-the-cpu) well, avoiding repeated trips to main memory.
 </Callout>
 
 ## Strengths and weaknesses
@@ -157,8 +157,8 @@ public static int partition(int[] array, int lowIndex, int highIndex, int pivot)
 Invoke the method using `quickSort(array, 0, array.length - 1)`.
 
 Notice two implementation details:
-1. When `leftPointer` meets `rightPointer`, line 148 executes `swap(array, leftPointer, rightPointer)`. Swapping an index with itself is a harmless no-op that leaves the array untouched, which avoids adding an extra conditional branch.
-2. `partition` receives `int pivot` explicitly. The lab handout structured the signature this way so students can experiment with alternate pivot strategies (such as passing the middle or a random element) without altering the partition loop.
+1. When `leftPointer` meets `rightPointer`, the inner `swap(array, leftPointer, rightPointer)` runs with both pointers at the same index. Swapping an index with itself is a harmless no-op that avoids adding an extra `if` check.
+2. `partition` takes `int pivot` as a parameter so you can pass a middle, random, or median-of-three pivot without changing the partition loop.
 
 To observe worst-case behavior, benchmark execution on 50,000 random integers and then on 50,000 pre-sorted integers. When run on sorted inputs, a first-element pivot triggers $n$ levels of nested recursion instead of $\log_2 n$, which may cause a `StackOverflowError`.
 
@@ -174,7 +174,7 @@ To observe worst-case behavior, benchmark execution on 50,000 random integers an
 
 ### Part 1: Midterm and written exam questions
 
-**1.** *(Lab 6 two-pointer partitioning trace)* Trace the two-pointer partition algorithm from the lab on the array `[25, 10, 30, 15, 20, 28]` with the pivot chosen as the first element (`pivot = 25`). Detail each pointer movement, comparison, swap, and the final state of the array and pivot position.
+**1.** *(Two-pointer partitioning trace)* Trace the two-pointer partition algorithm above on the array `[25, 10, 30, 15, 20, 28]` with the pivot chosen as the first element (`pivot = 25`). Detail each pointer movement, comparison, swap, and the final state of the array and pivot position.
 
 <ModelAnswer>
 Initial array: $A = \langle 25, 10, 30, 15, 20, 28 \rangle$ ($n = 6$, $lowIndex = 0$, $highIndex = 5$).
@@ -285,7 +285,7 @@ In a balanced tree, recursion depth is $\lceil \log_2 n \rceil$, consuming $O(\l
 | **Hardware cache efficiency** | High cache locality (sequential in-place pointer scans) | Lower cache locality (copying back and forth between arrays) |
 
 **Practical choice in production:**
-- Modern languages use Quick Sort (such as Dual-Pivot QuickSort) for primitive types (integers, floats) where stability is unnecessary and raw speed and memory efficiency are paramount.
+- Modern languages use Quick Sort (such as Dual-Pivot QuickSort) for primitive types (integers, floats) where stability is unnecessary and raw speed and low memory use matter most.
 - They use Merge Sort or its adaptive variant TimSort for reference objects (such as sorting lists of database records) where stability is essential and extra memory allocation is acceptable.
 </ModelAnswer>
 
@@ -300,37 +300,37 @@ In a balanced tree, recursion depth is $\lceil \log_2 n \rceil$, consuming $O(\l
       id: "q1",
       prompt: "Under what input condition does Quick Sort with a first-element pivot degrade to its worst-case O(n²) time complexity?",
       options: [
-        { id: "a", text: "When the input array is already sorted in ascending or descending order" },
-        { id: "b", text: "When the input array contains randomly distributed values" },
-        { id: "c", text: "When the input size n is an odd number" },
-        { id: "d", text: "When all elements in the array are powers of two" },
+        { id: "a", text: "When the array contains randomly shuffled numbers" },
+        { id: "b", text: "When the array length n is an odd number" },
+        { id: "c", text: "When the array is already sorted ascending or descending" },
+        { id: "d", text: "When every element in the array is a power of two" },
       ],
-      correctOptionId: "a",
-      explanation: "When an array is already sorted, picking the first element as the pivot consistently chooses the extreme minimum value. Each partition step splits the array into sizes 0 and n − 1, producing n recursive levels and n(n − 1)/2 total comparisons. Randomly distributed inputs yield balanced O(n log n) partitions. Odd input sizes or powers of two have no bearing on worst-case degradation.",
+      correctOptionId: "c",
+      explanation: "When an array is already sorted, picking the first element picks the extreme min or max each time, splitting into sizes 0 and n − 1 across n levels for n(n − 1)/2 comparisons. Option A gives balanced O(n log n) splits on average. Options B and D do not force unbalanced splits.",
     },
     {
       id: "q2",
       prompt: "In Quick Sort, during which stage of the divide and conquer paradigm is the actual sorting work performed?",
       options: [
-        { id: "a", text: "During the divide step (partitioning), with no combine step required" },
-        { id: "b", text: "During the combine step (merging), after elements have been divided" },
-        { id: "c", text: "Equally divided between the divide and combine steps" },
-        { id: "d", text: "Only in the base case when n = 1" },
+        { id: "a", text: "During the combine step (merging), after subarrays return" },
+        { id: "b", text: "During the divide step (partitioning), with no combine step" },
+        { id: "c", text: "Split evenly between the divide and combine steps" },
+        { id: "d", text: "Only inside the base case when n = 1" },
       ],
-      correctOptionId: "a",
-      explanation: "Quick sort does all its comparison and reordering work during partitioning (the divide step). Once the left and right subarrays are recursively sorted, the entire array is already in order because everything left is smaller than the pivot and everything right is larger; combine requires zero work. Merge sort, by contrast, performs its sorting during the combine step.",
+      correctOptionId: "b",
+      explanation: "Quick sort does all comparisons and swaps during partitioning (divide). Once both sides sort recursively, no combine step is needed. Option A describes merge sort. Option C is false because combine does no work in quick sort. Option D is false because n = 1 returns immediately.",
     },
     {
       id: "q3",
-      prompt: "You run the lab's two-pointer partition on [25, 10, 30, 15, 20, 28] using 25 as the pivot. What is the final index where pivot 25 is placed?",
+      prompt: "You run the two-pointer partition on [25, 10, 30, 15, 20, 28] using 25 as the pivot. What is the final index where pivot 25 is placed?",
       options: [
-        { id: "a", text: "Index 3" },
-        { id: "b", text: "Index 0" },
-        { id: "c", text: "Index 2" },
-        { id: "d", text: "Index 4" },
+        { id: "a", text: "Index 0" },
+        { id: "b", text: "Index 2" },
+        { id: "c", text: "Index 4" },
+        { id: "d", text: "Index 3" },
       ],
-      correctOptionId: "a",
-      explanation: "Elements strictly smaller than 25 are 10, 15, and 20 (3 elements). Therefore, exactly 3 elements must reside in the left partition, placing the pivot 25 at index 3. The resulting array is [15, 10, 20, 25, 30, 28]. Option B would mean no elements are smaller than 25. Option C would leave only 2 smaller elements. Option D would require 4 smaller elements.",
+      correctOptionId: "d",
+      explanation: "Three elements are smaller than 25 (10, 15, 20), so three slots sit to its left and pivot 25 lands at index 3 ([15, 10, 20, 25, 30, 28]). Option A (0) would mean no element is smaller than 25. Option B (2) would leave only two smaller items. Option C (4) would require four smaller items.",
     },
     {
       id: "q4",
@@ -342,31 +342,31 @@ In a balanced tree, recursion depth is $\lceil \log_2 n \rceil$, consuming $O(\l
         { id: "d", text: "O(n log n)" },
       ],
       correctOptionId: "a",
-      explanation: "Quick sort sorts in place without allocating a secondary array, but balanced recursive partitions create a call stack of depth log₂ n, requiring O(log n) auxiliary stack space. In the worst case it can reach O(n). Option B is incorrect because recursive call frames require memory. Option C represents the worst-case stack space, not the average case. Option D is incorrect because the call stack only holds one active path of depth O(log n) on average, not n log n frames.",
+      explanation: "Quick sort uses no extra array, and balanced splits create a recursion stack of depth log₂ n, taking O(log n) space on average. Option B forgets the call stack frames. Option C is the worst-case stack depth on degenerate splits. Option D counts work across all calls rather than active frames on one path.",
     },
     {
       id: "q5",
       prompt: "Why is Quick Sort classified as an unstable sorting algorithm?",
       options: [
-        { id: "a", text: "Partitioning swaps elements across the pivot over long distances, which can jump an earlier duplicate past a later identical key" },
-        { id: "b", text: "It cannot sort arrays containing floating-point numbers" },
-        { id: "c", text: "Its worst-case time complexity is O(n²)" },
-        { id: "d", text: "It requires allocating unpredictable amounts of heap memory" },
+        { id: "a", text: "It cannot sort arrays containing floating-point numbers" },
+        { id: "b", text: "Long-range swaps across the pivot can jump equal keys past each other" },
+        { id: "c", text: "Its worst-case running time degrades to O(n²)" },
+        { id: "d", text: "It allocates unpredictable amounts of extra heap memory" },
       ],
-      correctOptionId: "a",
-      explanation: "During partitioning, pointers swap out-of-order elements across long distances without verifying whether other identical elements reside between them. For example, in [3a, 2, 3b, 1], swapping with the pivot can place 3b ahead of 3a. Option B is false because quick sort works with any comparable type. Option C confuses runtime complexity with stability. Option D is false because quick sort is an in-place sort.",
+      correctOptionId: "b",
+      explanation: "Partitioning swaps values across the pivot without checking equal keys in between; on [3a, 2, 3b, 1], swapping can put 3b ahead of 3a. Option A is false because quick sort handles any comparable numbers. Option C confuses runtime complexity with stability. Option D is false because quick sort runs in place.",
     },
     {
       id: "q6",
       prompt: "Why is randomized pivot selection preferred over first-element pivot selection in practical implementations?",
       options: [
-        { id: "a", text: "It prevents sorted or structured inputs from systematically causing unbalanced O(n²) partitions, guaranteeing O(n log n) expected time" },
-        { id: "b", text: "It reduces the worst-case time complexity to O(n)" },
-        { id: "c", text: "It eliminates the need for recursion entirely" },
-        { id: "d", text: "It makes quick sort a stable algorithm" },
+        { id: "a", text: "It lowers the worst-case time complexity to O(n)" },
+        { id: "b", text: "It removes the need for recursion completely" },
+        { id: "c", text: "It avoids systematic O(n²) splits on sorted inputs, giving O(n log n) expected time" },
+        { id: "d", text: "It makes quick sort a stable sorting algorithm" },
       ],
-      correctOptionId: "a",
-      explanation: "By picking a random pivot, no static input ordering (such as pre-sorted data) can reliably trigger the O(n²) worst case. The expected running time becomes O(n log n) for every possible input dataset. Option B is impossible because comparison-based sorting has an Ω(n log n) lower bound. Option C is false because quick sort remains recursive. Option D is false because randomized swapping remains unstable.",
+      correctOptionId: "c",
+      explanation: "Picking a random pivot keeps pre-sorted or patterned inputs from hitting bad splits every time, giving O(n log n) expected runtime. Option A is impossible because comparison sorts need Ω(n log n) comparisons. Option B is false because quick sort stays recursive. Option D is false because random pivots still swap across long distances.",
     },
   ]}
 />

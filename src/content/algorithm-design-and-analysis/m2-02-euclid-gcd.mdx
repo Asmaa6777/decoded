@@ -10,18 +10,18 @@ import {
 
 <Epigraph quote="[The Euclidean algorithm] is the granddaddy of all algorithms, because it is the oldest nontrivial algorithm that has survived to the present day." by="Donald Knuth" source="The Art of Computer Programming, Vol. 2, 1969" />
 
-Around 300 BC, the Greek mathematician Euclid documented an efficient method for finding the greatest common divisor of two integers. It remains one of the oldest numerical algorithms in active use, running inside the cryptographic routines that protect secure network connections.
+Suppose you want to simplify a `1920 × 1080` screen resolution to its lowest `16:9` ratio, or tile a `60 × 24` floor with the largest square tile that leaves no leftover strips. Both problems ask for the biggest whole number that splits two numbers evenly.
 
 ## The problem
 
-The **greatest common divisor** of two non-negative integers $m$ and $n$ (not both zero), written $\gcd(m, n)$, is the largest integer that [divides](/courses/computational-mathematics/divisibility-and-euclid#divisibility) both numbers without a remainder. (The condition "not both zero" is necessary because every non-zero integer divides 0: $0 = 0 \cdot k$ for any integer $k \ge 1$, so 0 and 0 share infinitely many common divisors with no maximum. When one number is zero and the other positive, $\gcd(m, 0) = m$.)
+The **greatest common divisor** of two non-negative integers $m$ and $n$ (not both zero), written $\gcd(m, n)$, is the largest integer that [divides](/courses/computational-mathematics/divisibility-and-euclid#divisibility) both numbers without a remainder. (We require "not both zero" because every non-zero integer divides 0: $0 = 0 \cdot k$ for any $k \ge 1$, so 0 and 0 have no largest divisor. When one number is zero and the other positive, $\gcd(m, 0) = m$.)
 
-Finding small GCD values by inspection means identifying common factors directly without executing an algorithm:
+Small GCD values by inspection:
 
 - $\gcd(24, 54) = 6$
 - $\gcd(18, 42) = 6$
 - $\gcd(45, 210) = 15$
-- $\gcd(97, 20) = 1$. Two numbers whose only common divisor is 1 are called *[coprime](/courses/computational-mathematics/divisibility-and-euclid#greatest-common-divisor)* (or relatively prime).
+- $\gcd(97, 20) = 1$. Two numbers whose only common positive divisor is 1 are **[coprime](/courses/computational-mathematics/divisibility-and-euclid#greatest-common-divisor)** (relatively prime).
 
 ## Brute force approach
 
@@ -51,18 +51,18 @@ $$
 
 where $m \bmod n$ denotes the remainder when dividing $m$ by $n$ (`m % n` in Java, from [modular arithmetic](/courses/computational-mathematics/modular-arithmetic#the-mod-operation)).
 
-**Why is that true?** Express the integer division as $m = q \cdot n + r$, where $q = \lfloor m / n \rfloor$ is the integer quotient and $r$ is the remainder ($0 \le r < n$).
-Suppose an integer $d$ divides both $m$ and $n$, so $m = k_1 d$ and $n = k_2 d$ for some integers $k_1, k_2$. Rearranging the division equation gives:
+**Why is that true?** For $n > 0$, write the integer division as $m = q \cdot n + r$, where $q = \lfloor m / n \rfloor$ is the integer quotient and $r$ is the remainder ($0 \le r < n$).
+Suppose an integer $d$ divides both $m$ and $n$, so $m = k_1 d$ and $n = k_2 d$ for integers $k_1, k_2$. Rearranging gives:
 $$
 r = m - q \cdot n = k_1 d - q(k_2 d) = d(k_1 - q \cdot k_2)
 $$
-Because $k_1 - q \cdot k_2$ is an integer, $d$ must also divide $r$ evenly. In the other direction, if $d$ divides both $n$ and $r$ ($n = k_2 d$ and $r = k_3 d$), then $d$ must divide their sum:
+Because $k_1 - q \cdot k_2$ is an integer, $d$ divides $r$ evenly. In reverse, if $d$ divides both $n$ and $r$ ($n = k_2 d$ and $r = k_3 d$), then $d$ divides their sum:
 $$
 m = q \cdot n + r = q(k_2 d) + k_3 d = d(q \cdot k_2 + k_3)
 $$
-Because the pairs $(m, n)$ and $(n, r)$ share the exact same set of common divisors, they share the identical greatest common divisor: $\gcd(m, n) = \gcd(n, r)$.
+Since $(m, n)$ and $(n, r)$ share the exact same common divisors, they have the same greatest common divisor: $\gcd(m, n) = \gcd(n, r)$.
 
-Because $r < n$, the subproblem $(n, r)$ is strictly smaller. Repeatedly applying this reduction shrinks the numbers until the second argument reaches 0. Every non-zero integer divides 0 (since $0 = 0 \cdot m$). Thus, the common divisors of $m$ and 0 are simply the divisors of $m$, the largest of which is $m$ itself. When the second value reaches 0, the algorithm terminates with $\gcd(m, 0) = m$.
+Because $r < n$, the subproblem $(n, r)$ is smaller. Repeating this step shrinks the numbers until the second value hits 0. Every non-zero integer divides 0 ($0 = 0 \cdot m$), so the common divisors of $m$ and 0 are the divisors of $m$, and the largest is $m$ itself: $\gcd(m, 0) = m$.
 
 For example, tracing $\gcd(60, 24)$:
 
@@ -84,7 +84,7 @@ The side length of the final square that perfectly tiles the entire floor is $\g
 
 <EuclidVisualizer m={210} n={45} />
 
-The table layout reflects standard exam presentation: each row performs one division, shifting $n$ and $r$ into the next row's inputs. You can test custom inputs in the visualizer above. Consecutive [Fibonacci numbers](/courses/algorithm-design-and-analysis/dynamic-programming#the-problem-with-plain-recursion), such as 89 and 55, represent the worst-case input for Euclid's algorithm. Because dividing one Fibonacci number by the preceding Fibonacci number yields a quotient of 1, the remainder is always the next smaller Fibonacci number: $(89, 55) \to (55, 34) \to (34, 21) \to \dots$, causing the values to shrink at the slowest possible rate. This worst-case scenario is formalized by **Lamé's Theorem**, which states that the number of division steps never exceeds 5 times the number of decimal digits in the smaller input $n$ ($5 \times \text{digits}_{10}(n)$).
+The table layout matches standard exam traces: each row runs one division and shifts $n$ and $r$ into the next row. You can test your own inputs above. Consecutive [Fibonacci numbers](/courses/algorithm-design-and-analysis/dynamic-programming#the-problem-with-plain-recursion), such as 89 and 55, are the worst-case input for Euclid's algorithm. Because dividing one Fibonacci number by the previous one gives quotient $q = 1$, the remainder is the next smaller Fibonacci number: $(89, 55) \to (55, 34) \to (34, 21) \to \dots$, shrinking as slowly as possible. **Lamé's Theorem** proves that the number of divisions never exceeds 5 times the number of decimal digits in the smaller input $n$ ($5 \times \text{digits}_{10}(n)$).
 
 The algorithm proceeds in three steps:
 
@@ -126,7 +126,7 @@ Consider finding the GCD of 31,415 and 14,142 using Euclid's algorithm. Each row
 
 Because the final non-zero remainder is 1, $\gcd(31415, 14142) = 1$, confirming that 31,415 and 14,142 are coprime. Euclid's algorithm solves this in 10 division steps, whereas the linear brute force approach would require 14,142 iterations. You can verify each row in the visualizer above by entering both numbers.
 
-In introductory programming labs, the method is often written as a `void` procedure that prints the result:
+In introductory exercises, the method is sometimes written as a `void` helper that prints the answer:
 
 ```java
 public static void GCD(int m, int n) {
@@ -140,7 +140,7 @@ public static void GCD(int m, int n) {
 }
 ```
 
-Calling `GCD(45, 210)` outputs `The GCD is 15`. In production code, returning the computed integer value is more versatile, allowing the caller to use the result in further calculations such as [fraction simplification](#where-this-shows-up-today):
+Calling `GCD(45, 210)` outputs `The GCD is 15`. Returning the integer instead lets callers use the GCD inside other calculations like [fraction simplification](#where-this-shows-up-today):
 
 ```java
 public static int gcd(int m, int n) {
@@ -154,10 +154,10 @@ public static int gcd(int m, int n) {
 ```
 
 <Callout tone="orange" label="Common mistake: updating in the wrong order">
-The assignments `m = n;` and `n = r;` must execute in this exact sequence. If you update `n = r;` first, the original value of `n` is overwritten before `m` can receive it, causing `m` to receive `r` instead. Tracing $\gcd(60, 24)$ with that bug produces $m = 12, n = 12$, followed by $m = 0, n = 0$, returning an incorrect result of 0. When tracing by hand, derive each row strictly from the preceding row rather than partially updated variables.
+The assignments `m = n;` and `n = r;` must run in that order. Writing `n = r;` first overwrites `n` before copying it to `m`, so `m` gets `r` too. Tracing $\gcd(60, 24)$ with that bug gives $m = 12, n = 12$, then $m = 0, n = 0$, returning `0` instead of `12`. When tracing by hand, compute each row from the previous row, never half-updated variables.
 </Callout>
 
-Euclid's algorithm can also be written recursively, directly mirroring the mathematical recurrence $\gcd(m, n) = \gcd(n, m \bmod n)$:
+Euclid's algorithm can also use [recursion](/courses/discrete-mathematics/induction#recursion-is-induction), matching $\gcd(m, n) = \gcd(n, m \bmod n)$ directly:
 
 ```java
 public static int gcdRecursive(int m, int n) {
@@ -166,23 +166,21 @@ public static int gcdRecursive(int m, int n) {
 }
 ```
 
-Or compactly using a ternary conditional: `return n == 0 ? m : gcdRecursive(n, m % n);`. Just like the iterative loop, if $m < n$, the first recursive invocation executes `gcdRecursive(n, m % n) = gcdRecursive(n, m)`, automatically reordering the arguments.
+Or in one line with a ternary operator: `return n == 0 ? m : gcdRecursive(n, m % n);`. Just like the loop, if $m < n$, the first call runs `gcdRecursive(n, m % n) = gcdRecursive(n, m)` and swaps them automatically.
 
 ## Analysis
 
-Every two steps, the remainder decreases by at least half:
+Every two steps, both arguments shrink by at least half (assuming $m > n$ after any initial swap):
 
-- If $n \le m/2$, then the remainder satisfies $m \bmod n \lt n \le m/2$.
-- If $n \gt m/2$, then $n$ fits into $m$ only once ($q = 1$). The remainder is $r = m - n$, which is strictly less than $m/2$ because subtracting more than half of $m$ leaves less than half ($m - n < m - m/2 = m/2$).
+- Step 1 sends $(m, n)$ to $(n, r_1)$ where $r_1 = m \bmod n$:
+  - If $n \le m/2$, then $r_1 < n \le m/2$.
+  - If $n > m/2$, then $n$ fits into $m$ once ($q = 1$), so $r_1 = m - n < m - m/2 = m/2$.
+- Either way, $r_1 < m/2$. Step 2 then moves $(n, r_1)$ to $(r_1, r_2)$, putting $r_1 < m/2$ in the first slot (and similarly $r_2 < n/2$ in the second).
 
-Because the remainder is at least halved every two iterations, the maximum number of division steps is roughly $2 \log_2 n$. Euclid's algorithm runs in **$O(\log n)$** time, exhibiting the same logarithmic complexity as [binary search](/courses/algorithm-design-and-analysis/linear-and-binary-search#binary-search-throw-away-half). For two 10-digit numbers, Euclid terminates in a few dozen divisions instead of billions.
+Because each two-step pair cuts the numbers at least in half, Euclid's algorithm finishes in at most $2 \log_2 n$ divisions. Its time complexity is **$O(\log n)$**, the same logarithmic rate as [binary search](/courses/algorithm-design-and-analysis/linear-and-binary-search#binary-search-throw-away-half). On two 10-digit numbers, it finishes in a few dozen divisions instead of billions.
 
-<Callout tone="sky" label="Order does not matter">
-If the smaller argument is passed first, as in $\gcd(45, 210)$, the first division computes $45 \bmod 210 = 45$. The next state becomes $(210, 45)$. The algorithm automatically swaps the values on the first step at the cost of one modulo operation.
-</Callout>
-
-<Callout tone="sky" label="Handling negative inputs">
-By mathematical definition, the greatest common divisor is always a positive integer: $\gcd(m, n) = \gcd(|m|, |n|)$. In Java and C, though, the remainder operator `%` preserves the sign of the dividend (for example, `-24 % 60 = -24`). If an application might receive negative arguments, sanitize the inputs using `Math.abs()`:
+<Callout tone="orange" label="Common mistake: negative % remainders in Java">
+Mathematically, $\gcd(m, n) = \gcd(|m|, |n|)$ is always non-negative. In Java and C, `%` keeps the sign of the left operand (for example, `-24 % 60 = -24`), so passing negative numbers returns a negative result. Wrap inputs in `Math.abs()`:
 
 ```java
 public static int gcdSafe(int m, int n) {
@@ -218,16 +216,14 @@ Computing these coefficients $x$ and $y$ is the work of the [extended Euclidean 
   </PracticalApplication>
 </ApplicationsGrid>
 
-<Callout tone="violet" label="LCM for free">
-The least common multiple connects directly to the greatest common divisor through the product formula:
+The **least common multiple** of two positive integers $m$ and $n$, written $\operatorname{lcm}(m, n)$, is the smallest positive integer divisible by both $m$ and $n$. It connects directly to the greatest common divisor:
 
 $$
 \operatorname{lcm}(m, n) = \frac{m \cdot n}{\gcd(m, n)}
 $$
 
-Why does this relationship hold? In terms of prime factorizations, for any prime factor $p$ with exponents $a$ and $b$ in $m$ and $n$, the GCD takes the smaller exponent $\min(a, b)$ while the LCM takes the larger exponent $\max(a, b)$. Because $\min(a, b) + \max(a, b) = a + b$, the product $\gcd(m, n) \cdot \operatorname{lcm}(m, n)$ contains every prime factor with its full combined multiplicity $a + b$, which equals $m \cdot n$.
-
-In Java, compute this as `(m / gcd(m, n)) * n`, dividing first so the intermediate multiplication does not overflow integer bounds.
+<Callout tone="sky" label="Why GCD × LCM = m × n">
+In [prime factorizations](/courses/computational-mathematics/primes-and-the-sieve#prime-and-composite), for any prime $p$ appearing with exponents $a$ in $m$ and $b$ in $n$, $\gcd(m, n)$ takes $\min(a, b)$ and $\operatorname{lcm}(m, n)$ takes $\max(a, b)$. Because $\min(a, b) + \max(a, b) = a + b$, their product has the combined exponent $a + b$ for every prime, matching $m \cdot n$. In Java, compute `(m / gcd(m, n)) * n`, dividing first so `m * n` does not overflow.
 </Callout>
 
 <LeetCodeProblems
@@ -243,15 +239,15 @@ In Java, compute this as `(m / gcd(m, n)) * n`, dividing first so the intermedia
 
 ### Part 1: Midterm and written exam questions
 
-**1.** *(Lab trace: GCD(45, 210) and automatic operand swapping)* In Lab 7, Euclid's algorithm is invoked as `GCD(45, 210)`.
-1. Trace the execution step by step. For each iteration of `while (n != 0)`, state the values of dividend $m$, divisor $n$, remainder $r = m \bmod n$, and the updated assignments $m = n$ and $n = r$.
-2. Detail what happens during the very first division step ($45 \bmod 210$). Why does Euclid's algorithm never require an initial check or swap to ensure $m \ge n$?
-3. How many total division/modulo operations are performed before the method outputs the answer?
+**1.** *(Trace: GCD(45, 210) and automatic operand swapping)* A program invokes Euclid's algorithm as `GCD(45, 210)`.
+1. Trace each iteration of `while (n != 0)`, listing $m$, $n$, remainder $r = m \bmod n$, and the updated values of $m$ and $n$.
+2. Explain what happens on the first step ($45 \bmod 210$) and why no upfront `if (m < n)` swap is needed.
+3. How many division/modulo operations run before printing the result?
 
 <ModelAnswer>
-The inputs are $m = 45$ and $n = 210$.
+Inputs: $m = 45$ and $n = 210$.
 
-**(a) Step-by-step trace:**
+(a) Step-by-step trace:
 
 | Iteration | Initial $m$ | Initial $n$ | Division $m = q \cdot n + r$ | Remainder $r$ | Updated $m \leftarrow n$ | Updated $n \leftarrow r$ |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -260,24 +256,20 @@ The inputs are $m = 45$ and $n = 210$.
 | 3 | 45 | 30 | $45 = 1 \times 30 + 15$ | 15 | 30 | 15 |
 | 4 | 30 | 15 | $30 = 2 \times 15 + 0$ | 0 | 15 | 0 |
 
-- **Termination:** In iteration 5, `n == 0` evaluates to true. The loop halts and the method outputs: `"The GCD is 15"`.
+On iteration 5, `n == 0` is true, so the loop exits and prints `"The GCD is 15"`.
 
-**(b) Automatic operand swap on smaller first argument:**
-- When $m < n$, the integer quotient $q = \lfloor m / n \rfloor$ is 0, and the remainder is simply $r = m \bmod n = m$.
-- The assignments $m \leftarrow n$ and $n \leftarrow r$ place the larger number into $m$ and the smaller number into $n$.
-- Therefore, if $m < n$, the algorithm automatically swaps the two inputs on the very first step at the cost of exactly one modulo operation, without needing any `if (m < n) swap(...)` guard.
+(b) Automatic operand swap: when $m < n$, $\lfloor m / n \rfloor = 0$ and $m \bmod n = m$. Then $m \leftarrow n$ and $n \leftarrow r$ swap them on step 1 at the cost of one modulo step.
 
-**(c) Total division count:**
-- Exactly **4 division operations** are performed (1 swap division + 3 reduction divisions).
+(c) Total divisions: **4 division operations** (1 swap step + 3 reduction steps).
 </ModelAnswer>
 
-**2.** *(Lecture homework: gcd(31415, 14142) and coprime definition)*
-1. Compute $\gcd(31415, 14142)$ using Euclid's algorithm. Show the complete division table with quotient and remainder for every step.
-2. What is the greatest common divisor of 31,415 and 14,142? What mathematical term defines two integers with this property?
-3. How many division steps did Euclid's algorithm require, and how does this compare to the linear brute-force countdown `gcdBruteForce`?
+**2.** *(Trace: gcd(31415, 14142) and coprime integers)*
+1. Compute $\gcd(31415, 14142)$ with Euclid's algorithm, showing the division table at every step.
+2. What is $\gcd(31415, 14142)$, and what do we call two integers with this GCD?
+3. Compare the step count with `gcdBruteForce`.
 
 <ModelAnswer>
-**(a) Full Euclidean division table for $\gcd(31415, 14142)$:**
+(a) Division table for $\gcd(31415, 14142)$:
 
 | Step | Dividend $m$ | Divisor $n$ | Division equality $m = q \cdot n + r$ | Remainder $r$ | Next pair $(m', n')$ |
 | --- | --- | --- | --- | --- | --- |
@@ -292,25 +284,20 @@ The inputs are $m = 45$ and $n = 210$.
 | 9 | 5 | 4 | $5 = 1 \times 4 + 1$ | 1 | $(4, 1)$ |
 | 10 | 4 | 1 | $4 = 4 \times 1 + 0$ | 0 | $(1, 0)$ |
 
-- When $n = 0$, the algorithm halts and returns $m = \mathbf{1}$.
+When $n = 0$, it stops and returns $m = \mathbf{1}$.
 
-**(b) Mathematical classification:**
-- $\gcd(31415, 14142) = 1$.
-- Two integers whose greatest common divisor is 1 are called **coprime** (or **relatively prime**). They share no common factors other than 1.
+(b) $\gcd(31415, 14142) = 1$, so the two numbers are **coprime** (or **relatively prime**).
 
-**(c) Efficiency comparison:**
-- Euclid's algorithm finds the solution in exactly **10 division steps**.
-- The linear brute-force algorithm (`gcdBruteForce`) starts at $\min(31415, 14142) = 14{,}142$ and tests integers downward one by one until finding a common divisor. Because the numbers are coprime, it tests every integer from 14,142 down to 1, performing **14,142 iterations** (over 28,000 modulo tests).
-- Euclid's algorithm is more than **1,400 times faster** on this single pair.
+(c) Euclid takes **10 divisions**, while `gcdBruteForce` counts down from $14{,}142$ to $1$ for **14,142 iterations** (over 28,000 modulo tests).
 </ModelAnswer>
 
 **3.** *(Worst-case input analysis: Lamé's Theorem and Fibonacci numbers)*
-1. Trace Euclid's algorithm on the consecutive Fibonacci numbers $m = 89$ and $n = 55$. State the quotient and remainder at each step.
-2. Explain why consecutive Fibonacci numbers represent the worst-case input for Euclid's algorithm.
-3. State Lamé's Theorem and verify that its bound holds for $n = 55$.
+1. Trace Euclid's algorithm on the consecutive Fibonacci numbers $m = 89$ and $n = 55$, listing quotient and remainder at each step.
+2. Explain why consecutive Fibonacci numbers are the worst-case input for Euclid's algorithm.
+3. State Lamé's Theorem and check its bound for $n = 55$.
 
 <ModelAnswer>
-**(a) Trace on Fibonacci numbers $(89, 55)$:**
+(a) Trace on $(89, 55)$:
 - Step 1: $89 = 1 \times 55 + 34 \implies r = 34$
 - Step 2: $55 = 1 \times 34 + 21 \implies r = 21$
 - Step 3: $34 = 1 \times 21 + 13 \implies r = 13$
@@ -320,23 +307,11 @@ The inputs are $m = 45$ and $n = 210$.
 - Step 7: $5 = 1 \times 3 + 2 \implies r = 2$
 - Step 8: $3 = 1 \times 2 + 1 \implies r = 1$
 - Step 9: $2 = 2 \times 1 + 0 \implies r = 0$
-- Step 10: $n = 0$, algorithm halts and returns $m = \mathbf{1}$.
-- Total division operations: **9 divisions**.
+- Step 10: $n = 0$, returns $m = \mathbf{1}$ after **9 divisions**.
 
-**(b) Why Fibonacci numbers are the worst case:**
-- In the division $m = q \cdot n + r$, the remainder $r = m - q \cdot n$ shrinks fastest when $q$ is large.
-- The smallest possible quotient for positive integers with non-zero remainder is $q = 1$.
-- When $q = 1$ at every step, $r = m - n$. For consecutive Fibonacci numbers $F_{k+1}$ and $F_k$, the remainder is $F_{k+1} - F_k = F_{k-1}$, which is the immediately preceding Fibonacci number.
-- Because every quotient is 1 (except the final step where $F_2 = 2 \cdot F_1 + 0$), the values shrink at the slowest possible rate, maximizing the number of iterations required to reach 0.
+(b) Why Fibonacci numbers are the worst case: in $m = q \cdot n + r$, the remainder shrinks slowest when $q = 1$, giving $r = m - n$. For consecutive Fibonacci numbers $F_{k+1}$ and $F_k$, $F_{k+1} - F_k = F_{k-1}$ gives the previous Fibonacci number every step until the end.
 
-**(c) Lamé's Theorem:**
-- **Theorem:** The number of division steps in Euclid's algorithm never exceeds 5 times the number of decimal digits in the smaller input number $n$:
-  $$
-  \text{steps} \le 5 \cdot \text{digits}_{10}(n)
-  $$
-- For $n = 55$, the number of decimal digits is 2.
-- The theorem bounds the number of steps by $5 \times 2 = 10\text{ steps}$.
-- The actual number of steps observed is $9$, which strictly satisfies $9 \le 10$.
+(c) Lamé's Theorem: the division count is at most $5 \cdot \text{digits}_{10}(n)$. For $n = 55$ (2 digits), the bound is $5 \times 2 = 10$ steps, and the observed 9 steps satisfy $9 \le 10$.
 </ModelAnswer>
 
 **4.** *(Variable overwrite bug and Least Common Multiple derivation)*
@@ -346,42 +321,20 @@ The inputs are $m = 45$ and $n = 210$.
    n = r;
    m = n;
    ```
-   Trace this faulty implementation on $m = 60$ and $n = 24$. Identify the bug and provide the corrected statements.
-2. Given $\gcd(60, 24) = 12$, compute $\operatorname{lcm}(60, 24)$ using the product formula. Explain why computing `(m / gcd) * n` in Java is safer than `(m * n) / gcd`.
+   Trace this on $m = 60, n = 24$, identify the bug, and write the fix.
+2. Given $\gcd(60, 24) = 12$, compute $\operatorname{lcm}(60, 24)$ and explain why `(m / gcd) * n` is safer in Java than `(m * n) / gcd`.
 
 <ModelAnswer>
-**(a) Faulty assignment order trace on $(60, 24)$:**
-- **Iteration 1:**
-  - $r = 60 \bmod 24 = 12$.
-  - `n = r;` sets $n = 12$.
-  - `m = n;` copies the newly updated $n$ into $m$, setting $m = 12$.
-  - Both variables now equal 12. The original value of $n$ (24) was lost before $m$ could receive it.
-- **Iteration 2:**
-  - $r = 12 \bmod 12 = 0$.
-  - `n = r;` sets $n = 0$.
-  - `m = n;` sets $m = 0$.
-- **Termination:**
-  - The loop checks `while (n != 0)`: $0 \ne 0$ is false, so the loop terminates.
-  - The method returns $m = \mathbf{0}$, which is completely incorrect ($\gcd(60, 24) = 12$).
-- **The fix:** Update $m$ with $n$ *before* updating $n$ with $r$:
-  ```java
-  r = m % n;
-  m = n;
-  n = r;
-  ```
+(a) Faulty trace on $(60, 24)$:
+- Iteration 1: $r = 60 \bmod 24 = 12$. `n = r;` sets $n = 12$, then `m = n;` sets $m = 12$, losing 24.
+- Iteration 2: $r = 12 \bmod 12 = 0$. `n = 0; m = 0;`, so the loop exits and returns **0** instead of 12.
+- Fix: assign `m = n;` before `n = r;`.
 
-**(b) Least Common Multiple calculation:**
-- The relationship between GCD and LCM for any positive integers $m$ and $n$ is:
-  $$
-  \operatorname{lcm}(m, n) = \frac{m \cdot n}{\gcd(m, n)}
-  $$
-- For $m = 60$ and $n = 24$:
-  $$
-  \operatorname{lcm}(60, 24) = \frac{60 \times 24}{12} = \frac{1{,}440}{12} = \mathbf{120}
-  $$
-- **Integer overflow prevention in code:**
-  - If we write `(m * n) / gcd(m, n)`, the intermediate product $m \cdot n$ can easily exceed `Integer.MAX_VALUE` ($2^{31} - 1 \approx 2.14 \times 10^9$) even when the final LCM fits comfortably within an `int`. For example, with $m = 100{,}000$ and $n = 100{,}000$ ($\gcd = 100{,}000$, $\operatorname{lcm} = 100{,}000$), $m \cdot n = 10^{10}$ overflows 32-bit signed int, producing an erroneous negative result.
-  - Evaluating `(m / gcd(m, n)) * n` divides first. Because $\gcd(m, n)$ divides $m$ evenly by definition, `m / gcd(m, n)` produces an exact integer that is strictly smaller than $m$, preventing unnecessary intermediate overflow.
+(b) LCM calculation:
+$$
+\operatorname{lcm}(60, 24) = \frac{60 \times 24}{12} = \frac{1{,}440}{12} = \mathbf{120}
+$$
+In Java, `m * n` can overflow `Integer.MAX_VALUE` ($2^{31} - 1$) even when the final LCM fits in an `int` (for example, $m = n = 100{,}000$ has $m \cdot n = 10^{10}$). Dividing `m / gcd(m, n)` first gives an exact smaller integer before multiplying by `n`.
 </ModelAnswer>
 
 ### Part 2: Exam multiple-choice questions
@@ -395,37 +348,37 @@ The inputs are $m = 45$ and $n = 210$.
       id: "q1",
       prompt: "What is the greatest common divisor of 97 and 20?",
       options: [
-        { id: "a", text: "1" },
-        { id: "b", text: "2" },
+        { id: "a", text: "2" },
+        { id: "b", text: "1" },
         { id: "c", text: "5" },
         { id: "d", text: "20" },
       ],
-      correctOptionId: "a",
-      explanation: "97 is a prime number whose only positive divisors are 1 and 97. Because 20 is not divisible by 97, their only common divisor is 1, making 97 and 20 coprime. Options B, C, and D (2, 5, and 20) are divisors of 20, but none of them divides 97 evenly (97 = 4 × 20 + 17).",
+      correctOptionId: "b",
+      explanation: "97 is prime, so its only positive divisors are 1 and 97. Since 97 does not divide 20, their only common positive divisor is 1. Options A, C, and D divide 20, yet none divides 97 evenly (97 = 4 × 20 + 17).",
     },
     {
       id: "q2",
       prompt: "In Euclid's algorithm while (n != 0), what value does the algorithm return when the loop terminates?",
       options: [
-        { id: "a", text: "m, which holds the last non-zero remainder" },
-        { id: "b", text: "n, which holds 0" },
-        { id: "c", text: "r, the remainder from the final iteration" },
+        { id: "a", text: "n, which holds 0" },
+        { id: "b", text: "r, the remainder from the final iteration" },
+        { id: "c", text: "m, which holds the last non-zero remainder" },
         { id: "d", text: "m / n, the integer quotient" },
       ],
-      correctOptionId: "a",
-      explanation: "The loop terminates when n becomes 0. At that exact moment, m holds the divisor from the preceding step (the last non-zero remainder), which is the greatest common divisor. Option B returns 0 because n is 0 at termination. Option C returns 0 or an uninitialized variable. Option D would divide by zero since n == 0.",
+      correctOptionId: "c",
+      explanation: "When n reaches 0, m holds the divisor from the previous step (the last non-zero remainder), which is the GCD. Option A returns 0 because n is 0. Option B is wrong because r is 0 when the loop ends (or out of scope outside the while block). Option D would divide by zero.",
     },
     {
       id: "q3",
       prompt: "How many division/modulo operations does Euclid's algorithm perform to compute gcd(24, 60)?",
       options: [
-        { id: "a", text: "3 division operations" },
-        { id: "b", text: "2 division operations" },
-        { id: "c", text: "4 division operations" },
-        { id: "d", text: "12 division operations" },
+        { id: "a", text: "2 division operations" },
+        { id: "b", text: "4 division operations" },
+        { id: "c", text: "12 division operations" },
+        { id: "d", text: "3 division operations" },
       ],
-      correctOptionId: "a",
-      explanation: "Because 24 < 60, step 1 computes 24 mod 60 = 24, swapping inputs to (60, 24). Step 2 computes 60 mod 24 = 12, yielding (24, 12). Step 3 computes 24 mod 12 = 0, yielding (12, 0) and terminating. Total = 3 division operations. Option B (2 divisions) overlooks the initial swap division caused by passing the smaller argument first. Option C (4 divisions) overcounts. Option D (12) is the GCD itself, not the division count.",
+      correctOptionId: "d",
+      explanation: "Step 1 computes 24 mod 60 = 24, giving (60, 24). Step 2 computes 60 mod 24 = 12, giving (24, 12). Step 3 computes 24 mod 12 = 0, giving (12, 0) and stopping after 3 divisions. Option A misses the initial swap division. Option B overcounts. Option C (12) is the GCD itself, not the step count.",
     },
     {
       id: "q4",
@@ -437,31 +390,31 @@ The inputs are $m = 45$ and $n = 210$.
         { id: "d", text: "O(1)" },
       ],
       correctOptionId: "a",
-      explanation: "Every two division steps reduce the remainder by at least half (r < n/2), guaranteeing termination in at most 2 log₂ n divisions and giving O(log n) time complexity. Option B (O(n)) is the linear time of brute-force countdown testing. Option C unnecessarily multiplies by n. Option D (O(1)) represents only the best case when n divides m on the first step.",
+      explanation: "Every two divisions cut the inputs at least in half, finishing in at most 2 log₂ n steps, so time complexity is O(log n). Option B (O(n)) is brute-force countdown. Option C adds an unneeded factor of n. Option D (O(1)) is only the best case when n divides m right away.",
     },
     {
       id: "q5",
       prompt: "Given two positive integers a and b where gcd(a, b) = 12 and a · b = 4,320, what is their Least Common Multiple lcm(a, b)?",
       options: [
-        { id: "a", text: "360" },
-        { id: "b", text: "4,320" },
+        { id: "a", text: "4,320" },
+        { id: "b", text: "360" },
         { id: "c", text: "12" },
         { id: "d", text: "51,840" },
       ],
-      correctOptionId: "a",
-      explanation: "Using the fundamental relationship lcm(a, b) = (a · b) / gcd(a, b), we compute 4,320 / 12 = 360. Option B (4,320) is the product a · b without dividing by the GCD. Option C (12) is the GCD itself. Option D (51,840) multiplies the product by the GCD instead of dividing.",
+      correctOptionId: "b",
+      explanation: "Using lcm(a, b) = (a · b) / gcd(a, b) gives 4,320 / 12 = 360. Option A (4,320) forgets to divide by the GCD. Option C (12) is the GCD itself. Option D (51,840) multiplies by 12 instead of dividing.",
     },
     {
       id: "q6",
       prompt: "Which pair of inputs forces Euclid's algorithm to perform the maximum number of division steps relative to their magnitude?",
       options: [
-        { id: "a", text: "Consecutive Fibonacci numbers (such as 89 and 55)" },
-        { id: "b", text: "Consecutive powers of two (such as 64 and 32)" },
-        { id: "c", text: "A prime number and zero (such as 97 and 0)" },
+        { id: "a", text: "Consecutive powers of two (such as 64 and 32)" },
+        { id: "b", text: "A prime number and zero (such as 97 and 0)" },
+        { id: "c", text: "Consecutive Fibonacci numbers (such as 89 and 55)" },
         { id: "d", text: "Two identical multiples of ten (such as 100 and 100)" },
       ],
-      correctOptionId: "a",
-      explanation: "Consecutive Fibonacci numbers F_{k+1} and F_k produce a quotient of 1 at every single division step because F_{k+1} = 1 · F_k + F_{k-1}. This yields the smallest possible remainder reduction at each step, representing the theoretical worst case formalized by Lamé's Theorem. Option B halts in 1 division because 64 mod 32 = 0. Option C terminates immediately in 0 divisions because n = 0. Option D terminates in 1 division because 100 mod 100 = 0.",
+      correctOptionId: "c",
+      explanation: "Consecutive Fibonacci numbers give quotient q = 1 at every step, shrinking the numbers as slowly as possible (Lamé's Theorem). Option A stops in 1 step (64 mod 32 = 0). Option B stops in 0 steps (n = 0). Option D stops in 1 step (100 mod 100 = 0).",
     },
   ]}
 />
