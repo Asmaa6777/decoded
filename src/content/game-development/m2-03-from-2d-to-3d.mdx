@@ -6,15 +6,15 @@ In our 2D Rabbit platformer, `Z` stayed `0` on every sprite while the camera sat
 
 ## 2D space vs 3D space
 
-Every 3D position uses three coordinates `(X, Y, Z)`:
+Unity uses a **left-handed, Y-up** [coordinate system](/courses/computer-graphics/pixel-coordinates#naming-a-pixel). Every 3D position uses three coordinates `(X, Y, Z)`:
 
-- **X axis** moves left and right.
-- **Y axis** moves up and down (height and jumping).
-- **Z axis** moves forward and backward, adding **depth** into and out of the scene.
+- **X axis** moves right (`+X`) and left (`-X`).
+- **Y axis** moves up (`+Y`) and down (`-Y`).
+- **Z axis** moves forward into the screen (`+Z`) and back toward the camera (`-Z`), adding **depth**. That is why a 2D camera sits at `Z = -10` looking toward sprites at `Z = 0`.
 
-For example, the position `(2, 1, 5)` sits 2 units along X, 1 unit up along Y, and 5 units deep along Z.
+For example, the position `(2, 1, 5)` sits 2 units right along X, 1 unit up along Y, and 5 units forward along Z.
 
-To render 3D surfaces, a `SpriteRenderer` is replaced by a **Mesh Renderer** drawing a **Mesh** (the 3D surface of connected triangles that gives an object its shape) paired with a **Material** (defined below). Camera projection also switches from **Orthographic** (flat, fixed size) to **Perspective** (distant objects look smaller), and physics switches from `2D` components to 3D `Rigidbody` and `Collider` components:
+In 3D scenes, `SpriteRenderer` is replaced by two components working together: **Mesh Filter** (`MeshFilter` in C#) holds the **Mesh** (the 3D surface of connected triangles giving an object its shape), and **Mesh Renderer** (`MeshRenderer`) draws that mesh with a Material. Camera projection also switches from **Orthographic** (flat, fixed size) to **Perspective** (distant objects look smaller), and physics switches from `2D` components to 3D `Rigidbody` and `Collider` components:
 
 | Feature | 2D Environment | 3D Environment |
 | --- | --- | --- |
@@ -22,7 +22,13 @@ To render 3D surfaces, a `SpriteRenderer` is replaced by a **Mesh Renderer** dra
 | Vectors | `Vector2(x, y)` | `Vector3(x, y, z)` |
 | Physics components | `Rigidbody2D` and `Collider2D` | `Rigidbody` and 3D `Collider` (`BoxCollider`, `SphereCollider`) |
 | Typical camera | **Orthographic** | **Perspective** |
-| Surface visibility | `SpriteRenderer` | `MeshRenderer` + **Material** |
+| Surface visibility | `SpriteRenderer` | `MeshFilter` + **Mesh Renderer** + **Material** |
+
+3D rotations also differ between the Inspector and C#. The Inspector displays rotation as three **Euler angles** in degrees `(X, Y, Z)` because three angles are easy to type. Internally, `transform.rotation` stores a 4-number **`Quaternion`** to avoid axis-locking problems when rotating freely in 3D, so scripts set rotations with `Quaternion.Euler(0f, 90f, 0f)` or `transform.Rotate(0f, 90f * Time.deltaTime, 0f)`.
+
+<Callout tone="orange" label="Mixing 2D and 3D physics components">
+Attaching a 3D `Rigidbody` alongside a 2D `BoxCollider2D` (or `Rigidbody2D` with a 3D `BoxCollider`) fails silently: Unity's 2D and 3D physics engines are completely separate and never detect each other.
+</Callout>
 
 ## 3D primitives, materials and textures
 
@@ -31,7 +37,7 @@ Unity includes built-in **primitive** shapes (ready-made starter 3D meshes for p
 A **Material** controls how a 3D surface looks: its color, smoothness, reflectivity, and any **Texture** image (such as wood or stone) wrapped onto it.
 
 <Callout tone="orange" label="Appearance is not collision">
-Assigning or changing a Material changes only how a 3D object looks. It never changes the object's physical collision shape or adds physics behavior; you still need a 3D `Collider` and `Rigidbody`.
+Assigning or changing a Material changes only how a 3D object looks. It never changes the object's physical collision shape or adds bounce and friction (those belong to a separate **Physics Material**), and you still need a 3D `Collider` and `Rigidbody`.
 </Callout>
 
 ## Perspective vs Orthographic cameras and lighting
@@ -55,9 +61,9 @@ Enabling **Shadows** on lights lets players judge how high an object sits above 
 
 ## Rolling a 3D ball with FixedUpdate and AddForce
 
-To roll a 3D sphere across a flat Plane resting at `Y = 0`, the sphere moves along **X** (left/right) and **Z** (forward/back) while its vertical force stays `0`. With `direction = new Vector3(x, 0, z)`, `"Vertical"` input feeds `Z` instead of `Y`, and a Sphere of radius 0.5 sits with its center at `Y = 0.5`.
+To roll a 3D sphere across a flat Plane resting at `Y = 0`, the sphere moves along **X** (left/right) and **Z** (forward/back) while its vertical input force stays `0`. With `direction = new Vector3(x, 0, z)`, `"Vertical"` input feeds `Z` instead of `Y`, and a Sphere of radius `0.5` sits with its center at `Y = 0.5`.
 
-Unlike `RabbitMovement.cs` setting `rb.linearVelocity` directly, rolling a sphere uses `rb.AddForce()` inside [FixedUpdate](/courses/game-development/csharp-lifecycle-and-movement#update-vs-fixedupdate) so friction and rolling momentum build naturally, and reads `Input.GetAxis(...)` (which ramps smoothly between `-1` and `1` instead of `GetAxisRaw`'s instant `-1`, `0`, `1`):
+Unlike `RabbitMovement.cs` setting `rb.linearVelocity` directly, rolling a sphere uses `rb.AddForce()` inside [`FixedUpdate`](/courses/game-development/csharp-lifecycle-and-movement#update-vs-fixedupdate) so friction and rolling momentum build over time. The script also reads `Input.GetAxis(...)`, which ramps smoothly between `-1` and `1` instead of `GetAxisRaw`'s instant `-1`, `0`, `1`:
 
 ```csharp
 using UnityEngine;
@@ -82,4 +88,8 @@ public class BallMovement : MonoBehaviour
 }
 ```
 
-Take the [Final Quiz](/courses/game-development/final-quiz) to test C# lifecycle, 2D physics, Animator parameters, Tags/Layers/LayerMask, OOP, and 3D fundamentals.
+<Callout tone="orange" label="Pushing a 3D ball on (x, y, 0)">
+Reusing 2D habits by passing `new Vector3(x, z, 0)` into `AddForce` launches the ball upward into the air on `Y` instead of rolling it forward across the floor along `Z`.
+</Callout>
+
+Take the [Quiz: Physics, Scripting and 3D](/courses/game-development/final-quiz) to test C# lifecycle, 2D physics, Animator parameters, Tags/Layers/LayerMask, OOP, and 3D fundamentals.

@@ -3,37 +3,37 @@ import { GameLoopStepper } from "@/components/mdx/GameDevVisualizers";
 
 # The Game Loop and Unity's Object Model
 
-<Epigraph quote="A game is a series of interesting choices." by="Sid Meier" source="Game Developers Conference, 1989" />
+<Epigraph quote="A game is a series of interesting choices." by="Sid Meier" source="quoted in Game Architecture and Design, 2000" />
 
-Press the spacebar in a platformer and a character leaves the ground about sixteen milliseconds later. In that tiny slice of time, the program read your keyboard, checked whether your character was standing on a floor, applied upward velocity, updated an animation state, played a sound effect, and redrew the entire screen. Then it did the whole sequence again sixteen milliseconds later.
+Press the spacebar in a platformer and a character leaves the ground about sixteen milliseconds later. In that short slice of time, the program reads your keyboard and checks whether your character is standing on a floor. It then pushes the character upward, switches its animation, plays a sound effect, and redraws the screen. One frame later, it runs the whole sequence again.
 
-A **video game** is software that reads player input, applies rules, updates its **state** (numbers such as score, health, and position), and gives immediate feedback through graphics, physics, audio, and **UI** (user interface: on-screen buttons, score labels, and health bars). Throughout this course you trace every idea through one running example: a 2D platformer where a rabbit runs, jumps, collects coins, and updates a score counter.
+A **video game** is software that reads player input, applies rules, and updates its **state** (numbers such as score, health, and position). It gives immediate feedback through graphics, physics, audio, and [**UI**](/courses/operating-systems/services-and-system-calls#graphical-user-interface-gui) (user interface: on-screen buttons, score labels, and health bars). In the running example here, a rabbit runs, jumps, collects coins, and updates a score counter.
 
 ## The game loop
 
 Ordinary desktop software waits until you click a button. A game cannot wait: even if you take your hands off the keyboard, gravity still pulls objects down, animations still cycle, and timers still tick. Every **game engine** (the software toolkit that runs a game in real time) solves this with a repeating cycle called the **game loop**.
 
-Each pass through the loop produces one [**frame**](/courses/computer-graphics/what-is-computer-graphics#where-its-used), a single still image drawn on screen. Most games target 60 frames per second (60 FPS), which gives the engine about `16.7 ms` (`1000 / 60`) to finish each pass.
+Each pass through the loop produces one [**frame**](/courses/computer-graphics/what-is-computer-graphics#where-its-used), a single still image drawn on screen. Because one second equals 1,000 milliseconds (ms), targeting 60 frames per second (60 FPS) gives the engine about `16.7 ms` (`1000 / 60`) to finish each pass.
 
-Step through the four stages below (the C# calls inside each card preview methods you will write in Modules 1 and 2):
+Step through the four stages of one frame below:
 
 <GameLoopStepper />
 
-The order of those four stages matters. Reading input before updating rules makes button presses take effect on the current frame, running physics before rendering stops objects from drawing at old positions, and rendering last shows the settled result.
+The order of those four stages matters. Reading input before updating rules lets button presses affect the current frame. Running physics before rendering stops objects from drawing at old positions, and rendering last shows the settled result. (Inside Unity specifically, physics callbacks run before `Update()`, as you will see in Module 1.)
 
-<Callout tone="orange" label="Why games cannot wait for input">
-If a game paused until you pressed a key, like a desktop form waiting for a mouse click, falling characters would freeze in mid-air and animated coins would stop spinning whenever your hands left the keyboard.
+<Callout tone="orange" label="Pausing the player does not stop the loop">
+A common mistake is thinking the game loop pauses whenever the player stops pressing keys. Even when the player sits idle, the loop still runs every frame to update gravity, animations, and timers.
 </Callout>
 
 ## Why programmers use a game engine
 
-Writing a game from scratch means building a graphics renderer, a physics solver, an audio mixer, and platform exporters (tools that package a game for Windows, macOS, consoles, or phones) before you ever code your first jump button. A game engine gives you those low-level systems and visual editor tools out of the box so you can write code for game rules and behavior.
+Writing a game from scratch means building a graphics [renderer](/courses/computer-graphics/what-is-computer-graphics#where-its-used), a physics solver, and an audio mixer before you code your first jump button. You also need platform exporters to package a game for Windows, macOS, consoles, or phones. A game engine gives you those low-level systems and visual editor tools out of the box so you can write code for game rules and behavior.
 
-Engines such as **Unity** (which uses **C#** for gameplay scripts), Unreal Engine, and Godot let one codebase target PCs, consoles, mobile phones, and web browsers through **WebGL** (a browser standard for hardware-accelerated 2D and 3D graphics).
+Engines such as **Unity** (which uses **C#** for gameplay scripts), Unreal Engine, and Godot let one codebase target PCs, consoles, mobile phones, and web browsers. Browser builds run through **WebGL**, a web standard for [GPU](/courses/computer-graphics/crt-and-raster-scan#scan-conversion-and-the-display-processor)-powered 2D and 3D graphics.
 
 <ApplicationsGrid>
 <PracticalApplication title="2D and 3D indie to studio games" tool="Unity & C#">
-Unity powers 2D platformers, mobile puzzles, and full 3D worlds using the same component model and [animation state machines](/courses/game-development/animator-audio-and-camera#states-transitions-and-the-four-parameter-types) you will build with the Rabbit game.
+Unity powers 2D platformers, mobile puzzles, and full 3D worlds using component-based design and [state machines](/courses/theory-of-computation/how-to-read-a-machine#the-anatomy-of-a-state-diagram) for animation, like the [Animator Controller](/courses/game-development/animator-audio-and-camera#states-transitions-and-the-four-parameter-types) you will build with the Rabbit game.
 </PracticalApplication>
 <PracticalApplication title="Browser demos without installs" tool="WebGL">
 Exporting to WebGL lets players test a prototype directly in a web browser without downloading an installer.
@@ -42,17 +42,17 @@ Exporting to WebGL lets players test a prototype directly in a web browser witho
 
 ## Unity's six core building blocks
 
-Every project in Unity is built from six pieces:
+You build every Unity project from six pieces:
 
 - A **Scene** is a single game environment, menu, or level. It holds all the objects active at that moment.
-- A **GameObject** is a container inside a scene, such as a player, enemy, camera, light, coin, or wall. On its own it draws nothing and runs no rules; it only carries a `Transform` (position, rotation, and scale) until you attach more components.
-- A **Component** is an individual part that adds data or behavior to a GameObject, such as `Transform` (position, rotation, scale), `Rigidbody2D` (2D physics), `Collider2D` (contact shape), `SpriteRenderer` (drawing 2D images; Unity's Inspector adds spaces as `Sprite Renderer`), `AudioSource` (sound playback), or any C# script you write.
-- The **Transform** component stores an object's **Position**, **Rotation**, and **Scale**. Every single GameObject in Unity must have a Transform.
+- A **GameObject** is a container inside a scene, such as a player, enemy, camera, light, coin, or wall. On its own it draws nothing and runs no rules; it only holds position data until you attach components.
+- A **Component** is an individual part that adds data or behavior to a GameObject. Examples include `Transform` (position, rotation, scale), `SpriteRenderer` (drawing 2D images; Unity's Inspector adds spaces as `Sprite Renderer`), `Rigidbody2D` (2D physics), or any C# script you write.
+- The **Transform** component stores an object's Position, Rotation, and Scale. Every single GameObject in Unity has a Transform.
 - A **Prefab** is a reusable **asset** (saved project file) that stores a configured GameObject so you can place multiple identical copies (**instances**) later, such as twenty coins across a level.
 - A **Script** is a C# code file attached to a GameObject as a component to program custom behavior.
 
 <Callout tone="orange" label="A GameObject needs no sprite or script">
-Students often assume a GameObject needs a visible sprite or a script to exist. The only component every GameObject must have is `Transform`. Even an invisible empty GameObject has one, and one GameObject can hold many components at once.
+Students often assume a GameObject needs a visible [sprite](/courses/game-development/editor-windows-and-transforms#sprites-sprite-renderer-and-assets) or a script to exist. The only component every GameObject must have is `Transform`. Even an invisible empty GameObject has one, and one GameObject can hold many components at once.
 </Callout>
 
 ## Practice question
@@ -61,8 +61,8 @@ Students often assume a GameObject needs a visible sprite or a script to exist. 
 
 <ModelAnswer>
 1. Define clear game rules and tracked state (such as score, health, and position) that update inside the four-stage game loop every 16.7 ms at 60 FPS.
-2. Give immediate feedback to player input through sprites or 3D meshes, physics responses, audio, and UI elements.
-3. Build each object as a GameObject assembled from modular Components (`Transform`, rendering, physics, and focused C# scripts) inside a Scene.
+2. Give immediate feedback to player input through 2D sprites or 3D shapes (meshes), physics responses, audio, and UI elements.
+3. Build each object as a GameObject assembled from separate Components (`Transform`, rendering, physics, and small C# scripts) inside a Scene.
 4. Save repeated objects (such as coins or enemies) as Prefabs so every instance shares one reusable template.
 </ModelAnswer>
 

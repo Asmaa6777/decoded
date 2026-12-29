@@ -3,16 +3,16 @@ import { ScriptTraceExplorer } from "@/components/mdx/GameDevVisualizers";
 
 # Reading and Debugging Unity Scripts
 
-When a Unity script refuses to run, or your rabbit falls straight through the floor or flies off the screen, you need two skills: reading scripts line by line, and telling **compile errors** (C# syntax or naming mistakes caught before Play Mode can even start) apart from **runtime errors** (mistakes that break while the game is playing). Both get much easier once you trace the four core scripts of the rabbit game and practice spotting six mistakes Unity beginners repeat.
+When a Unity script refuses to run, or your rabbit falls straight through the floor, you need two skills. First, read scripts line by line. Second, tell **compile errors** (C# syntax or naming mistakes caught before Play Mode can start) apart from **runtime errors** (mistakes that break while the game is playing). Both get easier once you trace the four core scripts of the rabbit game and practice spotting six mistakes beginners repeat.
 
 ## Step-by-step script explorer
 
 Before opening the explorer below, note four Unity details used inside the scripts:
 
 - `using TMPro;` and `TMP_Text` belong to **TextMeshPro**, Unity's standard UI text component.
-- Setting `transform.localScale = new Vector3(-1, 1, 1)` flips a 2D sprite to face left, while `(1, 1, 1)` faces right.
-- Setting `rb.linearVelocity = new Vector2(move * speed, rb.linearVelocity.y)` controls horizontal speed directly while keeping `rb.linearVelocity.y` so gravity still works; continuous pushes (`rb.AddForce(...)`) belong in `FixedUpdate()`.
-- The `Coin.cs` tab uses `FindObjectOfType<ScoreManager>()` to locate the scene's score manager; in Unity 6 projects, prefer the newer `FindFirstObjectByType<ScoreManager>()`. (The `RabbitMovement.cs` and `CameraFollow.cs` tabs also omit their outer class wrapper and `Update()` header to keep only the gameplay lines on screen.)
+- Setting `transform.localScale = new Vector3(-1, 1, 1)` flips a 2D sprite to face left, while `(1, 1, 1)` flips it back to face right when `move > 0`.
+- Setting `rb.linearVelocity = new Vector2(move * speed, rb.linearVelocity.y)` controls horizontal speed directly while keeping `rb.linearVelocity.y` so gravity still works; continuous pushes (`rb.AddForce(...)`) belong in [`FixedUpdate()`](/courses/game-development/csharp-lifecycle-and-movement#update-vs-fixedupdate).
+- The `Coin.cs` tab uses `FindObjectOfType<ScoreManager>()` to locate the scene's score manager; in Unity 6 projects, use the newer `FindFirstObjectByType<ScoreManager>()`. To inspect values or check which method ran during Play Mode, print messages to the [Console](/courses/game-development/editor-windows-and-transforms#the-six-unity-editor-windows) with `Debug.Log("message")` (or `Debug.LogWarning` / `Debug.LogError`).
 
 Switch between `ScoreManager.cs`, `Coin.cs`, `RabbitMovement.cs`, and `CameraFollow.cs` below, and click any line to read its exact role:
 
@@ -26,7 +26,7 @@ Unity 6 renamed `Rigidbody2D.velocity` to **`Rigidbody2D.linearVelocity`**. Olde
 
 Read each broken snippet, decide what is wrong before looking, then open the model answer to check your diagnosis.
 
-### Snippet 1
+### Bug 1: 3D vs 2D trigger callback
 
 ```csharp
 void OnTriggerEnter(Collider other)
@@ -41,12 +41,12 @@ void OnTriggerEnter(Collider other)
 **Why does this 2D coin never disappear when the player touches it, and how do you fix it?**
 
 <ModelAnswer>
-It uses the 3D callback `OnTriggerEnter(Collider other)` instead of the 2D callback. In a 2D game with `Collider2D` and `Rigidbody2D`, change the signature to `void OnTriggerEnter2D(Collider2D other)`.
+It uses the [3D callback](/courses/game-development/from-2d-to-3d#2d-space-vs-3d-space) `OnTriggerEnter(Collider other)`. In a 2D game with `Collider2D` and `Rigidbody2D`, change the signature to the [2D trigger](/courses/game-development/physics-colliders-and-parenting#normal-collision-vs-trigger) `void OnTriggerEnter2D(Collider2D other)`.
 </ModelAnswer>
 
-### Snippet 2
+### Bug 2: NullReferenceException from a missing reference
 
-Here **`null`** means an empty reference pointing to no object, and **`GetComponent<Rigidbody2D>()`** searches the same GameObject for its `Rigidbody2D` component.
+Here `null` means an empty reference pointing to no object, and [`GetComponent<Rigidbody2D>()`](/courses/game-development/csharp-lifecycle-and-movement#the-unity-script-lifecycle) searches the same GameObject for its `Rigidbody2D` component.
 
 ```csharp
 public class RabbitMovement : MonoBehaviour
@@ -63,10 +63,10 @@ public class RabbitMovement : MonoBehaviour
 **What runtime error does this throw when you press Play, and how do you fix it?**
 
 <ModelAnswer>
-It throws a **`NullReferenceException`** because `rb` is still `null` (never assigned). Add a `Start()` method that caches the component once: `void Start() { rb = GetComponent<Rigidbody2D>(); }`. (For `public` fields such as `scoreText` or `target`, a `NullReferenceException` usually means you forgot to drag the object into the Inspector slot.)
+It throws a **`NullReferenceException`** because `rb` is still `null` (never assigned). Add a `Start()` method that caches the component once: `void Start() { rb = GetComponent<Rigidbody2D>(); }`. If `GetComponent<Rigidbody2D>()` still returns `null`, the `Rigidbody2D` component is missing from that GameObject; for `public` fields such as `scoreText` or `target`, a `NullReferenceException` usually means you forgot to drag the object into the Inspector slot.
 </ModelAnswer>
 
-### Snippet 3
+### Bug 3: Infinite mid-air jumping
 
 Here **`&&`** means logical AND (both conditions must be true at the same time).
 
@@ -83,7 +83,7 @@ if (Input.GetKeyDown(KeyCode.Space))
 The condition never checks whether the rabbit is standing on the ground. Change it to `if (Input.GetKeyDown(KeyCode.Space) && isGrounded)` where `isGrounded` is updated every frame using `Physics2D.OverlapCircle(groundCheck.position, checkRadius, groundLayer)` (with `checkRadius` as a small float such as `0.2f`).
 </ModelAnswer>
 
-### Snippet 4
+### Bug 4: Missing Time.deltaTime
 
 ```csharp
 void Update()
@@ -97,10 +97,10 @@ void Update()
 **Why does this character move twice as fast on a 120 FPS monitor as on a 60 FPS monitor?**
 
 <ModelAnswer>
-It is missing `* Time.deltaTime`. Change the movement line to `transform.position += dir * speed * Time.deltaTime;` so the speed is measured in units per second regardless of frame rate.
+It is missing [`* Time.deltaTime`](/courses/game-development/csharp-lifecycle-and-movement#input-vectors-and-timedeltatime). Change the movement line to `transform.position += dir * speed * Time.deltaTime;` so the speed is measured in units per second regardless of frame rate.
 </ModelAnswer>
 
-### Snippet 5
+### Bug 5: Class name, MonoBehaviour, and syntax errors
 
 ```csharp
 // File name: Movement.cs
@@ -119,7 +119,7 @@ public class PlayerMove
 4. Missing semicolon `;` at the end of `Debug.Log("Hi");`.
 </ModelAnswer>
 
-### Snippet 6
+### Bug 6: Physics force in Update and case-sensitive parameters
 
 ```csharp
 void Update()
@@ -132,8 +132,12 @@ void Update()
 **What are the two mistakes in this snippet?**
 
 <ModelAnswer>
-1. Applying continuous physics force with `rb.AddForce()` belongs inside **`FixedUpdate()`**, not `Update()`, so the force is independent of frame rate.
-2. Animator parameter names are case-sensitive: `"isrunning"` must match `"IsRunning"` exactly.
+1. Applying continuous physics force with `rb.AddForce()` belongs inside **`FixedUpdate()`** so the force stays independent of frame rate.
+2. [Animator parameters](/courses/game-development/animator-audio-and-camera#states-transitions-and-the-four-parameter-types) are case-sensitive: `"isrunning"` must match `"IsRunning"` exactly.
 </ModelAnswer>
+
+<Callout tone="orange" label="Always fix the top Console error first">
+One missing semicolon or brace often triggers five follow-up errors lower in the file. Fix the first red error at the top of the Console and let Unity recompile before chasing later lines.
+</Callout>
 
 Next: [From 2D Scenes to 3D Worlds](/courses/game-development/from-2d-to-3d) extends these ideas into three dimensions with Z-axis depth, perspective cameras, lighting, and 3D physics.

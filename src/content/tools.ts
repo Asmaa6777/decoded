@@ -359,6 +359,8 @@ export const tools: Tool[] = [
       { course: "computer-graphics", lesson: "raster-and-vector-images", mentions: "SVG" },
       { course: "computer-graphics", lesson: "pixel-coordinates", mentions: "OpenGL" },
       { course: "computer-graphics", lesson: "aliasing", mentions: "MSAA" },
+      { course: "game-development", lesson: "editor-windows-and-transforms", mentions: "Sprite Renderer" },
+      { course: "game-development", lesson: "from-2d-to-3d", mentions: "Perspective" },
     ],
   },
   {
@@ -366,9 +368,13 @@ export const tools: Tool[] = [
     what: "How a 60 FPS game loop, fixed physics timesteps, state machines and C# components drive real-time games.",
     lessons: [
       { course: "game-development", lesson: "the-game-loop-and-unity-model", mentions: "Unity" },
+      { course: "game-development", lesson: "editor-windows-and-transforms", mentions: "Inspector" },
       { course: "game-development", lesson: "csharp-lifecycle-and-movement", mentions: "FixedUpdate" },
       { course: "game-development", lesson: "physics-colliders-and-parenting", mentions: "Rigidbody2D" },
       { course: "game-development", lesson: "animator-audio-and-camera", mentions: "Animator" },
+      { course: "game-development", lesson: "tags-layers-and-oop", mentions: "LayerMask" },
+      { course: "game-development", lesson: "reading-and-debugging-scripts", mentions: "NullReferenceException" },
+      { course: "game-development", lesson: "from-2d-to-3d", mentions: "MeshRenderer" },
     ],
   },
   {

@@ -3,7 +3,7 @@
 import type { Question } from "@/lib/questions";
 
 export const questions: Question[] = [
-  // --- MODULE 0: FOUNDATIONS QUIZ (16 questions) ---
+  // --- MODULE 0: FOUNDATIONS QUIZ (16 questions: 4a, 4b, 4c, 4d) ---
   {
     id: "game-development/foundations-quiz/q1",
     quiz: "foundations-quiz",
@@ -27,14 +27,14 @@ export const questions: Question[] = [
     lesson: "the-game-loop-and-unity-model",
     section: "unitys-six-core-building-blocks",
     difficulty: 1,
-    prompt: "An asset type that allows you to store a configured GameObject and create multiple instances later is called a:",
+    prompt: "An asset type that stores a configured GameObject so you can create multiple identical copies later is called a:",
     options: [
       { id: "a", text: "Scene" },
-      { id: "b", text: "Prefab" },
-      { id: "c", text: "Material" },
+      { id: "b", text: "Material" },
+      { id: "c", text: "Prefab" },
       { id: "d", text: "Canvas" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "c",
     explanation:
       "A Prefab is a reusable GameObject template saved as a project file (asset) so you can place identical copies across a level. A Scene is an entire level, a Material defines surface shading and color, and a Canvas holds UI elements.",
   },
@@ -61,7 +61,7 @@ export const questions: Question[] = [
     lesson: "the-game-loop-and-unity-model",
     section: "unitys-six-core-building-blocks",
     difficulty: 1,
-    prompt: "What is a discrete unit of C# code associated with a GameObject to add custom behavior?",
+    prompt: "What is a C# code file attached to a GameObject to add custom behavior?",
     options: [
       { id: "a", text: "Script" },
       { id: "b", text: "Sprite" },
@@ -70,7 +70,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "A Script is a unit of C# code attached to a GameObject as a component. A Sprite is a 2D image, a Layer groups objects for physics or rendering, and a Scene is a level.",
+      "A Script is a C# code file attached to a GameObject as a component. A Sprite is a 2D image, a Layer groups objects for physics or rendering, and a Scene is a level.",
   },
   {
     id: "game-development/foundations-quiz/q5",
@@ -85,7 +85,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "a",
     explanation:
-      "True. Unity is cross-platform and builds for desktop operating systems, mobile phones, consoles, and web browsers via WebGL. False is wrong because Unity exports directly to all four platforms from one C# codebase.",
+      "True. Unity is cross-platform and builds for desktop operating systems, mobile phones, consoles, and web browsers via WebGL. False is wrong because Unity exports to all four platforms from one C# codebase.",
   },
   {
     id: "game-development/foundations-quiz/q6",
@@ -93,14 +93,14 @@ export const questions: Question[] = [
     lesson: "editor-windows-and-transforms",
     section: "the-six-unity-editor-windows",
     difficulty: 1,
-    prompt: "True or False: By default, a brand new Scene in Unity contains a GameObject named Transform.",
+    prompt: "True or False: By default, a brand-new Scene in Unity contains a GameObject named Transform.",
     options: [
       { id: "a", text: "True" },
       { id: "b", text: "False" },
     ],
     correctOptionId: "b",
     explanation:
-      "False. A new Scene starts with Main Camera (and Directional Light in 3D). True is wrong because Transform is a mandatory component on each GameObject, not a default GameObject name.",
+      "False. A new Scene starts with Main Camera (and Directional Light in 3D). True is wrong because Transform is a required component on every GameObject, not a default GameObject name.",
   },
   {
     id: "game-development/foundations-quiz/q7",
@@ -115,7 +115,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "False. You select the GameObject in the Hierarchy and click Add Component inside the Inspector window. True is wrong because the Project window only manages files and assets on disk.",
+      "False. You select the GameObject in the Hierarchy and click Add Component inside the Inspector window. True is wrong because the Project window manages files and assets on disk.",
   },
   {
     id: "game-development/foundations-quiz/q8",
@@ -125,14 +125,14 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "What is a Component in Unity?",
     options: [
-      { id: "a", text: "One of the individual parts making up a larger GameObject entity in Unity" },
-      { id: "b", text: "A folder of exported sound files" },
-      { id: "c", text: "A 3D primitive shape" },
-      { id: "d", text: "A build target for mobile devices" },
+      { id: "a", text: "A reusable GameObject template saved on disk" },
+      { id: "b", text: "A single game environment holding active objects" },
+      { id: "c", text: "A platform build setting for exporting to WebGL" },
+      { id: "d", text: "An individual part attached to a GameObject for data or behavior" },
     ],
-    correctOptionId: "a",
+    correctOptionId: "d",
     explanation:
-      "A Component is an individual functional part attached to a GameObject to give it capabilities such as physics, rendering, audio, or scripted behavior. A folder of files is an Asset directory, a 3D shape is a 3D GameObject with a mesh, and a mobile build target is a platform export setting.",
+      "A Component is an individual part attached to a GameObject to add capabilities such as physics, rendering, audio, or scripted behavior. A reusable template on disk is a Prefab, a single game environment is a Scene, and a WebGL export setting is a build target.",
   },
   {
     id: "game-development/foundations-quiz/q9",
@@ -140,16 +140,16 @@ export const questions: Question[] = [
     lesson: "editor-windows-and-transforms",
     section: "sprites-sprite-renderer-and-assets",
     difficulty: 1,
-    prompt: "In Unity, which of the following is considered an Asset?",
+    prompt: "Which item in a Unity project is an Asset stored in the Project window?",
     options: [
-      { id: "a", text: "3D models" },
-      { id: "b", text: "Audio files" },
-      { id: "c", text: "Programming script files" },
-      { id: "d", text: "All of the above" },
+      { id: "a", text: "A temporary Inspector edit made during Play Mode" },
+      { id: "b", text: "A live instance listed only inside the Hierarchy" },
+      { id: "c", text: "A C# script, 3D model, sprite, or audio file on disk" },
+      { id: "d", text: "A runtime Console log printed by Debug.Log()" },
     ],
-    correctOptionId: "d",
+    correctOptionId: "c",
     explanation:
-      "All of the above. Every file stored in the Project window, including 3D models, sprites, audio clips, materials, and C# scripts, is an Asset, so picking only one of (a), (b), or (c) leaves out the others.",
+      "Every file stored in your Project window on disk (such as C# scripts, 3D models, sprites, audio clips, materials, and prefabs) is an Asset. Play Mode edits vanish when Play stops, Hierarchy lists live scene objects, and Console logs are runtime messages.",
   },
   {
     id: "game-development/foundations-quiz/q10",
@@ -157,16 +157,16 @@ export const questions: Question[] = [
     lesson: "editor-windows-and-transforms",
     section: "transform-rect-transform-and-scene-tools",
     difficulty: 1,
-    prompt: "Which component houses all other UI elements in Unity?",
+    prompt: "Which component houses and renders all UI elements in Unity?",
     options: [
-      { id: "a", text: "Container" },
-      { id: "b", text: "UI Holder" },
+      { id: "a", text: "Rect Transform" },
+      { id: "b", text: "Sprite Renderer" },
       { id: "c", text: "Canvas" },
       { id: "d", text: "Transform" },
     ],
     correctOptionId: "c",
     explanation:
-      "Canvas is the root UI component that holds and renders every UI element such as text, images, and buttons. Container and UI Holder are not Unity components, and Transform only stores Position, Rotation, and Scale on regular objects.",
+      "Canvas is the root UI component that holds and renders every UI element such as text, images, and buttons. Rect Transform sizes individual UI elements inside a Canvas, Sprite Renderer draws 2D world sprites, and Transform stores 3D world position, rotation, and scale.",
   },
   {
     id: "game-development/foundations-quiz/q11",
@@ -191,14 +191,14 @@ export const questions: Question[] = [
     lesson: "editor-windows-and-transforms",
     section: "sprites-sprite-renderer-and-assets",
     difficulty: 1,
-    prompt: "True or False: Unity 2D uses the Rigidbody2D component to display a sprite on screen.",
+    prompt: "True or False: Unity 2D uses the Sprite Renderer component to display a sprite on screen.",
     options: [
       { id: "a", text: "True" },
       { id: "b", text: "False" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "a",
     explanation:
-      "False. Sprite Renderer displays a 2D sprite image; True is wrong because Rigidbody2D handles physics simulation such as gravity and motion, not drawing images.",
+      "True. Sprite Renderer draws the 2D sprite image with its tint color and sorting order. False is wrong because Rigidbody2D handles physics simulation such as gravity and motion, not drawing images.",
   },
   {
     id: "game-development/foundations-quiz/q13",
@@ -208,14 +208,14 @@ export const questions: Question[] = [
     difficulty: 2,
     prompt: "In what order do the four stages of the game loop run during each frame?",
     options: [
-      { id: "a", text: "Render -> Input -> Physics -> Game logic" },
-      { id: "b", text: "Input -> Game logic and state -> Physics -> Render and feedback" },
-      { id: "c", text: "Physics -> Render -> Input -> Game logic" },
-      { id: "d", text: "Game logic -> Render -> Physics -> Input" },
+      { id: "a", text: "Render -> Input -> Physics -> Logic" },
+      { id: "b", text: "Input -> Logic -> Physics -> Render" },
+      { id: "c", text: "Physics -> Render -> Input -> Logic" },
+      { id: "d", text: "Logic -> Render -> Physics -> Input" },
     ],
     correctOptionId: "b",
     explanation:
-      "Each frame starts by reading Input, updates Game logic and state from those inputs, steps Physics (gravity and collisions), and finally Renders visuals and mixes audio. The other orders would draw stale positions or simulate physics before reading player input.",
+      "Each frame starts by reading Input, updates game Logic and state from those inputs, steps Physics (gravity and collisions), and finally Renders visuals and mixes audio. The other orders would draw stale positions or simulate physics before reading player input.",
   },
   {
     id: "game-development/foundations-quiz/q14",
@@ -243,13 +243,13 @@ export const questions: Question[] = [
     prompt: "A game targets 60 frames per second (60 FPS). About how many milliseconds does the game loop have to finish each frame?",
     options: [
       { id: "a", text: "60 ms" },
-      { id: "b", text: "16.7 ms" },
-      { id: "c", text: "100 ms" },
-      { id: "d", text: "6 ms" },
+      { id: "b", text: "100 ms" },
+      { id: "c", text: "6 ms" },
+      { id: "d", text: "16.7 ms" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "d",
     explanation:
-      "One second is 1,000 milliseconds, so 1000 / 60 ≈ 16.7 ms per frame. 60 ms gives only ~16.7 FPS, 100 ms gives 10 FPS, and 6 ms corresponds to ~167 FPS.",
+      "One second is 1,000 milliseconds, so 1000 / 60 ≈ 16.7 ms per frame. 60 ms gives ~16.7 FPS, 100 ms gives 10 FPS, and 6 ms corresponds to ~167 FPS.",
   },
   {
     id: "game-development/foundations-quiz/q16",
@@ -259,17 +259,17 @@ export const questions: Question[] = [
     difficulty: 2,
     prompt: "A 2D Rabbit sprite has default Scale (1, 1, 1). Changing its Scale to (-1, 1, 1) makes the sprite:",
     options: [
-      { id: "a", text: "Disappear completely from the scene" },
-      { id: "b", text: "Flip horizontally to face the opposite direction" },
-      { id: "c", text: "Shrink to half its height" },
-      { id: "d", text: "Move one unit to the left" },
+      { id: "a", text: "Shrink to half its vertical height" },
+      { id: "b", text: "Slide one unit left along the floor" },
+      { id: "c", text: "Vanish completely from Game View" },
+      { id: "d", text: "Flip horizontally across its vertical axis" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "d",
     explanation:
-      "A negative X scale mirrors the sprite horizontally across its vertical axis without changing height or position. Disappearing would need Scale (0, 0, 0), shrinking height changes Y to 0.5, and moving left changes Position X, not Scale.",
+      "A negative X scale mirrors the sprite horizontally across its vertical axis without changing height or position. Vanishing would need Scale (0, 0, 0), shrinking height changes Y to 0.5, and sliding left changes Position X, not Scale.",
   },
 
-  // --- MODULE 1 & 2: FINAL QUIZ (20 questions) ---
+  // --- MODULE 1 & 2: FINAL QUIZ (20 questions: 5a, 5b, 5c, 5d) ---
   {
     id: "game-development/final-quiz/q1",
     quiz: "final-quiz",
@@ -278,14 +278,14 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "What component must a GameObject have to be simulated by the Unity physics engine?",
     options: [
-      { id: "a", text: "Collider" },
+      { id: "a", text: "Collider or Collider2D" },
       { id: "b", text: "Physics Raycaster" },
-      { id: "c", text: "Rigidbody (or Rigidbody2D)" },
-      { id: "d", text: "Transform" },
+      { id: "c", text: "Rigidbody or Rigidbody2D" },
+      { id: "d", text: "Transform or Rect Transform" },
     ],
     correctOptionId: "c",
     explanation:
-      "Rigidbody (3D) or Rigidbody2D (2D) puts an object under Unity's physics simulation for gravity, mass, and velocity. A Collider alone only defines a contact shape, Physics Raycaster detects UI/3D pointer clicks, and Transform only stores position, rotation, and scale.",
+      "Rigidbody (3D) or Rigidbody2D (2D) puts an object under Unity's physics simulation for gravity, mass, and velocity. A Collider alone only defines a contact shape, Physics Raycaster detects UI pointer clicks, and Transform only stores position, rotation, and scale.",
   },
   {
     id: "game-development/final-quiz/q2",
@@ -310,14 +310,14 @@ export const questions: Question[] = [
     lesson: "csharp-lifecycle-and-movement",
     section: "the-unity-script-lifecycle",
     difficulty: 2,
-    prompt: "True or False: The very first Unity lifecycle method that runs on script initialization is Start().",
+    prompt: "True or False: Awake() runs before Start() when a script instance initializes.",
     options: [
       { id: "a", text: "True" },
       { id: "b", text: "False" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "a",
     explanation:
-      "False. Awake() runs first when the script instance is initialized, before Start() is called, so True is incorrect.",
+      "True. Unity runs Awake() first when the script instance initializes, before OnEnable() and Start(). False is wrong because Start() runs only after Awake() finishes.",
   },
   {
     id: "game-development/final-quiz/q4",
@@ -332,7 +332,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "b",
     explanation:
-      "False. Awake() is meant for internal initialization on the same object because other objects may not be initialized yet. True is wrong because cross-object communication belongs in Start() or public methods.",
+      "False. Awake() is meant for internal initialization on the same object because other objects may not be initialized yet. True is wrong because cross-object setup belongs in Start() or public methods.",
   },
   {
     id: "game-development/final-quiz/q5",
@@ -344,10 +344,10 @@ export const questions: Question[] = [
     options: [
       { id: "a", text: "Start()" },
       { id: "b", text: "Update()" },
-      { id: "c", text: "FixedUpdate()" },
-      { id: "d", text: "LateUpdate()" },
+      { id: "c", text: "LateUpdate()" },
+      { id: "d", text: "FixedUpdate()" },
     ],
-    correctOptionId: "c",
+    correctOptionId: "d",
     explanation:
       "FixedUpdate() runs on a fixed physics timestep independent of frame rate, making it the right place for Rigidbody forces. Start() runs only once, Update() varies with FPS, and LateUpdate() is for camera follow after movement.",
   },
@@ -359,14 +359,14 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "Why do we multiply movement inside Update() by Time.deltaTime?",
     options: [
-      { id: "a", text: "To pause the game automatically" },
-      { id: "b", text: "To make movement speed independent of frame rate (FPS)" },
-      { id: "c", text: "To convert a 2D vector into a 3D vector" },
-      { id: "d", text: "To enable gravity on a Transform" },
+      { id: "a", text: "To pause physics steps automatically" },
+      { id: "b", text: "To keep movement speed constant across frame rates" },
+      { id: "c", text: "To convert 2D coordinates into 3D vectors" },
+      { id: "d", text: "To enable gravity on a Transform component" },
     ],
     correctOptionId: "b",
     explanation:
-      "Time.deltaTime is the elapsed seconds since the previous frame, so multiplying by it keeps distance per second identical on 30 FPS and 144 FPS machines. Setting Time.timeScale = 0 pauses the game, Vector3 handles 3D vectors, and Rigidbody2D handles gravity.",
+      "Time.deltaTime is the elapsed seconds since the previous frame, so multiplying by it keeps distance per second identical on 30 FPS and 144 FPS machines. Setting Time.timeScale = 0 pauses time, Vector3 handles 3D vectors, and Rigidbody2D handles gravity.",
   },
   {
     id: "game-development/final-quiz/q7",
@@ -374,14 +374,14 @@ export const questions: Question[] = [
     lesson: "physics-colliders-and-parenting",
     section: "rigidbody2d-vs-collider2d",
     difficulty: 1,
-    prompt: "True or False: Colliders are visible to the player during gameplay.",
+    prompt: "True or False: Unity draws Collider2D outlines in Scene View even though players cannot see colliders during gameplay.",
     options: [
       { id: "a", text: "True" },
       { id: "b", text: "False" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "a",
     explanation:
-      "False. Colliders are invisible during gameplay; Unity only draws their green outlines inside the Editor's Scene View, so True is incorrect.",
+      "True. Colliders are invisible during gameplay, and Unity draws their green outlines only inside the Editor's Scene View so developers can inspect contact shapes. False is wrong because colliders do not render in Game View.",
   },
   {
     id: "game-development/final-quiz/q8",
@@ -406,14 +406,14 @@ export const questions: Question[] = [
     lesson: "animator-audio-and-camera",
     section: "animation-window-vs-animator-window",
     difficulty: 1,
-    prompt: "True or False: The Animation window and the Animator window do the exact same job.",
+    prompt: "True or False: The Animation window and the Animator window are interchangeable names for the same editor panel.",
     options: [
       { id: "a", text: "True" },
       { id: "b", text: "False" },
     ],
     correctOptionId: "b",
     explanation:
-      "False. The Animation window creates or edits a single Animation Clip, while the Animator window controls state transitions and parameters between clips, so True is wrong.",
+      "False. The Animation window creates or edits keyframes in a single Animation Clip, while the Animator window wires transitions and parameters between clips. True is wrong because the two windows serve separate roles.",
   },
   {
     id: "game-development/final-quiz/q10",
@@ -457,14 +457,14 @@ export const questions: Question[] = [
     difficulty: 2,
     prompt: "Why does GroundCheck use a LayerMask in Physics2D.OverlapCircle(groundCheck.position, checkRadius, groundLayer)?",
     options: [
-      { id: "a", text: "To change the color of the ground sprite" },
-      { id: "b", text: "To check only the Ground layer and ignore coins, enemies, or the rabbit itself" },
-      { id: "c", text: "To play the jump AudioClip" },
-      { id: "d", text: "To sort UI elements inside a Canvas" },
+      { id: "a", text: "To tint the ground sprite green in Play Mode" },
+      { id: "b", text: "To trigger the jump AudioClip when landing" },
+      { id: "c", text: "To sort UI text inside a Screen Space Canvas" },
+      { id: "d", text: "To test only the Ground layer and ignore other colliders" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "d",
     explanation:
-      "LayerMask filters a physics query so it only tests selected layers (such as Ground), preventing the rabbit from mistaking a coin or its own collider for floor. Sprite colors belong to SpriteRenderer, audio belongs to AudioSource, and UI sorting belongs to Canvas.",
+      "LayerMask filters a physics query so it tests only selected layers (such as Ground), preventing the rabbit from mistaking a coin or its own collider for floor. Sprite tint belongs to SpriteRenderer, audio belongs to AudioSource, and UI sorting belongs to Canvas.",
   },
   {
     id: "game-development/final-quiz/q13",
@@ -476,29 +476,29 @@ export const questions: Question[] = [
     options: [
       { id: "a", text: "Encapsulation" },
       { id: "b", text: "Inheritance" },
-      { id: "c", text: "Orthographic projection" },
+      { id: "c", text: "Polymorphism" },
       { id: "d", text: "Composition" },
     ],
     correctOptionId: "a",
     explanation:
-      "Encapsulation hides internal data (private score) and exposes controlled behavior (public AddPoints) so UI and sound always update together. Inheritance reuses a parent class like MonoBehaviour, orthographic projection is a camera mode, and composition assembles a GameObject from components.",
+      "Encapsulation hides internal data (private score) and exposes controlled behavior (public AddPoints) so UI and sound always update together. Inheritance reuses a parent class like MonoBehaviour, polymorphism overrides virtual methods in subclasses, and composition assembles a GameObject from components.",
   },
   {
     id: "game-development/final-quiz/q14",
     quiz: "final-quiz",
     lesson: "reading-and-debugging-scripts",
-    section: "snippet-2",
+    section: "bug-2-nullreferenceexception-from-a-missing-reference",
     difficulty: 2,
     prompt: "Your script throws a NullReferenceException when accessing rb.linearVelocity. What is the most likely cause?",
     options: [
-      { id: "a", text: "Gravity Scale is set to 0" },
-      { id: "b", text: "rb was never assigned with GetComponent<Rigidbody2D>() or in the Inspector" },
-      { id: "c", text: "The camera is Orthographic instead of Perspective" },
-      { id: "d", text: "The Coin's Tag is not set to Ground" },
+      { id: "a", text: "Gravity Scale is set to 0 in the Inspector" },
+      { id: "b", text: "Time.fixedDeltaTime is larger than Time.deltaTime" },
+      { id: "c", text: "rb was never assigned in Start() or the Inspector" },
+      { id: "d", text: "The velocity update ran in Update() not FixedUpdate()" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "c",
     explanation:
-      "NullReferenceException occurs when code tries to use a component or object reference that is still null (unassigned in Start() or left empty in the Inspector). Gravity Scale 0 only stops gravity, camera mode only affects rendering, and Coin Tags affect trigger checks, not rb.",
+      "NullReferenceException occurs when code tries to use a component or object reference that is still null (unassigned in Start() or left empty in the Inspector). Gravity Scale 0 only stops gravity, timestep size affects step frequency, and Update() vs FixedUpdate() affects timing, not null references.",
   },
   {
     id: "game-development/final-quiz/q15",
@@ -508,14 +508,14 @@ export const questions: Question[] = [
     difficulty: 1,
     prompt: "How does a Perspective camera differ from an Orthographic camera?",
     options: [
-      { id: "a", text: "Perspective cameras make distant objects appear smaller to create depth; Orthographic cameras keep apparent size constant" },
-      { id: "b", text: "Orthographic cameras only work in 3D games" },
-      { id: "c", text: "Perspective cameras cannot render shadows" },
-      { id: "d", text: "There is no visual difference between them" },
+      { id: "a", text: "Perspective shrinks distant objects for depth; Orthographic keeps size constant" },
+      { id: "b", text: "Orthographic shrinks distant objects for depth; Perspective keeps size constant" },
+      { id: "c", text: "Perspective renders 3D meshes and lighting; Orthographic renders 2D sprites only" },
+      { id: "d", text: "Perspective turns the Z axis off; Orthographic moves the camera along Z" },
     ],
     correctOptionId: "a",
     explanation:
-      "Perspective cameras simulate real-world foreshortening (farther objects look smaller), which conveys 3D depth, while Orthographic cameras keep apparent size constant. Orthographic is standard in 2D games too, shadows depend on lights instead of camera projection, and the two projections look visibly different.",
+      "Perspective cameras simulate foreshortening (farther objects look smaller), which conveys 3D depth, while Orthographic cameras keep apparent size constant regardless of distance. Both projections can render 3D scenes (isometric games use Orthographic) and both use the Z axis for depth.",
   },
   {
     id: "game-development/final-quiz/q16",
@@ -528,11 +528,11 @@ export const questions: Question[] = [
       { id: "a", text: "X and Y" },
       { id: "b", text: "Y and Z" },
       { id: "c", text: "X and Z" },
-      { id: "d", text: "Only Y" },
+      { id: "d", text: "X, Y, and Z" },
     ],
     correctOptionId: "c",
     explanation:
-      "On a flat 3D floor, X moves left/right and Z moves forward/backward, while vertical force along Y stays 0 in new Vector3(x, 0, z). Any option with Y moves or pushes the ball up or down instead of across the horizontal plane.",
+      "On a flat 3D floor, X moves left/right and Z moves forward/backward, while vertical input force along Y stays 0 in new Vector3(x, 0, z). Including Y pushes the ball upward off the floor instead of rolling across the horizontal plane.",
   },
   {
     id: "game-development/final-quiz/q17",
@@ -549,7 +549,7 @@ export const questions: Question[] = [
     ],
     correctOptionId: "c",
     explanation:
-      "A child's world position equals its parent's world position plus its local offset: (6 + 0, 2 - 0.5, 0) = (6, 1.5, 0). Option (a) gives only the local offset, (b) is the parent's center, and (d) adds +0.5 above the rabbit instead of -0.5 at its feet.",
+      "A child's world position equals its parent's world position plus its local offset: (6 + 0, 2 - 0.5, 0) = (6, 1.5, 0). (0, -0.5, 0) is only the local offset, (6, 2, 0) is the parent's center, and (6, 2.5, 0) adds +0.5 above the rabbit instead of -0.5 at its feet.",
   },
   {
     id: "game-development/final-quiz/q18",
@@ -557,16 +557,16 @@ export const questions: Question[] = [
     lesson: "animator-audio-and-camera",
     section: "sound-effects-with-audiosource-and-audioclip",
     difficulty: 2,
-    prompt: "To play a short jump sound effect in C# without overwriting an AudioSource's main clip, which pair and method should you use?",
+    prompt: "To play a short jump sound effect in C# without overwriting an AudioSource's main clip, which setup should you use?",
     options: [
-      { id: "a", text: "AudioSource playing an AudioClip via audioSource.PlayOneShot(jumpSound)" },
-      { id: "b", text: "AudioClip playing an AudioSource via jumpSound.Play()" },
-      { id: "c", text: "SpriteRenderer playing a Material via PlayClip()" },
-      { id: "d", text: "Animator playing a LayerMask via SetTrigger()" },
+      { id: "a", text: "AudioSource calling PlayOneShot(jumpSound) with an AudioClip" },
+      { id: "b", text: "AudioClip calling jumpSound.Play() directly without an AudioSource" },
+      { id: "c", text: "AudioSource overwriting audioSource.clip and calling Play()" },
+      { id: "d", text: "AudioSource on a destroyed Coin calling Play() inside OnTriggerEnter2D" },
     ],
     correctOptionId: "a",
     explanation:
-      "AudioClip holds the sound file asset and AudioSource is the component that plays it; calling audioSource.PlayOneShot(jumpSound) plays the short effect once without replacing the component's main clip. AudioClip has no Play() method, SpriteRenderer/Material handle visuals, and Animator/LayerMask handle animation and physics filtering.",
+      "AudioClip holds the sound file asset and AudioSource is the component that plays it; calling audioSource.PlayOneShot(jumpSound) plays the short effect once without replacing the component's main clip. AudioClip has no Play() method, assigning audioSource.clip replaces any looping clip, and destroying a Coin cuts off audio attached to it.",
   },
   {
     id: "game-development/final-quiz/q19",
@@ -576,30 +576,160 @@ export const questions: Question[] = [
     difficulty: 2,
     prompt: "Why does Coin.cs check other.CompareTag(\"Player\") inside OnTriggerEnter2D?",
     options: [
-      { id: "a", text: "So only the Player GameObject can collect the coin, ignoring enemies or props" },
-      { id: "b", text: "To make the coin solid instead of a trigger" },
-      { id: "c", text: "To assign a Material onto a 3D mesh" },
-      { id: "d", text: "To keep the camera centered in LateUpdate()" },
+      { id: "a", text: "To convert the coin's trigger collider into a solid wall" },
+      { id: "b", text: "To filter physics checks by LayerMask inside OverlapCircle" },
+      { id: "c", text: "To cache a reference to ScoreManager inside Start()" },
+      { id: "d", text: "To filter triggers by Tag so only the Player collects coins" },
     ],
-    correctOptionId: "a",
+    correctOptionId: "d",
     explanation:
-      "CompareTag(\"Player\") checks the entering object's Tag so stray enemies or moving platforms cannot trigger coin collection. Is Trigger controls solidity, Materials control 3D surface looks, and CameraFollow handles camera centering.",
+      "CompareTag(\"Player\") checks the entering object's Tag without extra memory allocation so stray enemies or moving platforms cannot trigger coin collection. Is Trigger controls solidity, LayerMask filters physics queries like OverlapCircle, and FindFirstObjectByType caches ScoreManager.",
   },
   {
     id: "game-development/final-quiz/q20",
     quiz: "final-quiz",
     lesson: "reading-and-debugging-scripts",
-    section: "snippet-5",
+    section: "bug-5-class-name-monobehaviour-and-syntax-errors",
     difficulty: 2,
     prompt: "A file named Player.cs starts with public class Hero : MonoBehaviour. What happens when you try to attach it to a GameObject in Unity?",
     options: [
-      { id: "a", text: "Unity refuses to attach it because the file name and class name do not match" },
-      { id: "b", text: "Unity attaches it and renames the file automatically" },
-      { id: "c", text: "It compiles and runs Start() before Awake()" },
-      { id: "d", text: "It converts the GameObject into a 3D sphere" },
+      { id: "a", text: "Unity attaches it and renames the file to Hero.cs" },
+      { id: "b", text: "Unity compiles it and runs Start() before Awake()" },
+      { id: "c", text: "Unity attaches it anyway and renames the class to Player" },
+      { id: "d", text: "Unity refuses to attach it because file and class names differ" },
+    ],
+    correctOptionId: "d",
+    explanation:
+      "Unity requires the .cs file name to match the public class name exactly, so Player.cs must declare public class Player. Unity does not rename files or classes automatically, and Awake() always runs before Start().",
+  },
+
+  // --- ADDITIONAL BANK QUESTIONS FOR EXAM & REVIEW COVERAGE (8 questions: 2a, 2b, 2c, 2d) ---
+  {
+    id: "game-development/tags-layers-and-oop/empty-gameobjects",
+    lesson: "tags-layers-and-oop",
+    section: "empty-gameobjects-gamemanager-and-groundcheck",
+    difficulty: 1,
+    prompt: "Why is GroundCheck created as an Empty GameObject parented under the Rabbit instead of giving it a SpriteRenderer?",
+    options: [
+      { id: "a", text: "It needs only a Transform at the rabbit's feet, with no visible sprite" },
+      { id: "b", text: "Empty GameObjects automatically include a Rigidbody2D and Collider2D" },
+      { id: "c", text: "Child objects inside a parent cannot hold a SpriteRenderer component" },
+      { id: "d", text: "Unity runs FixedUpdate() only on GameObjects without a SpriteRenderer" },
     ],
     correctOptionId: "a",
     explanation:
-      "Unity requires the .cs file name to match the public class name exactly, so Player.cs must declare public class Player. Unity does not rename files automatically, Awake() always runs before Start(), and script names never turn objects into 3D primitives.",
+      "GroundCheck is just a position marker at the rabbit's feet for Physics2D.OverlapCircle, so it needs only its Transform (which every GameObject has) and stays invisible. Empty GameObjects do not include physics components, children can have sprites, and FixedUpdate() runs regardless of SpriteRenderer.",
+  },
+  {
+    id: "game-development/tags-layers-and-oop/layermask-bitmask",
+    lesson: "tags-layers-and-oop",
+    section: "tag-vs-layer-vs-layermask",
+    difficulty: 3,
+    prompt: "If Ground is Layer 6, which bitmask value selects only Layer 6 in a LayerMask?",
+    options: [
+      { id: "a", text: "6" },
+      { id: "b", text: "1 << 6" },
+      { id: "c", text: "6 << 1" },
+      { id: "d", text: "1 | 6" },
+    ],
+    correctOptionId: "b",
+    explanation:
+      "Unity stores LayerMask as a 32-bit bitmask where bit k corresponds to 1 << k (64 for Layer 6). Passing 6 (0b110) selects Layers 1 and 2, 6 << 1 equals 12 (Layers 2 and 3), and 1 | 6 equals 7 (Layers 0, 1, and 2).",
+  },
+  {
+    id: "game-development/reading-and-debugging-scripts/trigger-2d-vs-3d-bug",
+    lesson: "reading-and-debugging-scripts",
+    section: "bug-1-3d-vs-2d-trigger-callback",
+    difficulty: 2,
+    prompt: "A 2D coin has CircleCollider2D (Is Trigger = ON) and the Rabbit has Rigidbody2D, yet OnTriggerEnter(Collider other) never runs. Why?",
+    options: [
+      { id: "a", text: "2D physics triggers require OnTriggerEnter2D(Collider2D other)" },
+      { id: "b", text: "Is Trigger = ON prevents any callback from firing on coins" },
+      { id: "c", text: "CompareTag(\"Player\") works only inside Update() methods" },
+      { id: "d", text: "Both objects must have Rigidbody2D for triggers to work" },
+    ],
+    correctOptionId: "a",
+    explanation:
+      "Unity separates 2D and 3D physics callbacks: 2D colliders call OnTriggerEnter2D(Collider2D), whereas OnTriggerEnter(Collider) belongs to 3D physics. Is Trigger = ON enables trigger callbacks, CompareTag works inside trigger methods, and only one of the two objects needs a Rigidbody2D.",
+  },
+  {
+    id: "game-development/reading-and-debugging-scripts/addforce-update-vs-fixedupdate",
+    lesson: "reading-and-debugging-scripts",
+    section: "bug-6-physics-force-in-update-and-case-sensitive-parameters",
+    difficulty: 2,
+    prompt: "You notice rb.AddForce(direction * moveForce) inside Update() pushes a character twice as hard at 120 FPS as at 60 FPS. What is the fix?",
+    options: [
+      { id: "a", text: "Move the rb.AddForce() call into FixedUpdate()" },
+      { id: "b", text: "Move the rb.AddForce() call into LateUpdate()" },
+      { id: "c", text: "Multiply moveForce by Time.deltaTime inside Update()" },
+      { id: "d", text: "Replace Rigidbody with Transform.Rotate inside Update()" },
+    ],
+    correctOptionId: "a",
+    explanation:
+      "FixedUpdate() runs on a fixed physics timestep independent of frame rate, so physics forces stay consistent on 60 FPS and 120 FPS machines. LateUpdate() still runs at variable frame rates, multiplying AddForce by Time.deltaTime in Update() still leaves step integration tied to FPS, and Transform.Rotate bypasses physics.",
+  },
+  {
+    id: "game-development/reading-and-debugging-scripts/console-debug-log",
+    lesson: "reading-and-debugging-scripts",
+    section: "step-by-step-script-explorer",
+    difficulty: 1,
+    prompt: "Your Console shows four red compile errors after editing a script. Which error should you fix first?",
+    options: [
+      { id: "a", text: "The last error at the bottom of the list" },
+      { id: "b", text: "Any Warning message in yellow above the errors" },
+      { id: "c", text: "The first red error at the top of the Console" },
+      { id: "d", text: "Whichever error mentions LateUpdate() or FixedUpdate()" },
+    ],
+    correctOptionId: "c",
+    explanation:
+      "A single missing semicolon or brace at the top often triggers several follow-up parse errors below it. Fixing the first red error at the top and letting Unity recompile often clears the later errors at once.",
+  },
+  {
+    id: "game-development/from-2d-to-3d/meshfilter-vs-meshrenderer",
+    lesson: "from-2d-to-3d",
+    section: "2d-space-vs-3d-space",
+    difficulty: 2,
+    prompt: "Which two components work together to give a 3D object its triangle shape and draw its surface on screen?",
+    options: [
+      { id: "a", text: "SpriteRenderer and Collider2D" },
+      { id: "b", text: "MeshFilter and MeshRenderer" },
+      { id: "c", text: "BoxCollider and Rigidbody" },
+      { id: "d", text: "Rect Transform and Canvas" },
+    ],
+    correctOptionId: "b",
+    explanation:
+      "MeshFilter holds the 3D Mesh geometry (connected triangles), and MeshRenderer draws that geometry using a Material. SpriteRenderer and Collider2D are 2D components, BoxCollider and Rigidbody handle 3D physics without rendering, and Rect Transform and Canvas are for UI.",
+  },
+  {
+    id: "game-development/from-2d-to-3d/material-vs-physics-material",
+    lesson: "from-2d-to-3d",
+    section: "3d-primitives-materials-and-textures",
+    difficulty: 2,
+    prompt: "You attach a bright rubber Texture to a 3D Sphere's Material, yet it still does not bounce or collide with the floor. Why?",
+    options: [
+      { id: "a", text: "Materials control appearance; collision needs a Collider and Rigidbody" },
+      { id: "b", text: "Sphere primitives only collide when a Point Light shines on them" },
+      { id: "c", text: "Orthographic cameras disable 3D physics collisions in Unity" },
+      { id: "d", text: "3D materials only apply bounce when attached inside Update()" },
+    ],
+    correctOptionId: "a",
+    explanation:
+      "A visual Material controls surface color, smoothness, and textures only. Physical collisions require a 3D Collider (and Rigidbody for motion), and bounce or friction properties come from a Physics Material, not a visual Material or light.",
+  },
+  {
+    id: "game-development/from-2d-to-3d/quaternion-vs-euler",
+    lesson: "from-2d-to-3d",
+    section: "2d-space-vs-3d-space",
+    difficulty: 2,
+    prompt: "In Unity, the Inspector displays Rotation as three numbers (X, Y, Z) in degrees, while C# transform.rotation stores a Quaternion. How do scripts set a rotation from degree angles?",
+    options: [
+      { id: "a", text: "Assign new Vector2(x, y) directly to transform.rotation" },
+      { id: "b", text: "Pass degrees into Physics2D.OverlapCircle()" },
+      { id: "c", text: "Use Quaternion.Euler(x, y, z) or transform.Rotate()" },
+      { id: "d", text: "Change the Directional Light angle in the Project window" },
+    ],
+    correctOptionId: "c",
+    explanation:
+      "Scripts convert degree Euler angles into a Quaternion using Quaternion.Euler(x, y, z) or apply incremental rotation with transform.Rotate(). Vector2 cannot be assigned to a Quaternion, OverlapCircle performs 2D collision checks, and lighting angles do not rotate GameObjects.",
   },
 ];

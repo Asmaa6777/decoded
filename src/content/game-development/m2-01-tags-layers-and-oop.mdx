@@ -3,46 +3,50 @@ import { RabbitPlayground } from "@/components/mdx/GameDevVisualizers";
 
 # Tags, Layers, LayerMask and OOP
 
-Once a scene holds a rabbit, coins, platforms, enemies, and walls, two practical questions show up right away: how does a coin know that the object touching it is the player and not a stray enemy, and how does the rabbit know its feet are touching the floor without mistaking a floating coin for ground? Unity answers these two questions with **Tags**, **Layers**, and **LayerMasks**.
+Once a scene holds a rabbit, coins, platforms, enemies, and walls, two practical questions show up right away. How does a coin know that the object touching it is the player and not a stray enemy? And how does the rabbit know its feet are touching the floor without mistaking a floating coin for ground? Unity answers these two questions with Tags, Layers, and LayerMasks.
 
 ## Empty GameObjects: GameManager and GroundCheck
 
 An **Empty GameObject** has no visible sprite or 3D model, yet it still carries a [Transform](/courses/game-development/the-game-loop-and-unity-model#unitys-six-core-building-blocks) and can hold scripts and other components. Empty GameObjects solve two different needs in our rabbit game:
 
-- **`GameManager`** is an Empty GameObject holding our custom `ScoreManager` C# script and an `AudioSource`. Keeping score, UI updates, and coin audio on `GameManager` separates global game rules from the visible rabbit and individual coins.
-- **`GroundCheck`** is an Empty GameObject parented under the rabbit at its feet. Using a child object instead of hardcoding an offset in C# lets you drag its Transform in Scene View and see the exact foot position visually.
+- `GameManager` is an Empty GameObject holding our custom `ScoreManager` C# script and an `AudioSource`. Keeping score, UI updates, and coin audio on `GameManager` separates global game rules from the visible rabbit and individual coins.
+- `GroundCheck` is an Empty GameObject [parented](/courses/game-development/physics-colliders-and-parenting#object-parenting-world-vs-local-position) under the rabbit at its feet. Using a child object lets you drag its Transform in [Scene View](/courses/game-development/editor-windows-and-transforms#the-six-unity-editor-windows) and see the exact foot position visually instead of guessing an offset in code.
 
 ## Tag vs Layer vs LayerMask
 
-**Tags** and **Layers** are labels you assign in the Inspector, while a **LayerMask** is a filter variable in your C# script (exposed as a multi-select dropdown in the Inspector) that chooses which Layers a physics check should test:
+**Tags** and **Layers** are labels you assign in the Inspector. A **LayerMask** is a filter variable in your C# script (shown as a multi-select dropdown in the Inspector) that chooses which Layers a physics check should test.
+
+Under the hood, Unity stores a `LayerMask` as a 32-bit **bitmask**, with one bit for each of the 32 Layers (`0` through `31`). Layer `k` corresponds to the bit `1 << k` (using [bitwise left shift](/courses/advanced-algorithms/lab-bit-manipulation#the-operators)), which you can also look up by name with `LayerMask.GetMask("Ground")`.
 
 | Concept | Question it answers | Where we use it | Why we use it |
 | --- | --- | --- | --- |
 | **Tag** | What is this specific object? (e.g., `Player`) | In the coin script's `OnTriggerEnter2D`: `other.CompareTag("Player")` checks whether the entering collider `other` belongs to an object tagged `Player`. | Lets only the Player collect coins, ignoring enemies or props. |
 | **Layer** | Which group does this object belong to? (e.g., `Ground`) | Assigned to all floors and platforms; used by physics checks, **raycasts** (invisible rays fired into a scene to detect hits), and camera rendering. | Groups objects so physics or cameras can include or ignore whole categories at once. |
-| **LayerMask** | Which layer(s) should this physics check test? | In the rabbit movement script: `Physics2D.OverlapCircle(groundCheck.position, checkRadius, groundLayer)` draws an invisible circle of radius `checkRadius` at the feet and returns `true` if any `Ground` collider overlaps it. | Checks only the `Ground` layer and ignores coins, enemies, and the rabbit itself, stopping infinite mid-air jumps. |
+| **LayerMask** | Which layer(s) should this physics check test? | In the rabbit script: `Physics2D.OverlapCircle(groundCheck.position, checkRadius, groundLayer)` tests a circle of radius `checkRadius` at the feet and returns the overlapping `Collider2D` (or `null`, which Unity treats as `true`/`false` in a `bool`). | Checks only the `Ground` layer and ignores coins, enemies, and the rabbit itself, stopping infinite mid-air jumps. |
 
-Click the canvas below and move with `A`/`D` or the arrow keys (`Space` jumps). Watch Tags, Layers, and the `GroundCheck` circle in action: the dashed circle at the rabbit's feet turns green only when overlapping the `Ground` layer, and turns red in mid-air even while passing through coins (ignore `Scale.x` on the rabbit label for now; the next lesson explains sprite flipping):
+Always check tags with `other.CompareTag("Player")` instead of `other.tag == "Player"`. Reading `.tag` creates a new string copy in memory every time and returns `false` silently if you misspell `"Player"`, whereas `CompareTag` avoids extra memory allocation and warns you if the tag name does not exist in the project.
+
+Click the canvas below and move with `A`/`D` or the arrow keys (`Space` jumps). Watch Tags, Layers, and the `GroundCheck` circle in action: the dashed circle at the rabbit's feet turns green only when overlapping the `Ground` layer, and turns red in mid-air even while passing through coins:
 
 <RabbitPlayground preset="layers" />
 
-<Callout tone="orange" label="Forgetting to set the Layer or LayerMask">
-If `groundLayer` is left at `Everything` in the Inspector, `Physics2D.OverlapCircle` detects the rabbit's own collider (or floating coins) as ground, letting the player jump endlessly in mid-air. If you forget to assign the `Ground` layer to your floor GameObjects, the rabbit never detects ground at all.
+<Callout tone="orange" label="LayerMask and bitmask traps">
+If `groundLayer` is left at `Everything` in the Inspector, `Physics2D.OverlapCircle` detects the rabbit's own collider or floating coins as ground, letting the player jump endlessly in mid-air. In code, passing a raw layer index like `6` instead of `1 << 6` also breaks filtering, because `6` in binary (`0b110`) tests Layers 1 and 2 instead of Layer 6.
 </Callout>
 
 **What is the difference between Tag, Layer, and LayerMask, and where does the Rabbit game use each one?**
 
 <ModelAnswer>
-- **Tag:** identifies what a specific GameObject is (such as `Player`). Used in `Coin.cs` with `other.CompareTag("Player")` so only the player can collect coins.
-- **Layer:** groups GameObjects into categories (such as `Ground`) for physics checks, raycasts, and camera rendering.
-- **LayerMask:** selects which specific layer(s) a physics query should test. Used in `RabbitMovement.cs` with `Physics2D.OverlapCircle(groundCheck.position, checkRadius, groundLayer)` so ground detection tests only the `Ground` layer and ignores coins, enemies, or the rabbit itself.
+- **Tag** identifies what a specific GameObject is (such as `Player`). `Coin.cs` checks `other.CompareTag("Player")` so only the player can collect coins.
+- **Layer** groups GameObjects into categories (such as `Ground`) for physics checks, raycasts, and camera rendering.
+- **LayerMask** selects which layer(s) a physics query should test using a 32-bit bitmask. `RabbitMovement.cs` passes `groundLayer` to `Physics2D.OverlapCircle(groundCheck.position, checkRadius, groundLayer)` so ground detection checks only `Ground` and ignores coins, enemies, and the rabbit itself.
 </ModelAnswer>
 
 ## Object collaboration and OOP in Unity
 
-When the rabbit touches a coin, the `Coin` script does not calculate or display the total score itself. Instead, `Coin` detects the [trigger](/courses/game-development/physics-colliders-and-parenting#normal-collision-vs-trigger), calls `scoreManager.AddPoints(points)` (using a reference found in `Start()`, shown in the next lesson), and removes itself with `Destroy(gameObject)`. Lowercase `gameObject` is a built-in `MonoBehaviour` reference to *this* coin's GameObject, so `Destroy(gameObject)` deletes only the collected coin. `ScoreManager` then adds the points, plays the sound, and updates the UI text. Each script has [one job](/courses/advanced-software-engineering/design-principles-and-srp#s-the-single-responsibility-principle).
+When the rabbit touches a coin, the `Coin` script does not calculate or display the total score itself. Instead, `Coin` detects the [trigger](/courses/game-development/physics-colliders-and-parenting#normal-collision-vs-trigger), finds `ScoreManager` in `Start()`, calls `scoreManager.AddPoints(points)`, and removes itself with `Destroy(gameObject)`. Lowercase `gameObject` is a built-in `MonoBehaviour` reference to *this* coin's GameObject, so `Destroy(gameObject)` deletes only the collected coin. `ScoreManager` then adds the points, plays the sound, and updates the UI text. Each script has [one job](/courses/advanced-software-engineering/design-principles-and-srp#s-the-single-responsibility-principle).
 
-Every core idea of [**Object-Oriented Programming (OOP)**](/courses/advanced-software-engineering/lab-1-oop-and-uml#1-oop-revision) appears in this three-object system (`void` means a method returns no value):
+Core ideas of [**Object-Oriented Programming (OOP)**](/courses/advanced-software-engineering/lab-1-oop-and-uml#1-oop-revision) show up directly in this three-object system:
 
 | OOP Concept | Plain meaning | Example in the Rabbit Game |
 | --- | --- | --- |
@@ -50,12 +54,17 @@ Every core idea of [**Object-Oriented Programming (OOP)**](/courses/advanced-sof
 | **Object (Instance)** | One live copy created from a class or prefab in the scene. | `Rabbit_0` (a GameObject with a `RabbitMovement` script instance), each Coin, `GameManager` |
 | **Field (Attribute)** | A variable stored inside a class. | `score`, `points`, `speed`, `jumpForce`, `scoreText` |
 | **Method (Behavior)** | A named action a class can run. | `AddPoints(int points)`, `UpdateScoreText()`, `Start()`, `OnTriggerEnter2D(Collider2D other)` |
-| **Encapsulation** | Hiding internal data so outside code must go through controlled public methods. | `private int score = 0;` prevents outside scripts from editing `score` directly; they must call `public void AddPoints(int points)`. |
-| **Inheritance** | Reusing built-in fields and methods from a parent class. | Every Unity script class inherits from `MonoBehaviour` (`: MonoBehaviour`). |
-| **[Composition](/courses/advanced-software-engineering/why-patterns-and-strategy#three-design-principles)** | Building a complex object by assembling independent parts instead of deep inheritance. | A GameObject is assembled from reusable Components (`Transform`, `SpriteRenderer`, `Rigidbody2D`, scripts). |
+| **Encapsulation** | Hiding internal data so outside code goes through controlled public methods. | `private int score = 0;` stops outside scripts from editing `score` directly; they call `public void AddPoints(int points)`. |
+| **Inheritance** | Reusing fields and methods from a parent class. | Component scripts attached to GameObjects inherit from `MonoBehaviour` (`: MonoBehaviour`). |
+| **Polymorphism** | Letting subclasses or shared contracts respond differently to the same method call. | A base `Pickup` class marks `public virtual void Collect()` so `Coin` and `Gem` can each `override` it with custom behavior. |
+| **[Composition](/courses/advanced-software-engineering/why-patterns-and-strategy#three-design-principles)** | Building a complex object by assembling independent parts. | A GameObject is assembled from reusable Components (`Transform`, `SpriteRenderer`, `Rigidbody2D`, scripts). |
 
 <Callout tone="violet" label="Why private score matters">
 Making `score` `private` stops outside scripts from changing the number without also playing the coin sound and refreshing `scoreText`. Every score update goes through one public entry point: `AddPoints(int points)`.
+</Callout>
+
+<Callout tone="orange" label="Destroy(this) vs Destroy(gameObject)">
+Writing `Destroy(this)` inside a script removes only the script component itself, leaving the coin GameObject sitting visibly in the scene forever. Pass `Destroy(gameObject)` to remove the whole object.
 </Callout>
 
 Next: [Reading and Debugging Unity Scripts](/courses/game-development/reading-and-debugging-scripts) walks line by line through all four scripts in the game and drills six classic bugs.
