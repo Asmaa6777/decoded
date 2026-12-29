@@ -1,6 +1,6 @@
 /* Question bank for this course. Ids are permanent: review history is keyed by them.
    Format and rules: docs/exams.md. Numbers in calculation questions were worked again
-   by script, with fresh inputs rather than the lessons' own examples. */
+   by script, with fresh inputs instead of the lessons' own examples. */
 
 import type { Question } from "@/lib/questions";
 
@@ -34,7 +34,7 @@ export const questions: Question[] = [
       { id: "d", text: "Best case needs a probability distribution over inputs" },
     ],
     correctOptionId: "c",
-    explanation: "An upper bound over all inputs is a promise. Best case can mislead because almost any algorithm is fast on one lucky input, worst case is about input bounds rather than a stopwatch, and average case is the one that needs an input distribution.",
+    explanation: "An upper bound over all inputs is a promise. Best case can mislead because almost any algorithm is fast on one lucky input, worst case is about input bounds instead of a stopwatch, and average case is the one that needs an input distribution.",
   },
   {
     id: `${L}/analysis-of-algorithms/merge-recurrence`,
@@ -62,7 +62,7 @@ export const questions: Question[] = [
       { id: "d", text: "Because growth rate is always smaller than seconds" },
     ],
     correctOptionId: "b",
-    explanation: "A faster computer scales every run by a constant factor, not its curve shape, and for large enough n a Θ(n lg n) algorithm beats Θ(n²) on any hardware. Seconds can be timed, different algorithms take very different times, and a growth rate is a function class rather than a smaller number.",
+    explanation: "A faster computer scales every run by a constant factor, not its curve shape, and for large enough n a Θ(n lg n) algorithm beats Θ(n²) on any hardware. Seconds can be timed, different algorithms take very different times, and a growth rate is a function class instead of a smaller number.",
   },
   {
     id: `${L}/counting-the-basic-operation/every-case`,
@@ -84,13 +84,13 @@ export const questions: Question[] = [
     section: "when-there-is-no-every-case",
     prompt: "Sequential search on n items: what is W(n), the worst-case number of comparisons, and when does it happen?",
     options: [
-      { id: "a", text: "n, when x is last or not in the array" },
-      { id: "b", text: "n/2, on average" },
-      { id: "c", text: "1, when x is first" },
-      { id: "d", text: "lg n, always" },
+      { id: "a", text: "n (when x is missing)" },
+      { id: "b", text: "n/2 (on average)" },
+      { id: "c", text: "1 (when x is first)" },
+      { id: "d", text: "lg n (every run)" },
     ],
     correctOptionId: "a",
-    explanation: "Worst case checks every element. (n + 1)/2 is the average when x is present and equally likely to be anywhere; 1 is the best case.",
+    explanation: "Worst case checks every element (when x is last or missing). (n + 1)/2 is the average when x is present and equally likely to be anywhere; 1 is the best case.",
   },
   {
     id: `${L}/counting-the-basic-operation/fibonacci`,
@@ -104,7 +104,7 @@ export const questions: Question[] = [
       { id: "d", text: "Recursion repeats overlapping subproblems exponentially" },
     ],
     correctOptionId: "d",
-    explanation: "fib(n) calls fib(n − 1) and fib(n − 2), recomputing the same smaller values exponentially many times while the iterative loop computes each once. Recursion isn't slower only by a constant factor here, both compute the same numbers, and the iterative version still adds neighbors rather than jumping to a closed form.",
+    explanation: "fib(n) calls fib(n − 1) and fib(n − 2), recomputing the same smaller values exponentially many times while the iterative loop computes each once. Recursion isn't slower only by a constant factor here, both compute the same numbers, and the iterative version still adds neighbors instead of jumping to a closed form.",
   },
   {
     id: `${L}/asymptotic-notation/big-o-proof`,
@@ -154,10 +154,10 @@ export const questions: Question[] = [
     section: "rate-of-growth",
     prompt: "f(n) = Θ(g(n)) means…",
     options: [
-      { id: "a", text: "f grows strictly slower than g" },
-      { id: "b", text: "f is bounded above by g only" },
-      { id: "c", text: "f stays between constant multiples of g for large n" },
-      { id: "d", text: "f(n) = g(n) for every n" },
+      { id: "a", text: "f grows strictly slower than g(n)" },
+      { id: "b", text: "f only has an upper bound of g(n)" },
+      { id: "c", text: "c₁g(n) ≤ f(n) ≤ c₂g(n) for large n" },
+      { id: "d", text: "f(n) equals g(n) for every input n" },
     ],
     correctOptionId: "c",
     explanation: "Θ is a tight bound: both f ∈ O(g) and f ∈ Ω(g) for large n. It does not require f to grow slower than g, O(g) alone is only an upper bound, and f(n) needn't equal g(n) everywhere.",
@@ -224,10 +224,10 @@ export const questions: Question[] = [
     section: "1-is-x-a-power-of-2",
     prompt: "For a positive integer x, x & (x − 1) == 0 tells you that…",
     options: [
-      { id: "a", text: "x is even" },
+      { id: "a", text: "x is an even integer" },
       { id: "b", text: "x is a power of 2" },
-      { id: "c", text: "x is odd" },
-      { id: "d", text: "x is zero" },
+      { id: "c", text: "x is an odd integer" },
+      { id: "d", text: "x equals zero" },
     ],
     correctOptionId: "b",
     explanation: "Subtracting 1 flips the lowest 1-bit and everything below it, so the AND clears exactly that bit. The result is 0 only if x had a single 1-bit. (Zero has to be ruled out separately.)",
@@ -428,7 +428,7 @@ export const questions: Question[] = [
       { id: "d", text: "It uses a faster computer model" },
     ],
     correctOptionId: "a",
-    explanation: "Counting sort uses keys directly as array indexes rather than comparing pairs, so the comparison-tree lower bound doesn't apply. It works for any n when k = O(n), the bound itself holds for comparison sorts, and both run on the same RAM model.",
+    explanation: "Counting sort uses keys directly as array indexes instead of comparing pairs, so the comparison-tree lower bound doesn't apply. It works for any n when k = O(n), the bound itself holds for comparison sorts, and both run on the same RAM model.",
   },
   {
     id: `${L}/sorting-lower-bounds/stable`,
@@ -437,12 +437,12 @@ export const questions: Question[] = [
     prompt: "Why does radix sort need its per-digit sort to be stable?",
     options: [
       { id: "a", text: "To save memory" },
-      { id: "b", text: "To preserve order from earlier digit passes" },
+      { id: "b", text: "To keep earlier digit order" },
       { id: "c", text: "To make it run in place" },
       { id: "d", text: "It doesn't; any sort works" },
     ],
     correctOptionId: "b",
-    explanation: "Going least significant digit first, ties on the current digit must preserve the order built by earlier passes, or that work is wiped out. Stability adds an auxiliary array rather than saving memory or running in place, and an unstable sort breaks radix sort.",
+    explanation: "Going least significant digit first, ties on the current digit must preserve the order built by earlier passes, or that work is wiped out. Stability adds an auxiliary array instead of saving memory or running in place, and an unstable sort breaks radix sort.",
   },
   {
     id: `${L}/sorting-lower-bounds/radix-time`,
@@ -470,7 +470,7 @@ export const questions: Question[] = [
       { id: "d", text: "Expected Θ(n), worst Θ(n²)" },
     ],
     correctOptionId: "d",
-    explanation: "Unlike quicksort, it recurses into only one side, so expected time is Θ(n) rather than Θ(n lg n) (and each partition still scans Θ(n), ruling out Θ(lg n)). Consistently unlucky pivots still take Θ(n²), so worst case isn't Θ(n).",
+    explanation: "Unlike quicksort, it recurses into only one side, so expected time is Θ(n) instead of Θ(n lg n) (and each partition still scans Θ(n), ruling out Θ(lg n)). Consistently unlucky pivots still take Θ(n²), so worst case isn't Θ(n).",
   },
   {
     id: `${L}/order-statistics/median-of-medians`,
@@ -494,7 +494,7 @@ export const questions: Question[] = [
     options: [
       { id: "a", text: "A random element" },
       { id: "b", text: "The first element" },
-      { id: "c", text: "The median of the medians of groups of 5" },
+      { id: "c", text: "Median of 5-element medians" },
       { id: "d", text: "The mean of all elements" },
     ],
     correctOptionId: "c",
@@ -528,7 +528,7 @@ export const questions: Question[] = [
       { id: "d", text: "It isn't; powers of 2 are ideal" },
     ],
     correctOptionId: "b",
-    explanation: "k mod 2ᵖ ignores all higher bits, so keys differing only in upper bits collide. Table size depends on key count (not powers of 2), division by 2ᵖ is actually fast bit masking, and powers of 2 make clustering worse here.",
+    explanation: "k mod 2ᵖ ignores all higher bits, so keys differing only in upper bits collide. Table size depends on key count (not powers of 2), division by 2ᵖ is fast bit masking, and powers of 2 make clustering worse here.",
   },
   {
     id: `${L}/hashing/amortized-doubling`,
@@ -774,9 +774,9 @@ export const questions: Question[] = [
     section: "search-time",
     prompt: "What search time does a randomized skip list give?",
     options: [
-      { id: "a", text: "O(n) on average" },
-      { id: "b", text: "O(1)" },
-      { id: "c", text: "O(√n) always" },
+      { id: "a", text: "O(n) expected running time" },
+      { id: "b", text: "O(1) with high probability" },
+      { id: "c", text: "O(√n) in the worst case" },
       { id: "d", text: "O(lg n) with high probability" },
     ],
     correctOptionId: "d",
@@ -808,7 +808,7 @@ export const questions: Question[] = [
       { id: "d", text: "Coin flips pick heights independently of keys" },
     ],
     correctOptionId: "d",
-    explanation: "Levels come from coin flips rather than insertion order, so sorted keys don't cause degeneration (only vanishingly rare coin streaks can). Skip lists keep keys sorted as inserted rather than presorting or rejecting them.",
+    explanation: "Levels come from coin flips instead of insertion order, so sorted keys don't cause degeneration (only vanishingly rare coin streaks can). Skip lists keep keys sorted as inserted instead of presorting or rejecting them.",
   },
 
   /* ---------------- Design Strategies ---------------- */
@@ -973,12 +973,12 @@ export const questions: Question[] = [
     prompt: "Why must a variable-length code be a prefix code?",
     options: [
       { id: "a", text: "So it uses fewer bits" },
-      { id: "b", text: "So no codeword starts another, allowing unambiguous decoding" },
+      { id: "b", text: "So decoding is unambiguous" },
       { id: "c", text: "So every codeword has the same length" },
       { id: "d", text: "So the code can be encrypted" },
     ],
     correctOptionId: "b",
-    explanation: "With a = 0 and b = 01, \"01\" could mean b or a followed by another symbol; a prefix code prevents one codeword from starting another. Shorter bit strings save bits overall while prefix codes handle decodability, fixed-length codes don't need variable-length rules, and prefix codes compress rather than encrypt.",
+    explanation: "With a = 0 and b = 01, \"01\" could mean b or a followed by another symbol; a prefix code prevents one codeword from starting another. Shorter bit strings save bits overall while prefix codes handle decodability, fixed-length codes don't need variable-length rules, and prefix codes compress instead of encrypting.",
   },
   {
     id: `${L}/huffman-and-activity-selection/activity`,
@@ -1000,7 +1000,7 @@ export const questions: Question[] = [
     section: "greedy-algorithms-vs-dynamic-programming",
     prompt: "What does a greedy algorithm need that dynamic programming doesn't?",
     options: [
-      { id: "a", text: "A locally best choice that starts an optimal solution" },
+      { id: "a", text: "A safe locally best choice" },
       { id: "b", text: "Optimal substructure" },
       { id: "c", text: "A table of subproblems" },
       { id: "d", text: "Overlapping subproblems" },
@@ -1034,7 +1034,7 @@ export const questions: Question[] = [
       { id: "d", text: "Looping the cycle lowers cost with no minimum" },
     ],
     correctOptionId: "d",
-    explanation: "Every extra lap around a negative cycle lowers the total weight without end, so no minimum-weight walk exists. Dijkstra returns wrong answers rather than crashing, graphs can have negative edge weights, and a cycle doesn't disconnect vertices.",
+    explanation: "Every extra lap around a negative cycle lowers the total weight without end, so no minimum-weight walk exists. Dijkstra returns wrong answers instead of crashing, graphs can have negative edge weights, and a cycle doesn't disconnect vertices.",
   },
   {
     id: `${L}/shortest-paths/heap-time`,
@@ -1062,7 +1062,7 @@ export const questions: Question[] = [
       { id: "d", text: "A sorted array" },
     ],
     correctOptionId: "a",
-    explanation: "When every edge costs 1, vertices leave a FIFO queue in non-decreasing distance order, giving BFS in O(V + E). DFS visits deep paths rather than shortest ones, a heap adds unnecessary O(lg V) overhead, and a sorted array doesn't match FIFO frontier expansion.",
+    explanation: "When every edge costs 1, vertices leave a FIFO queue in non-decreasing distance order, giving BFS in O(V + E). DFS visits deep paths instead of shortest ones, a heap adds unnecessary O(lg V) overhead, and a sorted array doesn't match FIFO frontier expansion.",
   },
 
   /* ---------------- Hard Problems ---------------- */
