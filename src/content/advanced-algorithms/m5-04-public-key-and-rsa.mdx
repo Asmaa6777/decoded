@@ -25,7 +25,7 @@ The two keys are used in two directions:
 
 It was invented to solve two problems:
 
-- **Key distribution:** how to communicate securely without first handing your key to someone you must trust, such as a key distribution centre (a server that gives out keys).
+- **Key distribution:** how to communicate securely without first handing your key to someone you must trust, such as a key distribution center (a server that gives out keys).
 - **Digital signatures:** how to check that a message arrived unchanged and came from the person who claims to have sent it.
 
 Its uses fall into three groups:
@@ -46,7 +46,7 @@ The security rests on a gap between an **easy problem** and a **hard problem**. 
 
 ## RSA
 
-**RSA**, published in 1977 by Rivest, Shamir and Adleman, is the best-known and most widely used public-key scheme. It works with powers of whole numbers modulo a large number $N$, using numbers hundreds of digits long (1024 bits was common for years; 2048 or more is used today). Its security comes from how expensive it is to factor large numbers.
+**RSA**, published in 1977 by Rivest, Shamir and Adleman, is the best-known and most widely used public-key scheme. It works with powers of whole numbers modulo a large number $N$. The numbers are hundreds of digits long: 1024 bits was common for years, and 2048 bits or more is used today. Its security comes from how expensive it is to factor large numbers.
 
 ### The number theory it needs
 
@@ -108,11 +108,11 @@ Nobody computes $88^7$ in full and then divides. Reduce after every multiplicati
 | $88^4 \times 88^2$ | $132 \times 77 = 10164$ | 66 |
 | $\times 88$ | $66 \times 88 = 5808$ | 11 |
 
-The numbers never grow past $186^2$, however large the exponent. Real RSA does the same with 2048-bit numbers, and it takes only about as many steps as the exponent has bits.
+The numbers never grow past $186^2$, however large the exponent. Real RSA does the same with 2048-bit numbers. A 2048-bit exponent needs about 2048 squarings, not the $2^{2048}$ multiplications of the plain method.
 
 <RsaVisualizer />
 
-Why must $\gcd(e, \varphi(N))$ be 1? Try $e = 4$ with $\varphi(N) = 160$. Every multiple of 4 is even, and so is every multiple of 160, so $4d - 160k$ is always even and can never equal 1. No $d$ exists, and the message could never be decrypted.
+Why must $\gcd(e, \varphi(N))$ be 1? Try $e = 4$ with $\varphi(N) = 160$. Every multiple of 4 is even, and so is every multiple of 160, so $4d - 160k$ is always even, whatever whole numbers $d$ and $k$ you pick, and can never equal 1. No $d$ exists, and the message could never be decrypted.
 
 ### Signing with RSA
 
@@ -128,7 +128,7 @@ $$C^d = (M^e)^d = M^{1 + k\varphi(N)} = M \cdot \left(M^{\varphi(N)}\right)^k \e
 
 using Euler's theorem, $M^{\varphi(N)} \equiv 1 \pmod N$.
 
-Euler's theorem needs $\gcd(M, N) = 1$. The rare message that shares a factor with $N$ (a multiple of $p$ or $q$) decrypts correctly too, by a slightly longer argument, so RSA works for every $M$ from 0 to $N - 1$. You can check that on the small example: all 187 messages come back unchanged.
+Euler's theorem needs $\gcd(M, N) = 1$. A few messages share a factor with $N$: the multiples of $p$ or $q$. They decrypt correctly too, by a slightly longer argument, so RSA works for every $M$ from 0 to $N - 1$. You can check that on the small example: all 187 messages come back unchanged.
 
 ### Key generation in practice
 
@@ -141,11 +141,11 @@ Euler's theorem needs $\gcd(M, N) = 1$. The rare message that shares a factor wi
 - **Brute-force key search:** infeasible at these sizes.
 - **Mathematical attacks:** compute $\varphi(N)$, which in practice means factoring $N$. Anyone who finds $p$ and $q$ gets $\varphi(N)$, and then $d$ from $e$.
 
-On the small example the attack is instant. To factor 187, try each prime up to $\sqrt{187} \approx 13.7$: 2, 3, 5 and 7 don't divide it, 11 does, and $187 = 11 \times 17$. Then $\varphi(N) = 160$, and the extended Euclidean algorithm gives $d = 23$ from $e = 7$. The whole private key falls out.
+On the small example the attack is instant. To factor 187, try each prime up to $\sqrt{187} \approx 13.7$: 2, 3, 5 and 7 don't divide it, 11 does, and $187 = 11 \times 17$. Then $\varphi(N) = 160$, and the extended Euclidean algorithm gives $d = 23$ from $e = 7$. The attacker now has the whole private key.
 
-At real sizes the same attack is hopeless. A 2048-bit $N$ has 617 digits, and $\sqrt N$ has about 309, far too many primes to try. The best known factoring methods are much faster than trying divisors, but still slow: the largest RSA challenge number factored so far, RSA-250 (829 bits), took about 2,700 years of computer time spread over many machines in 2020. Each extra bit makes it harder, which is the easy-against-hard gap from the start of this lesson.
+At real sizes the same attack is hopeless. A 2048-bit $N$ has 617 digits, and $\sqrt N$ has about 309, far too many primes to try. The best known factoring methods are much faster than trying divisors, but still slow. RSA-250, an 829-bit number published as a public challenge, was factored in 2020. It took about 2,700 years of computer time, spread over many machines. Each extra bit makes it harder, which is the easy-against-hard gap from the start of this lesson.
 
-Textbook RSA, as shown here, has one more weakness. The same message always gives the same ciphertext, so an attacker who guesses "yes" or "no" can encrypt both with the public key and compare. Real systems add random padding to the message before encrypting, so each encryption looks different.
+RSA exactly as shown here (often called **textbook RSA**) has one more weakness. The same message always gives the same ciphertext, so an attacker who guesses "yes" or "no" can encrypt both with the public key and compare. Real systems add random padding to the message before encrypting, so each encryption looks different.
 
 <Callout tone="orange" label="Common mistake">
 Computing $d$ as the inverse of $e$ modulo $N$. It is the inverse modulo $\varphi(N)$. With $N = 187$, $\varphi(N) = 160$, $e = 7$, the right answer is $d = 23$.

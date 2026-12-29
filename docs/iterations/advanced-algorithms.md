@@ -21,14 +21,14 @@ Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** H
   - [x] M4
   - [x] M5
   - [x] M5 additions
-- [ ] 4. Plain language
+- [x] 4. Plain language
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
   - [x] M5
-  - [ ] M5 additions
+  - [x] M5 additions
 - [ ] 5. Visualizations
   - [x] M0
   - [x] M1
@@ -845,3 +845,24 @@ Added the steps a student would get stuck on, and the reason behind each rule.
 - the digit counts of a 2048-bit number and of its square root.
 
 **Tests:** the course test and lesson-links pass. No browser check.
+
+### Round 4, plain language: M5 additions (software security, RSA)
+
+Reread m5-00 and m5-04 in full, and ran a scan for em-dashes, the guide's banned words and sentences over 32 words. The scan found no em-dashes and no banned words.
+
+**Changed:**
+- **Idioms replaced:**
+  - "a security discussion has nothing to stand on" became "you can't judge any defense, because you don't know what it protects or from whom";
+  - "the whole private key falls out" became "the attacker now has the whole private key";
+  - "in transit" became "on its way to the browser".
+- **Defined in place:** **forensics** (collecting evidence after an attack) and **textbook RSA**.
+- **"In order to" dropped,** and the semicolons in m5-00's opening were split into sentences.
+- **Three long sentences split:** the RSA key sizes, the messages that share a factor with N, and RSA-250.
+- **The undefined $k$:** "4d − 160k" now says it holds for any whole numbers $d$ and $k$.
+- **The square-and-multiply cost is now a concrete comparison:** about 2048 squarings against $2^{2048}$ multiplications.
+- **The buffer overflow row** now says what the extra data overwrites.
+- **Spelling:** American spellings in the new text (defense, center, catalog, wraps around).
+
+**Not run:** the writing guide asks for a humanizer pass, but that skill isn't installed in this environment. The scan and the full reread stood in for it.
+
+**Tests:** the course test and lesson-links pass.
