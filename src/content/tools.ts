@@ -65,6 +65,7 @@ export const tools: Tool[] = [
     what: "How zip-style formats make common data take fewer bits.",
     lessons: [
       { course: "advanced-algorithms", lesson: "huffman-and-activity-selection", mentions: "Huffman" },
+      { course: "advanced-algorithms", lesson: "greedy-algorithms", mentions: "ZIP" },
       { course: "algorithm-design-and-analysis", lesson: "greedy-and-mst", mentions: "Huffman" },
       { course: "discrete-mathematics", lesson: "pigeonhole-principle", mentions: "gzip" },
     ],
@@ -157,6 +158,7 @@ export const tools: Tool[] = [
       { course: "computational-mathematics", lesson: "discrete-logarithms", mentions: "Diffie" },
       { course: "computer-networks", lesson: "http-and-https", mentions: "TLS" },
       { course: "advanced-algorithms", lesson: "divide-and-conquer", mentions: "RSA" },
+      { course: "advanced-algorithms", lesson: "p-and-np", mentions: "RSA" },
       { course: "algorithm-design-and-analysis", lesson: "euclid-gcd", mentions: "RSA" },
     ],
   },
@@ -177,6 +179,7 @@ export const tools: Tool[] = [
       { course: "computational-mathematics", lesson: "derivatives-and-curve-fitting", mentions: "neural" },
       { course: "computer-architecture", lesson: "parallel-processing", mentions: "GPU" },
       { course: "advanced-algorithms", lesson: "sorting-lower-bounds", mentions: "GPU" },
+      { course: "advanced-algorithms", lesson: "minimum-spanning-trees", mentions: "Clustering" },
     ],
   },
   {

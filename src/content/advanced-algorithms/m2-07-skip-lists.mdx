@@ -8,30 +8,15 @@ import { SkipListVisualizer } from "@/components/mdx/AdvancedVisualizers";
 
 ## Linked lists: benefits and drawbacks
 
-**Benefits:**
+A sorted linked list inserts and deletes in $O(1)$ time once you reach the right node and grows dynamically without guessing total memory up front, yet searching still takes $O(n)$ because [binary search](/courses/advanced-algorithms/divide-and-conquer#binary-search) has no way to jump straight to the middle.
 
-- Easy to insert and delete in $O(1)$ time, once you're at the right place.
-- You don't need to estimate the total memory needed in advance.
-
-**Drawbacks:**
-
-- Hard to search in less than $O(n)$ time. [Binary search](/courses/advanced-algorithms/divide-and-conquer#binary-search) doesn't work, because there's no way to jump straight to the middle.
-
-**Skip lists fix these drawbacks**, and they make a good data structure for a **dictionary**.
-
-- Invented around 1990 by Bill Pugh.
-- A generalization of sorted linked lists, so they're **simple to implement**.
-- The **[expected](/courses/discrete-mathematics/probability-and-expectation#random-variables-and-expectation)** search time is $O(\log n)$.
-- They're a **randomized** data structure: random coin flips are used to build them.
+Invented around 1990 by Bill Pugh, **skip lists** solve that search bottleneck and implement a fast [dictionary](/courses/data-structures/hash-maps#keys-into-indexes) by layering randomized express lanes on top of a sorted linked list, giving **$O(\log n)$ [expected](/courses/discrete-mathematics/probability-and-expectation#random-variables-and-expectation)** search time with simple pointer code.
 
 ## Perfect skip lists
 
-- Keys are in **sorted order** on the bottom level.
-- There are $O(\log n)$ levels.
-- Each higher level contains **half** the elements of the level below it.
-- A **header** node and a **sentinel** node ($\infty$) are on every level.
+In a **perfect skip list**, keys sit in **sorted order** on the bottom level, bounded by a **header** node and a **sentinel** ($\infty$) on each of the $O(\log n)$ levels, where every higher level keeps **half** the elements of the level below it.
 
-Nodes have **variable size**: each holds between 1 and $O(\log n)$ pointers, one per level it reaches. (The pictures draw the pointers horizontally for clarity, but each one points to the start of the next node.) They're called *skip* lists because the higher levels let you **skip over many items** at once. (The higher levels are like express lanes.)
+Nodes have **variable size**: each holds between 1 and $O(\log n)$ pointers, one per level it reaches. They're called *skip* lists because the higher levels act like express lanes that let you **skip over many items** at once.
 
 ### Searching
 
@@ -55,9 +40,7 @@ Switch to **Perfect** and step through two searches, for **71** and for **96**:
 
 ### Search time
 
-- There are $O(\log n)$ levels, because each level halves the number of items.
-- You visit **at most 2 nodes per level**. If you visited more, you could have done that stretch one level higher up.
-- Therefore the search time is $O(\log n)$.
+Because each level halves the number of items, there are $O(\log n)$ levels, and a search visits **at most 2 nodes per level** (more than 2 would mean you could have crossed that stretch one level higher). So search takes $O(\log n)$ time.
 
 ## Insert and delete
 
@@ -69,14 +52,7 @@ Skip lists are a **randomized** data structure: the same sequence of inserts and
 
 ### Randomization
 
-- It allows for **some imbalance**, like the $+1$/$-1$ allowed in AVL trees.
-- The **expected** behaviour, over the random choices, stays the same as for perfect skip lists.
-- **Idea:** each node is **promoted** to the next higher level with [probability](/courses/discrete-mathematics/probability-and-expectation#sample-spaces-and-events) $\frac12$.
-  - Expect $\frac12$ of the nodes at level 1.
-  - Expect $\frac14$ of the nodes at level 2.
-  - … and so on.
-- So the expected number of nodes on each level is the same as in a perfect skip list.
-- Also, we expect the promoted nodes to be **well spread out** across the list.
+Instead of rigid halving, skip lists allow **some imbalance** (like the $+1$/$-1$ allowed in [AVL trees](/courses/advanced-algorithms/collision-resolution#extended-technique-a-tree-in-each-slot)) while keeping the same **expected** behavior over random choices. Each node is **promoted** to the next higher level with [probability](/courses/discrete-mathematics/probability-and-expectation#sample-spaces-and-events) $\frac12$, so we expect $\frac12$ of the nodes at level 1, $\frac14$ at level 2, and so on, matching the expected density of a perfect skip list and keeping promoted nodes well spread out.
 
 ### Insertion
 
@@ -100,10 +76,7 @@ Step through **insert 87** (watch the coin flips) and then **delete 87** on a ra
 
 ## There are no "bad" sequences
 
-- We expect a randomized skip list to perform about as well as a perfect skip list.
-- With some very small probability, the skip list ends up as just a linked list, or with every node on every level. These degenerate skip lists are **very unlikely**.
-- The level structure of a skip list is **[independent](/courses/discrete-mathematics/probability-and-expectation#independence) of the keys** you insert.
-- Therefore there are **no "bad" key sequences** that lead to degenerate skip lists.
+A randomized skip list performs about as well as a perfect skip list on almost every run. Dropping down to a single linked list or promoting every node to every level has tiny probability, and because tower heights come from coin flips **[independent](/courses/discrete-mathematics/probability-and-expectation#independence) of the keys**, **no input sequence** can force a degenerate skip list.
 
 Compare: inserting sorted keys into a plain BST *always* builds a chain. With a skip list, only bad luck with the coin can hurt you, never the input. That's the same advantage randomized [quicksort](/courses/advanced-algorithms/quicksort#divide-and-conquer) has over plain quicksort.
 
@@ -136,9 +109,7 @@ C(j) &= 2 + C(j - 1)
 \end{aligned}
 $$
 
-- So the expected number of steps on **each level is 2**.
-- Expanding $C(j)$ down to $C(0) = 0$ gives $C(j) = 2j$.
-- Since there are $O(\log n)$ levels, a search takes **$O(\log n)$ expected steps** (in fact, $O(\log n)$ **with high probability**, meaning the chance of taking much longer drops rapidly as $n$ grows).
+Expanding $C(j)$ down to $C(0) = 0$ gives $C(j) = 2j$, so the expected number of steps on **each level is 2**. Across $O(\log n)$ levels, a search takes **$O(\log n)$ expected steps** (and $O(\log n)$ **with high probability**, meaning the chance of taking much longer drops rapidly as $n$ grows).
 
 <Callout tone="mint" label="Result">
 Search, insert and delete in a skip list all take **$O(\log n)$ expected time**, and the expected space is $O(n)$: about $n + \frac n2 + \frac n4 + \dots = 2n$ pointers.
@@ -150,9 +121,7 @@ Saying a skip list's search is $O(\log n)$ **in the worst case**. It's $O(\log n
 
 ## Implementation notes
 
-- Node structures have **variable size**.
-- But once a node is created, its size never changes.
-- It's often convenient to know the **maximum number of levels** in advance (for example 32), but that's not required.
+Each node has a **variable size** that stays fixed once created, and implementations often cap the **maximum number of levels** in advance (for example 16 or 32) so headers have a fixed array:
 
 ```cpp
 const int MAX_LEVEL = 16;
@@ -182,7 +151,7 @@ bool search(Node* head, int k) {
 
 <ApplicationsGrid>
   <PracticalApplication title="Redis sorted sets" tool="REDIS ZSET">
-    Redis keeps sorted sets (leaderboards, rate limiters, priority queues) in a skip list, because range queries like "players ranked 100–200" are easy to walk.
+    Redis keeps sorted sets (leaderboards, rate limiters, priority queues) in a skip list, because range queries like "players ranked 100 to 200" are easy to walk.
   </PracticalApplication>
   <PracticalApplication title="Database memtables" tool="LEVELDB · ROCKSDB">
     LevelDB and RocksDB buffer recent writes in an in-memory skip list before writing them to disk. Concurrent skip lists are much easier to make lock-free than balanced trees.
@@ -212,4 +181,4 @@ So a skip list is the better choice over a plain BST: simple code and no bad inp
 
 ### Part 2: Final exam questions
 
-None of the past finals asked about skip lists. The midterm question above is the best practice.
+None of the past finals asked about skip lists.

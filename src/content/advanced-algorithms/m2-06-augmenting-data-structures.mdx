@@ -16,17 +16,17 @@ This lesson builds two augmented red-black trees:
 We want two new operations on a dynamic set $S$:
 
 - **OS-SELECT($i$, $S$)** returns the $i$-th smallest element of $S$.
-- **OS-RANK($x$, $S$)** returns the rank of $x \in S$ in the sorted order of $S$'s elements.
+- **OS-RANK($x$, $S$)** returns the [rank](/courses/advanced-algorithms/order-statistics) of $x \in S$ in the sorted order of $S$'s elements.
 
-The Order Statistics lesson solved SELECT in $O(n)$ for a *fixed* array. Here the set keeps changing, and we want $O(\lg n)$ per query.
+[SELECT](/courses/advanced-algorithms/order-statistics#randomized-divide-and-conquer) solves this in $O(n)$ for a *fixed* array. Here the set keeps changing, and we want $O(\lg n)$ per query.
 
-**Idea:** use a red-black tree for the set $S$, but **keep subtree sizes in the nodes**. Each node stores its key and, underneath it, $size[x]$: the number of nodes in the subtree rooted at $x$, including $x$ itself.
+**Idea:** use a red-black tree for the set $S$, storing an extra field $size[x]$ at every node: the number of nodes in the subtree rooted at $x$, including $x$ itself.
 
 $$
 size[x] = size[left[x]] + size[right[x]] + 1
 $$
 
-(NIL leaves have size 0.) The purple number under each key below is its subtree size:
+NIL leaves have size 0. In the tree below, each key displays its subtree size underneath it:
 
 <AugmentedTreeSearch kind="select" i={5} />
 
@@ -108,14 +108,14 @@ y->size = size(y->left) + size(y->right) + 1;   // the same as x's old size
 So RB-INSERT and RB-DELETE still run in **$O(\lg n)$** time.
 
 <Callout tone="orange" label="The usual slip">
-Updating the two sizes after a rotation in the wrong order. After the rotation, the node that moved **down** is now a child of the other one. So recompute its size **first**. Then the new parent's size is its children's sizes plus 1. Do it the other way round and the parent adds up the child's *old* size. The same goes for forgetting the sizes altogether during RB-INSERT's rotations: OS-SELECT then quietly returns the wrong key.
+Updating the two sizes after a rotation in the wrong order. After the rotation, the node that moved **down** is now a child of the other one. So recompute its size **first**. Then the new parent's size is its children's sizes plus 1. Do it the other way around and the parent adds up the child's *old* size. The same goes for forgetting the sizes altogether during RB-INSERT's rotations: OS-SELECT then silently returns the wrong key.
 </Callout>
 
 ## The methodology
 
 That example is a recipe you can reuse:
 
-<Callout tone="violet" label="Data-structure augmentation">
+<Callout tone="mint" label="Data-structure augmentation">
 1. **Choose an underlying data structure.** (Red-black trees.)
 2. **Determine the additional information** to store in the data structure. (Subtree sizes.)
 3. **Verify that this information can be maintained** by the modifying operations. (RB-INSERT and RB-DELETE, and don't forget rotations.)
@@ -126,11 +126,9 @@ These steps are **guidelines, not rigid rules**.
 
 ## Interval trees
 
-**Goal:** maintain a dynamic set of **intervals**, such as time intervals like meeting times.
+An **interval tree** maintains a dynamic set of **intervals**, such as meeting times, and answers overlap queries in $O(\lg n)$ time.
 
-**Query:** for a given query interval $i$, find an interval in the set that **overlaps** $i$.
-
-Two intervals $[a, b]$ and $[c, d]$ **overlap** unless one ends before the other starts, that is, unless $b < c$ or $d < a$.
+For a given query interval $i$, find an interval in the set that **overlaps** $i$. Two intervals $[a, b]$ and $[c, d]$ **overlap** unless one ends before the other starts, that is, unless $b < c$ or $d < a$.
 
 ### Following the methodology
 
@@ -166,6 +164,11 @@ INTERVAL-SEARCH(i)
 
 At every node, if it doesn't overlap, look at $m[left[x]]$, the furthest any interval in the left subtree reaches. If the query starts **after** that, nothing on the left can overlap it, so go right. Otherwise go left.
 
+<Callout tone="orange" label="Two usual slips with interval trees">
+- **Assuming `low[i] <= m[left[x]]` guarantees a hit on the left.** Even when `m[left[x]]` is large enough, that left interval might still start *after* `high[i]`. Going left only promises that if the left subtree has no overlap, the right subtree has none either.
+- **Updating `m` top-down on delete.** Unlike `INSERT`, `DELETE` can remove the interval that supplied an ancestor's maximum, so you must recompute `m` bottom-up from the spliced-out node all the way back to the root.
+</Callout>
+
 ### Examples
 
 In the interval tree below, the purple label under each interval is $m$:
@@ -195,7 +198,7 @@ In the interval tree below, the purple label under each interval is $m$:
 
 Why is it safe to look at only **one** of the two children?
 
-<Callout tone="mint" label="Theorem">
+<Callout tone="sky" label="Theorem">
 Let $L$ be the set of intervals in the left subtree of node $x$, and $R$ the set in $x$'s right subtree.
 
 - If the search goes **right**, then $\{\, i' \in L : i' \text{ overlaps } i \,\} = \emptyset$.
@@ -208,7 +211,7 @@ In other words, it's always safe to take only one of the two children. **We'll e
 
 - If $left[x] = $ NIL, we're done, because $L = \emptyset$.
 - Otherwise, the code means we must have $low[i] > m[left[x]]$. The value $m[left[x]]$ is the high endpoint of some interval $j \in L$, and no other interval in $L$ has a larger high endpoint than $high[j]$. So every interval in $L$ ends before $i$ starts.
-- Therefore $\{\, i' \in L : i' \text{ overlaps } i \,\} = \emptyset$.
+- So $\{\, i' \in L : i' \text{ overlaps } i \,\} = \emptyset$.
 
 Now suppose the search goes **left**, and assume that $\{\, i' \in L : i' \text{ overlaps } i \,\} = \emptyset$.
 
@@ -243,7 +246,8 @@ Now suppose the search goes **left**, and assume that $\{\, i' \in L : i' \text{
 
 ```text
 OS-RANK(T, x)
-1  r ← ________          2  y ← x
+1  r ← ________
+2  y ← x
 3  while y ≠ T.root
 4      if y = y.p.right
 5          r ← ________
@@ -268,4 +272,4 @@ Going up from a **left** child adds nothing: everything in the parent's right si
 
 ### Part 2: Final exam questions
 
-None of the past finals asked about augmenting data structures. The midterm question above is the best practice.
+None of the past finals asked about augmenting data structures.

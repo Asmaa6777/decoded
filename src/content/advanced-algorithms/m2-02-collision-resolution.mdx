@@ -3,7 +3,7 @@ import { HashTableVisualizer, LoadFactorChart } from "@/components/mdx/AdvancedV
 
 # Collisions: Chaining and Open Addressing
 
-However good the [hash function](/courses/advanced-algorithms/hashing) is, two different keys will sometimes land in the **same slot** of a table of size $m$. With more possible keys than slots, the [pigeonhole principle](/courses/discrete-mathematics/pigeonhole-principle#collisions-in-a-hash-table) makes it certain, and the [birthday problem](/courses/discrete-mathematics/birthday-problem#the-square-root-rule) shows it starts after only about $\sqrt{m}$ keys. That's a **collision**. There are two families of solutions:
+No matter how good the [hash function](/courses/advanced-algorithms/hashing) is, two different keys will sometimes land in the **same slot** of a table of size $m$. With more possible keys than slots, the [pigeonhole principle](/courses/discrete-mathematics/pigeonhole-principle#collisions-in-a-hash-table) makes it certain, and the [birthday problem](/courses/discrete-mathematics/birthday-problem#the-square-root-rule) shows it starts after only about $\sqrt{m}$ keys. That's a **collision**. There are two families of solutions:
 
 - **Separate chaining** (also called *open hashing*): each slot holds a **list** of all the keys that hash there.
 - **Open addressing** (also called *closed hashing*): every key lives **in the table itself**. On a collision, you go looking for another free slot.
@@ -21,19 +21,7 @@ Suppose $h(k_1) = i = h(k_2)$, where $k_1$ and $k_2$ are different keys for two 
   ]}
 />
 
-**Advantages:**
-
-1. Simple to implement.
-2. The table **never fills up**: you can always add another element to a chain.
-3. Less sensitive to the hash function and how full the table gets (its **load factor**, defined below).
-4. Good when you don't know how many keys will be inserted or deleted, or how often.
-
-**Disadvantages:**
-
-1. Poor **cache** performance, because the keys are scattered around memory in linked-list nodes.
-2. **Wasted space**: some slots are never used.
-3. If a chain gets long, search becomes $O(n)$ in the worst case.
-4. Extra space for the **links** (pointers).
+Separate chaining is simple to implement, the table **never fills up** (you can always add to a chain), and it stays less sensitive to the hash function and **load factor** (defined next) when you don't know how many insertions or deletions are coming. The trade-offs are poor [cache](/courses/computer-architecture/cache-mapping) locality (nodes are scattered across memory), unused slots, extra space for pointers, and $O(n)$ worst-case search if one chain grows long.
 
 ### Analysis: the load factor
 
@@ -43,9 +31,9 @@ $$
 \alpha = \frac{n}{m} \qquad \text{the load factor of the hash table}
 $$
 
-- **Searching** for $e$: compute $h(\text{key}(e))$, which is 1 step, then walk the chain. An unsuccessful search walks the whole chain (expected length $\alpha$, so $1 + \alpha$ steps), and a successful search walks roughly half of it (so both are $O(1 + \alpha)$).
-- **Deleting** $e$: search for it first, so expected time $= O(1 + \alpha)$.
-- **Inserting** $e$: compute the hash and put $e$ at the front of the chain: $O(1)$.
+- Searching for $e$: compute $h(\text{key}(e))$, which is 1 step, then walk the chain. An unsuccessful search walks the whole chain (expected length $\alpha$, so $1 + \alpha$ steps), and a successful search walks roughly half of it (so both are $O(1 + \alpha)$).
+- Deleting $e$: search for it first, so expected time $= O(1 + \alpha)$.
+- Inserting $e$: compute the hash and put $e$ at the front of the chain in $O(1)$ time.
 
 As long as we don't let the load factor get too large, so that $\alpha = O(1)$ because $n = O(m)$, **the average time is $O(1)$**.
 
@@ -76,11 +64,7 @@ $$
 \text{BalanceFactor} = \text{height(left subtree)} - \text{height(right subtree)} \in \{-1, 0, 1\}
 $$
 
-An AVL tree rebalances itself (with local link rearrangements called rotations) after each insertion, so every operation is $O(\log n)$ in a tree of $n$ elements. The next lesson builds another self-balancing tree, the **[red-black tree](/courses/advanced-algorithms/balanced-search-trees)**.
-
-<Callout tone="mint" label="Where this is used">
-Java 8's `HashMap` does exactly this. When one bucket's chain gets longer than 8 entries, it turns that chain into a red-black tree, so a flood of colliding keys can't push lookups to $O(n)$.
-</Callout>
+An AVL tree rebalances itself with local link rearrangements called [rotations](/courses/advanced-algorithms/balanced-search-trees#rotations) after each insertion, so every operation is $O(\log n)$ in a tree of $n$ elements. A later lesson builds another self-balancing tree, the **[red-black tree](/courses/advanced-algorithms/balanced-search-trees)**.
 
 ### Rehashing
 
@@ -93,7 +77,7 @@ So when the table gets too full, **double its size** and **hash every key again*
 3. Create a new array of a larger size, typically double.
 4. Insert every element into the new array, using the new hash function, and make it the bucket array.
 
-Each rehash costs $O(n)$, but as the previous lesson's [amortized analysis](/courses/advanced-algorithms/hashing#amortized-analysis) showed, doubling keeps the cost of $n$ inserts at $O(n)$ overall.
+Each rehash costs $O(n)$, and as [amortized analysis](/courses/advanced-algorithms/hashing#amortized-analysis) shows, doubling keeps the cost of $n$ inserts at $O(n)$ overall.
 
 ## Open addressing
 
@@ -148,6 +132,10 @@ HASH-SEARCH(T, k)
 - **insert** treats a deleted slot as free and can reuse it,
 - **search** does **not** stop at a deleted slot. It keeps going.
 
+<Callout tone="orange" label="Deleting without a marker">
+Clearing a deleted slot straight to `NIL` leaves a hole in the middle of a probe sequence. Any later search for a key stored past that hole stops early at `NIL` and reports the key missing.
+</Callout>
+
 On a collision, we can pick the next slot to probe in three ways:
 
 1. linear probing,
@@ -192,13 +180,9 @@ Look at the search for 62 after 18 is deleted. Probe 0 (slot 7) holds 7, which i
 
 **Time complexity.** The worst-case search time is $O(\text{table size})$, even when there's only one element left. If every other slot holds a "deleted" marker, the search has to walk the whole table.
 
-**Advantages:**
+Linear probing is cheap to compute, uses no extra pointer memory, and gives the **best cache performance** because probes sit side by side in memory.
 
-- It's easy to compute.
-- It has the **best cache performance**: the probes are next to each other in memory.
-- There's no extra memory for pointers. It uses the space inside the table.
-
-**Disadvantage: primary clustering.** The main problem is that occupied slots form long **runs** (clusters). Any key that hashes anywhere into a cluster has to walk to its end, and then makes the cluster even longer. While the table is big enough a free slot can always be found, but finding it can take a long time.
+Its main problem is **primary clustering**: occupied slots form long **runs** (clusters). Any key that hashes anywhere into a cluster has to walk to its end, and then makes the cluster even longer. While the table has space a free slot can always be found, though finding it can take a long time.
 
 <Callout tone="orange" label="The usual slip">
 Forgetting the **mod m** at the end of the table. With $k \bmod 11$, a key that lands on slot 10 and finds it full goes next to slot $(10 + 1) \bmod 11 = 0$, back at the **start**. There is no slot 11. When tracing by hand, the probe sequence wraps around; in code, leaving out `% m` reads past the end of the array.
@@ -279,7 +263,7 @@ Linear and quadratic probing have only $m$ distinct probe sequences, because the
 
 ### Analysis of open addressing
 
-<Callout tone="mint" label="Theorem">
+<Callout tone="sky" label="Theorem">
 Given an open-addressed hash table with load factor $\alpha = n/m < 1$, the expected number of probes in an **unsuccessful** search is at most
 
 $$
@@ -311,7 +295,7 @@ Drag the load factor and watch both the unsuccessful ($\frac{1}{1-\alpha}$) and 
 
 ### Rehashing an open-addressed table
 
-When the table is too full, make a new table whose size is the **prime closest to $2m$** (prime, because quadratic probing needs it). Then compute each key's new hash value and insert it into the new table. Rehash:
+When the table is too full, make a new table whose size is the **smallest prime at least $2m$** (prime, because both quadratic probing and double hashing rely on it). Then compute each key's new hash value and insert it into the new table. Rehash:
 
 - when the table is **half full** ($\alpha = 0.5$),
 - when an **insertion fails**, or
@@ -338,6 +322,9 @@ When the table is too full, make a new table whose size is the **prime closest t
 - When in doubt, use **separate chaining**.
 
 <ApplicationsGrid>
+  <PracticalApplication title="Treeified buckets in Java" tool="JAVA HASHMAP">
+    When one bucket's chain in Java 8's `HashMap` grows past 8 entries, it converts that chain into a red-black tree so colliding keys cannot degrade lookups to $O(n)$.
+  </PracticalApplication>
   <PracticalApplication title="Fast open-addressed maps" tool="PYTHON DICT · ABSEIL · RUST">
     Python's `dict`, Google's `absl::flat_hash_map` and Rust's `HashMap` all use open addressing, because keeping keys inside one array is much friendlier to the CPU cache than chasing list pointers.
   </PracticalApplication>
@@ -389,25 +376,25 @@ The quadratic row is where the methods differ. 55 tries slots 0, 1, then $0 + 4 
       id: "f1",
       prompt: "(Final, undated) With chaining, what is the retrieval time when all n keys hash to the same slot?",
       options: [
-        { id: "a", text: "Θ(n)" },
-        { id: "b", text: "Θ(n²)" },
+        { id: "a", text: "Θ(n²)" },
+        { id: "b", text: "Θ(n)" },
         { id: "c", text: "Θ(n log n)" },
         { id: "d", text: "O(n²)" },
       ],
-      correctOptionId: "a",
-      explanation: "All n keys are in one list, so a search may walk the whole list: Θ(n), the worst case of chaining. It doesn't scan the chain n times (Θ(n²)) or sort it (Θ(n log n)).",
+      correctOptionId: "b",
+      explanation: "All n keys sit in one chain, so one search walks up to n nodes: Θ(n), the worst case of chaining. It does not scan the list n times (Θ(n²)), sort it (Θ(n log n)), or stay as loose as O(n²).",
     },
     {
       id: "f2",
       prompt: "(Finals, undated and 2026) The load factor α of a hash table is:",
       options: [
-        { id: "a", text: "The number of keys divided by the table size, the average chain length" },
+        { id: "a", text: "The number of keys divided by the table size" },
         { id: "b", text: "The average key size" },
         { id: "c", text: "The average array size" },
         { id: "d", text: "The table size divided by the number of keys" },
       ],
       correctOptionId: "a",
-      explanation: "α = n / m, the number of keys divided by the table size (not m / n). With chaining it is the expected length of a chain.",
+      explanation: "α = n / m is the number of keys divided by the table size (with chaining, the expected chain length). Dividing m by n flips the ratio, and α does not measure key byte length or array size.",
     },
     {
       id: "f3",
@@ -431,7 +418,7 @@ The quadratic row is where the methods differ. 55 tries slots 0, 1, then $0 + 4 
         { id: "d", text: "It can't handle collisions" },
       ],
       correctOptionId: "b",
-      explanation: "Full slots form long runs, and any key that lands in a run has to walk to its end, which makes the run longer still.",
+      explanation: "Full slots form long contiguous runs, and any key landing inside a run walks to its end and extends it. Secondary clustering belongs to quadratic probing, linear probing still resolves collisions while space remains, and clustering definitely occurs.",
     },
     {
       id: "f5",
@@ -450,24 +437,24 @@ The quadratic row is where the methods differ. 55 tries slots 0, 1, then $0 + 4 
       prompt: "(Final 2026) A drawback of quadratic probing is:",
       options: [
         { id: "a", text: "Primary clustering" },
-        { id: "b", text: "Secondary clustering" },
-        { id: "c", text: "High memory use" },
+        { id: "b", text: "High memory use" },
+        { id: "c", text: "Secondary clustering" },
         { id: "d", text: "It cannot handle collisions" },
       ],
-      correctOptionId: "b",
-      explanation: "h(k₁, 0) = h(k₂, 0) means the whole probe sequences are the same. It can also fail to find a free slot unless the table is at most half full and its size is prime.",
+      correctOptionId: "c",
+      explanation: "Whenever h(k₁, 0) = h(k₂, 0), both keys probe the exact same slots (secondary clustering). Primary clustering is linear probing's flaw, open addressing uses no extra link pointers, and quadratic probing resolves collisions via i² offsets.",
     },
     {
       id: "f7",
       prompt: "(Final 2026) Double hashing uses:",
       options: [
         { id: "a", text: "One hash function" },
-        { id: "b", text: "Two hash functions" },
-        { id: "c", text: "Three hash functions" },
+        { id: "b", text: "Three hash functions" },
+        { id: "c", text: "Two hash functions" },
         { id: "d", text: "No hash function" },
       ],
-      correctOptionId: "b",
-      explanation: "h₁ picks the first slot and h₂ picks the step: h(k, i) = (h₁(k) + i·h₂(k)) mod m. Linear and quadratic probing use one hash function, not two or three.",
+      correctOptionId: "c",
+      explanation: "h₁ picks the first slot and h₂ picks the step: h(k, i) = (h₁(k) + i·h₂(k)) mod m. Linear and quadratic probing use one hash function, and double hashing cannot skip hashing altogether or require three.",
     },
     {
       id: "f8",
@@ -475,8 +462,8 @@ The quadratic row is where the methods differ. 55 tries slots 0, 1, then $0 + 4 
       options: [
         { id: "a", text: "Only primary clustering" },
         { id: "b", text: "Only secondary clustering" },
-        { id: "c", text: "Both primary and secondary clustering" },
-        { id: "d", text: "Collisions entirely" },
+        { id: "c", text: "Primary and secondary clustering" },
+        { id: "d", text: "All slot collisions" },
       ],
       correctOptionId: "c",
       explanation: "Two keys with the same first slot usually get different steps, so their sequences split apart. Collisions still happen; they're just resolved without clustering.",
@@ -486,12 +473,12 @@ The quadratic row is where the methods differ. 55 tries slots 0, 1, then $0 + 4 
       prompt: "(Final 2026) Separate chaining stores colliding elements:",
       options: [
         { id: "a", text: "In adjacent table cells" },
-        { id: "b", text: "In linked lists" },
-        { id: "c", text: "In another hash table" },
-        { id: "d", text: "In arrays" },
+        { id: "b", text: "In another hash table" },
+        { id: "c", text: "In fixed arrays" },
+        { id: "d", text: "In linked lists" },
       ],
-      correctOptionId: "b",
-      explanation: "Each slot points to a linked list of all the keys that hash to it. Adjacent cells are open addressing.",
+      correctOptionId: "d",
+      explanation: "Each slot points to a linked list of all the keys that hash to it. Adjacent cells describe linear probing, and standard separate chaining does not nest a second hash table or fixed-size array per slot.",
     },
   ]}
 />

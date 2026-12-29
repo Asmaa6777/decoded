@@ -4,15 +4,15 @@ import { SelectVisualizer, MedianOfMediansGrid, RecursionTreeDiagram } from "@/c
 
 # Order Statistics: Finding the i-th Smallest
 
-**Problem:** select the $i$-th smallest of $n$ elements, which is the element with **rank** $i$.
+Suppose a service logs one million response latencies and you need the **median** (the 50th percentile) or the 99th percentile. Sorting the whole array takes $\Theta(n \lg n)$ time using [merge sort](/courses/advanced-algorithms/analysis-of-algorithms#merge-sort-recursion-first) or [heapsort](/courses/data-structures/heaps#building-a-heap-in-on) (and [quicksort](/courses/advanced-algorithms/quicksort) risks $\Theta(n^2)$ in the worst case), which wastes work putting every element in order when you only want one position.
+
+Formally, the **order statistics** problem selects the $i$-th smallest of $n$ elements, the element with **rank** $i$:
 
 - $i = 1$: the **minimum**.
 - $i = n$: the **maximum**.
 - $i = \lfloor (n+1)/2 \rfloor$ or $\lceil (n+1)/2 \rceil$: the **median**.
 
-**Naive algorithm:** sort, then index the $i$-th element. The worst-case running time is $\Theta(n \lg n) + \Theta(1) = \Theta(n \lg n)$, using merge sort or heapsort. Not quicksort: its worst case is $\Theta(n^2)$.
-
-Sorting does far more work than we need: it puts *every* element in order, when we only want one. This lesson finds the $i$-th smallest in **linear time**, first with randomization and then in the worst case.
+We can find the $i$-th smallest in **linear time**, first with randomization and then in the worst case.
 
 ## Randomized divide and conquer
 
@@ -59,7 +59,7 @@ $$
 T(n) = T(9n/10) + \Theta(n)
 $$
 
-$n^{\log_{10/9} 1} = n^0 = 1$, so Case 3 applies, and $T(n) = \Theta(n)$.
+$n^{\log_{10/9} 1} = n^0 = 1$, so [Case 3](/courses/advanced-algorithms/solving-recurrences#4-the-master-method) applies, and $T(n) = \Theta(n)$.
 
 **Unlucky:** if the pivot is always the min or max:
 
@@ -71,7 +71,7 @@ That's **worse than sorting**.
 
 ## Analysis of expected time
 
-The analysis follows the one for randomized quicksort, but it's a little different. Let $T(n)$ be the random variable for the running time of RAND-SELECT on an input of size $n$, assuming the random numbers are [independent](/courses/discrete-mathematics/probability-and-expectation#independence).
+The analysis follows the one for randomized quicksort, but it's a little different. Let $T(n)$ be the [random variable](/courses/discrete-mathematics/probability-and-expectation#random-variables-and-expectation) for the running time of RAND-SELECT on an input of size $n$, assuming the random numbers are [independent](/courses/discrete-mathematics/probability-and-expectation#independence).
 
 For $k = 0, 1, \dots, n-1$, define the [indicator random variable](/courses/discrete-mathematics/probability-and-expectation#random-variables-and-expectation)
 
@@ -123,9 +123,9 @@ $$
 **Prove:** $E[T(n)] \le cn$ for a constant $c > 0$.
 
 - The constant $c$ can be chosen large enough that $E[T(n)] \le cn$ for the base cases.
-- **Use the fact:** $\displaystyle\sum_{k=\lfloor n/2 \rfloor}^{n-1} k \le \frac{3}{8}n^2$ (an exercise).
+- **Use the fact:** $\displaystyle\sum_{k=\lfloor n/2 \rfloor}^{n-1} k \le \frac{3}{8}n^2$.
 
-### Substitution method
+### [Substitution method](/courses/advanced-algorithms/solving-recurrences#2-the-substitution-method)
 
 $$
 \begin{aligned}
@@ -139,28 +139,19 @@ $$
 
 The last step holds if $c$ is chosen large enough that $\frac{cn}{4}$ dominates the $\Theta(n)$. ∎
 
-## Summary of randomized selection
-
-- It works **fast**: linear expected time.
-- It's an **excellent algorithm in practice**.
-- But the **worst case is very bad**: $\Theta(n^2)$.
-
-**Q.** Is there an algorithm that runs in linear time **in the worst case**?
-
-**A.** Yes, due to Blum, Floyd, Pratt, Rivest and Tarjan (1973).
-
-**Idea:** generate a **good pivot** recursively.
+`RAND-SELECT` runs in linear expected time and works well in practice, yet its worst case is still $\Theta(n^2)$ if random pivots fall badly. In 1973, Blum, Floyd, Pratt, Rivest, and Tarjan showed how to guarantee linear time even in the **worst case** by choosing a guaranteed-good pivot recursively.
 
 ## Worst-case linear-time order statistics
 
 ```text
 SELECT(i, n)
     0. If n < 50, sort directly and return the i-th smallest.
-    1. Divide the n elements into groups of 5. Find the median
-       of each 5-element group directly (just sort the five).
+    1. Divide the n elements into ⌊n/5⌋ groups of 5 (leave any
+       n mod 5 leftover elements outside the groups for now).
+       Find the median of each group of 5 by sorting it.
     2. Recursively SELECT the median x of the ⌊n/5⌋ group
        medians to be the pivot.
-    3. Partition around the pivot x. Let k = rank(x).
+    3. Partition all n elements around the pivot x. Let k = rank(x).
     4. if i = k then return x
        elseif i < k
            then recursively SELECT the i-th smallest element
@@ -177,7 +168,7 @@ Steps 3 and 4 are the same as RAND-SELECT. Only the choice of pivot is different
 
 ### Analysis
 
-- At least **half the group medians** are $\le x$. That's at least $\lfloor \lfloor n/5 \rfloor / 2 \rfloor = \lfloor n/10 \rfloor$ group medians.
+- At least **half the group medians** are $\le x$. Since $\lceil \lfloor n/5 \rfloor / 2 \rceil \ge \lfloor \lfloor n/5 \rfloor / 2 \rfloor = \lfloor n/10 \rfloor$, that's at least $\lfloor n/10 \rfloor$ group medians.
 - Each of those medians has **2 more** elements below it in its own group, so each brings 3 elements that are $\le x$.
 - Therefore, **at least $3\lfloor n/10 \rfloor$ elements are $\le x$**.
 - Similarly, **at least $3\lfloor n/10 \rfloor$ elements are $\ge x$**.
@@ -221,11 +212,13 @@ $$
 
 This holds if $c$ is chosen large enough to handle both the $\Theta(n)$ and the initial conditions. ∎
 
-## Conclusions
+<Callout tone="orange" label="Worst-case linear does not mean faster in practice">
+`SELECT` guarantees $\Theta(n)$ even on adversarial inputs, yet sorting 5-element groups and recursing on medians gives a large constant factor. Real libraries default to `RAND-SELECT` (or randomized introsort-style selection) and fall back to median-of-medians only if recursion depth spikes. Note also that the $3n/4$ worst-case bound assumes distinct elements under standard two-way partitioning.
+</Callout>
 
-- Since the work at each level of recursion is a **constant fraction ($\frac{19}{20}$) smaller**, the work per level forms a geometric series. The linear work at the root dominates it.
-- In practice this algorithm runs **slowly**, because the constant in front of $n$ is large.
-- The **randomized algorithm is far more practical**.
+<Callout tone="mint" label="What you now have">
+Because the recursive work shrinks by at least $\frac{19}{20}$ at every level, deterministic `SELECT` runs in $\Theta(n)$ worst-case time, while `RAND-SELECT` reaches $\Theta(n)$ expected time with much smaller constant overhead.
+</Callout>
 
 **Exercise:** why not divide into groups of 3? (*Hint:* redo the counting. How many elements are guaranteed $\le x$, what does the recurrence become, and do its fractions still add up to less than 1?)
 
@@ -275,7 +268,7 @@ The fractions sum to $\frac{1}{3} + \frac{2}{3} = 1$, so every level of the recu
 - If $a < b$: the overall median can't be strictly below $a$ in $A$ (those values are smaller than at least $n/2$ elements in $A$ and all the upper half of $B$), and it can't be strictly above $b$ in $B$. Throw away the elements strictly below $a$ in $A$ and strictly above $b$ in $B$ (taking the same count from each so $m = n$ stays true, and keeping $a$ and $b$ themselves when $n$ is even), so the median of what's left is unchanged.
 - If $a > b$, do the mirror image.
 
-Repeat on the two remaining halves. When each array has one or two elements left, merge them directly. Each step halves both arrays with $O(1)$ work: $T(n) = T(n/2) + O(1) = O(\log n)$. This is the same idea as binary search, which the exam hints at.
+Repeat on the two remaining halves. When each array has one or two elements left, merge them directly. Each step halves both arrays with $O(1)$ work: $T(n) = T(n/2) + O(1) = O(\log n)$, the same halving idea as [binary search](/courses/algorithm-design-and-analysis/linear-and-binary-search#binary-search-throw-away-half).
 </ModelAnswer>
 
 ### Part 2: Final exam questions

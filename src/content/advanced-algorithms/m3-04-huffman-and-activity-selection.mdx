@@ -5,13 +5,13 @@ import { PrefixDecoder, ActivityRules } from "@/components/mdx/DesignVisualizers
 
 # Greedy Choice: Huffman Codes and Activity Selection
 
-*Greed is good (some of the time).* A [greedy algorithm](/courses/advanced-algorithms/greedy-algorithms#a-short-list-of-algorithm-types) makes the choice that looks best **right now**. This lesson asks *when* that's safe, and proves it for two famous problems: squeezing a file into as few bits as possible, and fitting as many bookings as possible into one room.
+Squeezing a 100,000-character file into fewer bits or fitting as many bookings as possible into one room both look like global search problems, yet a [greedy algorithm](/courses/advanced-algorithms/greedy-algorithms#a-short-list-of-algorithm-types) solves both in one pass by making the choice that looks best **right now**.
 
-Greedy algorithms **do not always** give optimal solutions. When they do, it's because the problem has two properties. Learning to spot and prove those two properties is the real skill here; the algorithms themselves are short.
+Greedy choices **do not always** yield optimal solutions. They work only when a problem has two specific properties, and spotting and proving those two properties is what separates a correct greedy algorithm from a heuristic.
 
 ## The elements of a greedy algorithm
 
-<Callout tone="violet" label="1. Greedy-choice property">
+<Callout tone="sky" label="1. Greedy-choice property">
 A globally optimal solution can be reached by making a **locally optimal (greedy) choice**. When choices are considered, the one that looks best in the *current* problem is chosen, **without** considering the results of subproblems.
 </Callout>
 
@@ -39,11 +39,11 @@ To prove a greedy algorithm works for an [optimization problem](/courses/advance
 2. Prove the **greedy-choice property**: show there is always an optimal solution that starts with the greedy choice. This is almost always proved by an **exchange argument**: take any optimal solution that makes a different choice, swap one of its parts for the greedy choice, and show the result is no worse.
 3. Implement the step recursively or as a simple loop.
 
-MSTs were the first example (previous lesson). Here are two more.
+[Minimum spanning trees](/courses/advanced-algorithms/minimum-spanning-trees) were the first example. Here are two more.
 
 ## Huffman codes
 
-**Problem:** find an **optimal prefix code** for a set of characters in a file, where each character has a **frequency** of occurrence.
+Given a file of characters and their **frequencies**, we want a binary code where no codeword starts with another codeword (a **prefix code**) and the encoded file takes the **fewest possible bits** (**optimal**).
 
 ### Why codes of different lengths help
 
@@ -109,21 +109,21 @@ An optimal code for a file is always represented by a **full binary tree**, in w
 
 For example, the fixed-length code is **not** a full tree. No codeword starts with 11, so the node for the prefix 1 has only one child, the node for 10. Remove that wasted step and E and F get the 2-bit codewords 10 and 11 instead of 100 and 101, saving bits. So the fixed-length code can't be optimal here.
 
-<Callout tone="mint" label="Claim">
+<Callout tone="sky" label="Claim">
 Every full binary tree with $n \ge 1$ leaves has exactly $n - 1$ internal nodes. Since an optimal prefix tree for alphabet $C$ (with positive frequencies) is a full binary tree with $|C|$ leaves, it has $|C| - 1$ internal nodes.
 </Callout>
 
 **Proof by [induction](/courses/discrete-mathematics/induction#the-domino-idea) on $n$.**
 
-- **Base ($n = 1$):** one leaf node has $0$ internal nodes ($1 - 1 = 0$). ✓
-- **Hypothesis:** every full binary tree with $k$ leaves has $k - 1$ internal nodes.
-- **Step ($k + 1$):** take a full binary tree with $k$ leaves and add one more leaf $L$. Either add a **new root** $R$ with $L$ and the old root as its children, or replace a leaf $N$ by an **internal node** with $L$ and $N$ as its children. Either way the tree stays full and gains 1 leaf ($k + 1$) and 1 internal node ($k$). ✓
+- For $n = 1$, a single leaf node has $0$ internal nodes ($1 - 1 = 0$).
+- Assume every full binary tree with $k$ leaves has $k - 1$ internal nodes.
+- Take any full binary tree with $k + 1$ leaves, and pick two sibling leaves at maximum depth (since the tree is full, a deepest leaf always has a sibling leaf). Remove both leaves so their parent becomes a leaf. The smaller tree is still full and has $k$ leaves, so by the hypothesis it has $k - 1$ internal nodes. Adding back the removed internal parent gives $(k - 1) + 1 = k$ internal nodes.
 
 This count is why Huffman's loop below runs exactly $n - 1$ times: each pass creates one internal node.
 
 ### Creating a Huffman code
 
-Huffman builds the tree **from the bottom up**. Start with every character as a one-node tree, weighted by its frequency. Then keep merging the two **lightest** trees into one, whose weight is their sum, until a single tree is left. The two lightest characters end up deepest, with the longest codewords, which is just what we want.
+Huffman builds the tree **from the bottom up** using a [min-heap](/courses/data-structures/heaps#the-heap-rule). Start with every character as a one-node tree, weighted by its frequency. Then keep merging the two **lightest** trees into one, whose weight is their sum, until a single tree is left. The two lightest characters end up deepest, with the longest codewords, which is just what we want.
 
 ```text
 HUFFMAN(C)
@@ -166,7 +166,7 @@ Step through it here and watch the forest shrink by one tree at every merge:
 
 ### The greedy-choice property of Huffman codes
 
-<Callout tone="violet" label="Lemma">
+<Callout tone="sky" label="Lemma">
 Let $x$ and $y$ be the two characters in $C$ with the **lowest frequencies**. Then there's an optimal prefix code for $C$ in which the codewords for $x$ and $y$ have the **same length** and differ only in the **last bit**.
 </Callout>
 
@@ -194,8 +194,6 @@ The third line is where the swap happens: after swapping, $x$ sits where $a$ was
 **With numbers.** Suppose a tree put F (frequency 5) at depth 2 and B (frequency 13) at depth 4. Swapping them changes the cost by $(13 - 5)(4 - 2) = 16$ bits saved. In general, moving a rarer character down and a more common one up never costs anything.
 
 **Swap $b$ and $y$** in $T'$ to get $T''$. In the same way, $B(T') - B(T'') \ge 0$. So $B(T'') \le B(T)$. But $T$ is optimal, so $B(T) \le B(T'')$, and therefore $B(T'') = B(T)$. **$T''$ is an optimal tree in which $x$ and $y$ are sibling leaves of maximum depth.** ∎
-
-So merging the two smallest first is **safe**.
 
 ### The optimal-substructure property of Huffman codes
 
@@ -262,7 +260,7 @@ That works, but it's $\Theta(n^3)$: there are about $n^2 / 2$ pairs $(i, j)$, an
 
 ### The greedy choice
 
-<Callout tone="violet" label="Theorem">
+<Callout tone="sky" label="Theorem">
 Consider any nonempty subproblem $S_{ij}$, and let $a_m$ be the activity in $S_{ij}$ with the **earliest finish time**: $f_m = \min\{\, f_k : a_k \in S_{ij} \,\}$. Then:
 
 1. $a_m$ is used in **some** maximum-size subset of mutually compatible activities of $S_{ij}$.
@@ -344,9 +342,9 @@ Step through the textbook's 11 activities:
 
 <Callout tone="mint" label="Recap">
 - A greedy algorithm needs two proofs: the **greedy choice is safe** (an exchange argument), and **what's left is a smaller copy of the problem** (optimal substructure).
-- **Huffman:** merge the two lightest trees, $n - 1$ times, $O(n \lg n)$. The cost $B(T)$ equals the sum of the merged weights.
-- **Prefix codes** are trees with characters at the leaves, so decoding never needs to look ahead.
-- **Activity selection:** sort by finish time, then take every activity that starts at or after the last one finishes. $O(n \lg n)$ for the sort, $\Theta(n)$ for the scan.
+- Huffman merges the two lightest trees $n - 1$ times in $O(n \lg n)$, and the tree cost $B(T)$ equals the sum of the merged weights.
+- **Prefix codes** place characters only at leaves so decoding never looks ahead.
+- Activity selection sorts by finish time ($O(n \lg n)$) and scans once ($\Theta(n)$) to pick every activity starting at or after the previous finish.
 - "Shortest first" and "earliest start" look reasonable and fail. Only the rule with a proof can be trusted.
 </Callout>
 
@@ -389,8 +387,8 @@ Codes: **a = 0, d = 10, b = 110, c = 111**. Total $7 \cdot 1 + 3 \cdot 2 + 2 \cd
 
 **Correctness:**
 
-- **Greedy choice:** some optimal tree has the two rarest characters as sibling leaves at the deepest level. Swap them into the deepest pair; that never increases the cost.
-- **Optimal substructure:** after merging $x$ and $y$ into $z$ with $f[z] = f[x] + f[y]$, $B(T) = B(T') + f[x] + f[y]$. So an optimal tree for the smaller alphabet gives an optimal tree for the original.
+- Greedy choice: some optimal tree has the two rarest characters as sibling leaves at the deepest level, and swapping them into that deepest pair never increases the cost.
+- Optimal substructure: after merging $x$ and $y$ into $z$ with $f[z] = f[x] + f[y]$, $B(T) = B(T') + f[x] + f[y]$, so an optimal tree for the smaller alphabet yields an optimal tree for the original.
 </ModelAnswer>
 
 ### Part 2: Final exam questions

@@ -489,7 +489,7 @@ export const courses: Course[] = [
     title: "Advanced Algorithms & Analysis",
     tagline: "Proving how fast an algorithm is, then building ones that are faster.",
     description:
-      "The second algorithms course, decoded. Asymptotic notation and recurrences, divide and conquer, randomized quicksort and linear-time sorting, hashing, balanced and red-black trees, skip lists, dynamic programming, greedy algorithms, shortest paths, and the P vs NP question. Every lesson follows the lectures and labs, in plain language, with step-through animations.",
+      "The second algorithms course, decoded. Asymptotic notation and recurrences, divide and conquer, randomized quicksort and linear-time sorting, hashing, balanced and red-black trees, skip lists, dynamic programming, greedy algorithms, shortest paths, and the P vs NP question. Every concept is explained in plain language with step-through animations.",
     accent: "violet",
     status: "available",
     rounds: 8,

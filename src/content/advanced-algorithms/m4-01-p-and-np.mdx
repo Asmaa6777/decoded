@@ -4,15 +4,9 @@ import { SatExplorer, SatToClique, PvsNpDiagram } from "@/components/mdx/Advance
 
 # P, NP, NP-Hard and NP-Complete
 
-Almost every fast algorithm in this course (sorting in $n \lg n$, shortest paths in $E \lg V$, matrix multiplication in $n^3$) runs in **polynomial time**. Yet whenever we tried brute force on [scheduling](/courses/advanced-algorithms/greedy-algorithms#a-scheduling-problem) ($3^n$) or [0-1 knapsack](/courses/advanced-algorithms/dynamic-programming#the-0-1-knapsack-problem) ($2^n$), the count of candidates blew up, and for problems like the traveling salesman no polynomial algorithm is known at all. This last lesson explains how computer scientists sort problems into **easy** and (probably) **hard**, and why that is one of the biggest open questions in mathematics.
+Almost every fast algorithm in this course (sorting in $n \lg n$, shortest paths in $E \lg V$, matrix multiplication in $n^3$) runs in **polynomial time**. Yet whenever we tried brute force on [scheduling](/courses/advanced-algorithms/greedy-algorithms#a-scheduling-problem) ($3^n$) or [0-1 knapsack](/courses/advanced-algorithms/dynamic-programming#the-0-1-knapsack-problem) ($2^n$), the count of candidates blew up, and for problems like the traveling salesman no polynomial algorithm is known at all. Sorting problems into **easy** and (probably) **hard** comes down to comparing how fast solutions can be found versus how fast one candidate answer can be checked.
 
-This lesson uses [Big-O](/courses/advanced-algorithms/asymptotic-notation#big-o) throughout, measuring running time against the **input length** $n$ (in bits or characters).
-
-When an algorithm solves a problem by checking candidates one by one:
-
-- **Search space:** all candidate solutions for a given problem instance (for example, all $N!$ city orderings for an $N$-city tour).
-- **Brute force:** visiting the **whole** search space.
-- **Decision problem:** a problem whose answer is simply **yes** or **no** (as opposed to an [optimization problem](/courses/advanced-algorithms/greedy-algorithms#optimization-problems), which asks for the best number or structure). In the theory of P and NP, we focus on decision problems.
+Measuring running time with [Big-O](/courses/advanced-algorithms/asymptotic-notation#big-o) against the **input length** $n$ (in bits or characters), a brute-force solver walks through a **search space** of every candidate solution (such as all $N!$ city orderings for an $N$-city tour). Complexity theory classifies **decision problems**, questions whose answer is **yes** or **no** (unlike an [optimization problem](/courses/advanced-algorithms/greedy-algorithms#optimization-problems), which asks for the best number or structure).
 
 Compare how polynomial growth ($n^k$), exponential growth ($a^n$ for $a > 1$), and factorial growth ($n!$) behave as $n$ increases:
 
@@ -29,9 +23,9 @@ A problem is **polynomial-time solvable** (or **tractable**) if there's an algor
 **Examples of problems in P:**
 
 - searching an array,
-- sorting a list,
+- [sorting](/courses/advanced-algorithms/quicksort) a list,
 - find-and-replace in a string,
-- finding a path between two vertices in a graph,
+- finding a [shortest path](/courses/advanced-algorithms/shortest-paths) between two vertices in a graph,
 - testing whether a number $N$ is **prime**: IsPrime(12) → No, IsPrime(1009) → Yes. (A polynomial algorithm for this was only found in 2002. "Polynomial" here means in the number of *digits*, $d \approx \log_{10} N$.)
 
 **Why "input length" matters.** The obvious primality test tries every divisor up to $\sqrt N$. For $N = 1009$ that's about 31 tries, which sounds fast. But the input is the number's **digits**, not its value. A number with $d$ digits is about $10^d$, so trying divisors up to $\sqrt N$ takes about $10^{d/2}$ steps: **exponential** in the input length $d$. A 100-digit number would need around $10^{50}$ tries. That's why primality wasn't known to be in P until 2002, even though trial division had been around for thousands of years.
@@ -55,8 +49,7 @@ Every problem in P is also in NP: if you can *solve* it in polynomial time, you 
 
 ### The traveling salesman problem (TSP)
 
-- **Input:** an undirected graph with non-negative edge costs (and a budget $k$ for the decision version).
-- **Optimization output:** a minimum-cost **tour**, a cycle that visits every vertex exactly once (an **NP-hard** optimization problem; the decision version "is there a tour of cost $\le k$?" is **NP-complete**).
+Given an undirected graph with non-negative edge costs (and a budget $k$ for the decision version), TSP asks for a minimum-cost **tour**: a cycle that visits every vertex exactly once. Finding the cheapest tour is an **NP-hard** optimization problem, while the decision question "is there a tour of cost $\le k$?" is **NP-complete**.
 
 Trying every order of $N$ cities means $N!$ tours:
 
@@ -85,8 +78,8 @@ A **clique** is a set of vertices that are **all connected to each other**: a co
 
 There are **two possibilities**:
 
-- **P ≠ NP:** P is a smaller set inside NP. Some problems are easy to *check* but truly hard to *solve*.
-- **P = NP:** the two classes are the same. Every problem whose answer can be checked quickly can also be solved quickly.
+- When **P ≠ NP**, P is a strict subset of NP: some problems are easy to *check* yet genuinely hard to *solve*.
+- When **P = NP**, the two classes collapse into one: every problem whose answer can be checked quickly can also be solved quickly.
 
 Switch between the two worlds. **NP-hard** reaches **outside** NP: it even includes problems that can't be checked quickly (or solved at all, **undecidable** problems like the halting problem, which asks whether an arbitrary program ever finishes).
 
@@ -98,11 +91,11 @@ Switch between the two worlds. **NP-hard** reaches **outside** NP: it even inclu
 
 ## NP-hard
 
-A problem is **NP-hard** if **every** problem in NP can be **reduced** to it in polynomial time (meaning a fast solver for it would solve every problem in NP fast, defined next). An NP-hard problem is at least as hard as anything in NP. It doesn't even have to be in NP itself.
+A problem is **NP-hard** if **every** problem in NP can be **reduced** to it in polynomial time (meaning any instance of an NP problem can be rephrased in polynomial time into an instance of this problem, as defined next). An NP-hard problem is at least as hard as anything in NP. It doesn't even have to be in NP itself.
 
 ## NP-complete
 
-<Callout tone="mint" label="Definition">
+<Callout tone="sky" label="Definition">
 A problem is **NP-complete** if it is **both in NP and NP-hard**.
 </Callout>
 
@@ -116,7 +109,7 @@ So when you meet a new problem and prove it's NP-complete, you've learned someth
 
 ## Reduction
 
-A problem $R$ can be **reduced** to another problem $Q$ in polynomial time (written $R \le_p Q$) if any instance of $R$ can be **rephrased** in polynomial time as an instance of $Q$, and solving that instance of $Q$ also solves the instance of $R$. The rephrasing is called a **transformation**.
+A problem $R$ can be **reduced** to another problem $Q$ in polynomial time (written $R \le_p Q$) if any instance of $R$ can be **rephrased** in polynomial time as an instance of $Q$ whose answer gives the answer to $R$. That rephrasing is a **transformation**.
 
 **Intuitively:** if $R \le_p Q$, then $R$ is **"no harder to solve" than $Q$**. A fast algorithm for $Q$ gives you a fast algorithm for $R$.
 
@@ -126,11 +119,11 @@ To show a **new** problem $Q$ is hard, reduce a **known** hard problem **to** $Q
 
 **Example:** $\text{LCM}(m, n) = \dfrac{m \cdot n}{\text{GCD}(m, n)}$. So the LCM problem reduces to the GCD problem: compute the GCD with [Euclid's algorithm](/courses/algorithm-design-and-analysis/euclid-gcd), then do one multiplication and one division.
 
-**Another example:** a linear equation $bx + c = 0$ reduces to a general quadratic solver ($ax^2 + bx + c = 0$) simply by passing $a = 0$ (assuming the solver handles $a = 0$ as $bx + c = 0$, instead of dividing by $2a$).
+**Another example:** a linear equation $bx + c = 0$ reduces to a general quadratic solver ($ax^2 + bx + c = 0$) by passing $a = 0$ (assuming the solver handles $a = 0$ as $bx + c = 0$, instead of dividing by $2a$).
 
 ## The SAT problem
 
-**SAT was the first problem proved NP-complete** (the Cook–Levin theorem, 1971).
+**SAT was the first problem proved NP-complete** (the Cook-Levin theorem, 1971).
 
 The **Boolean satisfiability problem** asks: can the variables of a given Boolean formula be assigned TRUE/FALSE values so that the whole formula is TRUE?
 
@@ -161,10 +154,7 @@ Checking one row is quick. The problem is that $n$ variables give $2^n$ rows. Th
 
 Remember the clique decision problem: given an undirected graph and a positive integer $k$, is there a subset of $k$ vertices where **each pair is connected by an edge**?
 
-We'll take a problem instance in **3-CNF SAT** (CNF where every clause has at most 3 literals) and convert it into a **CLIQUE** problem.
-
-- **Given:** a Boolean formula in 3-CNF with $k$ clauses.
-- **Goal:** produce a graph, in polynomial time, so that **satisfying the formula is equivalent to finding a $k$-vertex clique**.
+We'll take a problem instance in **3-CNF SAT** (CNF where every clause has at most 3 literals) and convert it into a **CLIQUE** problem: given a Boolean formula in 3-CNF with $k$ clauses, build a graph in polynomial time so that **satisfying the formula is equivalent to finding a $k$-vertex clique**.
 
 ### The construction
 
@@ -182,7 +172,7 @@ Take the 3-clause formula $(x_1 \vee \neg x_2 \vee x_3) \wedge (\neg x_1 \vee x_
 
 <SatToClique formula="(x1 ∨ ¬x2 ∨ x3) ∧ (¬x1 ∨ x2) ∧ (¬x2 ∨ x3)" />
 
-**Answer:** yes. Pick $x_3$ from clause 1, $x_2$ from clause 2 and $x_3$ from clause 3. They come from different clauses and none is the negation of another, so all three are connected: a clique of size 3. Reading it back gives the assignment $x_2 = x_3 = $ TRUE (and $x_1$ can be anything), which satisfies all three clauses. Notice too that clauses 2 and 3 have only two literals: "3-CNF" here means *at most* 3 per clause.
+**Answer:** yes. Clicking "Find a 3-clique" picks `x1` from clause 1, `x2` from clause 2, and `x3` from clause 3, giving $x_1 = x_2 = x_3 = \text{TRUE}$ (another valid 3-clique picks $x_3$ from clause 1, $x_2$ from clause 2, and $x_3$ from clause 3, giving $x_2 = x_3 = \text{TRUE}$ with $x_1$ free). Notice too that clauses 2 and 3 have only two literals: "3-CNF" here means *at most* 3 per clause.
 
 Edit the formula to try your own. Add a clause like $(\neg x_3)$ and see whether a clique of the new size still exists.
 
@@ -191,7 +181,7 @@ Edit the formula to try your own. Add a clause like $(\neg x_3)$ and see whether
     Even though SAT is NP-complete, modern solvers handle real formulas with millions of variables. They check that CPU designs are correct, and resolve dependency versions in tools like `apt` and `conda`.
   </PracticalApplication>
   <PracticalApplication title="Cryptography relies on hardness" tool="RSA · ELLIPTIC CURVES">
-    Internet security depends on problems believed to have no fast algorithm, such as factoring huge numbers. If P = NP, much of today's cryptography would break.
+    Internet security depends on problems believed to have no fast algorithm, such as [factoring huge numbers](/courses/computational-mathematics/primality-and-the-totient). If P = NP, much of today's cryptography would break.
   </PracticalApplication>
 </ApplicationsGrid>
 
@@ -218,7 +208,7 @@ The midterms come before this topic in the course, and none of them asked about 
         { id: "d", text: "Complete" },
       ],
       correctOptionId: "b",
-      explanation: "Tractable means solvable in O(nᵏ) time for some constant k: the problems in P. Intractable problems are thought to need more than polynomial time, while decision and complete describe problem type or hardness rather than polynomial solvability.",
+      explanation: "Tractable means solvable in O(nᵏ) time for some constant k: the problems in P. Intractable problems are thought to need more than polynomial time, while decision and complete describe problem type or hardness instead of polynomial solvability.",
     },
     {
       id: "f2",
@@ -234,12 +224,12 @@ The midterms come before this topic in the course, and none of them asked about 
       id: "f3",
       prompt: "(Final, undated) ______ is the class of decision problems that can be solved by non-deterministic polynomial algorithms.",
       options: [
-        { id: "a", text: "NP" },
-        { id: "b", text: "P" },
-        { id: "c", text: "NP-hard" },
+        { id: "a", text: "P" },
+        { id: "b", text: "NP-hard" },
+        { id: "c", text: "NP" },
         { id: "d", text: "NP-complete" },
       ],
-      correctOptionId: "a",
+      correctOptionId: "c",
       explanation: "NP stands for non-deterministic polynomial: a guessed answer can be checked in polynomial time. P is deterministic polynomial, and NP-hard / NP-complete sit at the top of or above NP.",
     },
     {
@@ -256,25 +246,25 @@ The midterms come before this topic in the course, and none of them asked about 
       id: "f5",
       prompt: "(Final, undated) To which class does CNF-satisfiability (SAT) belong?",
       options: [
-        { id: "a", text: "Only NP" },
-        { id: "b", text: "P" },
+        { id: "a", text: "P" },
+        { id: "b", text: "In NP, not NP-complete" },
         { id: "c", text: "NP-complete" },
-        { id: "d", text: "NP-hard but not NP" },
+        { id: "d", text: "NP-hard, not in NP" },
       ],
       correctOptionId: "c",
-      explanation: "SAT is in NP (checking an assignment is quick) and every NP problem reduces to it (Cook–Levin), so it's NP-complete. 'NP' is true too, but less precise.",
+      explanation: "SAT is in NP (checking an assignment is quick) and every NP problem reduces to it (Cook-Levin), so it is NP-complete. It is not known to be in P, and because it is verifiable in polynomial time, it is not outside NP or merely in NP without being complete.",
     },
     {
       id: "f6",
       prompt: "(Final, undated) Assuming P ≠ NP, which of these is true?",
       options: [
         { id: "a", text: "NP-complete = NP" },
-        { id: "b", text: "NP-complete ∩ P = ∅ (no NP-complete problem is in P)" },
+        { id: "b", text: "NP-complete ∩ P = ∅" },
         { id: "c", text: "NP-hard = NP" },
         { id: "d", text: "P = NP-complete" },
       ],
       correctOptionId: "b",
-      explanation: "If any NP-complete problem were in P, every NP problem would be too, and P would equal NP. So when P ≠ NP, none of them can be in P.",
+      explanation: "If any NP-complete problem were in P, every NP problem would be too, and P would equal NP. So when P ≠ NP, no NP-complete problem can be in P.",
     },
     {
       id: "f7",
@@ -286,7 +276,7 @@ The midterms come before this topic in the course, and none of them asked about 
         { id: "d", text: "An NP-complete problem" },
       ],
       correctOptionId: "d",
-      explanation: "A proposed path is quick to check, so it's in NP, and it is also NP-hard. Together that makes it NP-complete (not merely in NP, and not known to be in P unless P = NP).",
+      explanation: "A proposed path is quick to check, so it's in NP, and it is also NP-hard. Together that makes it NP-complete (not just in NP without completeness, and not known to be in P unless P = NP).",
     },
     {
       id: "f8",
@@ -312,13 +302,13 @@ The midterms come before this topic in the course, and none of them asked about 
     },
     {
       id: "f10",
-      prompt: "(Final 2022, true or false) A graph on a, b, c, d, e, f, g has the edges a–b, a–c, a–d, a–g, b–c, b–d, b–f, b–g, c–d, c–e, c–f, c–g, d–f, d–g, f–g. It contains a clique of size 5.",
+      prompt: "(Final 2022, true or false) A graph on a, b, c, d, e, f, g has the edges a-b, a-c, a-d, a-g, b-c, b-d, b-f, b-g, c-d, c-e, c-f, c-g, d-f, d-g, f-g. It contains a clique of size 5.",
       options: [
         { id: "a", text: "True" },
         { id: "b", text: "False" },
       ],
       correctOptionId: "a",
-      explanation: "{a, b, c, d, g}: all 10 pairs are edges (a–b, a–c, a–d, a–g, b–c, b–d, b–g, c–d, c–g, d–g). Checking a proposed clique is quick, which is what puts CLIQUE in NP.",
+      explanation: "{a, b, c, d, g}: all 10 pairs are edges (a-b, a-c, a-d, a-g, b-c, b-d, b-g, c-d, c-g, d-g). Checking a proposed clique is quick, which is what puts CLIQUE in NP.",
     },
   ]}
 />

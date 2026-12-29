@@ -3,7 +3,7 @@ import { SortVisualizer, MergeSortTree } from "@/components/mdx/AlgoVisualizers"
 
 # What Is Analysis of Algorithms?
 
-<Epigraph quote="People who analyze algorithms have double happiness. First of all they experience the sheer beauty of elegant mathematical patterns that surround elegant computational procedures. Then they receive a practical payoff when their theories make it possible to get other jobs done more quickly and more economically." by="Donald Knuth" source="Foreword to An Introduction to the Analysis of Algorithms, 1995" />
+<Epigraph quote="People who analyze algorithms have double happiness. First of all they experience the sheer beauty of elegant mathematical patterns that surround elegant computational procedures. Then they receive a practical payoff when their theories make it possible to get other jobs done more quickly and more economically." by="Donald Knuth" source="Foreword to An Introduction to the Analysis of Algorithms, 1996" />
 
 Two programs can solve the exact same problem and give the exact same answer, yet one finishes in a second on a million items while the other takes days. **Analysis of algorithms** is the study of how fast a program runs and how much memory it uses, worked out on paper before you ever run a line of code.
 
@@ -15,8 +15,8 @@ So why spend a whole course on performance?
 
 - **It tells you whether a program will scale.** Code that's fine on 100 items can be useless on 10 million.
 - **It's often the line between possible and impossible.** Some problems can only be solved at all because someone found a fast algorithm.
-- **It gives us a language.** "This is $\Theta(n^2)$" (say "theta of n squared": the running time grows like $n^2$) says a lot in a few characters. We'll use that shorthand here, then build the formal definitions in [Asymptotic Notation](/courses/advanced-algorithms/asymptotic-notation#big-o).
-- **Performance is the currency of computing.** You can "spend" speed to buy other things, like extra capabilities or simpler code. You can only spend what you have.
+- **It gives us a language.** "This is $\Theta(n^2)$" (say "theta of n squared", meaning the running time grows proportionally to $n^2$) says a lot in a few characters. We'll use that shorthand here, then build the formal definitions in [Asymptotic Notation](/courses/advanced-algorithms/asymptotic-notation#rate-of-growth).
+- **Speed buys room for other priorities.** You can spend extra speed on simpler code or more features, while a slow algorithm leaves no margin.
 - **The ideas carry over** to other resources: memory, network traffic, battery.
 
 ## The running example: sorting
@@ -44,7 +44,7 @@ INSERTION-SORT(A, n)        ⊳ sorts A[1 . . n]
       A[i + 1] ← key
 ```
 
-Step through it on `[8, 2, 4, 9, 3, 6]`. Watch the sky-coloured "sorted" part on the left grow by one each round:
+Step through it on `[8, 2, 4, 9, 3, 6]`. Watch the sky-colored "sorted" part on the left grow by one each round:
 
 <SortVisualizer algorithm="insertion" initial={[8, 2, 4, 9, 3, 6]} />
 
@@ -85,12 +85,12 @@ What is insertion sort's worst-case time? In seconds, it depends on the computer
 - **relative speed**: how two programs compare when run on the *same* machine,
 - **absolute speed**: how one program's time changes from one machine to *another*. A fast laptop beats a ten-year-old one.
 
-Seconds are useless for comparing *algorithms*.
+Because hardware changes the clock time, seconds cannot cleanly compare *algorithms*.
 
 <Callout tone="violet" label="The big idea">
 **Ignore machine-dependent constants**, and look at how $T(n)$ **grows** as $n \to \infty$.
 
-This is called **asymptotic analysis**: studying behaviour as the input gets very large.
+This is called **asymptotic analysis**: studying behavior as the input gets very large.
 </Callout>
 
 The tool for this is **$\Theta$-notation** (theta). The full set-based definition is in [Asymptotic Notation](/courses/advanced-algorithms/asymptotic-notation#rate-of-growth), where `=` below means "belongs to the class $\Theta(n^3)$". For now, the engineering rule is enough:
@@ -117,7 +117,7 @@ $$
 T(n) = \sum_{j=2}^{n} c\,j = \Theta(n^2) \qquad \text{(an arithmetic series)}
 $$
 
-Why $n^2$? Start from $1 + 2 + \dots + n = \frac{n(n+1)}{2}$ and subtract the missing $1$: $2 + 3 + \dots + n = \frac{n(n+1)}{2} - 1$ (equivalently, counting only the element shifts gives $1 + 2 + \dots + (n - 1) = \frac{(n-1)n}{2}$). For $n = 1000$ that's 500,499, about half of $1000^2$. The half is a constant, and $\Theta$ ignores constants.
+Why $n^2$? Start from $1 + 2 + \dots + n = \frac{n(n+1)}{2}$ and subtract the missing $1$: $2 + 3 + \dots + n = \frac{n(n+1)}{2} - 1$. For $n = 1000$ that gives 500,499, about half of $1000^2$ (counting only element shifts gives $1 + 2 + \dots + (n - 1) = \frac{(n-1)n}{2} = 499{,}500$). The half is a constant, and $\Theta$ ignores constants.
 
 **Average case: every order is equally likely.** On average a key only travels halfway, so each insertion costs about $c\,j/2$:
 
@@ -127,9 +127,9 @@ $$
 
 Half the work is still $n^2$, because constants don't change the growth.
 
-**Best case: the input is already sorted.** Every key is compared once with its left neighbour and stays put, so $T(n) = \Theta(n)$. That's why insertion sort is a good choice for data that's *almost* sorted.
+**Best case: the input is already sorted.** Every key is compared once with its left neighbor and stays put, so $T(n) = \Theta(n)$. That's why insertion sort is a good choice for data that's *almost* sorted.
 
-So is insertion sort fast? **Moderately, for small $n$. Not at all for large $n$.**
+Overall, insertion sort is fast on small arrays and slow on large ones.
 
 ## Merge sort: recursion first
 
@@ -180,7 +180,7 @@ Write the recurrence as $T(n) = 2T(n/2) + cn$, with $c$ a positive constant, and
 - Each of those does $cn/2$ work. Two of them: $cn$ in total for that level.
 - The next level has four calls of size $n/4$, each doing $cn/4$: again $cn$ in total.
 
-**Every level costs $cn$.** How many levels are there? Assuming $n$ is a power of 2, you halve $n$ until you reach 1, which takes $\lg n$ halvings ($\lg$ means $\log_2$; for other $n$, it takes $\lfloor \lg n \rfloor$ halvings). So the height is $h = \lg n$, and at the bottom there are $n$ leaves costing $\Theta(n)$ altogether.
+**Every level costs $cn$.** How many levels are there? Assuming $n$ is a power of 2, you halve $n$ until you reach 1, which takes $\lg n$ halvings ($\lg$ means $\log_2$; for general $n$, the longest branch takes $\lceil \lg n \rceil$ halvings). So the height is $h = \lg n$, and at the bottom there are $n$ leaves costing $\Theta(n)$ altogether.
 
 $$
 \text{Total} = \underbrace{cn}_{\text{per level}} \times \underbrace{\lg n}_{\text{levels}} + \Theta(n) = \Theta(n \lg n)
@@ -188,11 +188,9 @@ $$
 
 The notation gets its full definitions in [asymptotic notation](/courses/advanced-algorithms/asymptotic-notation#big-o), and [solving recurrences](/courses/advanced-algorithms/solving-recurrences) covers four ways to handle recurrences like this one.
 
-## Conclusions
-
-- $\Theta(n \lg n)$ grows more slowly than $\Theta(n^2)$.
-- So merge sort **asymptotically beats** insertion sort in the worst case.
-- In practice, merge sort beats insertion sort for $n > 30$ or so. Below that, insertion sort's simplicity wins.
+<Callout tone="mint" label="What you now have">
+Merge sort's $\Theta(n \lg n)$ grows more slowly than insertion sort's $\Theta(n^2)$, so it wins in the worst case on large arrays. On tiny arrays (around 16 to 32 items), insertion sort's simpler loop has smaller constant overhead.
+</Callout>
 
 <ApplicationsGrid>
   <PracticalApplication title="Hybrid sorts in real libraries" tool="STD::SORT · TIMSORT">
@@ -242,13 +240,13 @@ Nothing in the tree depends on the input order. That's the difference from inser
       id: "f1",
       prompt: "(Final 2022) What is the worst-case time complexity of merge sort?",
       options: [
-        { id: "a", text: "O(n log n)" },
-        { id: "b", text: "O(n²)" },
+        { id: "a", text: "O(n²)" },
+        { id: "b", text: "O(n log n)" },
         { id: "c", text: "O(log n)" },
         { id: "d", text: "O(log log n)" },
       ],
-      correctOptionId: "a",
-      explanation: "Merge sort always splits in half and merges n elements per level, so every case, the worst included, is Θ(n log n). O(n²) is insertion sort's worst case, while O(log n) and O(log log n) are far too small to sort n elements.",
+      correctOptionId: "b",
+      explanation: "Merge sort always splits in half and merges n elements per level, so every case, the worst included, is Θ(n log n). O(n²) is insertion sort's worst case (a loose upper bound for merge sort, not the tight bound), while O(log n) and O(log log n) are too small to sort n elements.",
     },
     {
       id: "f2",
@@ -266,25 +264,25 @@ Nothing in the tree depends on the input order. That's the difference from inser
       id: "f3",
       prompt: "(Finals, several years) What is the time complexity of merging three sorted lists of sizes m, n and p?",
       options: [
-        { id: "a", text: "Θ(m + n + p)" },
-        { id: "b", text: "Θ(min(m, n, p))" },
-        { id: "c", text: "Θ(max(m, n, p))" },
-        { id: "d", text: "Θ(m · n · p)" },
+        { id: "a", text: "Θ(min(m, n, p))" },
+        { id: "b", text: "Θ(max(m, n, p))" },
+        { id: "c", text: "Θ(m · n · p)" },
+        { id: "d", text: "Θ(m + n + p)" },
       ],
-      correctOptionId: "a",
-      explanation: "A three-way merge still places one element per step (comparing three fronts instead of two), so it touches every element once. min, max, or the product m · n · p miss most elements or multiply counts unnecessarily.",
+      correctOptionId: "d",
+      explanation: "A three-way merge still places one element per step (comparing three fronts instead of two), so it touches every element once. min, max, or the product m · n · p miss elements or multiply counts unnecessarily.",
     },
     {
       id: "f4",
       prompt: "(Final 2022) The two main measures of an algorithm's efficiency are: 1) time, 2) space, 3) lines of code.",
       options: [
-        { id: "a", text: "1 and 2" },
-        { id: "b", text: "2 and 3" },
-        { id: "c", text: "1 and 3" },
-        { id: "d", text: "None of them" },
+        { id: "a", text: "2 and 3" },
+        { id: "b", text: "1 and 3" },
+        { id: "c", text: "None of them" },
+        { id: "d", text: "1 and 2" },
       ],
-      correctOptionId: "a",
-      explanation: "Efficiency is about resources: running time and memory. Lines of code say nothing about how fast or how big the program is.",
+      correctOptionId: "d",
+      explanation: "Efficiency measures resource use: running time and memory space. Lines of code (3) say nothing about speed or memory, so choices pairing it with time or space (options a and b) and 'None of them' (option c) are wrong.",
     },
     {
       id: "f5",
@@ -296,17 +294,17 @@ Nothing in the tree depends on the input order. That's the difference from inser
         { id: "d", text: "Random case" },
       ],
       correctOptionId: "c",
-      explanation: "The worst case is a guarantee for every input. The average case needs an assumption about the input, and the best case can be faked.",
+      explanation: "The worst case gives a guarantee for every input. The average case needs an assumption about the input distribution, the best case can be misleading on a single special input, and 'random case' is not a standard analysis measure.",
     },
     {
       id: "f6",
-      prompt: "(Final, true or false) Two algorithms A and B take O(n¹⁰⁰) and O(10ⁿ) time respectively, so algorithm A is the better choice for large inputs.",
+      prompt: "(Final, true or false) Two algorithms A and B take Θ(n¹⁰⁰) and Θ(10ⁿ) time respectively, so algorithm A is the better choice for large inputs.",
       options: [
         { id: "a", text: "True" },
         { id: "b", text: "False" },
       ],
       correctOptionId: "a",
-      explanation: "Any polynomial is eventually beaten by any exponential, so for large inputs n¹⁰⁰ is far smaller than 10ⁿ.",
+      explanation: "Any polynomial is eventually beaten by any exponential, so for large inputs n¹⁰⁰ is far smaller than 10ⁿ. Choosing False reverses that growth hierarchy.",
     },
   ]}
 />

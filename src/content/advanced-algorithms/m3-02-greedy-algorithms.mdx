@@ -7,7 +7,7 @@ import { CoinChangeDP, GreedyTour, KnapsackGreedy } from "@/components/mdx/Desig
 
 A cashier owes you 63 cents. Without thinking, they hand you two quarters, a dime and three pennies: the biggest coin that fits, then the biggest that fits again, until the amount is paid. Nobody taught them an algorithm, and nobody checked whether some other mix of coins would be shorter. It never is, with these coins.
 
-That habit, taking whatever looks best **right now** and never looking back, is a **greedy algorithm**. This lesson asks the question that decides whether it's any good: when does the best choice now lead to the best answer overall? Sometimes always, sometimes never, and the difference is subtle.
+That habit, taking whatever looks best **right now** and never looking back, is a **greedy algorithm**. When does picking the best option right now lead to the best answer overall, and when does it trap you?
 
 [The greedy approach](/courses/algorithm-design-and-analysis/greedy-and-mst#the-greedy-approach) in Algorithm Design and Analysis is the gentler introduction to this idea.
 
@@ -122,7 +122,7 @@ Time to completion: P2 finishes last, at $18 + 11 + 6 = 35$ minutes. Not bad, bu
 
 **Greedy idea 2: [shortest job first](/courses/operating-systems/cpu-scheduling-basics#shortest-job-first-sjf).** The short jobs go out first, and the long ones arrive at the end, when there's nothing left to balance them: P1 gets 3, 10, 15 (28), P2 gets 5, 11, 18 (34), and P3 gets 6, 14, 20 (40). That wasn't such a good idea: the time to completion is now $6 + 14 + 20 = 40$ minutes.
 
-Note, though, that **the greedy algorithm itself is fast**. At each stage, all we had to do was pick the minimum or the maximum.
+Either way, each greedy choice is fast: at each stage, all we had to do was pick the minimum or the maximum.
 
 <JobScheduling />
 
@@ -185,17 +185,17 @@ A fixed-length code for 6 characters needs 3 bits each, because 2 bits can only 
 
 ## Minimum spanning tree
 
-A **minimum [spanning tree](/courses/discrete-mathematics/trees#spanning-trees)** is a least-cost subset of the edges of a graph that **connects all the nodes**. Think of laying cable between towns: every town must be connected, and you pay for every kilometre. A greedy way to build one:
+A **minimum [spanning tree](/courses/discrete-mathematics/trees#spanning-trees)** is a least-cost subset of the edges of a graph that **connects all the nodes**. Think of laying cable between towns: every town must be connected, and you pay for every kilometer. A greedy way to build one:
 
 - Start by picking any node and adding it to the tree.
-- **Repeatedly:** pick any least-cost edge from a node *in* the tree to a node *not in* the tree. Add that edge and the new node to the tree.
+- Repeatedly pick any least-cost edge from a node *in* the tree to a node *not in* the tree, and add that edge and new node to the tree.
 - Stop when all the nodes have been added.
 
 **Why can't another edge beat it?** Suppose you think some outside edge should be in the spanning tree:
 
 - try adding that edge,
 - notice that it closes a **cycle**, because the tree already connected its two ends,
-- because Prim always picked the cheapest crossing edge available at every earlier step, the newly added edge is at least as expensive as the tree edges on that cycle (proved carefully in the [next lesson](/courses/advanced-algorithms/minimum-spanning-trees#prims-algorithm)), so breaking the cycle by removing it leaves a tree no worse than before.
+- adding that outside edge creates a cycle because the tree already connects its two endpoints; since Prim always picked the cheapest crossing edge available at every earlier step, the new edge weighs at least as much as the tree edges on that cycle (proved carefully in [the next lesson](/courses/advanced-algorithms/minimum-spanning-trees#prims-algorithm)), so breaking the cycle by removing it leaves a tree no worse than before.
 
 This is **Prim's algorithm**.
 
@@ -205,10 +205,10 @@ A salesman must visit every city, starting from city A, and wants to cover the *
 
 <GreedyTour />
 
-On this map he goes from A to B (2), then from B to D (3). That will not give a shortest route. From D, city A is already visited and the remaining unvisited cities (C and E) lie through B, so he pays 3 back to B and finishes B to C to E. The best he can do from there is ABDBCE, at a cost of **16**. But an actual least-cost route from A is ADBCE, at a cost of **14**. The nearest-neighbour choice at the start locked him into a worse route. No efficient algorithm is known that always finds the best tour; the traveling salesman problem is [NP-hard](/courses/advanced-algorithms/p-and-np#np-hard) too.
+On this map he goes from A to B (2), then from B to D (3). That will not give a shortest route. From D, city A is already visited and the remaining unvisited cities (C and E) lie through B, so he pays 3 back to B and finishes B to C to E. The best he can do from there is ABDBCE, at a cost of **16**. But an actual least-cost route from A is ADBCE, at a cost of **14**. The nearest-neighbor choice at the start locked him into a worse route. No efficient algorithm is known that always finds the best tour; the traveling salesman problem is [NP-hard](/courses/advanced-algorithms/p-and-np#np-hard) too.
 
 <Callout tone="orange" label="Greedy is not always right">
-A greedy algorithm always gives *a* solution, and it's always fast. But it only gives the **best** solution for problems with special structure (the *greedy-choice property*, see the Huffman lesson). Coins in US money, MSTs, Huffman codes and the fractional knapsack have it. Krons, job scheduling, the 0-1 knapsack and the traveling salesman don't.
+A greedy algorithm always gives *a* solution, and it's always fast. But it only gives the **best** solution for problems with special structure (the [greedy-choice property](/courses/advanced-algorithms/huffman-and-activity-selection#the-elements-of-a-greedy-algorithm)). Coins in US money, MSTs, Huffman codes and the fractional knapsack have it. Krons, job scheduling, the 0-1 knapsack and the traveling salesman don't.
 </Callout>
 
 ## Analysis
@@ -219,16 +219,16 @@ $$
 O\big(n \cdot O(\text{choice}(n))\big)
 $$
 
-where $\text{choice}(n)$ is the cost of making one choice among $n$ objects. Often the objects are sorted or put in a heap first, so that each choice is cheap.
+where $\text{choice}(n)$ is the cost of making one choice among $n$ objects. Often the objects are sorted or put in a [heap](/courses/data-structures/heaps#the-heap-rule) first, so that each choice is cheap.
 
-- **Counting money:** each step finds the largest usable coin among $k$ sizes, where $k$ is a constant. That's $O(k) = O(1)$, so handing out $n$ coins is $\Theta(n)$.
-- **Huffman:** must sort the $n$ values (or keep them in a heap) before making $n$ choices. That's $O(n \log n) + O(n) = O(n \log n)$.
-- **Minimum spanning tree:** Prim's algorithm on a graph with $|V|$ vertices and $|E|$ edges keeps candidate vertices in a [priority queue](/courses/data-structures/heaps#the-interface) and updates neighbours across edges, taking $O(E \log V)$ with a binary heap (or $O(V^2)$ with an array).
-- **Dijkstra's shortest paths:** suppose a graph has $n$ nodes and each has about $k$ neighbours. It marks $n$ nodes as known, one at a time. Each time, it takes the node with the smallest distance estimate from a priority queue and updates its $k$ neighbours, each update costing $O(\log n)$ in the queue. That's $O(nk \log n)$ in total.
+- Counting money finds the largest usable coin among $k$ fixed sizes at each step ($O(k) = O(1)$), so handing out $n$ coins takes $\Theta(n)$.
+- Huffman builds a min-heap in $O(n)$ time, then runs $n - 1$ merges of $O(\log n)$ each to extract the two lightest nodes and insert their sum, giving $O(n \log n)$.
+- Prim's minimum spanning tree algorithm on a graph with $|V|$ vertices and $|E|$ edges keeps candidate vertices in a [priority queue](/courses/data-structures/heaps#the-interface) and updates neighbors across edges, taking $O(E \log V)$ with a binary heap (or $O(V^2)$ with an array).
+- Dijkstra's shortest paths on a graph of $n$ nodes with about $k$ neighbors each marks $n$ nodes as known one at a time, popping the smallest distance estimate from a priority queue and updating its $k$ neighbors in $O(\log n)$ per update, for $O(nk \log n)$ in total.
 
 ## Other greedy algorithms
 
-- **Dijkstra's algorithm** for finding shortest paths in a graph: it always picks the **unknown** node with the smallest **total distance from the start** so far, then updates its neighbours. It's covered in the [Shortest Paths](/courses/advanced-algorithms/shortest-paths#dijkstras-algorithm) lesson.
+- **Dijkstra's algorithm** for finding shortest paths in a graph: it always picks the **unknown** node with the smallest **total distance from the start** so far, then updates its neighbors. It's covered in the [Shortest Paths](/courses/advanced-algorithms/shortest-paths#dijkstras-algorithm) lesson.
 - **Kruskal's algorithm** for a minimum spanning tree: it always tries the **lowest-cost remaining edge**, skipping any that would close a cycle ([Kruskal's algorithm](/courses/advanced-algorithms/minimum-spanning-trees#kruskals-algorithm)).
 - **Prim's algorithm** for a minimum spanning tree: it always takes the lowest-cost edge between nodes **in** the tree and nodes **not yet** in the tree.
 
@@ -267,7 +267,7 @@ This greedy rule is optimal by an exchange argument: in any optimal schedule, th
     Real currencies are designed so that greedy change-making is optimal. That's why a till can hand out the fewest coins without any clever computation.
   </PracticalApplication>
   <PracticalApplication title="ZIP, PNG, JPEG and MP3" tool="HUFFMAN CODING">
-    After the clever modelling step, nearly every compression format writes its symbols with a Huffman code, built with exactly the merge-the-two-smallest loop above.
+    After the clever modeling step, nearly every compression format writes its symbols with a Huffman code, built with exactly the merge-the-two-smallest loop above.
   </PracticalApplication>
   <PracticalApplication title="Load balancing" tool="SCHEDULERS · CLOUD">
     Sending each new task to the least-loaded machine is the greedy scheduling rule above. It isn't always optimal, but it's fast and provably close.
@@ -319,7 +319,7 @@ No midterm has asked about greedy algorithms in general. Prim, Dijkstra and Huff
         { id: "d", text: "Bottom-up, top-down" },
       ],
       correctOptionId: "c",
-      explanation: "Each step picks the local optimum, in the hope that the choices add up to the global optimum. They do for problems with the greedy-choice property, but not always.",
+      explanation: "Each step picks the local optimum, in the hope that the choices add up to the global optimum. Picking globally optimal choices directly is infeasible without lookahead, and top-down vs bottom-up describe recursion or DP execution order rather than greedy choice.",
     },
     {
       id: "f3",

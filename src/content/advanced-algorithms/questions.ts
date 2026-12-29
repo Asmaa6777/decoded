@@ -30,11 +30,11 @@ export const questions: Question[] = [
     options: [
       { id: "a", text: "Best case is always the same as worst case" },
       { id: "b", text: "Worst case is easier to measure with a stopwatch" },
-      { id: "c", text: "Worst case is a guarantee for every input; best case can make a slow algorithm look fast on one lucky input" },
+      { id: "c", text: "Worst case gives a guarantee for every input" },
       { id: "d", text: "Best case needs a probability distribution over inputs" },
     ],
     correctOptionId: "c",
-    explanation: "An upper bound over all inputs is a promise. Best case can be faked: almost any algorithm is fast on some input. Average case is the one that needs assumptions about input distribution.",
+    explanation: "An upper bound over all inputs is a promise. Best case can mislead because almost any algorithm is fast on one lucky input, worst case is about input bounds rather than a stopwatch, and average case is the one that needs an input distribution.",
   },
   {
     id: `${L}/analysis-of-algorithms/merge-recurrence`,
@@ -57,12 +57,12 @@ export const questions: Question[] = [
     prompt: "Why do we compare algorithms by their growth rate instead of measured seconds?",
     options: [
       { id: "a", text: "Because seconds can't be measured precisely" },
-      { id: "b", text: "Because growth rate ignores machine-dependent constants and shows what happens as n gets large" },
+      { id: "b", text: "Because growth rate ignores hardware constants" },
       { id: "c", text: "Because all algorithms take the same number of seconds" },
-      { id: "d", text: "Because growth rate is always smaller than the time in seconds" },
+      { id: "d", text: "Because growth rate is always smaller than seconds" },
     ],
     correctOptionId: "b",
-    explanation: "A faster computer changes the constant factor, not the shape. For large enough n, a Θ(n lg n) algorithm beats a Θ(n²) one on any pair of machines.",
+    explanation: "A faster computer scales every run by a constant factor, not its curve shape, and for large enough n a Θ(n lg n) algorithm beats Θ(n²) on any hardware. Seconds can be timed, different algorithms take very different times, and a growth rate is a function class rather than a smaller number.",
   },
   {
     id: `${L}/counting-the-basic-operation/every-case`,
@@ -72,11 +72,11 @@ export const questions: Question[] = [
     options: [
       { id: "a", text: "Because addition is a fast operation" },
       { id: "b", text: "Because the array might be sorted" },
-      { id: "c", text: "Because the basic operation runs exactly n times whatever the values are" },
-      { id: "d", text: "Because it has no basic operation" },
+      { id: "c", text: "The basic operation runs n times for any values" },
+      { id: "d", text: "It has no basic operation" },
     ],
     correctOptionId: "c",
-    explanation: "Every-case means the count depends only on n, not on the contents. Sequential search isn't every-case: it can stop early.",
+    explanation: "Every-case means the operation count depends only on n, not on the array contents (unlike sequential search, which stops early). Addition speed doesn't force the loop count, the input needn't be sorted, and addition itself is the basic operation.",
   },
   {
     id: `${L}/counting-the-basic-operation/sequential-worst`,
@@ -100,11 +100,11 @@ export const questions: Question[] = [
     options: [
       { id: "a", text: "Recursion is always slower than loops by a constant factor" },
       { id: "b", text: "The recursive version uses bigger numbers" },
-      { id: "c", text: "The iterative version uses a faster formula" },
-      { id: "d", text: "It recomputes the same values over and over, so the number of calls grows exponentially; the iterative version computes each value once" },
+      { id: "c", text: "The iterative version uses a closed-form formula" },
+      { id: "d", text: "Recursion repeats overlapping subproblems exponentially" },
     ],
     correctOptionId: "d",
-    explanation: "fib(n) calls fib(n − 1) and fib(n − 2), which overlap massively. Storing each value once (iteratively or in a table) brings it down to linear time.",
+    explanation: "fib(n) calls fib(n − 1) and fib(n − 2), recomputing the same smaller values exponentially many times while the iterative loop computes each once. Recursion isn't slower only by a constant factor here, both compute the same numbers, and the iterative version still adds neighbors rather than jumping to a closed form.",
   },
   {
     id: `${L}/asymptotic-notation/big-o-proof`,
@@ -156,11 +156,11 @@ export const questions: Question[] = [
     options: [
       { id: "a", text: "f grows strictly slower than g" },
       { id: "b", text: "f is bounded above by g only" },
-      { id: "c", text: "f is bounded both above and below by constant multiples of g, for large n" },
+      { id: "c", text: "f stays between constant multiples of g for large n" },
       { id: "d", text: "f(n) = g(n) for every n" },
     ],
     correctOptionId: "c",
-    explanation: "Θ is a tight bound: f ∈ O(g) and f ∈ Ω(g). Big-O alone is only an upper bound.",
+    explanation: "Θ is a tight bound: both f ∈ O(g) and f ∈ Ω(g) for large n. It does not require f to grow slower than g, O(g) alone is only an upper bound, and f(n) needn't equal g(n) everywhere.",
   },
   {
     id: `${L}/solving-recurrences/master-case1`,
@@ -252,7 +252,7 @@ export const questions: Question[] = [
     section: "problem-2-3-way-merge-sort",
     prompt: "A 3-way merge sort splits into three thirds and merges in linear time. Its running time is…",
     options: [
-      { id: "a", text: "Θ(n log₃ n), which is still Θ(n lg n)" },
+      { id: "a", text: "Θ(n lg n)" },
       { id: "b", text: "Θ(n)" },
       { id: "c", text: "Θ(n^1.58)" },
       { id: "d", text: "Θ(n²)" },
@@ -354,11 +354,11 @@ export const questions: Question[] = [
     options: [
       { id: "a", text: "On random input" },
       { id: "b", text: "Never; quicksort is always Θ(n lg n)" },
-      { id: "c", text: "When the input is already sorted or reverse sorted, so one side of every partition is empty" },
+      { id: "c", text: "Already sorted or reverse-sorted input" },
       { id: "d", text: "When all keys are distinct" },
     ],
     correctOptionId: "c",
-    explanation: "Then T(n) = T(0) + T(n − 1) + Θ(n), which sums to Θ(n²).",
+    explanation: "With a first-element pivot, sorted or reverse-sorted arrays leave one partition empty, giving T(n) = T(0) + T(n − 1) + Θ(n) = Θ(n²). Random input and distinct keys do not force lopsided splits, and worst-case quicksort is not Θ(n lg n).",
   },
   {
     id: `${L}/quicksort/randomized`,
@@ -366,7 +366,7 @@ export const questions: Question[] = [
     section: "randomized-quicksort",
     prompt: "What does picking the pivot at random achieve?",
     options: [
-      { id: "a", text: "Expected Θ(n lg n) on every input: no particular input is bad, only unlucky random choices" },
+      { id: "a", text: "Expected Θ(n lg n) time on every input" },
       { id: "b", text: "Worst case Θ(n lg n) on every run" },
       { id: "c", text: "It makes quicksort stable" },
       { id: "d", text: "It removes the need to partition" },
@@ -396,7 +396,7 @@ export const questions: Question[] = [
     options: [
       { id: "a", text: "Θ(n²)" },
       { id: "b", text: "Θ(n^1.1)" },
-      { id: "c", text: "Θ(n lg n), the same as an even split, just with a bigger constant" },
+      { id: "c", text: "Θ(n lg n)" },
       { id: "d", text: "Θ(n)" },
     ],
     correctOptionId: "c",
@@ -411,10 +411,10 @@ export const questions: Question[] = [
       { id: "a", text: "Because merge sort does" },
       { id: "b", text: "Because comparisons are slow" },
       { id: "c", text: "Because n elements need n² pairs compared" },
-      { id: "d", text: "Its decision tree needs at least n! leaves, one per ordering, so its height is at least lg(n!) = Ω(n lg n)" },
+      { id: "d", text: "Its decision tree has ≥ n! leaves, so height ≥ lg(n!)" },
     ],
     correctOptionId: "d",
-    explanation: "A binary tree of height h has at most 2ʰ leaves. 2ʰ ≥ n! gives h ≥ lg(n!), which is Θ(n lg n) by Stirling's approximation.",
+    explanation: "A binary decision tree of height h has at most 2ʰ leaves, so 2ʰ ≥ n! gives h ≥ lg(n!) = Θ(n lg n) by Stirling's approximation. Merge sort is just one algorithm (not a lower bound), comparisons are fast O(1) steps, and sorting doesn't inspect all n² pairs.",
   },
   {
     id: `${L}/sorting-lower-bounds/counting-sort`,
@@ -422,13 +422,13 @@ export const questions: Question[] = [
     section: "counting-sort",
     prompt: "Counting sort on n integers in the range 1…k takes Θ(n + k). How can it beat Ω(n lg n)?",
     options: [
-      { id: "a", text: "It doesn't compare elements, so the comparison-sort lower bound doesn't apply" },
+      { id: "a", text: "It never compares pairs of elements" },
       { id: "b", text: "It only works when n is small" },
       { id: "c", text: "The lower bound is wrong" },
       { id: "d", text: "It uses a faster computer model" },
     ],
     correctOptionId: "a",
-    explanation: "Counting sort uses the keys as array indexes. The Ω(n lg n) bound is only for algorithms that learn the order by comparing pairs.",
+    explanation: "Counting sort uses keys directly as array indexes rather than comparing pairs, so the comparison-tree lower bound doesn't apply. It works for any n when k = O(n), the bound itself holds for comparison sorts, and both run on the same RAM model.",
   },
   {
     id: `${L}/sorting-lower-bounds/stable`,
@@ -437,12 +437,12 @@ export const questions: Question[] = [
     prompt: "Why does radix sort need its per-digit sort to be stable?",
     options: [
       { id: "a", text: "To save memory" },
-      { id: "b", text: "So the order from earlier, less significant digits survives when later digits tie" },
+      { id: "b", text: "To preserve order from earlier digit passes" },
       { id: "c", text: "To make it run in place" },
       { id: "d", text: "It doesn't; any sort works" },
     ],
     correctOptionId: "b",
-    explanation: "Sorting least significant digit first, ties on the current digit must keep the order the earlier passes set up, or that work is lost.",
+    explanation: "Going least significant digit first, ties on the current digit must preserve the order built by earlier passes, or that work is wiped out. Stability adds an auxiliary array rather than saving memory or running in place, and an unstable sort breaks radix sort.",
   },
   {
     id: `${L}/sorting-lower-bounds/radix-time`,
@@ -461,7 +461,7 @@ export const questions: Question[] = [
   {
     id: `${L}/order-statistics/randomized-select`,
     lesson: "order-statistics",
-    section: "summary-of-randomized-selection",
+    section: "randomized-divide-and-conquer",
     prompt: "Randomized SELECT finds the i-th smallest element. What are its expected and worst-case running times?",
     options: [
       { id: "a", text: "Expected Θ(n lg n), worst Θ(n²)" },
@@ -470,7 +470,7 @@ export const questions: Question[] = [
       { id: "d", text: "Expected Θ(n), worst Θ(n²)" },
     ],
     correctOptionId: "d",
-    explanation: "Unlike quicksort, it recurses into only one side, so the expected work is linear. Consistently unlucky pivots still give Θ(n²).",
+    explanation: "Unlike quicksort, it recurses into only one side, so expected time is Θ(n) rather than Θ(n lg n) (and each partition still scans Θ(n), ruling out Θ(lg n)). Consistently unlucky pivots still take Θ(n²), so worst case isn't Θ(n).",
   },
   {
     id: `${L}/order-statistics/median-of-medians`,
@@ -523,12 +523,12 @@ export const questions: Question[] = [
     prompt: "Why is a power of 2 a bad table size for the division method?",
     options: [
       { id: "a", text: "Powers of 2 are too large" },
-      { id: "b", text: "k mod 2ᵖ is just the lowest p bits of k, so keys that differ only in their high bits collide" },
+      { id: "b", text: "k mod 2ᵖ keeps only the lowest p bits of k" },
       { id: "c", text: "Division by a power of 2 is slow" },
       { id: "d", text: "It isn't; powers of 2 are ideal" },
     ],
     correctOptionId: "b",
-    explanation: "The hash ignores most of the key. A prime not close to a power of 2 makes every bit of the key matter.",
+    explanation: "k mod 2ᵖ ignores all higher bits, so keys differing only in upper bits collide. Table size depends on key count (not powers of 2), division by 2ᵖ is actually fast bit masking, and powers of 2 make clustering worse here.",
   },
   {
     id: `${L}/hashing/amortized-doubling`,
@@ -552,7 +552,7 @@ export const questions: Question[] = [
     options: [
       { id: "a", text: "It must be exactly zero after every operation" },
       { id: "b", text: "It must grow with every operation" },
-      { id: "c", text: "It must never drop below zero, so the amortized costs bound the real costs" },
+      { id: "c", text: "It must stay ≥ 0 so charges bound real costs" },
       { id: "d", text: "It must equal the number of elements" },
     ],
     correctOptionId: "c",
@@ -635,12 +635,12 @@ export const questions: Question[] = [
     prompt: "Why not use a direct-address table (one slot per possible key) for student ID numbers up to 10 digits?",
     options: [
       { id: "a", text: "Lookups would be slow" },
-      { id: "b", text: "It would need about 10¹⁰ slots, almost all empty, for a few thousand students" },
+      { id: "b", text: "It needs ~10¹⁰ mostly empty slots" },
       { id: "c", text: "Collisions would be frequent" },
       { id: "d", text: "IDs can't be used as indexes" },
     ],
     correctOptionId: "b",
-    explanation: "Direct addressing is O(1) with no collisions, but its size is the size of the key universe. A hash table sized to the number of keys fixes that, at the price of collisions.",
+    explanation: "Direct addressing is O(1) with zero collisions and integer IDs work directly as array indexes, but the table size equals the key universe (~10¹⁰ slots for a few thousand students). A hash table sizes memory to n instead.",
   },
   {
     id: `${L}/lab-hashing/good-hash`,
@@ -707,10 +707,10 @@ export const questions: Question[] = [
       { id: "a", text: "Red nodes are faster to search" },
       { id: "b", text: "Red is the default color in code" },
       { id: "c", text: "A red node can't break any property" },
-      { id: "d", text: "A red node keeps every black count the same, so only the \"no red parent with a red child\" rule can break" },
+      { id: "d", text: "It keeps all path black-heights unchanged" },
     ],
     correctOptionId: "d",
-    explanation: "A black node would add one to the black count on some paths, a violation that's hard to fix. A red node only risks a red-red pair, which recoloring and rotations can push up and fix.",
+    explanation: "A red node preserves black-heights everywhere and can only create a red-red parent violation, which recoloring and rotations fix. Red doesn't speed up search or exist just as a code default, and it can break the no-two-reds rule.",
   },
   {
     id: `${L}/red-black-insert-delete/insert-cost`,
@@ -748,11 +748,11 @@ export const questions: Question[] = [
     options: [
       { id: "a", text: "Sizes take less memory" },
       { id: "b", text: "Ranks can't be computed at all" },
-      { id: "c", text: "Inserting one key could change the rank of every node, but only the sizes along one path" },
+      { id: "c", text: "Inserting a key changes sizes on just one path" },
       { id: "d", text: "Sizes are needed for red-black colors" },
     ],
     correctOptionId: "c",
-    explanation: "A new minimum shifts every rank by one: O(n) updates. Sizes change only on the path from the root to the new node, O(lg n), and rotations fix theirs in O(1).",
+    explanation: "A new minimum shifts Θ(n) ranks, whereas subtree sizes change only along one root-to-leaf path in O(lg n) and update in O(1) per rotation. Sizes store integers just like ranks, ranks are trivial to define, and red-black properties only need colors.",
   },
   {
     id: `${L}/augmenting-data-structures/interval`,
@@ -789,12 +789,12 @@ export const questions: Question[] = [
     prompt: "On insertion, how does a skip list decide how many levels a new node goes up?",
     options: [
       { id: "a", text: "By the key's value" },
-      { id: "b", text: "By flipping a fair coin: keep promoting it a level while the coin comes up heads" },
+      { id: "b", text: "By flipping a fair coin until tails" },
       { id: "c", text: "By rebalancing like a red-black tree" },
       { id: "d", text: "Every node goes to every level" },
     ],
     correctOptionId: "b",
-    explanation: "Each level holds about half the nodes of the one below, so there are about lg n levels, and no key order can make it degenerate.",
+    explanation: "Flipping a fair coin until tails keeps about half the nodes per level up, giving ~lg n levels without rebalancing rotations or comparing key values. Putting every node at every level would make search Θ(n).",
   },
   {
     id: `${L}/skip-lists/no-bad-sequences`,
@@ -805,10 +805,10 @@ export const questions: Question[] = [
       { id: "a", text: "Skip lists sort the keys first" },
       { id: "b", text: "It does; sorted input is the worst case" },
       { id: "c", text: "Skip lists reject sorted input" },
-      { id: "d", text: "The levels come from coin flips, independent of the keys, so no input order is bad" },
+      { id: "d", text: "Coin flips pick heights independently of keys" },
     ],
     correctOptionId: "d",
-    explanation: "Only very unlucky coin flips make a bad skip list, and that's extremely unlikely. The input can't cause it.",
+    explanation: "Levels come from coin flips rather than insertion order, so sorted keys don't cause degeneration (only vanishingly rare coin streaks can). Skip lists keep keys sorted as inserted rather than presorting or rejecting them.",
   },
 
   /* ---------------- Design Strategies ---------------- */
@@ -860,13 +860,13 @@ export const questions: Question[] = [
     section: "example-fibonacci-numbers",
     prompt: "Dynamic programming pays off when a problem has…",
     options: [
-      { id: "a", text: "Overlapping subproblems, solved once and stored, and optimal substructure" },
+      { id: "a", text: "Overlapping subproblems and optimal substructure" },
       { id: "b", text: "Independent subproblems that never repeat" },
       { id: "c", text: "No subproblems at all" },
       { id: "d", text: "A greedy choice that's always safe" },
     ],
     correctOptionId: "a",
-    explanation: "If subproblems don't repeat, plain divide and conquer is enough; if a greedy choice is always safe, greedy is simpler.",
+    explanation: "Overlapping subproblems let a table avoid recomputation, and optimal substructure lets optimal parts build an optimal whole. If subproblems never repeat, plain divide and conquer suffices; with no subproblems there is nothing to cache; and if a greedy choice is always safe, greedy is simpler.",
   },
   {
     id: `${L}/greedy-algorithms/coin-failure`,
@@ -889,12 +889,12 @@ export const questions: Question[] = [
     prompt: "What does a greedy algorithm do at each phase?",
     options: [
       { id: "a", text: "Tries every possible choice and keeps the best" },
-      { id: "b", text: "Takes the best choice available right now, without thinking about the future, and never undoes it" },
+      { id: "b", text: "Takes the best local choice now without undoing it" },
       { id: "c", text: "Splits the problem into equal halves" },
       { id: "d", text: "Fills a table of subproblem answers" },
     ],
     correctOptionId: "b",
-    explanation: "Local, immediate and irrevocable. It's fast, but it's only optimal when you can prove the local choices add up to a global optimum.",
+    explanation: "A greedy step is local, immediate, and irrevocable (and needs a proof to guarantee optimality). Trying every choice is brute force, splitting in half is divide and conquer, and filling a table is dynamic programming.",
   },
   {
     id: `${L}/greedy-algorithms/tsp`,
@@ -905,10 +905,10 @@ export const questions: Question[] = [
       { id: "a", text: "Optimal for every map" },
       { id: "b", text: "Never better than a random tour" },
       { id: "c", text: "Exponential time" },
-      { id: "d", text: "Fast and often reasonable, but not guaranteed to find the shortest tour" },
+      { id: "d", text: "Fast, yet not guaranteed optimal" },
     ],
     correctOptionId: "d",
-    explanation: "Nearest-neighbor is a greedy heuristic. TSP is NP-hard, so no known fast algorithm guarantees the optimum.",
+    explanation: "Nearest-neighbor is a polynomial-time greedy heuristic that often gives short tours, not an optimal solver (and not exponential time or worse than random). TSP is NP-hard, so no known fast algorithm guarantees the shortest tour on every map.",
   },
   {
     id: `${L}/minimum-spanning-trees/cut`,
@@ -922,7 +922,7 @@ export const questions: Question[] = [
       { id: "d", text: "An edge inside one of the groups" },
     ],
     correctOptionId: "c",
-    explanation: "This cut property justifies both Prim (cut = tree vs. the rest) and Kruskal (cut = the edge's tree vs. the rest).",
+    explanation: "This cut property justifies both Prim and Kruskal: only a lightest edge across the cut can replace a crossing edge in an MST without raising weight. Taking any crossing edge or the heaviest can worsen the tree, and internal edges don't connect the two halves.",
   },
   {
     id: `${L}/minimum-spanning-trees/kruskal`,
@@ -936,7 +936,7 @@ export const questions: Question[] = [
       { id: "d", text: "A disjoint-set (union-find) structure; O(E lg V)" },
     ],
     correctOptionId: "d",
-    explanation: "Sorting the edges dominates. Union-find answers \"same tree?\" and merges trees in nearly constant time.",
+    explanation: "Sorting the edges takes O(E lg V), and union-find tests and merges components in nearly constant time. A priority queue drives Prim's algorithm, running DFS per edge takes O(E · V), and a plain adjacency matrix cannot track components in O(lg V).",
   },
   {
     id: `${L}/minimum-spanning-trees/prim-heap`,
@@ -973,12 +973,12 @@ export const questions: Question[] = [
     prompt: "Why must a variable-length code be a prefix code?",
     options: [
       { id: "a", text: "So it uses fewer bits" },
-      { id: "b", text: "So no codeword is the start of another, and a bit string can be decoded without separators" },
+      { id: "b", text: "So no codeword starts another, allowing unambiguous decoding" },
       { id: "c", text: "So every codeword has the same length" },
       { id: "d", text: "So the code can be encrypted" },
     ],
     correctOptionId: "b",
-    explanation: "With a = 0 and b = 01, \"01\" could be b, or a followed by something else. A prefix code removes that ambiguity.",
+    explanation: "With a = 0 and b = 01, \"01\" could mean b or a followed by another symbol; a prefix code prevents one codeword from starting another. Shorter bit strings save bits overall while prefix codes handle decodability, fixed-length codes don't need variable-length rules, and prefix codes compress rather than encrypt.",
   },
   {
     id: `${L}/huffman-and-activity-selection/activity`,
@@ -992,7 +992,7 @@ export const questions: Question[] = [
       { id: "d", text: "6" },
     ],
     correctOptionId: "c",
-    explanation: "It picks (1,3), then (4,6), (6,8) and (8,10): 4. Choosing the activity that finishes earliest leaves the most room for the rest.",
+    explanation: "It picks (1,3), (4,6), (6,8), and (8,10): 4 compatible activities, which is the most any subset fits before time 10 (5 or 6 cannot avoid overlaps, and picking by start time or duration like (2,5) leaves only 3).",
   },
   {
     id: `${L}/huffman-and-activity-selection/greedy-vs-dp`,
@@ -1000,13 +1000,13 @@ export const questions: Question[] = [
     section: "greedy-algorithms-vs-dynamic-programming",
     prompt: "What does a greedy algorithm need that dynamic programming doesn't?",
     options: [
-      { id: "a", text: "The greedy-choice property: a locally best choice that some optimal solution also makes" },
+      { id: "a", text: "A locally best choice that starts an optimal solution" },
       { id: "b", text: "Optimal substructure" },
       { id: "c", text: "A table of subproblems" },
       { id: "d", text: "Overlapping subproblems" },
     ],
     correctOptionId: "a",
-    explanation: "Both rely on optimal substructure. DP considers all choices; greedy commits to one, which is only correct if that choice is provably safe.",
+    explanation: "Both use optimal substructure, while overlapping subproblems and DP tables are what dynamic programming uses instead. Greedy commits to a single local choice, so it needs the greedy-choice property proving that choice is safe.",
   },
   {
     id: `${L}/shortest-paths/dijkstra-run`,
@@ -1031,10 +1031,10 @@ export const questions: Question[] = [
       { id: "a", text: "Dijkstra crashes on negative numbers" },
       { id: "b", text: "Negative weights aren't allowed in graphs" },
       { id: "c", text: "The cycle disconnects the graph" },
-      { id: "d", text: "Going round the cycle again always makes the path cheaper, so there's no minimum" },
+      { id: "d", text: "Looping the cycle lowers cost with no minimum" },
     ],
     correctOptionId: "d",
-    explanation: "Every extra lap lowers the weight without end. With all weights non-negative, shortest-path weights always exist.",
+    explanation: "Every extra lap around a negative cycle lowers the total weight without end, so no minimum-weight walk exists. Dijkstra returns wrong answers rather than crashing, graphs can have negative edge weights, and a cycle doesn't disconnect vertices.",
   },
   {
     id: `${L}/shortest-paths/heap-time`,
@@ -1056,13 +1056,13 @@ export const questions: Question[] = [
     section: "unweighted-graphs",
     prompt: "If every edge has weight 1, what can replace Dijkstra's priority queue?",
     options: [
-      { id: "a", text: "A plain FIFO queue, which turns it into breadth-first search, O(V + E)" },
+      { id: "a", text: "A plain FIFO queue (breadth-first search)" },
       { id: "b", text: "A stack, which turns it into DFS" },
       { id: "c", text: "Nothing; the heap is still needed" },
       { id: "d", text: "A sorted array" },
     ],
     correctOptionId: "a",
-    explanation: "Vertices come off a FIFO queue in order of distance anyway when every edge costs the same, so no heap is needed.",
+    explanation: "When every edge costs 1, vertices leave a FIFO queue in non-decreasing distance order, giving BFS in O(V + E). DFS visits deep paths rather than shortest ones, a heap adds unnecessary O(lg V) overhead, and a sorted array doesn't match FIFO frontier expansion.",
   },
 
   /* ---------------- Hard Problems ---------------- */
@@ -1074,11 +1074,11 @@ export const questions: Question[] = [
     options: [
       { id: "a", text: "It can't be solved in polynomial time" },
       { id: "b", text: "It takes exponential time to solve" },
-      { id: "c", text: "A proposed solution (certificate) can be checked in polynomial time" },
+      { id: "c", text: "Certificates are checkable in polynomial time" },
       { id: "d", text: "It's about graphs" },
     ],
     correctOptionId: "c",
-    explanation: "NP means verifiable in polynomial time. Every problem in P is also in NP, so being in NP says nothing about being hard.",
+    explanation: "NP means yes-answers have a certificate verifiable in polynomial time. Every problem in P is also in NP, so NP doesn't rule out polynomial solvers, doesn't require exponential time, and isn't limited to graph problems.",
   },
   {
     id: `${L}/p-and-np/np-complete`,
@@ -1102,7 +1102,7 @@ export const questions: Question[] = [
     options: [
       { id: "a", text: "From B to a known easy problem" },
       { id: "b", text: "From B to a known NP-complete problem A" },
-      { id: "c", text: "From a known NP-complete problem A to B, in polynomial time" },
+      { id: "c", text: "From known NP-complete A to B in polynomial time" },
       { id: "d", text: "From any problem in P to B" },
     ],
     correctOptionId: "c",
@@ -1120,7 +1120,7 @@ export const questions: Question[] = [
       { id: "d", text: "The clique problem" },
     ],
     correctOptionId: "a",
-    explanation: "The Cook–Levin theorem (1971) showed every NP problem reduces to SAT. Others, like CLIQUE, were then shown NP-complete by reducing SAT (or 3-CNF SAT) to them.",
+    explanation: "The Cook-Levin theorem (1971) showed every NP problem reduces to SAT. CLIQUE and TSP were proved NP-complete afterwards by Karp (1972) via reductions from SAT, while sorting is in P.",
   },
   {
     id: `${L}/p-and-np/p-vs-np`,
@@ -1131,9 +1131,9 @@ export const questions: Question[] = [
       { id: "a", text: "Only that problem would become easy" },
       { id: "b", text: "Nothing; NP-complete problems are unrelated" },
       { id: "c", text: "Every problem would become solvable" },
-      { id: "d", text: "Every problem in NP could be solved in polynomial time: P = NP" },
+      { id: "d", text: "All of NP becomes solvable in polynomial time (P = NP)" },
     ],
     correctOptionId: "d",
-    explanation: "Every NP problem reduces to each NP-complete one in polynomial time, so a fast algorithm for one is a fast algorithm for all of NP. Problems outside NP (such as harder NP-hard or unsolvable problems) would not automatically become solvable.",
+    explanation: "Every NP problem reduces to each NP-complete problem in polynomial time, so a fast solver for one solves all of NP (P = NP). NP problems aren't independent, and problems outside NP (such as harder NP-hard or undecidable ones) wouldn't automatically become solvable.",
   },
 ];

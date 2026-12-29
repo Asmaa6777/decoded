@@ -4,7 +4,7 @@ import { FastPowerVisualizer, MinMaxVisualizer, RecurrenceExplorer } from "@/com
 
 # Lab: Analyzing Algorithms with Recurrences
 
-This lab practises the skill from the last lesson: **write down the recurrence** for an algorithm, then **solve it**. We'll use two problems, computing a power and sorting, and then a lab task where we need the *exact* number of comparisons in addition to the [Big-O](/courses/advanced-algorithms/asymptotic-notation#big-o).
+Computing $a^b$ one multiplication at a time takes $b - 1$ steps, and finding both the minimum and maximum of an array naively takes $2n - 2$ comparisons. Writing down a **recurrence** for a better split, solving it, and counting exact comparisons on paper cuts both costs down.
 
 ## Part I: Analysis and recurrence relations
 
@@ -48,7 +48,7 @@ $$
 \frac{b}{2^k} = 1 \;\Longrightarrow\; b = 2^k \;\Longrightarrow\; \log_2 b = \log_2 (2^k) \;\Longrightarrow\; k = \log_2 b
 $$
 
-Each level does one squaring (`c = a * a`) and at most one extra multiplication (when $b$ is odd), so the algorithm makes at most $2 \lg b$ multiplications, which is $\Theta(\log b)$. That's **constant work per binary digit of $b$**.
+Each level does one squaring (`c = a * a`) and at most one extra multiplication (when $b$ is odd), so [`fastPower`](/courses/computational-mathematics/fast-exponentiation#square-and-multiply) makes at most $2 \lg b$ multiplications, which is $\Theta(\log b)$. That's **constant work per binary digit of $b$**, the same square-and-multiply loop that powers 2048-bit modular exponentiation in RSA cryptography.
 
 #### The same thing with a recurrence
 
@@ -58,7 +58,7 @@ $$
 T(b) = T(\lfloor b/2 \rfloor) + 1 \quad\approx\quad T(b) = T(b/2) + 1
 $$
 
-(Dropping the floor doesn't change the answer.) The [master method](/courses/advanced-algorithms/solving-recurrences#four-methods-for-solving-recurrences) gives $T(b) = O(\log b)$.
+(Dropping the floor doesn't change the answer.) The [master method](/courses/advanced-algorithms/solving-recurrences#4-the-master-method) gives $T(b) = O(\log b)$.
 
 <Callout tone="sky" label="Another way to number the master method's cases">
 Many labs write the master method with $f(n) = \Theta(n^d)$ and compare $a$ directly with $b^d$:
@@ -91,7 +91,7 @@ $$
 1 + 2 + 3 + \dots + n = \frac{n(n+1)}{2}, \qquad f(n) = \tfrac12(n^2 + n) = O(n^2)
 $$
 
-**As a recurrence:** sorting $n$ elements costs sorting the first $n - 1$, plus inserting the $n$-th element into place, which is up to $n$ steps:
+Expressed as a recurrence, sorting $n$ elements means sorting the first $n - 1$, then inserting the $n$-th element into place in up to $n$ steps:
 
 $$
 T(n) = T(n-1) + O(n)
@@ -154,7 +154,9 @@ $$
 \text{a. } n^2 \log n \qquad \text{b. } 2^n \qquad \text{c. } 2^{2^n} \qquad \text{d. } n^{\log n} \qquad \text{e. } n^2
 $$
 
-**Answer:** $n^2 \;<\; n^2 \log n \;<\; n^{\log n} \;<\; 2^n \;<\; 2^{2^n}$.
+This order holds by the growth hierarchy:
+
+$n^2 \;<\; n^2 \log n \;<\; n^{\log n} \;<\; 2^n \;<\; 2^{2^n}$.
 
 - $n^2 = O(n^2 \log n)$, because you're multiplying by something that grows.
 - $n^2 \log n = O(n^{\log n})$. The exponent of $n^{\log n}$ keeps growing, so once $n \ge 8$ ($\log_2 n \ge 3$), $n^2 \log n < n^3 \le n^{\log n}$.
@@ -173,13 +175,13 @@ Instead of splitting into halves, split into **thirds**, sort each third, and co
 
 - The merge still takes linear time: $O(n)$ per level.
 - Dividing by 3 each time gives $\log_3 n$ levels.
-- **Total:** $O(n \log_3 n)$, which is the same as $O(n \log n)$, since logs of different bases differ only by a constant factor.
+- Total time is $O(n \log_3 n)$, which is the same as $O(n \log n)$, since logs of different bases differ only by a constant factor.
 
 As a recurrence, $T(n) = 3T(n/3) + O(n)$: $a = 3 = b^d = 3^1$, the tie case.
 
 ### Problem 3: merging $k$ sorted arrays one at a time
 
-You have $k$ sorted arrays, each with $n$ elements. Merge the first two, then merge the third into the result, then the fourth, and so on. How long does this take?
+You have $k$ sorted arrays, each with $n$ elements (a workload that shows up in database external merge sorts). Merge the first two, then merge the third into the result, then the fourth, and so on. How long does this take?
 
 The merges handle $2n$ elements, then $3n$, then $4n$, …, up to $kn$:
 
@@ -191,7 +193,7 @@ $$
 
 ## Part III: Lab task
 
-**Task:** write an algorithm that finds **both** the smallest and the largest of $n$ numbers. The obvious way, comparing each number with the current min and the current max, uses about $2n$ comparisons. Find a method that uses at most **$1.5n$**, and show the full analysis.
+Find both the smallest and the largest of $n$ numbers in at most **$1.5n$** comparisons (improving on the naive $2n$ loop), and show the full analysis.
 
 ### Algorithm 1: pairs first
 
@@ -217,8 +219,8 @@ Step through it on these 16 numbers:
 
 ### Algorithm 2: merge the pairs
 
-1. Make ordered pairs by comparing each two neighbours, as before.
-2. Merge neighbouring pairs, like merge sort, but compare **only the first elements** (the mins) and **only the last elements** (the maxes) of the two pieces. Swap as needed, so the min of the merged piece sits at its front and the max at its back.
+1. Make ordered pairs by comparing each two neighbors, as before.
+2. Merge neighboring pairs, like merge sort, but compare **only the first elements** (the mins) and **only the last elements** (the maxes) of the two pieces. Swap as needed, so the min of the merged piece sits at its front and the max at its back.
 3. Keep merging until the whole array is one piece. The min is then the first element and the max is the last.
 
 Here it is on the same 16 numbers. Each round merges pieces twice as long, and each merge makes 2 comparisons: front against front, back against back.
@@ -239,9 +241,7 @@ Step through the same run. The bright window is the piece being merged; only its
 
 <MinMaxVisualizer algorithm="merge" input={[11, 3, 5, 7, 1, 9, 5, 2, 0, 8, 10, 13, 21, 5, 4, 1]} />
 
-<Callout tone="sky" label="Notice the middle stays unsorted">
-Look at the final row: `0 7 5 9 3 5 2 11 1 8 10 13 1 4 5 21`. Because each merge only compares the two fronts and the two backs, the middle elements never get sorted. That's why it beats merge sort's $\Theta(n \log n)$ comparisons and finishes in $1.5n - 2$.
-</Callout>
+In that final row (`0 7 5 9 3 5 2 11 1 8 10 13 1 4 5 21`), the middle elements never get sorted because each merge only compares the two fronts and the two backs. That's why it beats merge sort's $\Theta(n \log n)$ comparisons and finishes in $1.5n - 2$.
 
 **Analysis.** Unlike merge sort, the work per level isn't the same. The top level (the final merge) does 2 comparisons, the level below does 4, then 8, and so on down to $n/2$ comparisons at the bottom:
 
@@ -249,7 +249,7 @@ $$
 2 + 4 + 8 + \dots + \frac{n}{2} = \left(1 + 2 + 4 + \dots + \frac{n}{2}\right) - 1
 $$
 
-A full binary tree with $k$ leaves has exactly $2k - 1$ nodes, which means $1 + 2 + 4 + \dots + k = 2k - 1$. With $k = n/2$, the bracket is $n - 1$, so the merging takes $n - 2$ comparisons. Add the $n/2$ from step 1:
+A [full binary tree with $k$ leaves](/courses/advanced-algorithms/huffman-and-activity-selection#optimal-codes-are-full-binary-trees) has $2k - 1$ nodes, which means $1 + 2 + 4 + \dots + k = 2k - 1$. With $k = n/2$, the bracket is $n - 1$, so the merging takes $n - 2$ comparisons. Add the $n/2$ from step 1:
 
 $$
 (n - 2) + \frac{n}{2} = 1.5n - 2
@@ -260,8 +260,6 @@ The recurrence is $T(n) = 2T(n/2) + 2$, with base case $T(2) = 1$ (since a pair 
 <RecurrenceExplorer a={2} b={2} k={0} />
 
 ## Part IV: Exercises
-
-Practice problems for home. They aren't submitted.
 
 1. A **unimodal** array of $n$ distinct numbers increases up to its maximum and then decreases. Find the maximum in $O(\log n)$ time.
 2. You're given a **sorted** array $A$ of $n$ distinct integers, which may be positive, negative or zero. Decide whether there's an index $i$ with $A[i] = i$. Make it as fast as you can.
@@ -291,7 +289,7 @@ Total comparisons: $(n - 1) + (\log_2 n - 1) = n + \log_2 n - 2$.
 **1.** *(Midterms 2021, 2022)* How would you compute $p^k$ as fast as possible, where $k$ is a non-negative integer? What is the complexity?
 
 <ModelAnswer>
-Use divide and conquer, as in `fastPower` (handling $k = 0$ with $p^0 = 1$): $p^k = (p^{k/2})^2$ when $k$ is even, and $p \cdot (p^{(k-1)/2})^2$ when $k$ is odd. Compute the half power **once** and square it.
+Use [divide and conquer](/courses/advanced-algorithms/divide-and-conquer), as in `fastPower` (handling $k = 0$ with $p^0 = 1$): $p^k = (p^{k/2})^2$ when $k$ is even, and $p \cdot (p^{(k-1)/2})^2$ when $k$ is odd. Compute the half power **once** and square it.
 
 $$
 T(k) = T(k/2) + \Theta(1) \;\Longrightarrow\; T(k) = \Theta(\lg k)
@@ -315,7 +313,7 @@ $$
 **3.** *(Midterms 2017, 2018)* A **unimodal** array of $n$ distinct elements increases up to its maximum, then decreases. Give an $O(\log n)$ algorithm to find the maximum.
 
 <ModelAnswer>
-[Binary search](/courses/algorithm-design-and-analysis/linear-and-binary-search#binary-search-throw-away-half) on the **slope**. Look at the middle element and its right neighbour:
+[Binary search](/courses/algorithm-design-and-analysis/linear-and-binary-search#binary-search-throw-away-half) on the **slope**. Look at the middle element and its right neighbor:
 
 - if $A[mid] < A[mid + 1]$, we're still going up, so the maximum is to the right: search $A[mid+1 \dots r]$;
 - otherwise we're going down (or at the peak), so the maximum is at $mid$ or to its left: search $A[l \dots mid]$.
@@ -354,10 +352,10 @@ One recursive call on $b/2$, plus constant work: $T(b) = T(b/2) + 1$. Master met
 **6.** *(Final 2019)* Write an algorithm that finds both the smallest and the largest of $n$ numbers with fewer than $2n$ comparisons.
 
 <ModelAnswer>
-Use Algorithm 1 from this lab. Compare the numbers in pairs ($\frac n2$ comparisons), then find the minimum among the smaller ones and the maximum among the bigger ones ($\frac n2 - 1$ each). The total is $1.5n - 2$. For odd $n$, the leftover number joins both searches: $\frac{3(n-1)}{2}$.
+Compare adjacent pairs first ($\frac n2$ comparisons), then find the minimum among the smaller ones and the maximum among the bigger ones ($\frac n2 - 1$ each). The total is $1.5n - 2$. For odd $n$, the leftover number joins both searches: $\frac{3(n-1)}{2}$.
 </ModelAnswer>
 
-**7.** *(Final 2018, and an exam-examples sheet)* Merge sort that splits into **thirds**, sorts each third, and merges them with a three-way merge. What is its running time?
+**7.** *(Final 2018)* Merge sort that splits into **thirds**, sorts each third, and merges them with a three-way merge. What is its running time?
 
 <ModelAnswer>
 The three-way merge still takes $O(n)$, and splitting into thirds gives $\log_3 n$ levels: $T(n) = 3T(n/3) + O(n) = O(n \log_3 n) = O(n \log n)$. The base of the log is only a constant factor.

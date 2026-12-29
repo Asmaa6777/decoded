@@ -7,11 +7,11 @@ An ordinary [binary search tree](/courses/data-structures/binary-search-trees#th
 
 A **balanced search tree** is a search-tree data structure that *guarantees* a height of $O(\lg n)$ for a dynamic set of $n$ items, whatever order they arrive in. Examples:
 
-- AVL trees,
+- [AVL trees](/courses/advanced-algorithms/collision-resolution#extended-technique-a-tree-in-each-slot),
 - 2-3 trees,
 - 2-3-4 trees,
 - B-trees,
-- **red-black trees**: the subject of this lesson and the next.
+- **red-black trees**, covered here and in [the next lesson](/courses/advanced-algorithms/red-black-insert-delete).
 
 ## Red-black trees
 
@@ -20,11 +20,11 @@ A red-black tree is a BST with **one extra bit per node**: its **color**, red or
 <Callout tone="sky" label="Red-black properties">
 1. Every node is either **red** or **black**.
 2. The **root** and the **leaves** (the NIL pointers) are **black**.
-3. If a node is **red**, then its **parent is black**. In other words, there are never two reds in a row on a path.
+3. If a node is **red**, then **both its children are black** (so there are never two reds in a row on a path).
 4. All simple paths from any node $x$ down to a descendant leaf contain the **same number of black nodes**. That number is the **black-height** of $x$, written $bh(x)$.
 </Callout>
 
-Some books list five properties: they split property 2 into "every leaf (NIL) is black" and "the root is black". Note that NIL leaves count as real (black) leaves, so every key-holding node has **two** children.
+Some books list five properties: they split property 2 into "every leaf (NIL) is black" and "the root is black". NIL leaves count as real (black) leaves, so every key-holding node has **two** children.
 
 Check property 4 on the tree below. Turn on the NIL leaves: from the root, every path down to a NIL passes through the same number of black nodes. That number is 2, if you count the NIL at the end but not the root itself: for example 7 → 3 → NIL, or 7 → 18 → 10 → 8 → NIL.
 
@@ -32,11 +32,11 @@ Check property 4 on the tree below. Turn on the NIL leaves: from the root, every
 
 **Black-height** counts the black nodes on a path from a node down to a leaf, not counting the node itself but counting the NIL leaf. A NIL leaf itself has $bh = 0$.
 
-**What's the minimum black-height of a node with height $h$?** Red nodes can never be next to each other (property 3). So at least half the nodes on any path down are black. A node of height $h$ therefore has **black-height $\ge h/2$**.
+**What's the minimum black-height of a node with height $h$?** Red nodes can never be next to each other (property 3). So at least half the nodes on any path down are black, giving a node of height $h$ **black-height $\ge h/2$**.
 
 ## The height of a red-black tree
 
-<Callout tone="mint" label="Theorem">
+<Callout tone="sky" label="Theorem">
 A red-black tree with $n$ keys has height
 
 $$
@@ -61,11 +61,11 @@ $$
 
 **The induction proof.** First show by [induction](/courses/discrete-mathematics/induction#the-domino-idea) on the height of $x$ that **the subtree rooted at any node $x$ contains at least $2^{bh(x)} - 1$ internal nodes** (nodes that hold keys).
 
-- **Base:** if $x$ is a NIL leaf, $bh(x) = 0$ and the subtree has $2^0 - 1 = 0$ internal nodes. ✓
+- **Base:** if $x$ is a NIL leaf, $bh(x) = 0$ and the subtree has $2^0 - 1 = 0$ internal nodes.
 - **Step:** if $x$ holds a key, it has two children (each with smaller height, so the hypothesis applies to them). Because $bh(x)$ counts black nodes strictly below $x$, a red child has black-height $bh(x)$ while a black child has $bh(x) - 1$, so each child has black-height at least $bh(x) - 1$. By the hypothesis each child's subtree has at least $2^{bh(x)-1} - 1$ internal nodes. Add both children and $x$ itself:
 
 $$
-2\left(2^{bh(x)-1} - 1\right) + 1 = 2^{bh(x)} - 1 \;✓
+2\left(2^{bh(x)-1} - 1\right) + 1 = 2^{bh(x)} - 1
 $$
 
 Then, at the root:
@@ -107,7 +107,7 @@ A rotation is a small local change of structure that keeps the BST order:
 
 <RotationDemo />
 
-Rotations **keep the in-order ordering of the keys**. Call the parent node $A$ (with left subtree $\alpha$) and its right child $B$ (with left subtree $\beta$ and right subtree $\gamma$). If $a \in \alpha$, $b \in \beta$ and $c \in \gamma$, then before and after a rotation between $A$ and $B$:
+Rotations **keep the [inorder](/courses/data-structures/binary-trees#four-orders-to-visit-every-node) ordering of the keys**. Call the parent node $A$ (with left subtree $\alpha$) and its right child $B$ (with left subtree $\beta$ and right subtree $\gamma$). If $a \in \alpha$, $b \in \beta$ and $c \in \gamma$, then before and after a rotation between $A$ and $B$:
 
 $$
 a \le A \le b \le B \le c
@@ -115,7 +115,7 @@ $$
 
 Only the subtree $\beta$ changes parent: it moves from $B$'s left side to $A$'s right side on a left rotation (or back on a right rotation). $\alpha$ and $\gamma$ stay attached to the same nodes.
 
-**What does the code for a rotation do?** A good amount of pointer manipulation. In `leftRotate(root, x)` below, $x$ plays the role of $A$ and $z$ (the right child of $x$) plays the role of $B$:
+A rotation updates six pointers in constant time. In `leftRotate(root, x)` below, $x$ plays the role of $A$ and $z$ (the right child of $x$) plays the role of $B$:
 
 - $x$ keeps its left child,
 - $z$ keeps its right child,
@@ -155,7 +155,7 @@ Only set `root = z` when $x$ **was** the root. Some printed versions of this cod
     C++'s `std::map` and `std::set`, and Java's `TreeMap` and `TreeSet`, are red-black trees. That's why they guarantee $O(\log n)$ and iterate in sorted order.
   </PracticalApplication>
   <PracticalApplication title="The Linux kernel" tool="CFS SCHEDULER · MEMORY MAPS">
-    Linux's [scheduler](/courses/operating-systems/cpu-scheduling-basics#the-cpu-scheduler) keeps runnable tasks in a red-black tree ordered by how much CPU time they've had, so "pick the task that has run the least" is just "take the leftmost node".
+    Linux's Completely Fair Scheduler (CFS) [scheduler](/courses/operating-systems/cpu-scheduling-basics#the-cpu-scheduler) keeps runnable tasks in a red-black tree ordered by how much CPU time they've had, so "pick the task that has run the least" is just "take the leftmost node".
   </PracticalApplication>
 </ApplicationsGrid>
 
@@ -190,7 +190,7 @@ PREDECESSOR(x)
     return y
 ```
 
-Both follow one path, so they take $O(h) = O(\lg n)$. (The 2019 answer sheet gives only the first case of PREDECESSOR. A node with no left child still has a predecessor, unless it's the smallest key.)
+Both follow one path, so they take $O(h) = O(\lg n)$. Don't stop at the left-subtree case: a node with no left child still has a predecessor, unless it's the smallest key.
 </ModelAnswer>
 
 **2.** *(Midterm 2025)* Prove that a red-black tree with $n$ keys has height $h \le 2\lg(n + 1)$.
@@ -231,13 +231,13 @@ $$
       id: "f2",
       prompt: "(Finals, undated and 2026) What is special about red-black trees, and what color must the root always be?",
       options: [
-        { id: "a", text: "Each node has a color, red or black, and the root is always black" },
-        { id: "b", text: "Each node stores the height of its tree" },
-        { id: "c", text: "Each node has a pointer to the next node" },
-        { id: "d", text: "Each node is green or black" },
+        { id: "a", text: "Each node is red or black; root is black" },
+        { id: "b", text: "Each node stores subtree height; root is red" },
+        { id: "c", text: "Each node points only forward; root is black" },
+        { id: "d", text: "Each node is green or black; root is green" },
       ],
       correctOptionId: "a",
-      explanation: "One extra bit per node, red or black, and the root is always black. Storing subtree height is AVL trees, and red-black trees use red and black, not green.",
+      explanation: "One extra bit per node stores red or black, and property 2 fixes the root as black. AVL trees store subtree height/balance, pointing only forward describes a linked list, and red-black trees use red and black rather than green.",
     },
     {
       id: "f3",
@@ -249,7 +249,7 @@ $$
         { id: "d", text: "Child at all" },
       ],
       correctOptionId: "c",
-      explanation: "Property 3: if a node is red, both its children are black. So two reds never appear in a row on a path.",
+      explanation: "Property 3 says both children of a red node must be black, so two red nodes never appear in a row. Every red node still has a (black) parent and two children (at least NIL leaves).",
     },
     {
       id: "f4",
@@ -261,7 +261,7 @@ $$
         { id: "d", text: "Leaves" },
       ],
       correctOptionId: "b",
-      explanation: "That number is the black-height. The total length can differ, by up to a factor of 2.",
+      explanation: "That constant count is the black-height. Red-node counts and total path lengths can differ by up to a factor of 2, and every root-to-leaf path ends at one NIL leaf.",
     },
     {
       id: "f5",
@@ -279,37 +279,37 @@ $$
       id: "f6",
       prompt: "(Final, undated) Which operations can a red-black tree perform in O(log n) time?",
       options: [
-        { id: "a", text: "Insertion, deletion, finding the predecessor and successor" },
-        { id: "b", text: "Only insertion" },
-        { id: "c", text: "Only finding the predecessor and successor" },
-        { id: "d", text: "Sorting" },
+        { id: "a", text: "Search, insert, delete, predecessor" },
+        { id: "b", text: "Only insertion and deletion" },
+        { id: "c", text: "Only predecessor and successor" },
+        { id: "d", text: "Sorting the entire tree" },
       ],
       correctOptionId: "a",
-      explanation: "Each of these follows one root-to-leaf path (plus O(1) rotations for insert and delete).",
+      explanation: "Search, insert, delete, predecessor, and successor all follow a single root-to-leaf path (plus O(1) rotations for updates). Limiting this to only inserts/deletes or only predecessor/successor misses the rest, and sorting n keys takes Θ(n log n).",
     },
     {
       id: "f7",
       prompt: "(Final, undated) Why are red-black trees sometimes preferred over hash tables, even though hash tables have constant average time?",
       options: [
-        { id: "a", text: "They aren't preferred" },
-        { id: "b", text: "Hash tables need resizing, and red-black trees keep the keys in order" },
-        { id: "c", text: "Because they're implemented with trees" },
-        { id: "d", text: "Because they're balanced" },
+        { id: "a", text: "Hash tables always fail on strings" },
+        { id: "b", text: "Red-black trees keep keys ordered without resizing" },
+        { id: "c", text: "Red-black trees take O(1) lookup time" },
+        { id: "d", text: "Hash tables cannot handle deletions" },
       ],
       correctOptionId: "b",
-      explanation: "A red-black tree gives sorted order, min, max, successor and range queries, and a guaranteed O(log n) with no resizing pauses. A hash table can do none of the ordered operations.",
+      explanation: "A red-black tree keeps keys sorted for min, max, successor, and range queries, with worst-case O(log n) and no resizing pauses. Hash tables work well on strings and support deletion, while red-black tree lookups take O(log n), not O(1).",
     },
     {
       id: "f8",
       prompt: "(Final 2026) Which operation keeps a red-black tree balanced?",
       options: [
         { id: "a", text: "Swapping" },
-        { id: "b", text: "Rotations" },
-        { id: "c", text: "Sorting" },
-        { id: "d", text: "Searching" },
+        { id: "b", text: "Sorting" },
+        { id: "c", text: "Searching" },
+        { id: "d", text: "Rotations" },
       ],
-      correctOptionId: "b",
-      explanation: "Rotations (together with recoloring) restructure the tree in O(1) while keeping the in-order order of the keys.",
+      correctOptionId: "d",
+      explanation: "Rotations (with recoloring) restructure the tree in O(1) while preserving BST order. Swapping keys breaks BST order, sorting rebuilds from scratch, and searching does not rebalance.",
     },
     {
       id: "f9",
@@ -327,11 +327,11 @@ $$
       options: [
         { id: "a", text: "Red" },
         { id: "b", text: "Black keys" },
-        { id: "c", text: "NIL, and black" },
-        { id: "d", text: "Any color" },
+        { id: "c", text: "Any color" },
+        { id: "d", text: "NIL, and black" },
       ],
-      correctOptionId: "c",
-      explanation: "The leaves are the NIL pointers, counted as black. That's why every key-holding node has two children.",
+      correctOptionId: "d",
+      explanation: "By property 2, the leaves are NIL pointers and are always black (holding no keys). That prevents leaves from being red, holding keys, or taking arbitrary colors.",
     },
   ]}
 />

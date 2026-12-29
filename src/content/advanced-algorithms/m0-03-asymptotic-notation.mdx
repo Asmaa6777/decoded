@@ -4,9 +4,9 @@ import { TermContribution, BigOWitness } from "@/components/mdx/AdvancedVisualiz
 
 # Complexity and Asymptotic Notation
 
-This lesson has two parts. First, a quick revision of the maths every analysis uses. Then the main event: why we can throw away constants and small terms, and the three notations, $O$, $\Omega$ and $\Theta$, that make it precise.
+Two engineers count steps in the same `for` loop and arrive at $2n + 2$ and $2n$. Both counts describe the exact same scaling once you drop constants and low-order terms, using the math tools and three asymptotic notations ($O$, $\Omega$, and $\Theta$) set out here.
 
-If these ideas are new to you, [Counting Steps](/courses/algorithm-design-and-analysis/counting-steps#the-three-notations) in Algorithm Design and Analysis introduces them with less maths.
+If these ideas are new to you, [Counting Steps](/courses/algorithm-design-and-analysis/counting-steps#the-three-notations) in Algorithm Design and Analysis introduces them with less math.
 
 ## Part 1: Math revision
 
@@ -15,8 +15,8 @@ You'll meet five tools again and again:
 - **Sets.** A [set](/courses/discrete-mathematics/sets#what-a-set-is) is a collection of distinguishable members, or elements. $\Theta(n^2)$, for example, is a *set* of functions.
 - **Logarithms.** $\log_b n = x$ means $b^x = n$. In this course, $\lg n$ means $\log_2 n$: how many times you can halve $n$ before reaching 1.
 - **Summations.** Above all the [arithmetic series](/courses/discrete-mathematics/induction#a-first-proof) $1 + 2 + \dots + n = \frac{n(n+1)}{2}$, the finite geometric series $1 + r + r^2 + \dots + r^k = \frac{r^{k+1}-1}{r-1}$ ($r \ne 1$), and the infinite geometric series $1 + r + r^2 + \dots = \frac{1}{1-r}$ when $|r| < 1$.
-- **Recursion.** An algorithm is recursive if it calls itself to do part of its work. Classic examples are computing $n!$ and the Towers of Hanoi puzzle.
-- **Mathematical proof.** There are three templates, shown below.
+- **Recursion.** An algorithm is recursive if it calls itself to do part of its work. Classic examples are computing $n!$ and the Towers of Hanoi puzzle (moving a stack of $n$ disks between three pegs one disk at a time).
+- **Mathematical proof.** Three proof templates show up throughout algorithm analysis.
 
 ### Proof by induction
 
@@ -29,9 +29,9 @@ A proof by [induction](/courses/discrete-mathematics/induction#the-domino-idea) 
 
 This proof starts the sequence at $F_0 = 1$, one step ahead of the $F_0 = 0$ used in [Counting the Basic Operation](/courses/advanced-algorithms/counting-the-basic-operation#fibonacci-the-same-problem-two-very-different-algorithms). Both are common. Here $F_{11} = 144$; with $F_0 = 0$ the same number is called $F_{12}$. Note also that $F_0 = 1 = (5/3)^0$, so the strict inequality starts at $i = 1$, and we check two base cases ($F_1$ and $F_2$) because the step uses both $F_{k-1}$ and $F_{k-2}$.
 
-- **Base cases:** $F_1 = 1 < 5/3$, and $F_2 = 2 < 25/9 = (5/3)^2$.
-- **Hypothesis:** assume $F_i < (5/3)^i$ for $i = 1, 2, \dots, k-1$. We must prove $F_k < (5/3)^k$.
-- **Step:**
+- Check the base cases: $F_1 = 1 < 5/3$, and $F_2 = 2 < 25/9 = (5/3)^2$.
+- Inductive hypothesis: assume $F_i < (5/3)^i$ for $i = 1, 2, \dots, k-1$. We must prove $F_k < (5/3)^k$.
+- Inductive step:
 
 $$
 \begin{aligned}
@@ -53,8 +53,8 @@ Assume the theorem is false, then show that leads to something impossible, a [co
 
 **Theorem:** there is no largest integer.
 
-1. **Assume the opposite:** there is a largest integer, $B$.
-2. **Find the contradiction:** let $C = B + 1$. $C$ is an integer, because it's the sum of two integers, and $C > B$. So $B$ isn't the largest integer after all, a contradiction. The theorem is true.
+1. Assume the opposite: there is a largest integer, $B$.
+2. Find a contradiction: let $C = B + 1$. $C$ is an integer, because it's the sum of two integers, and $C > B$. So $B$ isn't the largest integer after all, a contradiction. The theorem is true.
 
 ## Part 2: Algorithm complexity
 
@@ -92,7 +92,7 @@ An algorithm on paper can't be run with a stopwatch. There are two approaches.
 
 **Approach 1: implement it and time it.** This is expensive, and the result depends on the machine, the programming language, the compiler and the programmer's skill. It isn't practical for comparing algorithms.
 
-**Approach 2: count the fundamental operation.** Pick the most important operation and count how many times it runs for an input of size $n$. Not all operations cost the same (multiplication is slower than addition), but the operation that runs *most often* ends up dominating the total time. So "fundamental" means **dominant**.
+**Approach 2: count the [basic operation](/courses/advanced-algorithms/counting-the-basic-operation) (sometimes called the fundamental operation).** Pick the most important operation and count how many times it runs for an input of size $n$. Not all operations cost the same (multiplication is slower than addition), but the operation that runs *most often* ends up dominating the total time. So "basic" means **dominant**.
 
 ```text
 Algorithm add(x[], n)
@@ -102,7 +102,7 @@ Algorithm add(x[], n)
     return Sum
 ```
 
-If the fundamental operation is the assignment `←`, count every assignment:
+If the basic operation is the assignment `←`, count every assignment:
 
 | Line | Assignments |
 | --- | ---: |
@@ -112,11 +112,11 @@ If the fundamental operation is the assignment `←`, count every assignment:
 | `Sum ← x[i] + Sum`, once per pass | $n$ |
 | **total** | $2n + 2$ |
 
-Some textbooks count the `for` header as $n + 2$ steps (adding one final exit check) instead of $n + 1$ assignments, giving $T(n) = 1 + (n + 1 + 1) + n = 2n + 3$. That is one more way of counting the same loop, and the next section shows why the difference doesn't matter.
+Counting every loop-condition check `i < n` ($n$ passes plus 1 final exit test) alongside the assignments adds $n + 1$ steps, giving $T(n) = 3n + 3$. That is one more way of counting the same loop, and the growth-rate rules show why the difference doesn't matter.
 
-If instead the fundamental operation is `+`, there are two additions per pass, `x[i] + Sum` and `i + 1`, so $T(n) = 2n$. Count only the additions on the data and you get $T(n) = n$.
+If instead the basic operation is `+`, there are two additions per pass, `x[i] + Sum` and `i + 1`, so $T(n) = 2n$. Count only the additions on the data and you get $T(n) = n$.
 
-So different people can choose different operations and get *different* formulas for the same algorithm. Does it matter whether someone says $3n + 2$ and someone else says $2n$? As we're about to see, **no**. Both grow the same way.
+So different people can choose different operations and get *different* formulas for the same algorithm. Whether someone says $3n + 3$ or $2n$, both grow at the same linear rate.
 
 ## Throwing away the small stuff
 
@@ -148,17 +148,18 @@ $$
 We say $f(n)$ is **Big-O of $g(n)$**, or that $g(n)$ is an **asymptotic upper bound** for $f(n)$.
 </Callout>
 
-We use Big-O for the **worst-case** time. Saying "the worst-case time of algorithm A is $O(n^2)$" means this: *we don't know the exact time, but once the input size passes $n_0$, it's never more than $cn^2$.*
+We most often apply Big-O to the **worst-case** time, though you can put an upper bound on any case (best, average, or worst). Saying "the worst-case time of algorithm A is $O(n^2)$" means this: *we don't know the exact time, but once the input size passes $n_0$, it's never more than $cn^2$.*
 
-**Example 1.** Prove $f(n) = 3n + 2 \in O(n)$. We need $c > 0$ and $n_0 > 0$ with $0 \le 3n + 2 \le cn$. Take $n_0 = 1$ and $c = 5$: for $n \ge 1$, $3n + 2 \le 3n + 2n = 5n$. ✓
+**Example 1.** Prove $f(n) = 3n + 2 \in O(n)$. We need $c > 0$ and $n_0 > 0$ with $0 \le 3n + 2 \le cn$. Take $n_0 = 1$ and $c = 5$: for $n \ge 1$, $3n + 2 \le 3n + 2n = 5n$.
 
-**Example 2.** Show $f(n) = 3n^2 + 20 \in O(n^2)$. Take $n_0 = 5$ and $c = 4$: we need $3n^2 + 20 \le 4n^2$, which means $20 \le n^2$. That's true for $n \ge 5$. ✓
+**Example 2.** Show $f(n) = 3n^2 + 20 \in O(n^2)$. Take $n_0 = 5$ and $c = 4$: we need $3n^2 + 20 \le 4n^2$, which means $20 \le n^2$. That's true for $n \ge 5$.
 
-<Callout tone="orange" label="The usual slip">
-Big-O is only an **upper** bound. $3n + 2 \le 5n^2$ for every $n \ge 1$, so $3n + 2$ is also $O(n^2)$, and $O(n^3)$, and $O(2^n)$. All true, just not tight. So "this algorithm is $O(n^2)$" does **not** mean it takes about $n^2$ steps; it means no more than that. When you want to say "grows exactly like", the word is $\Theta$, below.
+<Callout tone="orange" label="Two usual slips with Big-O">
+- **Big-O is not a tight bound.** $3n + 2 \le 5n^2$ for every $n \ge 1$, so $3n + 2$ is also $O(n^2)$, $O(n^3)$, and $O(2^n)$. All true, just not tight. When you want to say "grows exactly like", use $\Theta$.
+- **Big-O is not "worst case".** $O$, $\Omega$, and $\Theta$ are bounds on *any* function. Insertion sort has best case $\Theta(n)$ (so its best case is also $O(n)$) and worst case $\Theta(n^2)$ (so its worst case is also $\Omega(n^2)$).
 </Callout>
 
-Try other values. Shrink $c$ slightly (for example to $3.5$ or $4$) until the proof breaks at small $n$, then raise $n_0$ to rescue it (going down to $c \le 3$ cannot be rescued at any $n_0$):
+A pair $(c, n_0)$ that verifies the inequality is a **witness**. Shrink $c$ slightly (for example to $3.5$ or $4$) until the proof breaks at small $n$, then raise $n_0$ to rescue it (going down to $c \le 3$ cannot be rescued at any $n_0$):
 
 <BigOWitness />
 
@@ -223,7 +224,7 @@ The outer loop runs $\lfloor \lg n \rfloor + 1$ times and the inner loop runs $n
 | 10 | 1 | 4 | 10 | 33 | 100 | $10^3$ | $10^3$ |
 | 100 | 1 | 7 | 100 | 664 | $10^4$ | $10^6$ | $10^{30}$ |
 | 1000 | 1 | 10 | 1000 | $10^4$ | $10^6$ | $10^9$ | $10^{301}$ |
-| 10000 | 1 | 13 | 10000 | $10^5$ | $10^8$ | $10^{12}$ | $10^{3010}$ |
+| 10000 | 1 | 14 | 10000 | $10^5$ | $10^8$ | $10^{12}$ | $10^{3010}$ |
 
 The values are rounded: $\log_2 n$ is rounded up to a whole number, $n \log_2 n$ is rounded to the nearest integer, and the large entries are rounded to the nearest power of 10 ($2^{1000} \approx 1.07 \times 10^{301}$).
 
@@ -244,14 +245,14 @@ All three give the same answer, but count the operations:
 - **B** adds 1 a total of $n + (n-1) + \dots + 1 = \frac{n(n+1)}{2}$ times: $O(n^2)$.
 - **C** does a fixed handful of operations whatever $n$ is: $O(1)$.
 
-Same problem, same answer, three completely different growth rates. Choosing the algorithm matters more than any amount of code tuning.
+All three compute the same sum, yet switching from the nested loop ($O(n^2)$) to the closed-form formula ($O(1)$) beats any profiler micro-optimization once $n$ grows.
 
 ## $\Omega$ and $\Theta$
 
 Big-O gives an **upper bound**. The other two notations complete the picture.
 
 <Callout tone="sky" label="Omega: lower bound">
-$f(n) \in \Omega(g(n))$ if there are positive constants $c$ and $n_0$ such that $f(n) \ge c\,g(n)$ for all $n \ge n_0$.
+$f(n) \in \Omega(g(n))$ if there are positive constants $c$ and $n_0$ such that $0 \le c\,g(n) \le f(n)$ for all $n \ge n_0$.
 
 Equivalently, $f(n)$ is $\Omega(g(n))$ **if and only if** $g(n)$ is $O(f(n))$.
 </Callout>
@@ -327,8 +328,8 @@ Dividing by 3 or by 4 gives $\log_3 n + 1$ or $\log_4 n + 1$ inner steps. That's
 **4.** *(Midterm 2025)* Compute the sum $1 + 2 + \dots + n$ in two different ways, and give the time complexity of each.
 
 <ModelAnswer>
-- **A loop:** `sum = 0; for (i = 1; i <= n; i++) sum += i;` does $n$ additions: $\Theta(n)$.
-- **The formula:** `sum = n * (n + 1) / 2;` does a fixed number of operations whatever $n$ is: $\Theta(1)$.
+- With a loop: `sum = 0; for (i = 1; i <= n; i++) sum += i;` does $n$ additions ($\Theta(n)$).
+- With the formula: `sum = n * (n + 1) / 2;` does a fixed number of operations whatever $n$ is ($\Theta(1)$).
 
 (A third way, two nested loops adding 1, takes $\frac{n(n+1)}{2}$ steps: $\Theta(n^2)$.)
 </ModelAnswer>
@@ -363,12 +364,12 @@ Dividing by 3 or by 4 gives $\log_3 n + 1$ or $\log_4 n + 1$ inner steps. That's
       prompt: "(Final 2022) What is the time complexity of: count = 0; for (i = n; i > 0; i /= 2) for (j = 0; j < i; j++) count += 1;",
       options: [
         { id: "a", text: "O(n log n)" },
-        { id: "b", text: "O(n²)" },
-        { id: "c", text: "O(n)" },
+        { id: "b", text: "O(n)" },
+        { id: "c", text: "O(n²)" },
         { id: "d", text: "O(log n)" },
       ],
-      correctOptionId: "c",
-      explanation: "The inner loop runs i times, and i halves each round: n + n/2 + n/4 + … < 2n. A geometric series, so O(n). Answering O(n log n) assumes every inner loop runs n times.",
+      correctOptionId: "b",
+      explanation: "The inner loop runs i times, and i halves each round: n + n/2 + n/4 + … < 2n. That is a geometric series, so O(n). Answering O(n log n) assumes every inner loop runs n times, O(n²) treats the outer loop as linear, and O(log n) counts only the outer loop.",
     },
     {
       id: "f3",
@@ -380,7 +381,7 @@ Dividing by 3 or by 4 gives $\log_3 n + 1$ or $\log_4 n + 1$ inner steps. That's
         { id: "d", text: "15" },
       ],
       correctOptionId: "c",
-      explanation: "At n = 3: 9 < 10, so n² is still faster. At n = 4: 16 > 13, so from here on n² is slower.",
+      explanation: "At n = 2 (4 < 7) and n = 3 (9 < 10), n² is still faster. At n = 4, 16 > 13, so n = 4 is the first crossover; 15 and 25 are already past the crossover.",
     },
     {
       id: "f4",
@@ -399,12 +400,12 @@ Dividing by 3 or by 4 gives $\log_3 n + 1$ or $\log_4 n + 1$ inner steps. That's
       prompt: "(Final 2026) Big-O ignores:",
       options: [
         { id: "a", text: "Constants" },
-        { id: "b", text: "Lower-order terms" },
-        { id: "c", text: "Both constants and lower-order terms" },
+        { id: "b", text: "Constants and lower-order terms" },
+        { id: "c", text: "Lower-order terms" },
         { id: "d", text: "Neither" },
       ],
-      correctOptionId: "c",
-      explanation: "Drop the low-order terms and ignore the leading constant: 3n² + 8n + 10 is O(n²). Dropping only one of the two leaves unsimplified terms or constant factors.",
+      correctOptionId: "b",
+      explanation: "Drop the low-order terms and ignore the leading constant: 3n² + 8n + 10 is O(n²). Dropping only constants or only lower-order terms leaves an unsimplified expression, and keeping both defeats asymptotic grouping.",
     },
     {
       id: "f6",
@@ -414,7 +415,7 @@ Dividing by 3 or by 4 gives $\log_3 n + 1$ or $\log_4 n + 1$ inner steps. That's
         { id: "b", text: "False" },
       ],
       correctOptionId: "a",
-      explanation: "For n = 1,048,576, n is a million but lg n is only 20. The gap keeps growing.",
+      explanation: "For n = 1,048,576, n is a million while lg n is only 20, and the ratio n / lg n grows without bound. Choosing False treats logarithmic and linear growth as comparable.",
     },
   ]}
 />
