@@ -7,7 +7,7 @@ import { ReplacementLab, WritePolicyLab, AmatCalculator } from "@/components/mdx
 
 The goal is to keep **average memory access time** (AMAT) as low as possible while keeping data consistent across the system.
 
-## The 3Cs Miss Taxonomy
+## The 3Cs miss taxonomy
 
 To diagnose why cache misses occur, Mark Hill and David Patterson developed the **3Cs model**, which categorizes every cache miss into three primary causes:
 
@@ -20,41 +20,29 @@ To diagnose why cache misses occur, Mark Hill and David Patterson developed the 
 
 When a cache set is completely full and a miss brings in a new block, hardware must pick an existing line to throw out. A cache **replacement policy** governs this decision. A direct-mapped cache has no choice because each address maps to only one line. Set-associative and fully associative caches need an eviction rule, such as **LRU** (Least Recently Used), FIFO, or random replacement.
 
-### Least Recently Used (LRU)
+### Least recently used (LRU)
 
 The **Least Recently Used** (LRU) policy evicts the block that has remained unreferenced for the longest period of time.
 
-- **Rationale**: Exploits temporal locality. A block accessed recently is likely to be accessed again; a block untouched for thousands of cycles is the least likely to be needed soon.
-- **Hardware implementation**:
-  - In a 2-way set-associative cache, LRU requires exactly 1 bit per set. Setting the bit to 0 or 1 indicates which of the two ways was accessed most recently.
-  - In a 4-way set-associative cache, tracking true LRU order among 4 ways requires $\log_2(4!) = \log_2(24) \approx 5$ or 6 bits per set, or a $4 \times 4$ triangular bit matrix.
-  - For 8-way and 16-way caches, exact LRU becomes too complex and consumes too much power and silicon area.
-- **Pseudo-LRU (Tree-PLRU)**: Modern high-associativity caches approximate LRU using a binary decision [tree](/courses/discrete-mathematics/trees#rooted-trees). For an 8-way cache, each set stores 7 tracking bits ($B_0 \dots B_6$) organized as a 3-level binary tree:
-  - Root bit $B_0$ points to the left half (Ways 0 to 3) or right half (Ways 4 to 7).
-  - Level-1 bits $B_1, B_2$ point to pairs of ways (Ways 0-1 vs 2-3, and Ways 4-5 vs 6-7).
-  - Level-2 bits $B_3 \dots B_6$ point to individual ways.
-  When an access hits Way 2, the hardware flips all bits along the path to Way 2 so they point *away* from Way 2. When an eviction occurs, hardware follows the arrows to find an unreferenced **victim block**.
+LRU exploits temporal locality: a block accessed recently is likely to be needed again, whereas a block untouched for thousands of cycles is the least likely to be needed soon. In hardware, a 2-way set-associative cache needs 1 bit per set to track which way was accessed most recently. In a 4-way cache, $\log_2(4!) = \log_2(24) \approx 4.585$, so exact state encoding needs $\lceil \log_2(24) \rceil = 5$ bits per set, while a $4 \times 4$ upper-triangular matrix uses $(4 \times 3)/2 = 6$ bits. For 8-way and 16-way caches, exact LRU becomes too complex and consumes too much power and silicon area.
 
-### First-In, First-Out (FIFO)
+To scale to wider sets, modern high-associativity caches approximate LRU using **Pseudo-LRU (Tree-PLRU)**, a binary decision [tree](/courses/discrete-mathematics/trees#rooted-trees). For an 8-way cache, each set stores 7 tracking bits ($B_0 \dots B_6$) organized as a 3-level binary tree:
+- Root bit $B_0$ points to the left half (Ways 0 to 3) or right half (Ways 4 to 7).
+- Level-1 bits $B_1, B_2$ point to pairs of ways (Ways 0 to 1 vs 2 to 3, and Ways 4 to 5 vs 6 to 7).
+- Level-2 bits $B_3 \dots B_6$ point to individual ways.
+When an access hits Way 2, the hardware flips all bits along the path to Way 2 so they point *away* from Way 2. When an eviction occurs, hardware follows the arrows to find an unreferenced **victim block**.
 
-The **First-In, First-Out** (FIFO) policy evicts the block that has been resident in the set for the longest time, regardless of how frequently or recently it was accessed.
+### First-in, first-out (FIFO)
 
-- **Hardware implementation**: Simple circular counter per set pointing to the next victim way.
-- **Drawback**: FIFO frequently evicts critical loop variables, lookup tables, and OS kernel routines simply because they were loaded early during program startup.
+The **First-In, First-Out** (FIFO) policy evicts the block that has been resident in the set for the longest time, regardless of how frequently or recently it was accessed. In hardware, FIFO uses a circular counter per set pointing to the next victim way. Its drawback is that it frequently evicts active loop variables, lookup tables, and OS kernel routines because they were loaded early during program startup.
 
-### Random Replacement
+### Random replacement
 
-The **Random** policy selects a victim line uniformly at random using a pseudorandom number generator or clock-driven counter.
+The **Random** policy selects a victim line uniformly at random using a pseudorandom number generator or clock-driven counter, requiring zero tracking bits in the cache tag array. In large caches with high associativity ($\ge 8$-way), random replacement performs close to LRU (within 1 to 2% miss rate) because the probability of picking the most active line is small.
 
-- **Hardware implementation**: Requires zero tracking bits in the cache tag array.
-- **Performance**: In large caches with high associativity ($\ge 8$-way), random replacement performs surprisingly close to LRU (within 1 to 2% miss rate) because the probability of accidentally picking the most critical active line is small.
+### Optimal replacement (MIN / Belady's algorithm)
 
-### Optimal Replacement (MIN / Belady's Algorithm)
-
-The **Optimal** (or MIN) algorithm evicts the block whose next access will occur furthest in the future.
-
-- **Theoretical bound**: Belady proved that MIN achieves the lowest possible miss rate for any fixed-size cache.
-- **Why it cannot be built**: Hardware cannot look into the future. MIN is an offline theoretical benchmark to measure how close practical policies come to the ideal bound.
+The **Optimal** (or MIN) algorithm evicts the block whose next access will occur furthest in the future. Belady proved that MIN achieves the lowest possible miss rate for any fixed-size cache, though hardware cannot build it because a processor cannot look into future memory references. MIN serves as an offline theoretical benchmark to measure how close practical policies come to the ideal bound.
 
 Click through each access to compare how LRU and FIFO manage a shared cache set:
 
@@ -64,33 +52,27 @@ Click through each access to compare how LRU and FIFO manage a shared cache set:
 
 Reads leave cache contents alone. Writes modify data. When the CPU writes a word to the cache, cache and main memory temporarily disagree. Maintaining **cache coherency** and data consistency across main memory and other processor cores requires clear write policies. Architecture defines two choices for write hits and two for write misses.
 
-### Write Hit Policies
+### Write hit policies
 
-#### 1. Write-Through
+#### 1. Write-through
 
-In a **write-through** cache, every write to the cache simultaneously updates main memory.
+In a **write-through** cache, every write to the cache simultaneously updates main memory. Main memory always holds a clean, up-to-date copy of data, which simplifies cache coherence in multicore systems and makes recovery after a power loss or fault straightforward. However, main memory takes 50 to 100 ns to complete a write; if roughly 15% of all instructions are stores, waiting for DRAM on every store would stall the CPU pipeline continuously.
 
-- **Advantage**: Main memory always holds a clean, up-to-date copy of data. Simplifies cache coherence in multicore systems and makes recovery after power loss or fault straightforward.
-- **Disadvantage**: Main memory takes 50 to 100 ns to complete a write. If roughly 15% of all instructions are stores, waiting for DRAM on every store would stall the CPU pipeline continuously.
-- **Write Buffer**: To avoid processor stalls, write-through caches place a **write buffer** (a small FIFO queue, typically 4 to 16 entries) between the cache and memory bus. The processor writes the data to both the cache and the write buffer in 1 cycle and continues execution immediately. The memory controller drains the buffer to DRAM in the background.
+To avoid processor stalls, write-through caches place a **write buffer** (a small [FIFO queue](/courses/data-structures/queues-and-deques#the-interface), typically 4 to 16 entries) between the cache and memory bus. The processor writes the data to both the cache and the write buffer in 1 cycle and continues execution, while the memory controller drains the buffer to DRAM in the background.
 
 <Callout tone="orange" label="Write buffer saturation">
 A write buffer hides memory latency only if writes arrive in bursts followed by gaps. If a tight loop performs continuous stores faster than DRAM can absorb them, the write buffer fills to capacity. Subsequent stores stall the execution pipeline until the buffer drains.
 </Callout>
 
-#### 2. Write-Back (Copy-Back)
+#### 2. Write-back (copy-back)
 
-In a **write-back** cache, writes update only the cache line. Main memory is not updated immediately.
+In a **write-back** cache, writes update only the cache line, and main memory is not updated right away. Each cache line includes a 1-bit **dirty flag** ($D$, or modified bit). When the processor writes to a line, the hardware sets its dirty bit to 1. Main memory is updated only when a dirty line is evicted to make room for a new block; if a clean line (dirty bit 0) is evicted, it is discarded with zero bus writes.
 
-- **Dirty Bit ($D$)**: Each cache line includes a 1-bit **dirty flag** (or modified bit). When the processor writes to a line, the hardware marks its dirty bit as 1.
-- **Memory Update**: Main memory is updated only when a dirty line is evicted to make room for a new block. If a clean line (dirty bit 0) is evicted, it is discarded immediately with zero bus writes.
-- **Advantage**: It cuts memory bus traffic. A loop modifying an array element 10,000 times generates 10,000 cache writes, but only one write to main memory when the block is eventually replaced.
-- **Disadvantage**: More complex hardware. Evicting a dirty block requires two distinct memory operations: writing back the dirty victim to DRAM, and reading the incoming block into the cache.
-- **Write-Back Buffer**: When an eviction forces out a dirty block, waiting for it to write all the way to DRAM before fetching the new block would double the miss penalty. Fast caches copy the dirty block into a temporary **write-back buffer** (or victim buffer). The CPU fetches the requested block from DRAM right away and resumes execution. The memory controller writes the dirty block from the buffer to DRAM in the background.
+Write-back cuts memory bus traffic: a loop modifying an array element 10,000 times generates 10,000 cache writes and one write to main memory when the block is replaced. The trade-off is more complex hardware, since evicting a dirty block requires writing back the dirty victim to DRAM as well as reading the incoming block. To avoid doubling the miss penalty on a dirty eviction, fast caches copy the dirty block into a temporary **write-back buffer** (or victim buffer) so the CPU can fetch the requested block from DRAM right away while the dirty block drains in the background.
 
 <WritePolicyLab />
 
-### Write Miss Policies
+### Write miss policies
 
 When the processor attempts to write to an address that is not in the cache, two approaches exist:
 
@@ -105,22 +87,16 @@ Write-back cuts bus traffic when a program repeatedly updates the same cached bl
 On modern multi-core chips, each core contains a private L1 and L2 cache. If Core 0 writes to address $X$ in its private write-back cache, Core 1 reading address $X$ from its own cache could read stale data. Hardware **cache coherence protocols** (such as MESI: Modified, Exclusive, Shared, Invalid) monitor the system bus and invalidate or update private cache lines whenever another core writes to a shared memory address.
 </Callout>
 
-## Block Size Trade-Offs
+## Block size trade-offs
 
 Block size represents a trade-off between spatial locality and transfer overhead:
 
-1. **Increasing block size (from 16 to 64 bytes)**:
-   - Takes advantage of spatial locality by fetching neighbouring words that the program will likely need.
-   - Reduces the number of compulsory misses.
-   - Reduces the number of tag bits required per cache byte (since larger blocks mean fewer total lines).
-2. **Excessively large blocks (beyond 128 bytes)**:
-   - For a fixed total cache capacity, larger blocks mean fewer total sets. This causes more conflict and capacity misses.
-   - **Miss penalty increases**: Transferring a 256-byte block across a 64-bit bus requires 32 sequential transfers, tying up the memory controller and stalling the CPU for dozens of additional cycles.
-   - Spatial locality diminishes: if the program only uses 4 bytes of a 256-byte block, the remaining 252 bytes waste memory bandwidth and displace other useful data (**cache pollution**).
+1. Increasing block size (from 16 to 64 bytes) takes advantage of spatial locality by fetching neighboring words that the program will likely need, reduces compulsory misses, and cuts the number of tag bits required per cache byte since larger blocks mean fewer total lines.
+2. Excessively large blocks (beyond 128 bytes) reduce the total number of sets for a fixed cache capacity, causing more conflict and capacity misses. The miss penalty also increases because transferring a 256-byte block across a 64-bit bus takes 32 sequential transfers, tying up the memory controller and stalling the CPU. Worse, if the program uses 4 bytes of a 256-byte block, the remaining 252 bytes waste memory bandwidth and displace useful data (**cache pollution**).
 
-Modern desktop and server processors universally standardize on **64-byte blocks**.
+Most x86 desktop and server processors standardize on **64-byte blocks** (while some ARM chips such as Apple Silicon use 128-byte lines).
 
-## Average Memory Access Time (AMAT)
+## Average memory access time (AMAT)
 
 The standard formula for memory subsystem performance is **Average Memory Access Time** (AMAT):
 
@@ -133,19 +109,19 @@ Where:
 - $\text{Miss Rate}$ is the fraction of all memory accesses that miss.
 - $\text{Miss Penalty}$ is the additional time required to fetch the block from the lower level of the memory hierarchy.
 
-Every memory reference queries the cache first. The processor cannot know whether a request will hit or miss until it searches the tag array. Therefore, the cache hit latency $t_{\text{hit}}$ is spent on every reference, whether it hits or misses.
+Every memory reference queries the cache first. The processor cannot know whether a request will hit or miss until it searches the tag array, so the cache hit latency $t_{\text{hit}}$ is spent on every reference, whether it hits or misses.
 
 <Callout tone="orange" label="Forgetting hit latency on cache misses">
-A frequent student error when calculating total access time on a miss is forgetting $t_{\text{hit}}$. Students compute $\text{Latency} = \text{Miss Penalty}$, assuming the cache was bypassed. In reality, the processor spent $t_{\text{hit}}$ cycles checking the cache tags before declaring the miss and initiating the memory fetch. The total time spent on a miss is $t_{\text{hit}} + \text{Miss Penalty}$.
+A frequent student error when calculating total access time on a miss is forgetting $t_{\text{hit}}$. Students compute $\text{Latency} = \text{Miss Penalty}$, assuming the cache was bypassed. The processor spends $t_{\text{hit}}$ cycles checking the cache tags before declaring the miss and starting the memory fetch, so the total time spent on a miss is $t_{\text{hit}} + \text{Miss Penalty}$.
 </Callout>
 
 <AmatCalculator />
 
-### Multi-Level Cache Hierarchies
+### Multi-level cache hierarchies
 
 To overcome the latency-capacity dilemma, modern processors use a multi-level hierarchy:
 
-- **Level 1 (L1)**: Small (32 KB to 64 KB per core), fast (1 to 4 cycles, ~1 ns). Split into dedicated **L1 Instruction Cache (L1 I-Cache)** and **L1 Data Cache (L1 D-Cache)** to allow simultaneous instruction fetching and data load/store without structural hazards.
+- **Level 1 (L1)**: Small (32 KB to 64 KB per core), fast (1 to 4 cycles, ~1 ns). Split into dedicated **L1 Instruction Cache (L1 I-Cache)** and **L1 Data Cache (L1 D-Cache)** to allow simultaneous instruction fetching and data load/store without [structural hazards](/courses/computer-architecture/pipeline-hazards#structural-hazards).
 - **Level 2 (L2)**: Moderate capacity (512 KB to 2 MB per core), fast (10 to 14 cycles, ~3 to 4 ns), unified (holds both instructions and data).
 - **Level 3 (L3)**: Large capacity (16 MB to 96 MB shared across all cores), moderate latency (30 to 50 cycles, ~10 to 15 ns).
 
@@ -156,7 +132,7 @@ $$
 $$
 
 <Callout tone="orange" label="Confusing local and global miss rates">
-In multi-level cache problems, students frequently mix up local and global miss rates. If L1 has a 4% miss rate ($\text{MR}_{L1} = 0.04$) and L2 has a 20% local miss rate ($\text{MR}_{L2,\text{local}} = 0.20$), only $0.04 \times 0.20 = 0.008$ (or 0.8%) of all CPU instructions reach main memory. Plugging 20% directly into the main memory miss penalty formula overestimates DRAM traffic by a factor of 25.
+In multi-level cache problems, students frequently mix up local and global miss rates. If L1 has a 4% miss rate ($\text{MR}_{L1} = 0.04$) and L2 has a 20% local miss rate ($\text{MR}_{L2,\text{local}} = 0.20$), only $0.04 \times 0.20 = 0.008$ (or 0.8%) of all memory accesses reach main memory. Plugging 20% directly into the main memory miss penalty formula overestimates DRAM traffic by a factor of 25.
 </Callout>
 
 <Callout tone="sky" label="Local vs. global miss rate">
@@ -171,11 +147,12 @@ When analyzing multi-level caches:
 Cache performance is governed by the interaction of replacement, write, and sizing policies. LRU preserves temporally active data, while write-back with write-allocate prevents memory bus saturation. Multi-level cache hierarchies minimize AMAT by combining small, ultra-fast L1 split caches with large, unified L2 and L3 caches.
 </Callout>
 
-## Exam-Style Practice
+## Exam-style practice
 
-### Part 1: Written Exam & Lab Problems
+### Part 1: written exam & lab problems
 
-<ModelAnswer title="Problem 1: Multi-level cache AMAT and performance analysis">
+#### Problem 1: Multi-level cache AMAT and performance analysis
+
 A processor has a clock frequency of 2 GHz (clock cycle time $\tau = 0.5\text{ ns}$).
 The memory hierarchy consists of a split L1 cache, a unified L2 cache, and main memory with the following parameters:
 
@@ -189,10 +166,7 @@ The memory hierarchy consists of a split L1 cache, a unified L2 cache, and main 
 2. Calculate the Average Memory Access Time (AMAT) in clock cycles and in nanoseconds.
 3. If an architectural redesign reduces the L2 local miss rate from 20% to 10%, calculate the new AMAT and the overall memory speedup.
 
----
-
-**Solution:**
-
+<ModelAnswer>
 **Part 1: Global Miss Rate for L2:**
 $$
 \text{Global MR}_{L2} = \text{MR}_{L1} \times \text{Local MR}_{L2} = 0.04 \times 0.20 = 0.008\text{ (or 0.8 percent)}
@@ -241,7 +215,8 @@ $$
 This yields a $1.222\times$ memory speedup (an $18.2\text{\%}$ reduction in average access latency from 1.10 ns down to 0.90 ns).
 </ModelAnswer>
 
-<ModelAnswer title="Problem 2: Memory bus traffic under write-through vs. write-back">
+#### Problem 2: Memory bus traffic under write-through vs. write-back
+
 A processor executes a benchmark program of 1,000,000 instructions.
 Memory reference statistics for the benchmark:
 - 30% of instructions are memory data reads (loads).
@@ -257,10 +232,7 @@ Calculate the total number of bytes transferred across the main memory bus for:
 1. A write-through cache with a write buffer.
 2. A write-back cache.
 
----
-
-**Solution:**
-
+<ModelAnswer>
 **Total memory references:**
 - Read instructions ($N_{\text{reads}}$) = $1{,}000{,}000 \times 0.30 = 300{,}000$ reads.
 - Write instructions ($N_{\text{writes}}$) = $1{,}000{,}000 \times 0.10 = 100{,}000$ writes.
@@ -284,17 +256,18 @@ In write-back:
   $$\text{Write misses} = 100{,}000 \times 0.05 = 5{,}000\text{ blocks}$$
 - Total block fetches = $9{,}000 + 5{,}000 = 14{,}000$ blocks.
   $$\text{Bytes fetched into cache} = 14{,}000 \times 64\text{ bytes} = 896{,}000\text{ bytes}$$
-- Each of these 14,000 block allocations causes an eviction.
+- Assuming steady state (the cache is already full), each of these 14,000 block allocations causes an eviction.
   Of the evicted blocks, 40% are dirty and must be written back to main memory:
   $$\text{Evicted dirty blocks} = 14{,}000 \times 0.40 = 5{,}600\text{ blocks}$$
   $$\text{Bytes written back to memory} = 5{,}600 \times 64\text{ bytes} = 358{,}400\text{ bytes}$$
 - Total memory bus bytes:
   $$\text{Total Bytes}_{\text{WB}} = 896{,}000 + 358{,}400 = 1{,}254{,}400\text{ bytes} \approx 1{,}225\text{ KB}$$
 
-Notice that when the write miss rate is high and blocks are large (64 bytes vs 4-byte words), write-allocate fetches 64 bytes for each miss. However, if the program demonstrates temporal locality where writes repeatedly update existing cached blocks (write hit rate 95%), write-back performs all repeated writes locally at zero memory bus cost.
+When the write miss rate is high and blocks are large (64 bytes vs 4-byte words), write-allocate fetches 64 bytes for each miss. However, when writes repeatedly hit the same cached blocks (such as a 95% write hit rate), write-back keeps all repeated writes inside the cache with zero memory bus traffic.
 </ModelAnswer>
 
-<ModelAnswer title="Problem 3: Replacement policy trace: LRU vs. FIFO vs. Tree-PLRU vs. Optimal (Belady's MIN)">
+#### Problem 3: Replacement policy trace: LRU vs. FIFO vs. Tree-PLRU vs. Optimal (Belady's MIN)
+
 Consider a single cache set containing 4 lines (4-way set-associative cache, or a 4-block fully associative cache).
 The cache begins completely empty (all valid bits 0).
 The processor executes the following 12-block reference stream:
@@ -309,10 +282,7 @@ $$0, 1, 2, 3, 0, 1, 4, 0, 1, 2, 3, 4$$
 3. Classify every miss according to the 3Cs model (Compulsory vs. Capacity/Conflict).
 4. Explain how Tree-PLRU tracks state using only $k - 1 = 3$ bits per set, compared to true LRU which requires $\lceil \log_2(4!) \rceil = 5$ bits (or $4 \times 2 = 8$ bits for timestamps).
 
----
-
-**Solution:**
-
+<ModelAnswer>
 **Part 1: Step-by-step traces:**
 Initial state: `[Empty, Empty, Empty, Empty]`.
 References 1 to 4 (`0, 1, 2, 3`) are compulsory misses for all policies, filling the set with `[0, 1, 2, 3]`.
@@ -338,7 +308,7 @@ References 1 to 4 (`0, 1, 2, 3`) are compulsory misses for all policies, filling
   - Ref 10 (`2`): Miss. Evicts oldest line (block 3). Set holds `[4, 0, 1, 2]`. (Entry order: 4, 0, 1, 2).
   - Ref 11 (`3`): Miss. Evicts oldest line (block 4). Set holds `[3, 0, 1, 2]`. (Entry order: 0, 1, 2, 3).
   - Ref 12 (`4`): Miss. Evicts oldest line (block 0). Set holds `[3, 4, 1, 2]`.
-  *FIFO Summary*: **2 Hits, 10 Misses (Hit rate = 16.7%)**. FIFO evicts active blocks (such as 0 and 1) simply because they arrived early.
+  *FIFO Summary*: **2 Hits, 10 Misses (Hit rate = 16.7%)**. FIFO evicts active blocks (such as 0 and 1) because they arrived early.
 
 - **Policy C: Tree-PLRU**
   Tree nodes: $B_0$ points to left pair ($0 \to \text{Ways 0, 1}$) or right pair ($1 \to \text{Ways 2, 3}$).
@@ -361,7 +331,7 @@ References 1 to 4 (`0, 1, 2, 3`) are compulsory misses for all policies, filling
   - Ref 12 (`4`): **HIT in Way 2.** Block 4 is still resident in Way 2 because Tree-PLRU evicted from the left subtree at step 11. Tree flips to $(0, 1, 1)$. Set holds `[3, 1, 4, 2]`.
 
   *Tree-PLRU Summary*: **5 Hits, 7 Misses (Hit rate = 41.7%)**.
-  Here Tree-PLRU actually achieves a higher hit rate than True LRU (5 hits vs 4 hits). Because True LRU evicted block 4 at step 11, it missed on reference 12. Tree-PLRU protected block 4 in the right subtree because recent hits on blocks 0 and 1 had steered the eviction arrow toward the left subtree.
+  On this reference stream, Tree-PLRU achieves a higher hit rate than True LRU (5 hits vs 4 hits). Because True LRU evicted block 4 at step 11, it missed on reference 12, whereas Tree-PLRU protected block 4 in the right subtree because recent hits on blocks 0 and 1 had steered the eviction arrow toward the left subtree.
 
 - **Policy D: Optimal (Belady's MIN)**
   Looking into future references:
@@ -382,15 +352,16 @@ References 1 to 4 (`0, 1, 2, 3`) are compulsory misses for all policies, filling
 - Optimal: 6 / 12 = 50.0%
 
 **Part 3: 3Cs Miss Classification:**
-- **Compulsory misses**: References 1, 2, 3, 4 (`0, 1, 2, 3`) and reference 7 (`4`) are compulsory misses because these 5 blocks are accessed for the first time in execution.
-- **Capacity / Conflict misses**: References 10, 11, and 12 (`2, 3, 4`) under LRU are capacity/conflict misses because they had been loaded previously and were evicted due to set capacity limits.
+- Compulsory misses: References 1, 2, 3, 4 (`0, 1, 2, 3`) and reference 7 (`4`) are compulsory misses because these 5 blocks are accessed for the first time in execution.
+- Capacity / Conflict misses: References 10, 11, and 12 (`2, 3, 4`) under LRU are capacity/conflict misses because they had been loaded previously and were evicted due to set capacity limits.
 
 **Part 4: Tree-PLRU bit efficiency:**
 True LRU requires tracking all $4! = 24$ order permutations, taking $\lceil \log_2(24) \rceil = 5$ bits per set (and for 8-way, $\lceil \log_2(8!) \rceil = 16$ bits per set).
-Tree-PLRU requires only $k - 1$ decision bits (3 bits for 4-way, 7 bits for 8-way). This reduces hardware storage overhead by over 56% while delivering hit rates within 1% of true LRU.
+Tree-PLRU requires only $k - 1$ decision bits (3 bits for 4-way, 7 bits for 8-way). For 8-way associativity, that reduces hardware storage overhead by $(16 - 7)/16 = 56.25\%$ (over 56%, compared with $(5 - 3)/5 = 40\%$ for 4-way) while delivering hit rates within 1% of true LRU.
 </ModelAnswer>
 
-<ModelAnswer title="Problem 4: Write buffer saturation and pipeline stalls in write-through caches">
+#### Problem 4: Write buffer saturation and pipeline stalls in write-through caches
+
 A 2 GHz processor ($\tau = 0.5\text{ ns}$) has a write-through L1 data cache coupled to main memory through a 4-entry FIFO write buffer.
 Each memory write operation takes 40 ns (80 clock cycles) to transfer data over the memory bus and complete in DRAM.
 The write buffer accepts a store instruction in 1 clock cycle as long as it contains an empty slot. If the write buffer is completely full, the CPU pipeline must stall until the memory controller drains an entry.
@@ -409,10 +380,7 @@ Each iteration consists of 1 store instruction and 2 ALU instructions. Assume ea
 4. Calculate the maximum sustainable write frequency (in writes per clock cycle) that the memory subsystem can support without ever stalling the CPU.
 5. Explain how a write-back cache with dirty bits completely eliminates write buffer saturation for this workload.
 
----
-
-**Solution:**
-
+<ModelAnswer>
 **Part 1: Write buffer saturation timeline:**
 - Cycle 0: Iteration 1 issues Store 1. Buffer accepts Store 1 (occupancy = 1). Memory controller begins writing Store 1 to DRAM (will finish at cycle $0 + 80 = 80$).
 - Cycle 1: ALU `ADD`.
@@ -432,7 +400,7 @@ Each iteration consists of 1 store instruction and 2 ALU instructions. Assume ea
 **Part 2: Steady-state stall cycles per iteration:**
 The CPU issues a store every 3 clock cycles.
 However, main memory can only drain 1 write entry every 80 clock cycles.
-Therefore, for every iteration, the CPU executes 2 ALU cycles + 1 Store cycle = 3 useful cycles, but must wait until the memory controller finishes draining one write (80 cycles total between writes):
+For every iteration, the CPU executes 2 ALU cycles + 1 Store cycle = 3 useful cycles, then waits until the memory controller finishes draining one write (80 cycles total between writes):
 $$
 \text{Stall cycles per iteration} = 80 - 3 = 77\text{ stall cycles}
 $$
@@ -452,15 +420,16 @@ $$
 If more than 1.25% of instructions in steady state are stores, a write-through buffer will eventually saturate and stall the CPU.
 
 **Part 5: Elimination via Write-Back Cache:**
-In a write-back cache, a store instruction writes directly to the fast SRAM cache line in 1 clock cycle and sets the block's dirty bit. No memory bus transaction is initiated. The CPU continues running at full 1-cycle CPI. Main memory traffic occurs only when a dirty block is evicted to make room for a new block, reducing memory bus write transactions by over 95%.
+In a write-back cache, a store hit writes directly to the fast SRAM cache line in 1 clock cycle and sets the block's dirty bit, generating zero memory bus write traffic. Repeated stores inside the loop hit in the cache at 1-cycle CPI, and main memory writes occur only when a dirty line is eventually evicted.
 </ModelAnswer>
 
-<ModelAnswer title="Problem 5: Block size optimization and AMAT trade-offs">
+#### Problem 5: Block size optimization and AMAT trade-offs
+
 A 1 GHz computer architecture ($\tau = 1\text{ ns}$) has a 64 KB 4-way set-associative L1 data cache with 1-cycle hit time.
 The memory bus has a width of 64 bits (8 bytes).
 When a cache miss occurs, memory bus latency consists of:
-- Fixed memory access latency: $t_{\text{access}} = 50\text{ ns}$ (50 clock cycles) to open the DRAM row and deliver the first 8-byte chunk.
-- Transfer time: $t_{\text{transfer}} = 5\text{ ns}$ (5 clock cycles) for each additional 8-byte bus transfer.
+- Row setup latency: $t_{\text{setup}} = 50\text{ ns}$ (50 clock cycles) to open the DRAM row before data begins transferring.
+- Transfer time: $t_{\text{transfer}} = 5\text{ ns}$ (5 clock cycles) for each 8-byte bus transfer (including the first chunk).
 
 The architectural team measures miss rates for different block sizes across a benchmark suite:
 - Size 1: 16-byte blocks ($B = 16$), Miss Rate = 5.0%
@@ -472,10 +441,7 @@ The architectural team measures miss rates for different block sizes across a be
 3. Identify which block size minimizes AMAT.
 4. Explain why increasing block size from 64 bytes to 256 bytes worsens AMAT despite lowering the cache miss rate.
 
----
-
-**Solution:**
-
+<ModelAnswer>
 **Part 1: Miss Penalty Calculations:**
 - **Size 1 (16 bytes)**:
   Bus transfers required = $16\text{ bytes} / 8\text{ bytes per transfer} = 2$ transfers.
@@ -494,15 +460,15 @@ The architectural team measures miss rates for different block sizes across a be
   $$
 
 **Part 2: AMAT Calculations ($\text{AMAT} = t_{\text{hit}} + \text{Miss Rate} \times \text{Miss Penalty}$):**
-- **For 16-byte blocks**:
+- For 16-byte blocks:
   $$
   \text{AMAT}_{16} = 1\text{ ns} + 0.050 \times 60\text{ ns} = 1 + 3.00 = 4.00\text{ ns}
   $$
-- **For 64-byte blocks**:
+- For 64-byte blocks:
   $$
   \text{AMAT}_{64} = 1\text{ ns} + 0.020 \times 90\text{ ns} = 1 + 1.80 = 2.80\text{ ns}
   $$
-- **For 256-byte blocks**:
+- For 256-byte blocks:
   $$
   \text{AMAT}_{256} = 1\text{ ns} + 0.016 \times 210\text{ ns} = 1 + 3.36 = 4.36\text{ ns}
   $$
@@ -514,7 +480,8 @@ The **64-byte block size** minimizes AMAT at **2.80 ns** (a 30% reduction over 1
 While increasing block size from 64 bytes to 256 bytes exploits spatial locality to marginally drop the miss rate (from 2.0% to 1.6%), the miss penalty grows from 90 ns to 210 ns (+133%). The marginal reduction in miss rate is overwhelmed by the massive bus transfer latency. Large blocks also mean fewer total sets in the cache ($64\text{ KB} / 256\text{ B} = 256\text{ lines} = 64\text{ sets}$), which increases conflict misses and wastes bus bandwidth loading words that the program may never touch.
 </ModelAnswer>
 
-<ModelAnswer title="Problem 6: Multi-level cache inclusion properties: Inclusive vs. Exclusive vs. Non-Inclusive">
+#### Problem 6: Multi-level cache inclusion properties: inclusive vs. exclusive vs. non-inclusive
+
 A modern multicore processor has a private L1 cache of 32 KB per core and a shared L2 cache of 512 KB per core.
 Hardware architects must choose an inclusion policy between L1 and L2:
 - Option 1: Strictly Inclusive
@@ -529,144 +496,133 @@ Hardware architects must choose an inclusion policy between L1 and L2:
    - Aggregate effective silicon storage capacity.
    - Design and verification complexity.
 
----
-
-**Solution:**
-
+<ModelAnswer>
 **Part 1: Strictly Inclusive Cache Hierarchy:**
-- **Definition**: Every memory block present in the L1 cache *must* also be present in the L2 cache ($L1$ is a [subset](/courses/discrete-mathematics/sets#subsets) of $L2$, written $L1 \subset L2$).
-- **Eviction behavior**: When an L2 set fills up and evicts a block, the L2 controller must send a **back-invalidation probe** to the L1 cache. If that block is present in L1, it is immediately evicted from L1, even if the CPU core is actively using it. If the L1 copy is dirty, it must first be written back through L2 to memory.
+Every memory block present in the L1 cache must also be present in the L2 cache ($L1$ is a [subset](/courses/discrete-mathematics/sets#subsets) of $L2$, written $L1 \subseteq L2$). When an L2 set fills up and evicts a block, the L2 controller must send a **back-invalidation probe** to the L1 cache. If that block is present in L1, it is evicted from L1 even if the CPU core is actively using it. If the L1 copy is dirty, it must first be written back through L2 to memory.
 
 **Part 2: Strictly Exclusive Cache Hierarchy:**
-- **Definition**: A memory block resides in *either* L1 *or* L2, but never in both simultaneously ($L1 \cap L2 = \emptyset$).
-- **L1 Read Miss Sequence**:
-  1. The CPU requests block $X$. L1 misses.
-  2. Block $X$ is found in L2 (L2 hit).
-  3. Block $X$ is transferred from L2 into L1.
-  4. Block $X$ is deleted/invalidated from L2.
-  5. If loading $X$ into L1 forces an eviction of block $Y$ from L1, block $Y$ is written down into L2 (a "swap" or victim cache write).
-- **Aggregate capacity**: Because there is zero duplicate storage between levels:
-  $$
-  \text{Aggregate Capacity} = 32\text{ KB (L1)} + 512\text{ KB (L2)} = 544\text{ KB}
-  $$
-  Under an inclusive hierarchy, aggregate capacity is only 512 KB because L2 must duplicate L1's 32 KB.
+A memory block resides in either L1 or L2, never in both simultaneously ($L1 \cap L2 = \emptyset$). When an L1 read miss hits in L2:
+1. The CPU requests block $X$. L1 misses.
+2. Block $X$ is found in L2 (L2 hit).
+3. Block $X$ is transferred from L2 into L1.
+4. Block $X$ is deleted/invalidated from L2.
+5. If loading $X$ into L1 forces an eviction of block $Y$ from L1, block $Y$ is written down into L2 (a "swap" or victim cache write).
+
+Because there is zero duplicate storage between levels:
+$$
+\text{Aggregate Capacity} = 32\text{ KB (L1)} + 512\text{ KB (L2)} = 544\text{ KB}
+$$
+Under an inclusive hierarchy, aggregate capacity is 512 KB because L2 must duplicate L1's 32 KB.
 
 **Part 3: Non-Inclusive, Non-Exclusive (NINE) Hierarchy:**
-- **Definition**: No inclusion or exclusion invariant is enforced. A block present in L1 may or may not exist in L2.
-- **Behavior**: An eviction from L2 does *not* force a back-invalidation in L1. L1 evictions can be discarded (if clean) or written to L2 without swapping.
+No inclusion or exclusion invariant is enforced: a block present in L1 may or may not exist in L2. An eviction from L2 does *not* force a back-invalidation in L1, and L1 evictions can be discarded (if clean) or written to L2 without swapping.
 
 **Part 4: Trade-off Comparison:**
-1. **Coherence Snooping Overhead**:
-   - *Inclusive*: Superior for multicore systems. Other cores or DMA controllers only need to snoop the L2 cache tags. If an address misses in L2, the hardware is guaranteed it is not in L1, shielding private L1 caches from snooping traffic and port contention.
-   - *Exclusive & NINE*: Every coherence probe from another core must interrogate both L2 and all private L1 caches, stealing L1 cache bandwidth from the CPU pipeline.
-2. **Aggregate Capacity**:
-   - *Exclusive*: Highest effective capacity ($544\text{ KB}$).
-   - *Inclusive*: Lowest effective capacity ($512\text{ KB}$). If L2 is not substantially larger than L1 (e.g. L2 only $2\times$ L1), inclusion waste becomes severe.
-3. **Hardware Complexity**:
-   - *Exclusive*: Requires bidirectional block swaps between L1 and L2 on misses, creating high interconnect traffic between cache levels.
-   - *NINE*: Simplest implementation with lowest verification overhead.
+1. Coherence snooping overhead: Inclusive hierarchies shield private L1 caches because other cores or DMA controllers only need to snoop the L2 cache tags (an L2 miss guarantees the block is not in L1). Exclusive and NINE hierarchies force every coherence probe from another core to check both L2 and all private L1 caches, consuming L1 bandwidth.
+2. Aggregate capacity: Exclusive gives the highest effective capacity ($544\text{ KB}$), whereas inclusive gives the lowest ($512\text{ KB}$, with severe duplication waste if L2 is not much larger than L1).
+3. Hardware complexity: Exclusive requires bidirectional block swaps between L1 and L2 on misses, creating heavy interconnect traffic between levels, while NINE has the simplest hardware implementation and verification requirements.
 </ModelAnswer>
 
-### Part 2: Multiple-Choice Practice
+### Part 2: multiple-choice practice
 
 <Quiz
   practice
   questions={[
     {
       id: "pol-p1",
-      prompt: "Which miss category in the 3Cs model can be eliminated by expanding total cache data capacity without altering block size or associativity?",
+      prompt: "Which miss category in the 3Cs model decreases when you increase total cache capacity without changing block size or associativity?",
       options: [
-        { id: "a", text: "Capacity misses" },
-        { id: "b", text: "Compulsory misses" },
-        { id: "c", text: "Conflict misses" },
-        { id: "d", text: "Coherence misses" },
+        { id: "a", text: "Compulsory misses, because a larger cache holds blocks before their first access" },
+        { id: "b", text: "Coherence misses, because a larger cache stops other cores from writing to shared lines" },
+        { id: "c", text: "Capacity misses, because a larger cache can hold more of the program's active working set" },
+        { id: "d", text: "Conflict misses, because capacity alone sets the number of ways per set" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: Capacity misses occur when the program's working set exceeds the total storage capacity of the cache. Increasing total cache size allows more blocks to fit, directly reducing capacity misses. Compulsory misses (b) cannot be reduced by sizing because the blocks have never been loaded. Conflict misses (c) result from limited associativity in mapping. Coherence misses (d) result from invalidations caused by writes from other processors in a multicore system.",
+      correctOptionId: "c",
+      explanation: "Capacity misses happen when the program's active working set exceeds the total cache capacity, forcing blocks out even with optimal placement. Increasing total capacity keeps more of the working set resident. Choice (a) is wrong because compulsory (cold) misses happen on a block's very first access regardless of cache size. Choice (b) is wrong because coherence misses are caused by writes from other cores to shared lines. Choice (d) is wrong because conflict misses come from mapping collisions due to limited associativity rather than capacity alone.",
     },
     {
       id: "pol-p2",
-      prompt: "What is the primary operational difference between write-through and write-back caches?",
+      prompt: "What is the main operational difference between write-through and write-back caches?",
       options: [
-        { id: "a", text: "Write-through updates main memory on every store operation, whereas write-back updates only the cache line and defers writing to memory until the dirty line is evicted" },
-        { id: "b", text: "Write-through is only supported on direct-mapped caches, whereas write-back requires fully associative caches" },
-        { id: "c", text: "Write-back requires an external battery power supply to prevent data corruption" },
-        { id: "d", text: "Write-through stores data in ROM, whereas write-back stores data in SRAM" },
+        { id: "a", text: "Write-through caches store dirty bits per line, whereas write-back caches never track modified lines" },
+        { id: "b", text: "Write-through updates main memory on every store, whereas write-back updates only the cache line and writes to memory on eviction" },
+        { id: "c", text: "Write-through works only with write-allocate, whereas write-back requires no-write-allocate to keep memory consistent" },
+        { id: "d", text: "Write-through caches stall on read misses, whereas write-back caches satisfy read misses directly from the write buffer" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: Write-through keeps memory up to date by forwarding every write to memory right away, generating high bus traffic. Write-back marks modified blocks with a dirty bit and writes them to memory only when evicted, cutting bus traffic. Option (b) is wrong because either write policy works with any associativity. Option (c) is wrong because SRAM holds data as long as power is on, and dirty lines live in on-chip SRAM without a separate battery. Option (d) is wrong because both write-through and write-back caches use writable SRAM, not read-only ROM.",
+      correctOptionId: "b",
+      explanation: "Write-through propagates every store to lower memory right away, keeping memory up to date at the cost of higher bus traffic. Write-back modifies only the cache line, sets its dirty bit to 1, and writes the block back to memory only when evicted. Choice (a) reverses the roles because write-back caches need dirty bits, not write-through caches. Choice (c) reverses the standard pairings (write-back pairs with write-allocate, write-through with no-write-allocate). Choice (d) is wrong because both policies fetch missing blocks from lower memory on read misses.",
     },
     {
       id: "pol-p3",
-      prompt: "Why is write-allocate usually paired with write-back instead of write-through?",
+      prompt: "Why is write-allocate usually paired with write-back rather than write-through?",
       options: [
-        { id: "a", text: "Write-back captures subsequent writes to the fetched block inside the cache with zero bus traffic, justifying the miss penalty of loading the block" },
-        { id: "b", text: "Write-through hardware is physically incapable of reading memory" },
-        { id: "c", text: "Write-allocate permanently disables CPU branch prediction" },
-        { id: "d", text: "Write-back caches cannot support write-no-allocate under any circumstances" },
+        { id: "a", text: "Write-through caches cannot fetch blocks from main memory during a store miss" },
+        { id: "b", text: "Write-allocate forces every store hit to bypass the cache and drain through the write buffer" },
+        { id: "c", text: "Write-back caches cannot issue 4-byte or 8-byte writes over the memory bus" },
+        { id: "d", text: "Write-back absorbs later writes to the fetched block inside the cache without generating bus writes" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: Write-allocate brings the missing block into the cache on a write miss. In a write-back cache, subsequent writes to that same block are absorbed into the cache without touching the bus. In a write-through cache, fetching the block on a write miss provides little benefit because every subsequent write must still go across the bus to memory. Option (b) is wrong because write-through caches still read blocks from memory on read misses. Option (c) is wrong because write policies do not affect branch prediction. Option (d) is wrong because no-write-allocate can be paired with write-back when streaming writes are common.",
+      correctOptionId: "d",
+      explanation: "Loading a full block on a write miss (write-allocate) pays off in a write-back cache because later stores to that block hit in the cache with zero memory bus traffic. In a write-through cache, every later store still goes over the bus anyway, so fetching the block on a write miss gives little benefit. Choice (a) is wrong because write-through hardware could fetch on write miss if configured that way. Choice (b) describes no-write-allocate, not write-allocate. Choice (c) confuses cache block transfers with sub-block bus writes.",
     },
     {
       id: "pol-p4",
-      prompt: "How does Tree-PLRU (Pseudo-LRU) achieve high hardware efficiency compared to True LRU in an 8-way set-associative cache?",
+      prompt: "How does Tree-PLRU save hardware state compared to True LRU in an 8-way set-associative cache?",
       options: [
-        { id: "a", text: "It uses a binary tree of only 7 bits per set to approximate recency, whereas True LRU requires 16 bits to encode all permutations" },
-        { id: "b", text: "It eliminates tag comparators entirely by using hashing" },
-        { id: "c", text: "It executes a software sorting algorithm inside the OS kernel" },
-        { id: "d", text: "It evicts blocks at random intervals using a thermal noise diode" },
+        { id: "a", text: "It uses a 7-bit binary decision tree per set to steer evictions, whereas True LRU needs 16 bits to encode all 8! permutations" },
+        { id: "b", text: "It replaces tag comparators with a 3-bit hash index, removing the need for parallel way lookups" },
+        { id: "c", text: "It shares one global 8-bit counter across all cache sets instead of storing per-set replacement bits" },
+        { id: "d", text: "It tracks only the single most recently used way with 1 bit per line and picks victims by round-robin" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: In an N-way set, a binary decision tree requires only N - 1 bits (7 bits for 8-way) pointing toward the candidate for eviction. True LRU requires ⌈log₂(8!)⌉ = 16 bits per set to track all 40,320 permutations. Tree-PLRU saves silicon area and avoids updating complex priority matrices. Option (b) is wrong because set-associative caches still use tag comparators to check hits. Option (c) is wrong because L1/L2 replacement runs in hardware, not OS software. Option (d) describes hardware random replacement, not Tree-PLRU.",
+      explanation: "An N-way Tree-PLRU uses N - 1 bits (7 bits for 8 ways) arranged as a binary decision tree whose arrows steer away from recently hit ways. Encoding all 8! = 40,320 permutations for True LRU takes ⌈log₂(8!)⌉ = 16 bits per set. Choice (b) is wrong because set-associative caches still use parallel tag comparators to detect hits. Choice (c) describes a single global counter rather than per-set PLRU trees. Choice (d) describes a hybrid MRU/FIFO scheme rather than Tree-PLRU.",
     },
     {
       id: "pol-p5",
-      prompt: "What is the specific role of the Dirty bit in a cache line?",
+      prompt: "What does a Dirty bit value of 1 tell the cache controller?",
       options: [
-        { id: "a", text: "It indicates that the cached block has been modified by a write and must be written back to memory upon eviction" },
-        { id: "b", text: "It indicates that the cache line has experienced a parity error" },
-        { id: "c", text: "It informs the processor that the line cannot be read by user programs" },
-        { id: "d", text: "It marks the line as the most recently used block in the set" },
+        { id: "a", text: "The line contains uninitialized data and must be ignored during tag comparison" },
+        { id: "b", text: "The line suffered a single-bit parity error and needs ECC correction before reading" },
+        { id: "c", text: "The line was modified in the cache and must be written back to lower memory when evicted" },
+        { id: "d", text: "The line was accessed most recently in the set and should be protected from replacement" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: In write-back caches, a clean line matches main memory and can be discarded silently upon eviction. A dirty line (dirty bit = 1) has been modified by the CPU, so the cache controller must write it back to RAM before overwriting the line. Error bits handle parity (disproving b), protection bits handle permissions (disproving c), and LRU bits handle recency (disproving d).",
+      correctOptionId: "c",
+      explanation: "In a write-back cache, a Dirty bit of 1 means the cached block is newer than main memory and must be written back upon eviction (clean lines with D = 0 can be discarded). Choice (a) describes the Valid bit (V = 0). Choice (b) describes ECC syndrome or parity error bits. Choice (d) describes LRU/MRU replacement state bits.",
     },
     {
       id: "pol-p6",
-      prompt: "What happens when cache block size is increased beyond the optimal design point?",
+      prompt: "What happens to AMAT when cache block size grows past the optimal point?",
       options: [
-        { id: "a", text: "The miss penalty from long memory bus transfer times and the increase in conflict misses outweigh the marginal gains in spatial locality, worsening AMAT" },
-        { id: "b", text: "The cache is converted into an unbuffered shift register" },
-        { id: "c", text: "The CPU clock frequency must be divided by four" },
-        { id: "d", text: "All compulsory misses are converted into capacity misses" },
+        { id: "a", text: "Compulsory misses rise sharply because fewer bytes fit inside each cache line" },
+        { id: "b", text: "Longer block transfer penalties and extra conflict misses outweigh the small drop in miss rate, raising AMAT" },
+        { id: "c", text: "Tag storage overhead grows faster than data storage because larger blocks require longer tags" },
+        { id: "d", text: "Hit latency drops below one cycle, which causes structural hazards in the instruction fetch stage" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: Increasing block size initially reduces compulsory misses through spatial locality. However, very large blocks take many cycles to transfer across the memory bus (increasing miss penalty), and reduce the total number of sets in the cache (increasing conflict misses). Once the penalty outweighs the miss rate improvement, AMAT increases. Option (b) is wrong because block size does not turn SRAM arrays into shift registers. Option (c) is wrong because clock frequency is not divided by four when blocks grow. Option (d) is wrong because larger blocks usually reduce compulsory misses, not convert them into capacity misses.",
+      correctOptionId: "b",
+      explanation: "Beyond the sweet spot, doubling block size brings diminishing miss-rate gains while sharply increasing the bus transfer portion of the miss penalty and reducing the number of sets (causing more conflict misses and cache pollution), so AMAT rises. Choice (a) is backwards because larger blocks reduce compulsory misses by fetching more adjacent bytes. Choice (c) is backwards because larger blocks mean fewer lines and slightly less tag overhead. Choice (d) is wrong because larger blocks do not cause instruction fetch structural hazards.",
     },
     {
       id: "pol-p7",
-      prompt: "In a strictly inclusive L1/L2 cache hierarchy, what must occur when an entry is evicted from L2?",
+      prompt: "In a strictly inclusive L1/L2 cache hierarchy, what happens when a block is evicted from L2?",
       options: [
-        { id: "a", text: "L2 issues a back-invalidation probe that immediately evicts the corresponding line from L1" },
-        { id: "b", text: "The block is promoted to L1 with elevated privilege" },
-        { id: "c", text: "The L1 cache is completely cleared and reset" },
-        { id: "d", text: "Main memory is powered down to conserve system energy" },
+        { id: "a", text: "The L2 controller moves the block up into L1 so the CPU keeps fast access to it" },
+        { id: "b", text: "The entire L1 cache is flushed to maintain consistency with main memory" },
+        { id: "c", text: "L1 keeps its copy until another core writes to that address, switching temporarily to exclusive mode" },
+        { id: "d", text: "L2 sends a back-invalidation probe to evict the matching block from L1 as well" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: Strict inclusion dictates that L1 must always be a subset of L2 (L1 ⊂ L2). Therefore, if a block is evicted from L2, it cannot remain in L1. L2 sends a back-invalidation signal to L1 to invalidate its copy. Option (b) describes promoting a block instead of enforcing inclusion. Option (c) is wrong because only the matching line is invalidated, not the entire L1 cache. Option (d) is wrong because cache evictions never power down main DRAM.",
+      correctOptionId: "d",
+      explanation: "Strict inclusion requires every block in L1 to also live in L2 (L1 ⊆ L2). When L2 evicts a line, it sends a back-invalidation probe to L1 so the block cannot remain in L1 (writing dirty data back first if needed). Choice (a) describes moving a block to L1, which breaks inclusion. Choice (b) overreacts by flushing the whole L1 instead of just the evicted line. Choice (c) describes non-inclusive (NINE) behavior rather than strict inclusion.",
     },
     {
       id: "pol-p8",
-      prompt: "Why can Belady's Optimal (MIN) replacement policy never be implemented in real physical hardware?",
+      prompt: "Why cannot Belady's Optimal (MIN) replacement policy be built in real processor hardware?",
       options: [
-        { id: "a", text: "It requires future knowledge of which memory addresses will be referenced by the program, which cannot be known in advance" },
-        { id: "b", text: "It requires infinite cache capacity" },
-        { id: "c", text: "It violates Boolean logic gate switching limits" },
-        { id: "d", text: "It is only compatible with quantum optical computers" },
+        { id: "a", text: "Choosing the block unused for the longest time ahead requires knowing future memory addresses in advance" },
+        { id: "b", text: "Finding the furthest-future block requires an infinitely large cache tag array to store past references" },
+        { id: "c", text: "Belady's algorithm works only for direct-mapped caches where each set holds a single line" },
+        { id: "d", text: "Evicting the furthest-future block requires flushing the write buffer on every cache hit" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: Belady's MIN algorithm evicts the block that will not be accessed for the longest time in the future. Because hardware cannot know future program branches, loop counts, and input-dependent addresses in advance, MIN is a theoretical bound used to benchmark realizable policies like LRU. Option (b) is wrong because MIN is defined for fixed, finite caches. Option (c) is wrong because the limit is lack of future knowledge, not gate switching speed. Option (d) is wrong because optical or quantum hardware cannot predict arbitrary future inputs either.",
+      explanation: "Belady's MIN evicts the resident block whose next reference lies furthest in the future. Because real hardware cannot predict future branches, loop counts, and input-dependent addresses, MIN cannot be executed online and serves as an offline benchmark. Choice (b) confuses future knowledge with infinite history storage. Choice (c) is wrong because direct-mapped caches have no replacement choice at all. Choice (d) is wrong because write buffers have nothing to do with future reference prediction.",
     },
   ]}
 />

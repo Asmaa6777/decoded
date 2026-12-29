@@ -3,9 +3,9 @@ import { InstructionFormats } from "@/components/mdx/ArchitectureVisualizers";
 
 # Instruction Formats
 
-A processor has no intuition. When it fetches 32 bits from system memory into the [instruction register](/courses/computer-architecture/control-unit), those bits are only electrical voltage levels. The processor must slice that bit pattern into fields that answer two questions: what operation should the arithmetic logic unit perform, and where should it find the data?
+A processor has no intuition. When it fetches 32 bits from system memory into the [instruction register](/courses/computer-architecture/control-unit#micro-operations-and-the-instruction-cycle), those bits are only electrical voltage levels. The processor must slice that bit pattern into fields that answer two questions: what operation should the [arithmetic logic unit](/courses/computer-organization/inside-the-cpu) (ALU) perform, and where should it find the data?
 
-The specification that defines how those bits are laid out is the **instruction format**. The complete contract between hardware and software, covering the supported instructions, registers, data types, and memory models, is the **instruction set architecture** (ISA).
+The specification that defines how those bits are laid out is the **instruction format**. The complete contract between hardware and software, covering the supported instructions, [registers](/courses/computer-architecture/registers-and-shift-registers#the-4-bit-register), data types, and memory models, is the **instruction set architecture** (ISA).
 
 Every machine instruction divides into at least two primary fields:
 
@@ -22,7 +22,7 @@ With an $n$-bit opcode, a processor can distinguish up to $2^n$ unique operation
 
 Architects face an early choice: should every instruction occupy the exact same number of bits, or should instruction length vary?
 
-In **fixed-length instructions**, every command uses the same width, typically 32 bits, as in MIPS, ARM, and RISC-V. A **register file** is the processor's internal bank of high-speed storage registers accessed by a binary index. Decoding is simple. The [program counter](/courses/computer-architecture/ripple-and-synchronous-counters#the-program-counter) advances by 4 bytes on every fetch, and register fields sit at identical bit offsets across all instructions. Because operand bit positions never shift, the hardware can read operands from the register file during the first clock cycle, in parallel with opcode decoding. The penalty is code size: a return or register clear uses 32 bits even when 8 bits would suffice.
+In **fixed-length instructions**, every command uses the same width, typically 32 bits, as in MIPS, ARM, and RISC-V. A **register file** is the processor's internal bank of high-speed storage registers accessed by a binary index. Decoding is simple. The [program counter](/courses/computer-architecture/ripple-and-synchronous-counters#the-program-counter) advances by 4 bytes on every fetch, and register fields sit at identical bit offsets across all instructions. Because operand bit positions never shift, the hardware can read operands from the register file during the first [clock cycle](/courses/computer-architecture/sequential-logic-and-latches#synchronous-sequential-logic), in parallel with opcode decoding. The penalty is code size: a return or register clear uses 32 bits even when 8 bits would suffice.
 
 In **variable-length instructions**, commands span different lengths, such as 1 to 15 bytes in x86. Simple instructions like single-byte flags take little space, while complex memory operations take more. This keeps programs small and saves memory. The penalty is complex decoding hardware. The processor cannot tell where the next instruction begins until it decodes the length prefix of the current one.
 
@@ -37,8 +37,8 @@ Consider a 16-bit instruction budget. With a 4-bit opcode, 12 bits remain for op
 Fewer addresses per instruction make each instruction shorter, but require more instructions to finish a program. The trade-off creates four classical computer architectures:
 
 1. **3-address machines**: Every instruction explicitly names two sources and a distinct destination. Source values remain intact.
-2. **2-address machines**: One address acts as both a source operand and the destination. The original value in the destination register is overwritten.
-3. **1-address machines (accumulator machines)**: The processor has a dedicated [accumulator](/courses/microprocessors/registers) register ($AC$). An **accumulator** is a working register that automatically supplies one input to the arithmetic logic unit and receives the output. All arithmetic operations implicitly read from and write to $AC$, so instructions only name a single memory operand.
+2. **2-address machines**: One address is both a source operand and the destination. The original value in the destination register is overwritten.
+3. **1-address machines (accumulator machines)**: The processor has a dedicated [accumulator](/courses/microprocessors/registers#general-purpose-ax-bx-cx-dx) register ($AC$). An **accumulator** is a working register that automatically supplies one input to the arithmetic logic unit and receives the output. All arithmetic operations implicitly read from and write to $AC$, so instructions only name a single memory operand.
 4. **0-address machines (stack machines)**: Operands sit on a Last-In, First-Out [stack](/courses/data-structures/stacks#the-interface). The **Top of Stack** ($TOS$) is the memory location or register holding the most recently pushed value. Operations pop the top two entries, compute the result, and push it back. For non-commutative operations like subtraction and division, the first operand pushed is the left operand: the processor pops operand 2 (the top of stack) into a temporary register, pops operand 1, and computes $\text{operand 1} - \text{operand 2}$ before pushing the result back. Only `PUSH` and `POP` name memory locations.
 
 In register transfer notation, the left arrow ($R1 \leftarrow A + B$) denotes copying the computed result on the right into the storage location on the left.
@@ -49,10 +49,10 @@ Compare the evaluation of the expression $X = (A + B) \times (C + D)$ across the
 
 | Architecture | Sample syntax | Operation | Advantages | Disadvantages |
 |---|---|---|---|---|
-| **3-address** | `ADD R1, A, B` | $R1 \leftarrow A + B$ | Short programs, preserves source registers | Long instruction word, high bit budget |
-| **2-address** | `ADD R1, B` | $R1 \leftarrow R1 + B$ | Balanced instruction length | Destroys one source operand |
-| **1-address** | `ADD B` | $AC \leftarrow AC + B$ | Very short instructions | High memory bus traffic, sequential bottleneck |
-| **0-address** | `ADD` | $TOS \leftarrow \text{pop}() + \text{pop}()$ | Compact opcode-only instructions | Long instruction sequences, deep stack access |
+| 3-address | `ADD R1, A, B` | $R1 \leftarrow A + B$ | Short programs, preserves source registers | Long instruction word, high bit budget |
+| 2-address | `ADD R1, B` | $R1 \leftarrow R1 + B$ | Balanced instruction length | Destroys one source operand |
+| 1-address | `ADD B` | $AC \leftarrow AC + B$ | Very short instructions | High [memory bus](/courses/computer-organization/buses) traffic, sequential bottleneck |
+| 0-address | `ADD` | $TOS \leftarrow \text{pop}() + \text{pop}()$ | Compact opcode-only instructions | Long instruction sequences, deep stack access |
 
 Evaluating $X = (A + B) \times (C + D)$ highlights the contrast in program length:
 
@@ -90,33 +90,33 @@ Evaluating $X = (A + B) \times (C + D)$ highlights the contrast in program lengt
   POP  X              ; Store top of stack into X
 ```
 
-Real architectures adopt these models for specific constraints. The x86 architecture is primarily a 2-address machine (`ADD EAX, EBX`). Standard RISC processors like RISC-V use 3-address formats. A **bytecode** is an instruction format meant for a virtual machine or interpreter instead of physical hardware. The Java Virtual Machine (JVM) and WebAssembly use 0-address stack architectures because compact bytecodes save download bandwidth over networks.
+Real architectures adopt these models for specific constraints. The x86 architecture is primarily a 2-address machine (`ADD EAX, EBX`). Standard RISC processors like RISC-V use 3-address formats. A **bytecode** is a compact instruction format designed for a virtual machine or interpreter. The Java Virtual Machine (JVM) and WebAssembly use 0-address stack architectures because compact bytecodes save download bandwidth over networks.
 
 <Callout tone="orange" label="Trap: Assuming fewer addresses per instruction reduces total program size">
-A 0-address or 1-address instruction takes fewer bits than a 3-address instruction, which can make stack programs seem smaller overall. But because each instruction does less work, the program needs more instructions. An expression that takes 3 instructions on a 3-address machine takes 7 on an accumulator machine and 8 on a stack machine, adding memory bus traffic to save and reload intermediate results.
+A 0-address or 1-address instruction takes fewer bits than a 3-address instruction, which can make stack programs seem smaller overall. Because each instruction does less work, the program needs more instructions. An expression that takes 3 instructions on a 3-address machine takes 7 on an accumulator machine and 8 on a stack machine, adding memory bus traffic to save and reload intermediate results.
 </Callout>
 
 ## Expanding opcodes
 
-Fixed-length instructions create a conflict between opcode count and operand count. If an instruction is fixed at 16 bits and register addresses require 4 bits each, a 3-address instruction uses $4 + (3 \times 4) = 16$ bits. That leaves exactly 4 bits for the opcode, allowing only $2^4 = 16$ possible opcodes. If all 16 bit patterns represent 3-address instructions, zero patterns remain for 2-address, 1-address, or 0-address instructions.
+Fixed-length instructions create a conflict between opcode count and operand count. If an instruction is fixed at 16 bits and register addresses require 4 bits each, three 4-bit register fields use $3 \times 4 = 12$ bits, leaving $16 - 12 = 4$ bits for the opcode and allowing only $2^4 = 16$ possible opcodes. If all 16 bit patterns represent 3-address instructions, zero patterns remain for 2-address, 1-address, or 0-address instructions.
 
-Architects resolve this using **expanding opcodes**. Instead of assigning all 16 opcode patterns to 3-address instructions, reserve one or more patterns as escape codes to indicate that the opcode continues into the next operand field.
+Architects resolve this using **expanding opcodes**. You reserve one or more of the 16 primary opcode patterns as escape codes to signal that the opcode continues into the next operand field.
 
 Consider a 16-bit instruction format with 4-bit register addresses:
 
 | Instruction format | Bits 15-12 | Bits 11-8 | Bits 7-4 | Bits 3-0 |
 |---|---|---|---|---|
-| **3-address** | Opcode (4 bits) | Addr 1 (4 bits) | Addr 2 (4 bits) | Addr 3 (4 bits) |
-| **2-address** | Escape prefix (4 bits) | Extended opcode (4 bits) | Addr 1 (4 bits) | Addr 2 (4 bits) |
-| **1-address** | Escape prefix (4 bits) | Extended opcode (4 bits) | Extended opcode (4 bits) | Addr 1 (4 bits) |
-| **0-address** | Escape prefix (4 bits) | Extended opcode (4 bits) | Extended opcode (4 bits) | Extended opcode (4 bits) |
+| 3-address | Opcode (4 bits) | Addr 1 (4 bits) | Addr 2 (4 bits) | Addr 3 (4 bits) |
+| 2-address | Escape prefix (4 bits) | Extended opcode (4 bits) | Addr 1 (4 bits) | Addr 2 (4 bits) |
+| 1-address | Escape prefix (4 bits) | Extended opcode (4 bits) | Extended opcode (4 bits) | Addr 1 (4 bits) |
+| 0-address | Escape prefix (4 bits) | Extended opcode (4 bits) | Extended opcode (4 bits) | Extended opcode (4 bits) |
 
 To support 14 distinct 3-address instructions, allocate binary patterns `0000` through `1101` (14 patterns) to the 3-address format. Two patterns remain unused: `1110` and `1111`.
 
-When the decoder encounters `1110` in the first 4 bits, it does not look for Addr 1. Instead, it treats the next 4 bits as part of an expanded 8-bit opcode. The pattern `1110` followed by 4 bits yields $1 \times 2^4 = 16$ possible 2-address instructions. The pattern `1111` can be reserved to expand further into 1-address and 0-address instructions.
+When the decoder encounters `1110` in the first 4 bits, it skips Addr 1 and treats the next 4 bits as part of an expanded 8-bit opcode. The pattern `1110` followed by 4 bits yields $1 \times 2^4 = 16$ possible 2-address instructions. The pattern `1111` can be reserved to expand further into 1-address and 0-address instructions.
 
 <Callout tone="orange" label="Trap: Reusing an escape prefix as an active opcode">
-When designing expanding opcodes, an opcode pattern used as an escape prefix cannot also serve as an instruction opcode at that same level. If pattern `1111` is assigned to an active 3-address instruction, the processor cannot use `1111` to expand into 2-address instructions. The decoder would have no way to tell whether the following bits are register addresses or extended opcode bits.
+When designing expanding opcodes, an opcode pattern used as an escape prefix cannot also be assigned to an instruction opcode at that same level. If pattern `1111` is assigned to an active 3-address instruction, the processor cannot use `1111` to expand into 2-address instructions. The decoder would have no way to tell whether the following bits are register addresses or extended opcode bits.
 </Callout>
 
 <Callout tone="violet" label="Why expanding opcodes exist">
@@ -127,17 +127,17 @@ Expanding opcodes let hardware support a mix of operations without variable inst
 
 An instruction specifies operations on data, but operands rarely sit directly inside memory as static constants. Code needs local stack variables, pointer dereferencing, struct member access, and array indexing.
 
-An **[addressing mode](/courses/microprocessors/addressing-modes)** defines the rule for calculating the actual target memory address, known as the **effective address** ($EA$), from fields inside the instruction.
+An **[addressing mode](/courses/microprocessors/addressing-modes#the-eight-modes)** defines the rule for calculating the target memory address, known as the **effective address** ($EA$), from fields inside the instruction.
 
 | Addressing mode | Syntax example | Effective address ($EA$) | Memory lookups | Main use case |
 |---|---|---|---|---|
 | **Immediate** | `MOV R1, #42` | None (operand is in instruction) | 0 | Loading constants |
 | **Direct (Absolute)** | `MOV R1, [1000]` | $EA = 1000$ | 1 | Global static variables |
 | **Indirect** | `MOV R1, @[1000]` | $EA = \text{Memory}[1000]$ | 2 | Pointers and references |
-| **Register** | `MOV R1, R2` | $EA = R2$ (register direct) | 0 | Fast temporary storage |
+| **Register** | `MOV R1, R2` | None (operand is in register $R2$) | 0 | Fast temporary storage |
 | **Register indirect** | `MOV R1, [R2]` | $EA = [R2]$ | 1 | Pointer dereferencing |
-| **Auto-increment** | `LOAD R1, (R2)+` | $EA = [R2]$; then $R2 \leftarrow [R2] + d$ | 1 | Sequential array walk, stack pop |
-| **Auto-decrement** | `LOAD R1, -(R2)` | $R2 \leftarrow [R2] - d$; then $EA = [R2]$ | 1 | Reverse array walk, stack push |
+| **Auto-increment** | `LOAD R1, (R2)+` | $EA = [R2]$; then $R2 \leftarrow R2 + d$ | 1 | Sequential array walk, stack pop |
+| **Auto-decrement** | `LOAD R1, -(R2)` | $R2 \leftarrow R2 - d$; then $EA = [R2]$ | 1 | Reverse array walk, stack push |
 | **Displacement (Base + Offset)** | `MOV R1, [BP + 8]` | $EA = [BP] + 8$ | 1 | Struct fields, stack frames |
 | **Indexed** | `MOV R1, [Base + R2]` | $EA = \text{Base} + [R2]$ | 1 | Stepping through arrays |
 | **PC-relative** | `JMP +16` | $EA = PC + 16$ | 0 for branch (1 for data) | Position-independent branching |
@@ -158,9 +158,10 @@ Both modes access data through pointers, but their hardware cost differs. In reg
 
 ## Practice
 
-### Part 1: Written Exam & Lab Problems
+### Part 1: Written exam and lab problems
 
-<ModelAnswer title="Problem 1: Expanding opcode capacity">
+#### Problem 1: Expanding opcode capacity
+
 A computer uses 16-bit instructions and 4-bit register addresses. The instruction set must accommodate:
 
 1. 15 instructions with 3 register operands.
@@ -169,14 +170,11 @@ A computer uses 16-bit instructions and 4-bit register addresses. The instructio
 
 Calculate the maximum number of zero-operand instructions ($K$) this architecture can support.
 
----
-
-**Solution:**
-
+<ModelAnswer>
 Step 1: Determine the bit requirements for 3-register instructions.
 Three 4-bit register addresses require $3 \times 4 = 12$ bits. This leaves $16 - 12 = 4$ bits for the primary opcode.
 A 4-bit opcode provides $2^4 = 16$ total bit combinations (`0000` to `1111`).
-Allocating 15 patterns to 3-register instructions leaves $16 - 15 = 1$ pattern (e.g., `1111`) available as an escape prefix for opcode expansion.
+Allocating 15 patterns to 3-register instructions leaves $16 - 15 = 1$ pattern (such as `1111`) available as an escape prefix for opcode expansion.
 
 Step 2: Determine capacity for 2-register instructions.
 Two 4-bit register addresses use $2 \times 4 = 8$ bits, leaving $16 - 8 = 8$ bits for the expanded opcode.
@@ -192,7 +190,8 @@ $$K = 8 \times 2^8 = 8 \times 256 = 2{,}048$$
 The architecture can support up to 2,048 distinct zero-operand instructions.
 </ModelAnswer>
 
-<ModelAnswer title="Problem 2: Effective address derivation across modes">
+#### Problem 2: Effective address derivation across modes
+
 A processor has a register file where register $R1$ contains `0x0200` and register $R2$ contains `0x0040`. Memory contains the following 16-bit words:
 
 - Address `0x0200`: `0x0500`
@@ -206,34 +205,32 @@ Determine the effective address ($EA$) and the final operand fetched by each of 
 3. `LOAD R3, [R1 + R2]` (Indexed addressing)
 4. `LOAD R3, @[0x0200]` (Memory indirect addressing)
 
----
-
-**Solution:**
-
-1. **Direct addressing (`LOAD R3, [0x0200]`):**
+<ModelAnswer>
+1. Direct addressing (`LOAD R3, [0x0200]`):
    - The address field contains the memory address directly: $EA = \text{0x0200}$.
    - Memory access: The processor reads address `0x0200` once.
-   - Operand fetched: Value at memory address `0x0200` = `0x0500`.
+   - Operand fetched: Value at memory address `0x0200` is `0x0500`.
 
-2. **Register indirect addressing (`LOAD R3, [R1]`):**
+2. Register indirect addressing (`LOAD R3, [R1]`):
    - The effective address is the value currently held in register $R1$: $EA = [R1] = \text{0x0200}$.
    - Memory access: Register $R1$ is read internally, followed by 1 memory read at address `0x0200`.
-   - Operand fetched: Value at memory address `0x0200` = `0x0500`.
+   - Operand fetched: Value at memory address `0x0200` is `0x0500`.
 
-3. **Indexed addressing (`LOAD R3, [R1 + R2]`):**
-   - The effective address sums the contents of the base register $R1$ and index register $R2$:
+3. Indexed addressing (`LOAD R3, [R1 + R2]`):
+   - The effective address sums the contents of base register $R1$ and index register $R2$:
      $$EA = [R1] + [R2] = \text{0x0200} + \text{0x0040} = \text{0x0240}$$
    - Memory access: Registers $R1$ and $R2$ are added, followed by 1 memory read at address `0x0240`.
-   - Operand fetched: Value at memory address `0x0240` = `0x0900`.
+   - Operand fetched: Value at memory address `0x0240` is `0x0900`.
 
-4. **Memory indirect addressing (`LOAD R3, @[0x0200]`):**
+4. Memory indirect addressing (`LOAD R3, @[0x0200]`):
    - First memory read: Fetch the pointer stored at address `0x0200`, which yields `0x0500`.
    - Effective address: $EA = \text{Memory}[\text{0x0200}] = \text{0x0500}$.
    - Second memory read: Fetch the operand from address `0x0500`.
-   - Operand fetched: Value at memory address `0x0500` = `0x1234`.
+   - Operand fetched: Value at memory address `0x0500` is `0x1234`.
 </ModelAnswer>
 
-<ModelAnswer title="Problem 3: Machine code density and memory bus traffic">
+#### Problem 3: Machine code density and memory bus traffic
+
 Evaluate the arithmetic statement:
 
 $$Z = (A \times B) + (C \times D) - E$$
@@ -247,11 +244,8 @@ Compare the implementation across four machine models:
 
 For each model, determine the instruction sequence, total instruction count, and the number of data memory access operations (reads and writes).
 
----
-
-**Solution:**
-
-**1. 3-address architecture:**
+<ModelAnswer>
+1. 3-address architecture:
 ```asm
 MUL R1, A, B       ; R1 = Memory[A] * Memory[B]
 MUL R2, C, D       ; R2 = Memory[C] * Memory[D]
@@ -261,7 +255,7 @@ SUB Z, R1, E       ; Memory[Z] = R1 - Memory[E]
 - Total instructions: 4.
 - Data memory references: 6 (read $A$, read $B$, read $C$, read $D$, read $E$, write $Z$).
 
-**2. 2-address architecture:**
+2. 2-address architecture:
 ```asm
 MOV R1, A          ; R1 = Memory[A]
 MUL R1, B          ; R1 = R1 * Memory[B]
@@ -274,7 +268,7 @@ MOV Z, R1          ; Memory[Z] = R1
 - Total instructions: 7.
 - Data memory references: 6 (read $A$, read $B$, read $C$, read $D$, read $E$, write $Z$).
 
-**3. 1-address accumulator architecture:**
+3. 1-address accumulator architecture:
 ```asm
 LOAD A             ; AC = Memory[A]
 MUL B              ; AC = AC * Memory[B]
@@ -288,7 +282,7 @@ STORE Z            ; Memory[Z] = AC
 - Total instructions: 8.
 - Data memory references: 8 (read $A$, read $B$, write $T$, read $C$, read $D$, read $T$, read $E$, write $Z$). The accumulator cannot hold two partial products at once, forcing a temporary spill to RAM ($T$).
 
-**4. 0-address stack architecture:**
+4. 0-address stack architecture:
 ```asm
 PUSH A             ; Push Memory[A]
 PUSH B             ; Push Memory[B]
@@ -305,18 +299,16 @@ POP Z              ; Pop result and store into Memory[Z]
 - Data memory references: 6 (assuming top of stack sits inside dedicated CPU registers). If the stack resides in RAM, every push and pop triggers additional memory bus cycles.
 </ModelAnswer>
 
-<ModelAnswer title="Problem 4: PC-relative branch reach and target calculation">
+#### Problem 4: PC-relative branch reach and target calculation
+
 A 32-bit RISC processor uses fixed 32-bit instructions aligned on 4-byte word boundaries. Conditional branch instructions dedicate a 16-bit signed [two's complement](/courses/logic-design/binary-arithmetic#how-do-you-write-a-negative-number-with-only-0-and-1) immediate field to encode the branch displacement.
 
-1. Derive the maximum forward and backward branching reach in bytes when the offset field specifies words instead of bytes.
+1. Derive the maximum forward and backward branching reach in bytes when the offset field counts 4-byte words.
 2. If a conditional branch instruction is located at memory address `0x00401020`, calculate the lowest and highest target memory addresses reachable by this instruction, assuming the program counter updates to $PC = \text{Current Address} + 4$ before branch calculation.
 3. If the instruction at `0x00401020` has an immediate field value of `-12` (in words), compute the exact effective branch target address ($EA$).
 
----
-
-**Solution:**
-
-**Part 1: Range derivation:**
+<ModelAnswer>
+Part 1: Range derivation
 A 16-bit signed two's complement number spans the range:
 $$-2^{15} \le \text{offset} \le 2^{15} - 1 \implies -32{,}768 \text{ to } +32{,}767 \text{ words}$$
 Because every instruction is 4-byte aligned, the bottom two bits of any valid instruction address are always `00`. Shifting the 16-bit word offset left by 2 bits produces an 18-bit signed byte displacement:
@@ -325,7 +317,7 @@ $$\text{Displacement}_{\max} = +32{,}767 \times 4 = +131{,}068\text{ bytes} = +1
 
 Because two's complement encoding uses one pattern for zero, negative values reach $-2^{15} = -32{,}768$ while positive values reach only $+2^{15} - 1 = +32{,}767$. Word-aligned scaling multiplies the branching reach by a factor of 4 compared to a raw byte offset.
 
-**Part 2: Reachable address boundaries:**
+Part 2: Reachable address boundaries
 When the branch instruction at `0x00401020` is fetched, the PC increments by 4 bytes:
 $$PC_{\text{updated}} = \text{0x00401020} + 4 = \text{0x00401024}$$
 
@@ -334,13 +326,14 @@ $$PC_{\text{updated}} = \text{0x00401020} + 4 = \text{0x00401024}$$
 - Highest reachable target address:
   $$EA_{\max} = \text{0x00401024} + 131{,}068 = \text{0x00401024} + \text{0x0001FFFC} = \text{0x00421020}$$
 
-**Part 3: Branch target for immediate `-12`:**
+Part 3: Branch target for immediate `-12`
 Word offset = $-12$.
 Byte displacement = $-12 \times 4 = -48\text{ bytes} = -\text{0x30}$.
 $$EA = PC_{\text{updated}} + \text{Byte Displacement} = \text{0x00401024} - \text{0x00000030} = \text{0x00400FF4}$$
 </ModelAnswer>
 
-<ModelAnswer title="Problem 5: Expanding opcode design under strict bit constraints">
+#### Problem 5: Expanding opcode design under strict bit constraints
+
 A 12-bit instruction format on an embedded microcontroller allocates 3 bits per register specifier.
 The architecture must accommodate:
 - 3 instructions with two register operands.
@@ -349,17 +342,14 @@ The architecture must accommodate:
 
 Determine the maximum number of single-register instructions ($N$) that can be supported, showing the bit pattern allocation and verifying complete coverage of the opcode space.
 
----
-
-**Solution:**
-
-**Step 1: Two-register instruction allocation:**
+<ModelAnswer>
+Step 1: Two-register instruction allocation
 Two register fields consume $2 \times 3 = 6$ bits, leaving $12 - 6 = 6$ bits for the primary opcode.
 A 6-bit primary opcode provides $2^6 = 64$ total combinations (`000000` to `111111`).
 Allocating 3 combinations to two-register instructions leaves:
 $$64 - 3 = 61 \text{ patterns available as 6-bit escape prefixes}$$
 
-**Step 2: Single-register instruction and zero-operand capacity:**
+Step 2: Single-register instruction and zero-operand capacity
 A single-register instruction uses 3 bits for its register operand, leaving $12 - 3 = 9$ bits for the opcode.
 Each 6-bit escape prefix expands across the next 3 bits, generating $2^3 = 8$ possible 9-bit patterns.
 With 61 prefixes available, the total number of 9-bit patterns is:
@@ -370,11 +360,11 @@ Each unused 9-bit pattern expands across the lowest 3 bits to yield $2^3 = 8$ ze
 To support 32 zero-operand instructions, the number of 9-bit prefixes reserved for expansion is:
 $$\text{Reserved prefixes} = \frac{32}{8} = 4 \text{ prefixes}$$
 
-**Step 3: Calculating maximum single-register instructions ($N$):**
+Step 3: Calculating maximum single-register instructions ($N$)
 Subtracting the 4 reserved prefixes from the 488 available patterns gives:
 $$N = 488 - 4 = 484 \text{ single-register instructions}$$
 
-**Verification:**
+Verification:
 - 3 two-register instructions consume $3 \times 2^6 = 192$ bit combinations.
 - 484 single-register instructions consume $484 \times 2^3 = 3{,}872$ bit combinations.
 - 32 zero-operand instructions consume $32 \times 1 = 32$ bit combinations.
@@ -382,7 +372,8 @@ $$N = 488 - 4 = 484 \text{ single-register instructions}$$
 The instruction space is 100% utilized with zero decoding ambiguity.
 </ModelAnswer>
 
-<ModelAnswer title="Problem 6: Base-displacement with scaled indexing">
+#### Problem 6: Base-displacement with scaled indexing
+
 A 64-bit architecture provides a base-plus-scaled-index displacement addressing mode:
 
 $$EA = [R_b] + [R_i] \times S + D$$
@@ -393,29 +384,26 @@ where $R_b$ is the base register, $R_i$ is the index register, $S \in \{1, 2, 4,
 2. Explain how processor hardware computes this effective address in a single clock cycle without using a multi-cycle ALU multiplier.
 3. Why are scale factors restricted to powers of two ($1, 2, 4, 8$) in hardware instruction formats?
 
----
-
-**Solution:**
-
-**Part 1: Effective address calculation:**
+<ModelAnswer>
+Part 1: Effective address calculation
 - Base address $[R_b] = \text{0x7FFF0000}$.
 - Scaled index: $R_i \times S = 25 \times 8 = 200 = \text{0xC8}$.
 - Displacement: $D = 12 = \text{0x0C}$.
 Summing these values:
 $$EA = \text{0x7FFF0000} + 200 + 12 = \text{0x7FFF0000} + 212 = \text{0x7FFF0000} + \text{0xD4} = \text{0x7FFF00D4}$$
 
-**Part 2: Hardware implementation:**
+Part 2: Hardware implementation
 The calculation avoids an ALU multiplier entirely:
-1. **Barrel shifter:** The scale factor $S \in \{1, 2, 4, 8\}$ is encoded in 2 instruction bits. The hardware shifts index register $R_i$ left by $0, 1, 2,$ or $3$ bits using a combinational shifter, incurring less than 0.2 ns of gate delay.
-2. **3-input adder / Carry-save adder:** The base address, shifted index, and sign-extended displacement are fed into a 3-input adder in the address generation unit (AGU) to produce $EA$ within a single clock cycle.
+1. Barrel shifter: The scale factor $S \in \{1, 2, 4, 8\}$ is encoded in 2 instruction bits. The hardware shifts index register $R_i$ left by $0, 1, 2,$ or $3$ bits using a combinational shifter, incurring less than 0.2 ns of gate delay.
+2. 3-input adder (carry-save adder): The base address, shifted index, and sign-extended displacement are fed into a 3-input adder in the address generation unit (AGU) to produce $EA$ within a single clock cycle.
 
-**Part 3: Power-of-two restriction:**
-Restricting $S$ to powers of two allows the multiplication to be implemented purely as a hardwired bit shift (left shift by $\log_2 S$ bits). Arbitrary scale factors (like $\times 3$ or $\times 5$) would require full combinational adders or multi-cycle arithmetic units, lengthening the critical path and reducing maximum clock frequency.
+Part 3: Power-of-two restriction
+Restricting $S$ to powers of two lets the hardware implement the multiplication purely as a hardwired bit shift (left shift by $\log_2 S$ bits). Constants like $\times 3$ or $\times 5$ only need one shift and one add, whereas arbitrary non-power-of-two multipliers (such as $\times 13$ or general variable scaling) require full multiplier hardware or multiple sequential shifts and adds, lengthening the critical path and lowering maximum clock frequency.
 </ModelAnswer>
 
 ---
 
-### Part 2: In-Lesson Interactive Practice
+### Part 2: In-lesson interactive practice
 
 <Quiz
   courseSlug="computer-architecture"
@@ -426,98 +414,97 @@ Restricting $S$ to powers of two allows the multiplication to be implemented pur
       id: "fmt-p1",
       prompt: "In a 16-bit instruction format with 4-bit register addresses, if all 16 primary 4-bit opcode combinations are assigned to 3-register instructions, how many 2-register instructions can be supported?",
       options: [
-        { id: "a", text: "0" },
-        { id: "b", text: "1" },
-        { id: "c", text: "16" },
-        { id: "d", text: "256" },
+        { id: "a", text: "16 instructions using extended prefix bits" },
+        { id: "b", text: "0 instructions, because no escape prefix remains" },
+        { id: "c", text: "1 instruction using the all-ones pattern" },
+        { id: "d", text: "256 instructions using the remaining register bits" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: Opcode expansion requires at least one unassigned primary bit pattern to serve as an escape prefix. If all 16 primary patterns are consumed by 3-register instructions, no escape code exists, so 2-register or 1-register instructions cannot be decoded without ambiguity. Options (b), (c), and (d) are wrong because 1, 16, or 256 extra instructions would require at least one unallocated 4-bit prefix to signal the expanded opcode.",
+      correctOptionId: "b",
+      explanation: "Option B is correct: opcode expansion needs at least one unassigned primary bit pattern as an escape prefix. When all 16 primary patterns belong to 3-register instructions, no escape code remains for 2-register forms. Option A and Option D wrongly assume lower bits can hold an opcode without an escape prefix, and Option C wrongly treats an assigned pattern (1111) as an escape code.",
     },
     {
       id: "fmt-p2",
-      prompt: "How many memory bus read operations are required to fetch an operand using memory indirect addressing (@[addr]) compared to register indirect addressing ([R1])?",
+      prompt: "How many data memory read operations are required to fetch an operand using memory indirect addressing (@[addr]) compared to register indirect addressing ([R1])?",
       options: [
-        { id: "a", text: "2 memory reads for memory indirect, 1 memory read for register indirect" },
-        { id: "b", text: "1 memory read for memory indirect, 2 memory reads for register indirect" },
-        { id: "c", text: "1 memory read for each" },
-        { id: "d", text: "3 memory reads for memory indirect, 0 for register indirect" },
+        { id: "a", text: "1 memory read for memory indirect, 2 memory reads for register indirect" },
+        { id: "b", text: "1 memory read for both modes because both dereference a pointer" },
+        { id: "c", text: "2 memory reads for memory indirect, 1 memory read for register indirect" },
+        { id: "d", text: "3 memory reads for memory indirect, 0 memory reads for register indirect" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: In memory indirect addressing, the pointer itself resides in RAM, requiring a first memory read to fetch the pointer address and a second memory read to fetch the actual operand. In register indirect addressing, the pointer already resides inside a CPU register, so the processor makes only 1 memory read to retrieve the operand. Option (b) reverses the two modes. Option (c) misses the extra pointer lookup in memory indirect. Option (d) adds a third read that memory indirect does not perform and skips the data read that register indirect must still make.",
+      correctOptionId: "c",
+      explanation: "Option C is correct: in memory indirect addressing, the pointer sits in RAM, so the CPU makes one read for the pointer address and a second read for the operand. In register indirect addressing, the pointer sits in R1, so only one data read is needed. Option A reverses the two counts, Option B overlooks the extra RAM lookup for the pointer, and Option D adds an extra read to memory indirect while skipping the data read in register indirect.",
     },
     {
       id: "fmt-p3",
-      prompt: "In a 32-bit RISC architecture where all instructions are 4-byte aligned, why does a 16-bit signed branch offset provide a reach of ±128 KB instead of ±32 KB?",
+      prompt: "In a 32-bit RISC architecture where all instructions are 4-byte aligned, why does a 16-bit signed branch offset provide a reach of ±128 KB?",
       options: [
-        { id: "a", text: "The 16-bit offset represents a word count and is shifted left by 2 bits, yielding an 18-bit effective byte displacement" },
-        { id: "b", text: "Branch prediction hardware doubles the effective address space" },
-        { id: "c", text: "The processor uses an internal cache line offset table" },
-        { id: "d", text: "The offset is added twice to the Program Counter" },
+        { id: "a", text: "Branch prediction hardware doubles the reachable address window during fetch" },
+        { id: "b", text: "The branch offset is added twice to the Program Counter before execution" },
+        { id: "c", text: "The upper 16 bits of the instruction register supply an automatic page prefix" },
+        { id: "d", text: "The 16-bit offset counts 4-byte words and shifts left by 2 bits into 18 bits" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: Because instructions must align on 4-byte boundaries, the two least significant bits of an instruction address are always 00. Instead of storing redundant zeros, the immediate field stores the displacement in units of 32-bit words (instructions). Shifting left by 2 bits scales the ±32 K word reach to ±128 KB of byte-addressable memory. Option (b) is wrong because branch predictors guess branch outcomes, not address scaling. Option (c) is wrong because no cache offset table exists for instruction branches. Option (d) would only double the offset (to ±64 KB), not quadruple it.",
+      correctOptionId: "d",
+      explanation: "Option D is correct: 4-byte alignment guarantees the lowest two address bits are 00, so the immediate stores a word count and shifts left by 2 bits to reach ±32K words (±128 KB). Option A confuses branch outcome prediction with address math, Option B would only double the offset to ±64 KB, and Option C misstates how the immediate field is scaled.",
     },
     {
       id: "fmt-p4",
-      prompt: "In a zero-address stack machine evaluating the expression (A + B) * C, what is the exact state of the stack immediately after executing PUSH A, PUSH B, ADD?",
+      prompt: "In a zero-address stack machine evaluating (A + B) × C, what is on the stack immediately after executing PUSH A, PUSH B, ADD?",
       options: [
-        { id: "a", text: "The stack contains a single value: (A + B)" },
-        { id: "b", text: "The stack contains two values: (A + B) and B" },
-        { id: "c", text: "The stack is empty" },
-        { id: "d", text: "The stack contains three values: A, B, and (A + B)" },
+        { id: "a", text: "A single value equal to (A + B)" },
+        { id: "b", text: "Two values: (A + B) on top and B below it" },
+        { id: "c", text: "An empty stack because ADD clears both operands" },
+        { id: "d", text: "Three values: A, B, and (A + B) on top" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: In a stack architecture, an arithmetic operation pops its two operands from the top of the stack, computes the result, and pushes the single result back onto the stack. PUSH A and PUSH B create a two-element stack [A, B]. ADD pops both A and B, sums them, and pushes (A + B), leaving exactly one element on the stack. Option (b) forgets that ADD pops B, Option (c) forgets that ADD pushes the sum back, and Option (d) forgets that ADD consumes both A and B.",
+      explanation: "Option A is correct: PUSH A and PUSH B place two items on the stack, then ADD pops both operands, sums them, and pushes (A + B) back, leaving one item. Option B forgets that ADD pops B, Option C forgets that ADD pushes the result back, and Option D forgets that ADD removes both A and B.",
     },
     {
       id: "fmt-p5",
       prompt: "Why does immediate addressing execute faster than direct memory addressing?",
       options: [
-        { id: "a", text: "The operand is embedded directly inside the fetched instruction, requiring zero data memory bus cycles" },
-        { id: "b", text: "Immediate operands bypass the arithmetic logic unit" },
-        { id: "c", text: "Immediate values are automatically cached in the register file" },
-        { id: "d", text: "Immediate addressing disables processor interrupts during execution" },
+        { id: "a", text: "Immediate operands skip the arithmetic logic unit and enter the destination directly" },
+        { id: "b", text: "Immediate constants are read from a dedicated on-chip constant ROM" },
+        { id: "c", text: "The operand sits inside the fetched instruction word, avoiding a data memory read" },
+        { id: "d", text: "Immediate values are stored inside the register file before the program starts" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: In immediate addressing, the operand is stored directly within the instruction word in the instruction register. Once the instruction is fetched, the data is already inside the CPU, eliminating the memory bus cycle required by direct addressing. Option (b) is false because the ALU still processes immediate values. Option (c) is wrong because immediate constants sit in the instruction word, not preloaded in registers. Option (d) is wrong because addressing modes do not disable interrupts.",
+      correctOptionId: "c",
+      explanation: "Option C is correct: in immediate addressing, the constant is encoded directly in the instruction bits already fetched into the instruction register, so no data memory bus cycle is needed. Option A is wrong because immediate operands can still feed ALU operations like ADD, Option B invents a non-existent constant ROM, and Option D is wrong because it describes preloaded registers, not instruction literals.",
     },
     {
       id: "fmt-p6",
-      prompt: "What is the primary architectural purpose of auto-increment addressing (LOAD R1, (R2)+)?",
+      prompt: "What is the purpose of auto-increment addressing in LOAD R1, (R2)+?",
       options: [
-        { id: "a", text: "It reads data through pointer R2 and automatically advances R2 by the operand byte size in the same instruction" },
-        { id: "b", text: "It doubles the CPU clock frequency for subsequent instructions" },
-        { id: "c", text: "It resets the Program Counter to the beginning of a loop" },
-        { id: "d", text: "It writes data into both memory and a register simultaneously" },
+        { id: "a", text: "It increments the loaded memory value by 1 before writing it into register R1" },
+        { id: "b", text: "It advances the Program Counter by an extra word to skip the next instruction" },
+        { id: "c", text: "It writes the loaded word back into both register R1 and memory simultaneously" },
+        { id: "d", text: "It reads memory at pointer R2 and advances R2 by the operand size automatically" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: Auto-increment addressing uses the address in R2 to access memory and then automatically increments R2 by the operand size (e.g., 4 bytes for a word). This allows linear array traversal and stack popping without executing a separate increment instruction. Option (b) is wrong because addressing modes never change clock speed. Option (c) is wrong because auto-increment updates the pointer register, not the PC. Option (d) describes a dual write, whereas LOAD only writes to R1.",
+      correctOptionId: "d",
+      explanation: "Option D is correct: auto-increment addressing uses R2 as the effective address to read memory into R1, then adds the operand byte width d to R2 so loops walk arrays without a separate add instruction. Option A alters the data, not the pointer, Option B changes the PC, not the pointer register, and Option C describes a memory write that LOAD does not perform.",
     },
     {
       id: "fmt-p7",
-      prompt: "What is the primary hardware bottleneck inherent to a pure 1-address accumulator architecture?",
+      prompt: "What is the main hardware bottleneck of a pure 1-address accumulator architecture?",
       options: [
-        { id: "a", text: "High accumulator register pressure forcing frequent memory spills and reloads for intermediate results" },
-        { id: "b", text: "Inability to implement conditional branching" },
-        { id: "c", text: "Lack of support for integer addition" },
-        { id: "d", text: "Mandatory requirement for 64-bit instruction words" },
+        { id: "a", text: "High accumulator pressure forces frequent memory spills and reloads for sub-results" },
+        { id: "b", text: "Instructions must encode two full RAM addresses in every arithmetic operation" },
+        { id: "c", text: "The single accumulator cannot hold signed integers or branch condition outcomes" },
+        { id: "d", text: "Every arithmetic instruction must pop an implicit second operand from a hardware stack" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: With only a single accumulator register, every intermediate calculation overwrites the accumulator. When computing expressions with multiple sub-terms (like (A*B) + (C*D)), partial products must be spilled to memory with STORE and reloaded later, increasing memory traffic and instruction count. Option (b) and Option (c) are false because accumulator machines support conditional branches and integer arithmetic. Option (d) is incorrect because 1-address instructions are short, naming at most one operand.",
+      explanation: "Option A is correct: because every ALU instruction overwrites the single accumulator, expressions with multiple sub-terms must STORE intermediate results to RAM and reload them later, increasing memory traffic. Option B describes a 2-address format, Option C is false because accumulators hold signed values and set flags, and Option D describes a 0-address stack machine.",
     },
     {
       id: "fmt-p8",
       prompt: "Why do variable-length instruction formats (such as x86) increase hardware decode complexity compared to fixed-length formats?",
       options: [
-        { id: "a", text: "The processor cannot determine instruction boundaries or read register operands in parallel until prior bytes are sequentially decoded" },
-        { id: "b", text: "Variable-length instructions cannot be stored in semiconductor memory" },
-        { id: "c", text: "They prevent the arithmetic logic unit from performing subtraction" },
-        { id: "d", text: "They require all instructions to be exactly 1 byte long" },
+        { id: "a", text: "Every variable-length instruction must fetch its operands from RAM before decoding" },
+        { id: "b", text: "Instruction boundaries and operand offsets stay unknown until prior bytes are parsed" },
+        { id: "c", text: "Variable-length opcodes prevent the arithmetic logic unit from running in one cycle" },
+        { id: "d", text: "The decoder must read the entire program into registers before starting execution" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: In a variable-length ISA (1 to 15 bytes in x86), the start of instruction N+1 cannot be located until the length and prefixes of instruction N have been parsed. Also, operand register fields sit at different bit positions across formats, preventing parallel register file reads during fetch. Option (b) is wrong because all x86 binaries sit in standard RAM. Option (c) is wrong because ALU operations do not depend on instruction length. Option (d) contradicts variable-length encoding itself.",
+      correctOptionId: "b",
+      explanation: "Option B is correct: when instructions span 1 to 15 bytes, the hardware cannot locate where the next instruction starts or read register specifiers at fixed bit positions until earlier prefixes and length bytes are decoded. Option A is wrong because register-to-register x86 instructions still exist, Option C confuses decode length with ALU execution latency, and Option D is impossible for real programs.",
     },
   ]}
 />
-

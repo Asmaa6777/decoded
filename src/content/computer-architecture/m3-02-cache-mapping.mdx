@@ -7,7 +7,7 @@ Main memory holds gigabytes of code and data, but reading from DRAM takes dozens
 
 To make caching work, hardware must answer two questions on every memory access: where does a given memory address go, and how does the processor verify that the data in that slot is the exact word requested?
 
-## The Principle of Locality and Cache Blocks
+## The principle of locality and cache blocks
 
 Caches work because running programs visit memory in predictable patterns, known as the [principle of locality](/courses/computer-organization/memory-hierarchy#why-such-a-small-cache-works):
 
@@ -20,7 +20,7 @@ On every memory reference, the processor checks whether the address is already i
 - A **cache hit** occurs when the requested word is found in the cache. The data returns in 1 to 4 clock cycles without touching main memory.
 - A **cache miss** occurs when the word is absent. The processor pipeline must stall or switch tasks while the missing block is fetched from slower memory, taking dozens or hundreds of cycles.
 
-## Anatomy of an Address: Offset, Index, and Tag
+## Anatomy of an address: offset, index, and tag
 
 When the processor issues an $m$-bit physical memory address, the cache controller divides the address bits into three distinct fields:
 
@@ -51,13 +51,13 @@ Bits $A_{s+b-1} \dots A_b$ form the index, never bits $A_{s-1} \dots A_0$.
 The index bits come from the middle of the address, right above the block offset, instead of the top bits. If the top bits picked the set, consecutive blocks in memory would all map to the same set, filling one line and thrashing during sequential array reads. Using the middle bits spreads consecutive memory blocks evenly across consecutive sets ($0, 1, 2, \dots$).
 </Callout>
 
-### Internal Cache Line Structure
+### Internal cache line structure
 
 Each cache line in the physical hardware stores more than raw data bytes. It includes metadata:
 
 - **Data Block**: The actual $B$ bytes of memory data (e.g. 64 bytes).
 - **Tag Field**: The $t$ bits stored alongside the data block.
-- **Valid Bit ($V$)**: A 1-bit flag indicating whether the line contains valid, initialized program data. On system reset or thread [context switch](/courses/operating-systems/processes#context-switch), valid bits are cleared to 0.
+- **Valid Bit ($V$)**: A 1-bit flag indicating whether the line contains valid, initialized program data. On system reset, valid bits are cleared to 0. In virtually tagged (VIVT) caches without address space IDs, valid bits must also be flushed on a thread [context switch](/courses/operating-systems/processes#context-switch), whereas physically tagged caches (PIPT and VIPT) do not need to flush on every context switch.
 - **Dirty Bit ($D$)**: In write-back caches, a 1-bit flag indicating whether the processor has modified the line since loading it from main memory.
 - **Replacement State**: Bits tracking access recency for eviction policies (such as LRU bits).
 
@@ -65,31 +65,25 @@ Each cache line in the physical hardware stores more than raw data bytes. It inc
 
 High-speed **processor caches** use three placement schemes to map main memory blocks into cache lines: direct-mapped, fully associative, and set-associative. The placement policy determines where an incoming memory block may reside and how hardware verifies cache hits.
 
-### 1. Direct-Mapped Cache
+### 1. Direct-mapped cache
 
-In a **direct-mapped cache**, each memory block maps to exactly one specific line in the cache. Because each set holds exactly one line ($k = 1$), the total number of sets $S$ equals the total number of cache lines ($S = N$). Thus, the Set Index and Cache Line Index are identical:
+In a **direct-mapped cache**, each memory block maps to exactly one specific line in the cache. Because each set holds exactly one line ($k = 1$), the total number of sets $S$ equals the total number of cache lines ($S = N$), so the Set Index and Cache Line Index are identical:
 
 $$
 \text{Cache Line Index} = (\text{Block Address}) \bmod S
 $$
 
-Because $S$ is a power of two ($2^s$), this modulo operation corresponds to taking the $s$ index bits of the address directly.
+Because $S$ is a power of two ($2^s$), this modulo operation takes the $s$ index bits of the address directly.
 
-- **Hardware complexity**: Minimal. The cache needs only a single comparator to compare the address tag with the tag stored in the indexed line.
-- **Access latency**: Fastest. The index bits select the line immediately, and data readout can begin in parallel with tag comparison.
-- **Limitation**: **Conflict misses** (also called collision misses or ping-pong thrashing). If a program alternates between two memory blocks that share the same index, they continually evict each other from the cache, even if the rest of the cache is completely empty.
+Direct mapping keeps hardware minimal: the cache needs a single comparator to check the address tag against the stored tag in the indexed line. Access latency is the fastest of the three schemes because index bits select the line immediately and data readout begins in parallel with tag comparison. Its weakness is **conflict misses** (collision misses or ping-pong thrashing): if a program alternates between two memory blocks that share the same index, they continually evict each other from the cache even when the rest of the cache is empty.
 
-### 2. Fully Associative Cache
+### 2. Fully associative cache
 
-In a **fully associative cache**, a memory block can be placed in any cache line anywhere in the cache array.
+In a **fully associative cache**, a memory block can be placed in any cache line anywhere in the cache array. Because a block can reside anywhere, there is no set index ($s = 0$ bits), and the entire address above the block offset is the tag ($t = m - b$).
 
-- **Address fields**: Because a block can reside anywhere, there is no set index ($s = 0$ bits). The entire address above the block offset is the tag:
-  $$t = m - b$$
-- **Conflict misses**: Completely eliminated. A block is evicted only when the entire cache is full (capacity miss).
-- **Hardware complexity**: Extreme. To determine whether a memory address hits, the cache controller must compare the incoming tag against the tags of every single cache line in parallel simultaneously. An $N$-line cache requires $N$ separate comparators.
-- **Usage**: Practical only for small structures where conflict misses are unusually costly, such as translation lookaside buffers (TLBs) with 16 to 128 entries.
+Fully associative caches eliminate conflict misses completely: a block is evicted only when the whole cache is full (a capacity miss). That flexibility is expensive in hardware because the controller must compare the incoming tag against every cache line tag in parallel, requiring $N$ separate comparators for an $N$-line cache. Because of that area and power cost, fully associative designs are practical only for small structures where conflict misses are unusually costly, such as translation lookaside buffers (TLBs) with 16 to 128 entries.
 
-### 3. Set-Associative Cache
+### 3. Set-associative cache
 
 A **$k$-way set-associative cache** balances speed and hit rate. The cache is divided into $S$ sets, where each set contains $k$ parallel cache lines (called ways).
 
@@ -99,29 +93,25 @@ $$
 
 1. The set index bits ($s = \log_2(S)$) select the set where the block must reside.
 2. Within that selected set of $k$ lines, the block can be placed in any available line.
-3. To determine a hit, $k$ comparators examine the tags of the $k$ lines in the selected set simultaneously. An output multiplexer steers the data from the hitting way to the processor data bus.
+3. To determine a hit, $k$ comparators examine the tags of the $k$ lines in the selected set simultaneously. An output [multiplexer](/courses/logic-design/multiplexers#the-multiplexer-data-selector) steers the data from the hitting way to the processor data bus.
 
-Common configurations include 2-way, 4-way, 8-way, and 16-way set-associative caches.
-
-In a set-associative cache, hardware verifies hits in parallel:
-- **Hardware Comparators**: Each way in the selected set connects to its own dedicated comparator circuit (a parallel bank of XNOR gates feeding an AND gate). All $k$ comparators evaluate in parallel, testing whether the stored tag matches the address tag and the valid bit is 1.
-- **Output Multiplexer**: The $k$ comparator match signals control a $k$-to-1 multiplexer that routes data from the hitting way onto the processor data bus. If none of the comparators match, a cache miss signal is asserted.
+Common configurations include 2-way, 4-way, 8-way, and 16-way set-associative caches. Each way in the selected set has its own dedicated comparator circuit built from XNOR and AND [logic gates](/courses/logic-design/logic-gates#the-eight-fundamental-logic-gates). All $k$ comparators check in parallel whether the stored tag matches the address tag and the valid bit is 1, and the $k$ match signals control a $k$-to-1 multiplexer that routes the hitting way onto the processor data bus (or asserts a miss if none match).
 
 <Callout tone="orange" label="Assuming higher associativity always improves speed">
 While increasing associativity ($k$) decreases the cache miss rate by eliminating conflict misses, it does not always make the processor faster. Higher associativity requires wider multiplexers and larger comparator fan-in, increasing the hit latency ($t_{\text{hit}}$). If increasing associativity adds an entire clock cycle to the hit path, the extra cycle paid on every memory access often hurts overall performance more than the avoided misses help.
 </Callout>
 
 <Callout tone="orange" label="Confusing cache capacity with total hardware storage">
-When engineers specify a "64 KB cache", that number measures only the usable data capacity. The physical silicon must also store tag bits, valid bits, dirty bits, and replacement state for every line. For a 64 KB 4-way cache with 32-byte blocks and 32-bit addresses, metadata adds over 5.6 KB of additional SRAM storage (nearly a 9% overhead). Forgetting metadata leads to underestimating on-chip die area and power budgets.
+When engineers specify a "64 KB cache", that number measures only the usable data capacity. The physical silicon must also store tag bits, valid bits, dirty bits, and replacement state for every line. For a 64 KB (65,536-byte) 4-way cache with 32-byte blocks and 32-bit addresses, 2-bit per-line replacement metadata plus tag, valid, and dirty bits adds 5.5 KiB (5,632 bytes) of SRAM storage, an 8.59% overhead (under 8.6%). Forgetting metadata leads to underestimating on-chip die area and power budgets.
 </Callout>
 
 <CacheLab />
 
-<Callout tone="violet" label="The 2:1 cache rule of thumb">
-Empirical studies by Patterson and Hennessy showed that a direct-mapped cache of capacity $N$ has roughly the same miss rate as a 2-way set-associative cache of capacity $N/2$. Moving from direct mapping to 2-way associativity eliminates the vast majority of conflict misses with only a slight increase in comparator circuitry.
+<Callout tone="neon" label="The 2:1 cache rule of thumb">
+Empirical studies by Patterson and Hennessy showed that a direct-mapped cache of capacity $N$ has roughly the same miss rate as a 2-way set-associative cache of capacity $N/2$. Moving from direct mapping to 2-way associativity eliminates the vast majority of conflict misses with a small increase in comparator circuitry.
 </Callout>
 
-## Direct-Mapped vs. 2-Way Associative Trace Walkthrough
+## Direct-mapped vs. 2-way associative trace walkthrough
 
 To understand eviction, hardware tracks access order within each set:
 - **Most Recently Used (MRU)**: The line within the set that was accessed most recently in time.
@@ -135,7 +125,7 @@ Suppose a loop repeatedly accesses byte addresses `0` and `16`:
 - Address `0` (binary `0000 0000`): Block address = 0.
 - Address `16` (binary `0001 0000`): Block address = 4.
 
-### Under Direct Mapping (4 sets, 1 line per set):
+### Under direct mapping (4 sets, 1 line per set)
 - Set index bits: $s = \log_2(4) = 2$ bits ($A_3, A_2$).
 - Tag bits: $t = 8 - 2 - 2 = 4$ bits ($A_7 \dots A_4$).
 - Block 0: Index = $0 \bmod 4 = 0$, Tag = 0.
@@ -147,7 +137,7 @@ When the program reads `16`, block 4 evicts block 0 from Set 0 (Miss).
 When the program reads `0` again, block 0 evicts block 4 from Set 0 (Miss).
 Every read misses because the two blocks kick each other out. This is **cache thrashing**.
 
-### Under 2-Way Set Associativity (2 sets, 2 lines per set):
+### Under 2-way set associativity (2 sets, 2 lines per set)
 - Number of sets: $S = 4 / 2 = 2$ sets.
 - Set index bits: $s = \log_2(2) = 1$ bit ($A_2$).
 - Tag bits: $t = 8 - 1 - 2 = 5$ bits ($A_7 \dots A_3$).
@@ -163,18 +153,19 @@ Both blocks map to **Set 0**, but Set 0 contains 2 ways.
 Associativity eliminates the conflict miss, converting all subsequent accesses into immediate cache hits.
 
 <Callout tone="orange" label="Matrix loop nesting pitfalls">
-In C and C++, 2D arrays are stored in **row-major order** (row after row sequentially in memory). Iterating through an array `matrix[row][col]` with the inner loop on `col` steps through adjacent memory bytes, maximizing spatial locality and cache hits. Swapping the loops to iterate `col` first causes the access pointer to stride across entire rows, jumping across memory blocks and causing frequent conflict and capacity misses.
+In C and C++, 2D arrays are stored in **[row-major](/courses/data-structures/arrays-and-memory#two-dimensional-arrays) order** (row after row sequentially in memory). Iterating through an array `matrix[row][col]` with the inner loop on `col` steps through adjacent memory bytes, maximizing spatial locality and cache hits. Swapping the loops to iterate `col` first causes the access pointer to stride across entire rows, jumping across memory blocks and causing frequent conflict and capacity misses.
 </Callout>
 
 <Callout tone="mint" label="Key takeaway">
 Address decoding maps an address into offset, index, and tag fields. Direct-mapped caches are fast and simple but suffer from conflict misses when competing blocks share the same index. Fully associative caches eliminate conflict misses but require comparators for every line. Set-associative caches balance latency, silicon area, and hit rate, forming the backbone of modern processor hierarchies.
 </Callout>
 
-## Exam-Style Practice
+## Exam-style practice
 
-### Part 1: Written Exam & Lab Problems
+### Part 1: written exam & lab problems
 
-<ModelAnswer title="Problem 1: Cache address breakdown and hardware overhead calculation">
+#### Problem 1: Cache address breakdown and hardware overhead calculation
+
 A 32-bit byte-addressable processor has a 64 KB cache with 32-byte cache lines.
 
 Calculate the number of Offset bits, Index bits, and Tag bits under each of the following organizations:
@@ -183,10 +174,7 @@ Calculate the number of Offset bits, Index bits, and Tag bits under each of the 
 3. Fully associative cache.
 4. For the 4-way set-associative cache, assuming each line requires 1 Valid bit, 1 Dirty bit, and 2 LRU bits for replacement, calculate the total hardware storage capacity (in bits) required to implement the entire cache, including both data and metadata arrays.
 
----
-
-**Solution:**
-
+<ModelAnswer>
 **Common parameters:**
 - Address length: $m = 32$ bits.
 - Cache data capacity: $C = 64\text{ KB} = 64 \times 1024\text{ bytes} = 65{,}536\text{ bytes}$.
@@ -219,7 +207,7 @@ Calculate the number of Offset bits, Index bits, and Tag bits under each of the 
   - Tag bits: 18 bits.
   - Valid bit: 1 bit.
   - Dirty bit: 1 bit.
-  - Replacement bits: 2 bits (4-way pseudo-LRU or counter).
+  - Replacement bits: 2 bits per line (8 bits per 4-way set, as used for 4-way age/MRU tracking; note that Tree-PLRU uses 3 bits per set, or 0.75 bits per line).
   - Total bits per line: $256 + 18 + 1 + 1 + 2 = 278$ bits.
 - Total hardware storage:
   $$
@@ -227,12 +215,13 @@ Calculate the number of Offset bits, Index bits, and Tag bits under each of the 
   $$
 - Expressed in bytes:
   $$
-  \text{Total bytes} = \frac{569{,}344}{8} = 71{,}168\text{ bytes} \approx 69.5\text{ KB}
+  \text{Total bytes} = \frac{569{,}344}{8} = 71{,}168\text{ bytes} = 69.5\text{ KiB}
   $$
-Notice that the metadata (tag, valid, dirty, LRU) adds $71{,}168 - 65{,}536 = 5{,}632$ bytes (over 8.6%) of overhead beyond raw data storage.
+The metadata (tag, valid, dirty, and replacement bits) adds $71{,}168 - 65{,}536 = 5{,}632$ bytes ($5.5\text{ KiB}$), an $8.59\%$ overhead (under $8.6\%$) beyond raw data storage.
 </ModelAnswer>
 
-<ModelAnswer title="Problem 2: Cache reference trace and hit-rate determination">
+#### Problem 2: Cache reference trace and hit-rate determination
+
 A computer has a 16-bit byte-addressed architecture and a small cache containing 4 sets, with 2 lines per set (2-way set associative) and a block size of 8 bytes. The cache uses the Least Recently Used (LRU) replacement policy and begins completely empty (all valid bits 0).
 
 1. Determine the number of Offset, Index, and Tag bits for this cache.
@@ -246,10 +235,7 @@ A computer has a 16-bit byte-addressed architecture and a small cache containing
    - The contents of the accessed set after the reference completes
 3. Calculate the overall hit rate for this reference sequence.
 
----
-
-**Solution:**
-
+<ModelAnswer>
 **Part 1: Address field breakdown:**
 - Block size $B = 8$ bytes $\implies$ Offset bits $b = \log_2(8) = 3$ bits.
 - Number of sets $S = 4 \implies$ Index bits $s = \log_2(4) = 2$ bits.
@@ -308,10 +294,11 @@ For any address:
 **Part 3: Hit rate:**
 Total accesses = 6. Total hits = 0. Total misses = 6.
 Hit rate is $0 / 6 = 0$ (0%).
-Notice that addresses `0x0014`, `0x0034`, and `0x0054` are three distinct blocks all competing for Set 2. Because Set 2 holds only 2 blocks ($k = 2$), the three blocks continuously thrash Set 2 under LRU replacement.
+Addresses `0x0014`, `0x0034`, and `0x0054` are three distinct blocks all competing for Set 2. Because Set 2 holds only 2 blocks ($k = 2$), the three blocks continuously thrash Set 2 under LRU replacement.
 </ModelAnswer>
 
-<ModelAnswer title="Problem 3: Hardware comparison: Tag comparators and multiplexers across associativity">
+#### Problem 3: Hardware comparison: tag comparators and multiplexers across associativity
+
 A 32-bit byte-addressed processor has a 32 KB data cache with 64-byte blocks.
 Evaluate three alternative cache organizations:
 - Organization A: Direct-mapped ($k = 1$).
@@ -323,48 +310,47 @@ Evaluate three alternative cache organizations:
 3. Determine the size of the data output multiplexer required to select the hit block and send it to the CPU pipeline.
 4. Explain how high associativity influences clock cycle time and dynamic power consumption compared to direct mapping.
 
----
-
-**Solution:**
-
+<ModelAnswer>
 **Part 1: Address breakdown:**
 - Cache capacity $C = 32\text{ KB} = 32{,}768\text{ bytes}$.
 - Block size $B = 64\text{ bytes} \implies b = \log_2(64) = 6$ offset bits.
 - Total lines $N = 32{,}768 / 64 = 512$ lines.
 
 Address breakdown calculations:
-- **Organization A (Direct-mapped, $k = 1$)**:
+- Organization A (Direct-mapped, $k = 1$):
   - Sets $S = 512 / 1 = 512 \implies s = \log_2(512) = 9$ bits.
   - Tag $t = 32 - 9 - 6 = 17$ bits.
   - Format: **17-bit Tag, 9-bit Index, 6-bit Offset**.
-- **Organization B (8-way set-associative, $k = 8$)**:
+- Organization B (8-way set-associative, $k = 8$):
   - Sets $S = 512 / 8 = 64 \implies s = \log_2(64) = 6$ bits.
   - Tag $t = 32 - 6 - 6 = 20$ bits.
   - Format: **20-bit Tag, 6-bit Index, 6-bit Offset**.
-- **Organization C (Fully associative, $S = 1$)**:
+- Organization C (Fully associative, $S = 1$):
   - Sets $S = 1 \implies s = \log_2(1) = 0$ bits.
   - Tag $t = 32 - 0 - 6 = 26$ bits.
   - Format: **26-bit Tag, 0-bit Index, 6-bit Offset**.
 
 **Part 2: Comparators and bit-comparison workload:**
-- **Organization A**: Requires **1 comparator** of 17 bits.
+- Organization A requires **1 comparator** of 17 bits:
   $$\text{Bit-comparisons} = 1 \times 17 = 17\text{ bits}$$
-- **Organization B**: Requires **8 parallel comparators** of 20 bits each.
+- Organization B requires **8 parallel comparators** of 20 bits each:
   $$\text{Bit-comparisons} = 8 \times 20 = 160\text{ bits}$$
-- **Organization C**: Requires **512 parallel comparators** of 26 bits each (using content-addressable memory, CAM).
+- Organization C requires **512 parallel comparators** of 26 bits each (using content-addressable memory, CAM):
   $$\text{Bit-comparisons} = 512 \times 26 = 13{,}312\text{ bits}$$
 
 **Part 3: Data output multiplexer requirements:**
-- **Organization A**: No multiplexer required between ways. The 9-bit index decodes directly to 1 line, which feeds directly to the word select multiplexer.
-- **Organization B**: An **8-to-1 multiplexer** per data word, controlled by the 8 hit signals from the tag comparators.
-- **Organization C**: A **512-to-1 multiplexer** or wired-OR match bus driven by 512 match lines.
+- Organization A needs no multiplexer between ways; the 9-bit index decodes directly to 1 line, which feeds straight to the word select multiplexer.
+- Organization B requires an **8-to-1 multiplexer** per data word, controlled by the 8 hit signals from the tag comparators.
+- Organization C requires a **512-to-1 multiplexer** or wired-OR match bus driven by 512 match lines.
 
 **Part 4: Cycle time and dynamic power trade-offs:**
-- **Cycle Time**: In a direct-mapped cache, the data RAM access and tag comparison happen in parallel, and data can be speculatively routed to the ALU before tag verification finishes. In an 8-way associative cache, data cannot be routed until all 8 comparators finish and the 8-to-1 multiplexer selects the winning way, lengthening the hit critical path.
-- **Dynamic Energy**: An 8-way cache activates all 8 tag and data arrays on every access, consuming up to $8\times$ more dynamic energy per read than a direct-mapped cache.
+In a direct-mapped cache, data RAM access and tag comparison happen in parallel, and data can be speculatively routed to the ALU before tag verification finishes. In an 8-way associative cache, data cannot be routed until all 8 comparators finish and the 8-to-1 multiplexer selects the winning way, lengthening the hit critical path.
+
+For dynamic energy, an 8-way cache activates all 8 tag and data arrays on every access, consuming up to $8\times$ more dynamic energy per read than a direct-mapped cache.
 </ModelAnswer>
 
-<ModelAnswer title="Problem 4: Array stride and cache thrashing analysis">
+#### Problem 4: Array stride and cache thrashing analysis
+
 A system has a 16 KB direct-mapped data cache with 32-byte blocks and 32-bit addresses.
 Consider the following C program summing vector products:
 ```c
@@ -382,10 +368,7 @@ Suppose the compiler places array `a` starting at physical address `0x00010000` 
 3. Calculate the hit rate of the direct-mapped cache across the entire loop execution.
 4. If the cache is redesigned as a 2-way set-associative cache of the same 16 KB capacity (with 32-byte blocks and LRU replacement), calculate the new hit rate for the loop.
 
----
-
-**Solution:**
-
+<ModelAnswer>
 **Part 1: Cache bit fields:**
 - Cache size $C = 16\text{ KB} = 16{,}384\text{ bytes}$.
 - Block size $B = 32\text{ bytes} \implies b = \log_2(32) = 5$ bits ($A_4 \dots A_0$).
@@ -398,11 +381,11 @@ Suppose the compiler places array `a` starting at physical address `0x00010000` 
 - Base of `b`: `0x00014000` = $0000\ 0000\ 0000\ 0001\ 01\mathbf{00\ 0000\ 000}0\ 0000_2$.
   Bits $A_{13} \dots A_5 = 000000000_2 = \text{Set } 0$.
 
-Because array `b` is placed exactly $16{,}384\text{ bytes} = 2^{14}\text{ bytes}$ after array `a`:
+Because array `b` is placed $16{,}384\text{ bytes} = 2^{14}\text{ bytes}$ after array `a`:
 $$
 \text{Address}(b[i]) = \text{Address}(a[i]) + 2^{14}
 $$
-Because $2^{14}$ has zeros in bits $A_{13} \dots A_0$, adding $2^{14}$ leaves index bits $A_{13} \dots A_5$ unchanged. Therefore, for every iteration $i$, `&a[i]` and `&b[i]` produce identical index bits and map to the exact same cache set.
+Because $2^{14}$ has zeros in bits $A_{13} \dots A_0$, adding $2^{14}$ leaves index bits $A_{13} \dots A_5$ unchanged, so `&a[i]` and `&b[i]` produce identical index bits on every iteration $i$ and map to the same cache set.
 
 **Part 3: Hit rate in direct-mapped cache:**
 The loop executes $1024 / 8 = 128$ iterations:
@@ -420,16 +403,17 @@ Hit rate = **0%**.
 In a 16 KB 2-way cache with 32-byte blocks:
 - Number of sets $S = 512 / 2 = 256 \implies s = 8$ bits ($A_{12} \dots A_5$).
 - Tag $t = 32 - 8 - 5 = 19$ bits.
-- Because each set contains 2 lines (Way 0 and Way 1), Way 0 stores `a[i]` while Way 1 stores `b[i]`. Neither array evicts the other.
-However, because this specific loop advances by $i += 8$ integers ($32$ bytes per iteration), each access references a brand new 32-byte memory block that has never been loaded before. Therefore, every single access is a compulsory miss, yielding a 0% hit rate for this specific stride under both cache designs.
+- Because each set contains 2 lines (Way 0 and Way 1), Way 0 stores `a[i]` while Way 1 stores `b[i]`, so neither array evicts the other.
+However, because this loop advances by $i += 8$ integers ($32$ bytes per iteration), each access touches a new 32-byte memory block that has never been loaded before. Every access is a compulsory miss, yielding a 0% hit rate for this stride under both cache designs.
 
-The power of associativity becomes visible when the stride is sequential ($i += 1$):
+Associativity helps when the stride is sequential ($i += 1$):
 - Each 32-byte line holds 8 integers ($8 \times 4\text{ bytes} = 32\text{ bytes}$).
 - In the direct-mapped cache: `a[0]` loads Set 0, then `b[0]` evicts `a[0]` from Set 0. In iteration 1, `a[1]` maps to Set 0 and misses because `b[0]` evicted it; then `b[1]` evicts `a[1]` again. Hit rate remains 0% due to ping-pong thrashing.
-- In the 2-way cache: Set 0 holds both `a` in Way 0 and `b` in Way 1. `a[0]` misses (compulsory), but `a[1 \dots 7]` all hit (7 hits). Similarly, `b[0]` misses, but `b[1 \dots 7]` hit (7 hits). The 2-way cache achieves a $14 / 16 = 87.5\text{\%}$ hit rate, completely eliminating the conflict misses that ruined the direct-mapped cache.
+- In the 2-way cache: Set 0 holds both `a` in Way 0 and `b` in Way 1. `a[0]` misses (compulsory), while `a[1 \dots 7]` all hit (7 hits). Similarly, `b[0]` misses, while `b[1 \dots 7]` hit (7 hits). The 2-way cache achieves a $14 / 16 = 87.5\text{\%}$ hit rate, eliminating the conflict misses that stalled the direct-mapped cache.
 </ModelAnswer>
 
-<ModelAnswer title="Problem 5: Sub-block (sector) cache design and trade-offs">
+#### Problem 5: Sub-block (sector) cache design and trade-offs
+
 To minimize silicon area spent on tag storage without paying the high bus latency penalty of transferring large blocks, an architectural team evaluates a **sector cache** (sub-block cache) for a 64 KB L1 data cache on a 32-bit machine.
 
 The sector cache organizes storage into 64-byte sectors. Each sector contains four 16-byte sub-blocks. A single address tag is allocated per 64-byte sector, while each 16-byte sub-block has its own Valid bit and Dirty bit. On a cache miss, only the referenced 16-byte sub-block is fetched across the bus, instead of the entire 64-byte sector.
@@ -441,10 +425,7 @@ The sector cache organizes storage into 64-byte sectors. Each sector contains fo
 3. Determine the percentage reduction in metadata storage achieved by the sector cache.
 4. Explain the primary performance drawback of a sector cache when running workloads with poor spatial locality.
 
----
-
-**Solution:**
-
+<ModelAnswer>
 **Part 1: Address breakdown:**
 - Cache capacity $C = 64\text{ KB} = 65{,}536\text{ bytes}$.
 - Sector size = 64 bytes $\implies$ Total sectors $N_{\text{sector}} = 65{,}536 / 64 = 1{,}024$ sectors.
@@ -456,13 +437,13 @@ The sector cache organizes storage into 64-byte sectors. Each sector contains fo
 Format: **16-bit Tag, 10-bit Sector Index, 2-bit Sub-block Select, 4-bit Byte Offset**.
 
 **Part 2: Metadata overhead comparison:**
-- **Sector Cache**:
+- Sector Cache:
   Total sectors = 1,024.
   Metadata per sector = 16 tag bits + 4 valid bits + 4 dirty bits = 24 bits.
   $$
   \text{Total bits} = 1{,}024 \times 24\text{ bits} = 24{,}576\text{ bits} = 3{,}072\text{ bytes} = 3.0\text{ KB}
   $$
-- **Conventional Cache with 16-byte blocks**:
+- Conventional Cache with 16-byte blocks:
   Total blocks = $65{,}536 / 16 = 4{,}096$ blocks.
   Index bits = $\log_2(4{,}096) = 12$ bits.
   Tag bits = $32 - 12 - 4 = 16$ bits.
@@ -478,10 +459,11 @@ $$
 The sector cache reduces tag RAM silicon footprint by two-thirds.
 
 **Part 4: Performance drawback under poor spatial locality:**
-When a sector is allocated, its tag matches a 64-byte aligned region of memory. If a program exhibits low spatial locality (such as traversing a linked list or sparse graph where only one 16-byte object is touched per 64-byte region), only 1 of the 4 sub-blocks is valid. The remaining 3 sub-blocks (48 bytes) sit empty and unusable by any other address in memory, reducing effective cache capacity and increasing conflict misses.
+When a sector is allocated, its tag matches a 64-byte aligned region of memory. If a program exhibits low spatial locality (such as traversing a linked list or sparse graph where one 16-byte object is touched per 64-byte region), only 1 of the 4 sub-blocks is valid. The remaining 3 sub-blocks (48 bytes) sit empty and unusable by any other address in memory, reducing effective cache capacity and increasing conflict misses.
 </ModelAnswer>
 
-<ModelAnswer title="Problem 6: Split Harvard L1 cache vs. unified L1 cache performance and pipeline hazards">
+#### Problem 6: Split Harvard L1 cache vs. unified L1 cache performance and pipeline hazards
+
 A 5-stage RISC processor (IF, ID, EX, MEM, WB) operates at a clock frequency of 2.5 GHz (clock cycle time $\tau = 0.4\text{ ns}$).
 The instruction workload exhibits the following characteristics:
 - 30% of instructions are data memory operations (20% loads, 10% stores).
@@ -496,16 +478,13 @@ Compare two L1 cache designs:
 - **Design B (Unified Architecture)**: 64 KB unified cache serving both instructions and data.
   - Unified miss rate = 2.5% for both instruction and data accesses.
   - Miss penalty to L2 = 15 clock cycles.
-  - Because the cache has only 1 read/write port, a simultaneous instruction fetch (IF) and data access (MEM) causes a **structural hazard**, stalling the pipeline for 1 clock cycle.
+  - Because the cache has only 1 read/write port, a simultaneous instruction fetch (IF) and data access (MEM) causes a [structural hazard](/courses/computer-architecture/pipeline-hazards#structural-hazards), stalling the pipeline for 1 clock cycle.
 
 1. Calculate the average memory stall cycles per instruction for Design A.
 2. Calculate the average memory stall cycles per instruction for Design B, including both cache misses and structural hazard stalls.
 3. If the base pipeline CPI without stalls is 1.0, calculate the effective CPI and performance comparison between Design A and Design B.
 
----
-
-**Solution:**
-
+<ModelAnswer>
 **Part 1: Memory stall cycles for Design A (Split Harvard):**
 Because I-cache and D-cache operate independently in parallel, no structural hazards occur between IF and MEM stages.
 - I-cache stall cycles per instruction:
@@ -551,109 +530,109 @@ Because I-cache and D-cache operate independently in parallel, no structural haz
   $$
   \text{Speedup} = \frac{\text{CPI}_B}{\text{CPI}_A} = \frac{1.7875}{1.405} \approx 1.272\text{ (27.2\% faster)}
   $$
-Despite the unified cache having a larger overall pool and lower data miss rate, structural port conflicts severely bottleneck pipeline throughput. This is why all modern processors employ split Harvard L1 caches.
+Even though the unified cache has a larger combined pool, structural port conflicts slow down the pipeline by forcing a stall on every load and store, so modern processors use split L1 instruction and data caches.
 </ModelAnswer>
 
-### Part 2: Multiple-Choice Practice
+### Part 2: multiple-choice practice
 
 <Quiz
   practice
   questions={[
     {
       id: "map-p1",
-      prompt: "Why do processor architectures divide physical memory addresses into Tag, Index, and Block Offset fields?",
+      prompt: "Why do caches split a physical memory address into Tag, Index, and Block Offset fields?",
       options: [
-        { id: "a", text: "Offset selects the byte inside the block, Index selects the cache set, and Tag identifies the specific block residing in that set" },
-        { id: "b", text: "Offset specifies the RAM bank, Index sets the clock multiplier, and Tag controls the bus voltage" },
-        { id: "c", text: "All three fields represent distinct encryption keys for hardware page isolation" },
-        { id: "d", text: "The fields allow the CPU to execute three instructions per memory read cycle" },
+        { id: "a", text: "Tag selects the byte inside a word, Index selects the RAM bank, and Offset identifies which cache way holds the block" },
+        { id: "b", text: "Offset selects the cache set, Index identifies the memory block, and Tag selects the byte within the cached line" },
+        { id: "c", text: "Offset selects the byte within the block, Index selects the cache set, and Tag identifies which memory block is stored there" },
+        { id: "d", text: "Index locates the page frame in RAM, Offset aligns the 64-bit bus, and Tag records whether the line has been modified" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: The low-order bits (Offset) select the byte within the multi-byte cache line. The middle bits (Index) choose which set in the cache will be searched. The high-order bits (Tag) are compared against the stored tag to verify whether the cached line matches the requested memory block. Option (b) is wrong because physical address fields do not configure clock multipliers or bus voltage. Option (c) is wrong because caches do not encrypt addresses into tag/index/offset fields. Option (d) is wrong because address splitting locates a single byte/word, not three instructions per cycle.",
+      correctOptionId: "c",
+      explanation: "The low-order Offset bits choose which byte inside the block is wanted. The middle Index bits pick which set in the cache can hold that block. The high-order Tag bits are compared against the stored tag to verify that the line in the set belongs to the requested address. Choices (a) and (b) swap those three roles, and choice (d) mixes cache address fields with virtual memory frames and dirty bits.",
     },
     {
       id: "map-p2",
-      prompt: "In a 32-bit byte-addressed architecture with 64-byte cache blocks, how many bits are required for the Block Offset field?",
+      prompt: "In a 32-bit byte-addressed architecture with 64-byte cache blocks, how many bits are needed for the Block Offset field?",
       options: [
-        { id: "a", text: "6 bits" },
-        { id: "b", text: "8 bits" },
-        { id: "c", text: "4 bits" },
-        { id: "d", text: "5 bits" },
+        { id: "a", text: "5 bits, because 2^5 equals 32 bytes" },
+        { id: "b", text: "6 bits, because 2^6 equals 64 bytes" },
+        { id: "c", text: "8 bits, because 64 bytes equals 8 words" },
+        { id: "d", text: "4 bits, because 64 ÷ 4 equals 16 bytes" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: With a block size of 64 bytes, selecting an individual byte requires log₂(64) = 6 bits. 8 bits (b) would address 256 bytes. 4 bits (c) addresses 16 bytes, and 5 bits (d) addresses 32 bytes.",
+      correctOptionId: "b",
+      explanation: "Because the machine is byte-addressed and each block holds 64 bytes, selecting one byte out of 64 requires log₂(64) = 6 offset bits. Choice (a) uses 5 bits, which addresses 32-byte blocks. Choice (c) confuses byte offset bits with the number of 8-byte words in a block. Choice (d) divides the block size by 4-byte words and takes log₂(16), which gives a word offset instead of a byte offset.",
     },
     {
       id: "map-p3",
-      prompt: "A 32-bit system has a 64 KB 8-way set-associative cache with 64-byte blocks. What is the exact bit width of the Tag, Index, and Offset fields?",
+      prompt: "A 32-bit system has a 64 KB 8-way set-associative cache with 64-byte blocks. What are the bit widths of the Tag, Index, and Offset fields?",
       options: [
-        { id: "a", text: "19 bits Tag, 7 bits Index, 6 bits Offset" },
-        { id: "b", text: "16 bits Tag, 10 bits Index, 6 bits Offset" },
-        { id: "c", text: "18 bits Tag, 8 bits Index, 6 bits Offset" },
-        { id: "d", text: "20 bits Tag, 6 bits Index, 6 bits Offset" },
+        { id: "a", text: "16 bits Tag, 10 bits Index, 6 bits Offset" },
+        { id: "b", text: "18 bits Tag, 8 bits Index, 6 bits Offset" },
+        { id: "c", text: "20 bits Tag, 6 bits Index, 6 bits Offset" },
+        { id: "d", text: "19 bits Tag, 7 bits Index, 6 bits Offset" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: Block offset is log₂(64) = 6 bits. Total cache lines = 64 KB / 64 B = 1,024 lines. Total sets = 1,024 / 8 ways = 128 sets. Index bits = log₂(128) = 7 bits. Tag bits = 32 - 7 - 6 = 19 bits. Option (b) calculates a direct-mapped cache (1,024 sets). Option (c) assumes 4-way associativity (256 sets). Option (d) assumes 16-way associativity (64 sets).",
+      correctOptionId: "d",
+      explanation: "The block offset is log₂(64) = 6 bits. Total lines = 64 KB ÷ 64 B = 1,024 lines, and 1,024 ÷ 8 ways = 128 sets, so the Index takes log₂(128) = 7 bits. That leaves 32 - 7 - 6 = 19 Tag bits. Choice (a) forgets to divide by 8 ways and computes a direct-mapped cache (1,024 sets). Choice (b) assumes 4-way associativity (256 sets), and choice (c) assumes 16-way associativity (64 sets).",
     },
     {
       id: "map-p4",
-      prompt: "What is the primary cause of conflict misses in a direct-mapped cache?",
+      prompt: "What causes conflict misses in a direct-mapped cache?",
       options: [
-        { id: "a", text: "Multiple frequently referenced blocks share the same Index bits, repeatedly evicting each other from the single slot available" },
-        { id: "b", text: "The total size of the program's working set exceeds total cache data capacity" },
-        { id: "c", text: "The CPU attempts to read data while the ALU is executing division" },
-        { id: "d", text: "The memory controller reverses the order of address bits on the system bus" },
+        { id: "a", text: "Multiple active memory blocks share the same Index bits and repeatedly evict each other from the single line in that set" },
+        { id: "b", text: "The program's working set is larger than the total cache capacity, so blocks are evicted even if placed in any slot" },
+        { id: "c", text: "A block is accessed for the very first time since program startup, so it has never been loaded into the cache" },
+        { id: "d", text: "The block offset bits select different words inside the same 64-byte cache line during a sequential array scan" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: In a direct-mapped cache, each set has only 1 way. When multiple active blocks share the same index bits, they collide in that single set, evicting each other even if other cache sets are empty (conflict miss / thrashing). Option (b) describes a capacity miss. Option (c) is wrong because ALU division does not cause cache mapping conflicts. Option (d) is wrong because the memory controller never reverses address bit order.",
+      explanation: "In a direct-mapped cache, each set holds one line. When two or more active blocks share the same Index bits, they map to the same slot and evict each other even while other sets sit empty. Choice (b) describes a capacity miss, which occurs even in a fully associative cache. Choice (c) describes a compulsory (cold) miss. Choice (d) describes spatial locality hits inside an already loaded block.",
     },
     {
       id: "map-p5",
-      prompt: "Why are fully associative cache organizations impractical for large L2 or L3 caches?",
+      prompt: "Why are fully associative organizations impractical for large L2 or L3 caches?",
       options: [
-        { id: "a", text: "Every line requires an independent hardware comparator, resulting in prohibitive silicon area, wiring complexity, and power dissipation" },
-        { id: "b", text: "Fully associative caches cannot implement the Least Recently Used replacement policy" },
-        { id: "c", text: "Fully associative caches are incompatible with byte-level memory addressing" },
-        { id: "d", text: "Fully associative caches cannot store dirty bits" },
+        { id: "a", text: "Fully associative caches lack a block offset field and can transfer only 1 byte per memory access" },
+        { id: "b", text: "Fully associative caches cannot track replacement bits or dirty flags because they have no set index" },
+        { id: "c", text: "Every cache line needs its own tag comparator checked in parallel, creating excessive silicon area, delay, and power draw" },
+        { id: "d", text: "Fully associative caches suffer more conflict misses than direct-mapped caches when array strides are powers of two" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: A fully associative cache has no index field; every line must be checked in parallel. A 1 MB cache with 64-byte lines contains 16,384 lines, which would require 16,384 simultaneous tag comparators and a 16,384-to-1 multiplexer, causing prohibitive area, power, and latency penalties. Option (b) is false because small fully associative caches (like TLBs) routinely use LRU or PLRU. Option (c) is false because block offset bits still select individual bytes. Option (d) is false because each line can still hold valid and dirty metadata bits.",
+      correctOptionId: "c",
+      explanation: "With no set index, a lookup in a fully associative cache must compare the tag against every line in parallel. For a multi-megabyte L2 or L3 cache with tens of thousands of lines, building that many comparators and a huge output multiplexer takes prohibitive silicon area, time, and power. Choice (a) is wrong because fully associative caches still use block offset bits for multi-byte lines. Choice (b) is wrong because small fully associative caches (like TLBs) store valid, dirty, and replacement bits. Choice (d) is backwards: fully associative caches have zero conflict misses.",
     },
     {
       id: "map-p6",
-      prompt: "In an N-way set-associative cache, how many tag comparators evaluate the address simultaneously?",
+      prompt: "In an N-way set-associative cache, how many tag comparators check the incoming address on a lookup?",
       options: [
-        { id: "a", text: "Exactly N comparators, one for each way within the selected set" },
-        { id: "b", text: "1 comparator that sequentially cycles through all N ways" },
-        { id: "c", text: "N squared comparators" },
-        { id: "d", text: "As many comparators as total lines in the cache" },
+        { id: "a", text: "1 comparator that tests the single line selected by the set index" },
+        { id: "b", text: "N comparators, one for each way inside the selected set" },
+        { id: "c", text: "N × S comparators, one for every line across the entire cache" },
+        { id: "d", text: "log₂(N) comparators, one for each bit of the way-selection multiplexer" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: In an N-way set-associative cache, the index field selects 1 specific set. Within that set, all N lines are read in parallel and checked by N separate tag comparators simultaneously. Option (b) describes sequential polling, which is too slow for processor caches. Option (c) is an incorrect formula. Option (d) describes a fully associative cache.",
+      correctOptionId: "b",
+      explanation: "The Index bits pick 1 set, and all N lines (ways) inside that set are read and checked simultaneously by N parallel tag comparators. Choice (a) describes a direct-mapped cache (N = 1). Choice (c) describes checking every line in the whole cache, as in a fully associative cache. Choice (d) confuses the number of ways with the log₂(N) select wires of the output multiplexer.",
     },
     {
       id: "map-p7",
-      prompt: "Why do modern high-performance processors employ separate L1 instruction and data caches (Harvard architecture) instead of a unified L1 cache?",
+      prompt: "Why do modern processors split the L1 cache into separate instruction and data caches instead of using a single unified L1 cache?",
       options: [
-        { id: "a", text: "To eliminate structural pipeline hazards by allowing simultaneous instruction fetch (IF) and data memory access (MEM)" },
-        { id: "b", text: "Because instructions and data use different electrical voltages" },
-        { id: "c", text: "Because instructions cannot be stored in SRAM" },
-        { id: "d", text: "To prevent instructions from executing conditional branches" },
+        { id: "a", text: "Splitting the cache doubles the usable block size from 64 bytes to 128 bytes without changing the tag array" },
+        { id: "b", text: "Instructions and data use incompatible SRAM cells and cannot share the same tag comparator width" },
+        { id: "c", text: "A unified L1 cache cannot support write-back policies because instructions are read-only" },
+        { id: "d", text: "Separate L1 caches let the pipeline fetch an instruction and read or write data in the same cycle without a structural hazard" },
       ],
-      correctOptionId: "a",
-      explanation: "Option (a) is correct: In a standard 5-stage pipeline, the IF stage fetches the next instruction while the MEM stage reads or writes data for an earlier instruction. A unified single-port cache would create a structural hazard, stalling the pipeline on every load and store. Separate I-cache and D-cache allow concurrent single-cycle accesses. Option (b) is wrong because both instructions and data are stored as standard digital bits at the same SRAM supply voltage. Option (c) is wrong because L1 I-caches are built from SRAM. Option (d) is wrong because instruction caches have no role in disabling branches.",
+      correctOptionId: "d",
+      explanation: "In a pipelined CPU, the IF stage fetches an instruction during the same cycle that an earlier load or store accesses data in the MEM stage. A single-ported unified L1 cache forces one of them to stall (a structural hazard), while split I-cache and D-cache give each stage its own port. Choice (a) is wrong because splitting does not double block size. Choice (b) is wrong because L2 and L3 unified caches hold both instructions and data in the same SRAM array. Choice (c) is wrong because unified L2 caches routinely use write-back.",
     },
     {
       id: "map-p8",
-      prompt: "If a processor cache's total capacity is doubled while maintaining the same block size and associativity, how do the address bit fields change?",
+      prompt: "If a cache's total capacity is doubled while keeping block size and associativity fixed, how do the address fields change?",
       options: [
-        { id: "a", text: "The Index field increases by 1 bit, and the Tag field decreases by 1 bit" },
-        { id: "b", text: "The Offset field doubles, and the Index field is halved" },
-        { id: "c", text: "The Tag field increases by 2 bits, and the Index field decreases by 2 bits" },
-        { id: "d", text: "All fields remain completely unchanged" },
+        { id: "a", text: "The Index field grows by 1 bit, and the Tag field shrinks by 1 bit" },
+        { id: "b", text: "The Offset field grows by 1 bit, and the Tag field shrinks by 1 bit" },
+        { id: "c", text: "The Tag field grows by 1 bit, and the Index field shrinks by 1 bit" },
+        { id: "d", text: "The Index field doubles in bit width, and the Offset field stays fixed" },
       ],
       correctOptionId: "a",
-      explanation: "Option (a) is correct: Doubling cache capacity while keeping block size and associativity constant doubles the number of sets (S_new = 2 × S_old). Because index bits = log₂(S), the Index field grows by log₂(2) = 1 bit. Since total address bits and block offset bits are unchanged, the Tag field must decrease by exactly 1 bit. Option (b) is wrong because block size did not change, so offset bits stay fixed. Option (c) moves bits in the wrong direction and by 2 bits instead of 1. Option (d) ignores that twice as many sets require 1 more index bit.",
+      explanation: "Doubling capacity with fixed block size and associativity doubles the number of sets (S_new = 2 × S_old), so Index = log₂(S) grows by 1 bit. Since total address width and Offset stay unchanged, Tag shrinks by 1 bit. Choice (b) is wrong because block size did not change, so Offset stays fixed. Choice (c) reverses the direction of change. Choice (d) confuses doubling the number of sets with doubling the bit width of the Index field.",
     },
   ]}
 />
