@@ -1,0 +1,216 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { SecretKeyFlow, AttackScenarios } from "@/components/mdx/CipherVisualizers";
+import { BoxDiagram } from "@/components/mdx/SoftwareEngineeringVisualizers";
+
+# Security Threats and the Cipher Model
+
+Two people send each other messages over a network they don't control. Anyone on the path can read what passes, change it, delete it or send fake messages in their name. Before choosing a cipher, you need to know which of those things you are defending against. ([Software security](/courses/advanced-algorithms/software-security#security-goals) names the goals; this lesson looks at the attacks on a message.)
+
+## Cryptography and cryptanalysis
+
+**Cryptography** is the science of keeping messages secret by turning readable data (the **plaintext**) into unreadable data (the **ciphertext**). **Cryptanalysis** is the other side: breaking a cipher by studying the ciphertext to get the plaintext back. Together they make up **cryptology**.
+
+Security is also named by where the data is:
+
+- **computer security:** the tools that protect data stored on a computer;
+- **network security:** measures that protect data while it travels;
+- **internet security:** measures that protect data while it travels across many connected networks.
+
+## Passive and active attacks
+
+A **passive attack** only reads. The attacker learns the content by interception, tapping a line or eavesdropping, but the message arrives unchanged.
+
+An **active attack** changes something: tampering, fabrication, falsification or deletion.
+
+Alice (A) sends messages to Bob (B). There are six ways it can go wrong:
+
+| # | What happens | Kind | Example |
+| --- | --- | --- | --- |
+| 1 | An attacker reads the message on the way | passive (interception) | "Let's meet at 3 pm today" is read by someone listening on the line |
+| 2 | An attacker changes the message | active (modification) | Bob receives "Let's meet at 6 pm" |
+| 3 | An attacker sends a message that looks like it came from A, or sends an old one again | active (fabrication, replay) | Bob gets "Let's meet at 3 pm" from someone pretending to be Alice |
+| 4 | The message never arrives | active (interruption) | the attacker destroys or blocks it |
+| 5 | A sends a message, then says she didn't | repudiation by the sender | Alice denies sending the order |
+| 6 | B receives a message, then says he didn't | repudiation by the receiver | Bob denies receiving the payment notice |
+
+Cases 5 and 6 need no outside attacker: one of the two people is the problem.
+
+<AttackScenarios />
+
+## Security services and tools
+
+Each threat has a matching **security service**, and each service is provided by some **tools**:
+
+| Service | What it guarantees | Tools |
+| --- | --- | --- |
+| Confidentiality | only the intended receiver can read the message (threat 1) | encryption |
+| Authentication | you know who you're talking to (entity authentication) and who wrote the data (data origin authentication); threat 3 | passwords, smart cards, fingerprint, voice or iris recognition, digital signatures |
+| Integrity | the message wasn't changed (threat 2) | checksums, parity checks, digital signatures |
+| Access control | only allowed users reach a resource | passwords, smart cards |
+| Availability | the system and its messages reach the people who need them (threat 4) | intrusion detection, firewalls |
+| Non-repudiation | nobody can deny sending or receiving (threats 5 and 6) | digital signatures, a trusted third party (TTP) |
+
+The tools in plain words:
+
+- a **checksum** or **parity check** is a small value computed from the message and sent with it. The receiver computes it again; if the two differ, the message changed on the way. (A parity bit is the simplest checksum: it says whether the number of 1-bits is even or odd.)
+- a **digital signature** is a value only the sender can produce, but anyone can check. It proves who wrote the message and that it wasn't changed, and the sender can't later deny it. That's why it appears under three services. The [RSA lesson](/courses/advanced-algorithms/public-key-and-rsa#signing-with-rsa) shows how one is made.
+- a **firewall** filters network traffic by rules, and an **intrusion detection** system watches for signs of an attack in progress.
+- a **trusted third party (TTP)** is someone both sides trust, such as a notary or a certificate authority, who records or vouches for the exchange.
+
+**Worked example.** A bank customer sends "pay 500 to account 1234". Which services does the bank need?
+
+1. Nobody else should read the account number: **confidentiality**, so encrypt it.
+2. Nobody should change 500 to 5000 on the way: **integrity**, so add a checksum or signature.
+3. The order must really come from the customer: **authentication**.
+4. The customer mustn't be able to say later "I never sent that": **non-repudiation**, so a digital signature.
+
+One message needs four services, and encryption alone gives only the first.
+
+## The cipher system model
+
+The sender **encrypts** (or **enciphers**) the plaintext with a **cipher**, an algorithm controlled by a **secret key**. The ciphertext crosses the public communication channel. The receiver **decrypts** (or **deciphers**) it with the same key.
+
+Step through it below. The cipher here shifts every letter 3 places along the alphabet, the shift cipher of the [next lesson](/courses/advanced-algorithms/substitution-ciphers#the-simple-shift-cipher).
+
+<SecretKeyFlow text="HELLO" k={3} />
+
+The basic terms, in one place:
+
+| Term | Meaning |
+| --- | --- |
+| plaintext | the original, readable message |
+| ciphertext | the unreadable form of it |
+| cipher | the algorithm that turns plaintext into ciphertext, controlled by a secret key |
+| secret key | the information that controls the cipher, known only to sender and receiver |
+| encryption (enciphering) | turning plaintext into ciphertext |
+| decryption (deciphering) | recovering the plaintext from the ciphertext |
+| cryptography | the study of encryption principles and methods |
+| cryptanalysis (codebreaking) | recovering plaintext from ciphertext without knowing the key |
+| cryptology | cryptography and cryptanalysis together |
+
+## What the attacker is assumed to know
+
+When you judge a cipher, assume the attacker:
+
+- knows every detail of the algorithm;
+- has the encryption and decryption equipment, as a machine or as a program;
+- has as many pairs of plaintext and matching ciphertext as they like, all made with the same unknown key.
+
+Only the key is secret. This rule is known as **Kerckhoffs's principle**, after the cryptographer who stated it in 1883. A cipher is **strong** when, even with all that, the best attack left is **brute-force key search**: trying every key. That is also why you shouldn't trust a cipher whose safety depends on keeping the method secret. Methods leak, programs get copied and taken apart, and a published cipher that many experts have attacked without success is worth more than a private one nobody has tested.
+
+## Kinds of cipher systems
+
+| Family | Branch | Kinds |
+| --- | --- | --- |
+| Conventional (old methods) | substitution | monoalphabetic, polyalphabetic |
+| | transposition | |
+| Modern | private (secret) key | stream ciphers, block ciphers |
+| | public key | |
+
+<BoxDiagram
+  title="Kinds of cipher systems"
+  width={640}
+  height={250}
+  nodes={[
+    { id: "root", label: "Cipher system", x: 320, y: 30, w: 150, h: 34, tone: "violet" },
+    { id: "conv", label: "Conventional\n(old methods)", x: 170, y: 100, w: 150, h: 44, tone: "sky" },
+    { id: "mod", label: "Modern", x: 470, y: 100, w: 120, h: 34, tone: "mint" },
+    { id: "sub", label: "Substitution", x: 90, y: 165, w: 120, h: 34 },
+    { id: "tr", label: "Transposition", x: 250, y: 165, w: 130, h: 34 },
+    { id: "priv", label: "Private key", x: 405, y: 165, w: 110, h: 34 },
+    { id: "pub", label: "Public key", x: 560, y: 165, w: 110, h: 34 },
+    { id: "mono", label: "Mono-\nalphabetic", x: 45, y: 225, w: 90, h: 40, kind: "note" },
+    { id: "poly", label: "Poly-\nalphabetic", x: 140, y: 225, w: 90, h: 40, kind: "note" },
+    { id: "st", label: "Stream", x: 365, y: 225, w: 75, h: 32, kind: "note" },
+    { id: "bl", label: "Block", x: 450, y: 225, w: 75, h: 32, kind: "note" },
+  ]}
+  edges={[
+    { from: "root", to: "conv" }, { from: "root", to: "mod" },
+    { from: "conv", to: "sub" }, { from: "conv", to: "tr" },
+    { from: "mod", to: "priv" }, { from: "mod", to: "pub" },
+    { from: "sub", to: "mono" }, { from: "sub", to: "poly" },
+    { from: "priv", to: "st" }, { from: "priv", to: "bl" },
+    { from: "tr", to: "bl", dashed: true, label: "root of" },
+  ]}
+  caption="This module covers the conventional half, then public-key ciphers through RSA. The dashed line is the link the polyalphabetic and transposition lesson makes: transposition is the root of block ciphers (and the one-time key, a polyalphabetic idea, is the root of stream ciphers)."
+/>
+
+A **private-key** (secret-key, or symmetric) system uses the same key to encrypt and to decrypt, so both sides must keep it secret. Every classical cipher in this module is private-key. A **public-key** system uses two keys: one anyone can use to encrypt, and a different one, kept secret, to decrypt. [RSA](/courses/advanced-algorithms/public-key-and-rsa), in the module's last lesson, is the best-known one. A **stream cipher** encrypts one letter or bit at a time; a **block cipher** encrypts a fixed-size block at a time. Computational Mathematics writes the private-key model in symbols, with the key space and the secure channel, in [secret-key systems](/courses/computational-mathematics/what-is-cryptography#secret-key-systems).
+
+This module covers the conventional family: [substitution ciphers](/courses/advanced-algorithms/substitution-ciphers), then [polyalphabetic, one-time key and transposition ciphers](/courses/advanced-algorithms/polyalphabetic-one-time-and-transposition). Two of them turn out to be the roots of the modern private-key ciphers. It ends with [public-key cryptography and RSA](/courses/advanced-algorithms/public-key-and-rsa).
+
+<Callout tone="orange" label="Common mistake">
+Treating "encrypted" as "safe from every attack". Encryption gives confidentiality. It doesn't stop an attacker from deleting a message (availability) or replaying an old one (authentication): an encrypted "pay 500" sent twice is still paid twice. A second slip is calling a passive attack harmless because nothing changed. The attacker still has the content.
+</Callout>
+
+## Practice
+
+No past midterm or final asked about cryptography, so these questions are written in the style the course's exams use for other topics: multiple choice, then hand calculations to check against a model answer.
+
+<Quiz
+  courseSlug="advanced-algorithms"
+  lessonSlug="security-and-the-cipher-model"
+  practice
+  questions={[
+    {
+      id: "p1",
+      prompt: "An attacker copies every message on a network cable but changes nothing. What kind of attack is this?",
+      options: [
+        { id: "a", text: "A passive attack (interception)" },
+        { id: "b", text: "An active attack (modification)" },
+        { id: "c", text: "An active attack (fabrication)" },
+        { id: "d", text: "Repudiation" },
+      ],
+      correctOptionId: "a",
+      explanation: "Reading without changing anything is passive. Modification and fabrication are active because they change what Bob receives, and repudiation is a sender or receiver denying the message, with no outside attacker.",
+    },
+    {
+      id: "p2",
+      prompt: "A customer sends a signed order, then later claims they never sent it. Which service protects the shop?",
+      options: [
+        { id: "a", text: "Confidentiality" },
+        { id: "b", text: "Availability" },
+        { id: "c", text: "Non-repudiation" },
+        { id: "d", text: "Access control" },
+      ],
+      correctOptionId: "c",
+      explanation: "Non-repudiation means nobody can deny sending or receiving; a digital signature provides it. Confidentiality hides the content, availability keeps the system reachable, and access control limits who can use a resource.",
+    },
+    {
+      id: "p3",
+      prompt: "Which tool checks integrity, that a message wasn't changed on the way?",
+      options: [
+        { id: "a", text: "A firewall" },
+        { id: "b", text: "A checksum" },
+        { id: "c", text: "A smart card" },
+        { id: "d", text: "Intrusion detection" },
+      ],
+      correctOptionId: "b",
+      explanation: "The receiver recomputes the checksum; a mismatch shows a change. Firewalls and intrusion detection protect availability, and a smart card proves who you are (authentication).",
+    },
+    {
+      id: "p4",
+      prompt: "In the classification above, where does the transposition cipher belong?",
+      options: [
+        { id: "a", text: "Modern, private key" },
+        { id: "b", text: "Conventional, next to substitution" },
+        { id: "c", text: "Conventional, inside polyalphabetic substitution" },
+        { id: "d", text: "Modern, public key" },
+      ],
+      correctOptionId: "b",
+      explanation: "Conventional ciphers split into substitution (mono- and polyalphabetic) and transposition. Transposition isn't a kind of substitution: it moves letters without changing them. It is the root of modern block ciphers, but it isn't one itself.",
+    },
+  ]}
+/>
+
+**Written question.** For each case, name the kind of attack and the security service that defends against it:
+
+1. An attacker records "transfer 100" and sends it again an hour later.
+2. A hacker floods a server so nobody can log in.
+3. Someone changes the amount in an email invoice from 300 to 3,000.
+
+<ModelAnswer>
+1. **Replay**, an active attack (a kind of fabrication). Defended by **authentication**: for example, each message carries a unique number or time, so an old one is rejected.
+2. **Interruption**, an active attack on **availability**. Defended by firewalls and intrusion detection.
+3. **Modification**, an active attack on **integrity**. Defended by a checksum or a digital signature, which won't match the changed text.
+</ModelAnswer>

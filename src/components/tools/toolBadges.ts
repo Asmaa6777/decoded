@@ -16,6 +16,7 @@ import {
   siCondaforge,
   siPostgresql,
   siSqlite,
+  siOwasp,
   siPython,
   siJavascript,
   siOpenjdk,
@@ -136,6 +137,11 @@ export const TOOL_BADGES: Record<string, ToolBadge[]> = {
     { label: "Bitwarden", icon: siBitwarden, color: "#175DDC" },
     { label: "KeePassXC", icon: siKeepassxc, color: "#6CA434" },
     { label: "SHA-256", lucideIcon: Hash, color: "#38BDF8" },
+  ],
+  "Prepared statements and SQL injection": [
+    { label: "OWASP", icon: siOwasp, color: "#000000" },
+    { label: "PostgreSQL", icon: siPostgresql, color: "#4169E1" },
+    { label: "SQLite", icon: siSqlite, color: "#003B57" },
   ],
   "Encryption": [
     { label: "Let's Encrypt", icon: siLetsencrypt, color: "#003A70" },

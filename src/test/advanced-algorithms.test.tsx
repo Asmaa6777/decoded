@@ -336,3 +336,82 @@ describe("analysis helpers", () => {
     expect(screen.getByText(/Case 2/)).toBeDefined();
   });
 });
+
+describe("classical ciphers (lecture 21)", () => {
+  it("reproduces the SURE polyalphabetic example and undoes it", async () => {
+    const { polyShift, groupsOfFive } = await import("@/lib/ciphers");
+    const c = polyShift("This is an introductory lecture to cryptography xxx", "SURE");
+    expect(groupsOfFive(c)).toBe("LBZWA MRRAH KVGXL GLIIC DYTXM LVXGW ICHNF KJUGL QROB");
+    expect(polyShift(c, "SURE", true)).toBe("THISISANINTRODUCTORYLECTURETOCRYPTOGRAPHYXXX");
+  });
+
+  it("reproduces the transposition example and its inverse key", async () => {
+    const { transposeBlocks, inversePermutation, isPermutation } = await import("@/lib/ciphers");
+    const key = [4, 3, 1, 2, 7, 6, 5];
+    const { out } = transposeBlocks("Crypto talk will be introduced in one part soon", key);
+    expect(out).toEqual(["PYCRTOT", "WKALLLI", "NIBEORT", "ECDUNID", "PEONTRA", "NOSOXXX"]);
+    expect(transposeBlocks("soon", key, "fvh").out).toEqual(["NOSOHVF"]);
+    expect(inversePermutation(key)).toEqual([3, 4, 2, 1, 7, 6, 5]);
+    expect(transposeBlocks(out.join(""), inversePermutation(key)).out.join("")).toBe("CRYPTOTALKWILLBEINTRODUCEDINONEPARTSOONXXX");
+    expect(isPermutation([1, 3, 3])).toBe(false);
+  });
+
+  it("breaks the lecture's statistical example with a shift of 4", async () => {
+    const { crackShiftByFrequency } = await import("@/lib/ciphers");
+    const r = crackShiftByFrequency("KVEHY EXMSR TVSNI GXWLS YPHVI JPIGX XLITV EGXMG EPWOM PPWSJ IRKMR IIVWB");
+    expect(r.peak).toBe("I");
+    expect(r.key).toBe(4);
+    expect(r.decrypted.replace(/ /g, "")).toBe("GRADUATIONPROJECTSHOULDREFLECTTHEPRACTICALSKILLSOFENGINEERSX");
+  });
+});
+
+describe("RSA (public-key lecture)", () => {
+  it("builds the lecture's key pair and round-trips M = 88", async () => {
+    const { rsaSetup, rsaRoundTrip } = await import("@/lib/ciphers");
+    const s = rsaSetup(17, 11, 7);
+    expect([s.n, s.phi, s.d, s.problem]).toEqual([187, 160, 23, null]);
+    expect(rsaRoundTrip(s, 88)).toEqual({ c: 11, back: 88 });
+  });
+
+  it("works the lecture's exercises", async () => {
+    const { rsaSetup, rsaRoundTrip } = await import("@/lib/ciphers");
+    expect(rsaRoundTrip(rsaSetup(3, 11, 7), 5)).toEqual({ c: 14, back: 5 });
+    expect(rsaSetup(3, 11, 7).d).toBe(3);
+    expect(rsaRoundTrip(rsaSetup(5, 11, 3), 9)).toEqual({ c: 14, back: 9 });
+    expect(rsaSetup(5, 11, 3).d).toBe(27);
+    const s35 = rsaSetup(5, 7, 5);
+    expect(s35.d).toBe(5);
+    expect(rsaRoundTrip(s35, 5)?.c).toBe(10);
+  });
+
+  it("rejects numbers that don't make a key", async () => {
+    const { rsaSetup, rsaRoundTrip } = await import("@/lib/ciphers");
+    expect(rsaSetup(15, 11, 7).problem).toMatch(/15 isn't prime/);
+    expect(rsaSetup(17, 11, 4).problem).toMatch(/gcd/);
+    expect(rsaRoundTrip(rsaSetup(17, 11, 7), 187)).toBeNull();
+  });
+});
+
+describe("software security models", () => {
+  it("shows what each input does to the pasted query", async () => {
+    const { runInjected, runParameterized, wrapInt32 } = await import("@/lib/security");
+    expect(runInjected("1042").rows?.map((r) => r.name)).toEqual(["Omar"]);
+    expect(runInjected("' OR '1'='1").rows).toHaveLength(4);
+    expect(runInjected("' OR 1=1 --").rows).toHaveLength(4);
+    expect(runInjected("O'Brien").error).toMatch(/syntax error/);
+    expect(runInjected("x' AND grade = '91").rows).toEqual([]);
+    expect(runInjected("1041' OR name = 'Sara").rows?.map((r) => r.name)).toEqual(["Lina", "Sara"]);
+    expect(runParameterized("' OR '1'='1").rows).toEqual([]);
+    expect(runParameterized("1043").rows?.map((r) => r.name)).toEqual(["Sara"]);
+    expect(wrapInt32(2147483647 + 1)).toBe(-2147483648);
+    expect(wrapInt32(50 * 100000000)).toBe(705032704);
+    expect(wrapInt32(-5)).toBe(-5);
+  });
+
+  it("factors the lecture's modulus and rebuilds the private key", async () => {
+    const { rsaFactorAttack } = await import("@/lib/ciphers");
+    const a = rsaFactorAttack(187, 7);
+    expect(a && [a.p, a.q, a.phi, a.d, a.tried.length]).toEqual([11, 17, 160, 23, 10]);
+    expect(rsaFactorAttack(13, 5)).toBeNull();
+  });
+});

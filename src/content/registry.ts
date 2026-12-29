@@ -64,6 +64,11 @@ const AaMst = lesson(() => import("@/content/advanced-algorithms/m3-03-minimum-s
 const AaHuffman = lesson(() => import("@/content/advanced-algorithms/m3-04-huffman-and-activity-selection.mdx"));
 const AaShortestPaths = lesson(() => import("@/content/advanced-algorithms/m3-05-shortest-paths.mdx"));
 const AaPNP = lesson(() => import("@/content/advanced-algorithms/m4-01-p-and-np.mdx"));
+const AaSoftwareSecurity = lesson(() => import("@/content/advanced-algorithms/m5-00-software-security.mdx"));
+const AaSecurity = lesson(() => import("@/content/advanced-algorithms/m5-01-security-and-the-cipher-model.mdx"));
+const AaSubstitution = lesson(() => import("@/content/advanced-algorithms/m5-02-substitution-ciphers.mdx"));
+const AaPolyTransposition = lesson(() => import("@/content/advanced-algorithms/m5-03-polyalphabetic-one-time-and-transposition.mdx"));
+const AaRsa = lesson(() => import("@/content/advanced-algorithms/m5-04-public-key-and-rsa.mdx"));
 const AseAgeOfAi = lesson(() => import("@/content/advanced-software-engineering/m1-01-engineering-in-the-age-of-ai.mdx"));
 const AsePid = lesson(() => import("@/content/advanced-software-engineering/m1-02-case-study-ai-generated-pid.mdx"));
 const AseL1Practice = lesson(() => import("@/content/advanced-software-engineering/m1-03-lecture-1-practice.mdx"));
@@ -489,7 +494,7 @@ export const courses: Course[] = [
     title: "Advanced Algorithms & Analysis",
     tagline: "Proving how fast an algorithm is, then building ones that are faster.",
     description:
-      "The second algorithms course, decoded. Asymptotic notation and recurrences, divide and conquer, randomized quicksort and linear-time sorting, hashing, balanced and red-black trees, skip lists, dynamic programming, greedy algorithms, shortest paths, and the P vs NP question. Every concept is explained in plain language with step-through animations.",
+      "The second algorithms course, decoded. Asymptotic notation and recurrences, divide and conquer, randomized quicksort and linear-time sorting, hashing, balanced and red-black trees, skip lists, dynamic programming, greedy algorithms, shortest paths, the P vs NP question, software security, and the ciphers from Caesar to RSA. Every concept is explained in plain language with step-through animations.",
     accent: "violet",
     status: "available",
     rounds: 8,
@@ -547,6 +552,17 @@ export const courses: Course[] = [
         blurb: "Problems that are easy to check but seem impossible to solve quickly, and the million-dollar question behind them.",
         lessons: [
           { slug: "p-and-np", title: "P, NP, NP-Hard and NP-Complete", duration: "20 min", Component: AaPNP },
+        ],
+      },
+      {
+        title: "Security and Cryptography",
+        blurb: "What software security protects, the classical ciphers and the search and statistics that break them, and RSA, the public-key cipher behind HTTPS.",
+        lessons: [
+          { slug: "software-security", title: "Software Security: Assets, Threats and Goals", duration: "12 min", Component: AaSoftwareSecurity },
+          { slug: "security-and-the-cipher-model", title: "Security Threats and the Cipher Model", duration: "12 min", Component: AaSecurity },
+          { slug: "substitution-ciphers", title: "Substitution Ciphers and How to Break Them", duration: "16 min", Component: AaSubstitution },
+          { slug: "polyalphabetic-one-time-and-transposition", title: "Polyalphabetic, One-Time Key and Transposition Ciphers", duration: "16 min", Component: AaPolyTransposition },
+          { slug: "public-key-and-rsa", title: "Public-Key Cryptography and RSA", duration: "16 min", Component: AaRsa },
         ],
       },
     ],

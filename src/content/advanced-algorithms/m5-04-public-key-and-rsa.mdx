@@ -1,0 +1,290 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { RsaVisualizer, RsaFactorAttack } from "@/components/mdx/CipherVisualizers";
+import { DiagramTabs } from "@/components/mdx/SoftwareEngineeringVisualizers";
+
+# Public-Key Cryptography and RSA
+
+Every cipher in the [earlier lessons](/courses/advanced-algorithms/security-and-the-cipher-model#kinds-of-cipher-systems) needs the sender and receiver to share a secret key first. Over the internet you talk to shops and banks you have never met. How do you agree on a key with a stranger, when anyone can read the conversation?
+
+## Private-key and public-key cryptography
+
+A **private-key** system (also called secret-key, single-key or symmetric) uses one key, shared by sender and receiver. If that key leaks, every message is exposed. The two sides are equal: both hold the same key, so both can make any message. That means it can't stop the receiver from forging a message and claiming the sender wrote it.
+
+A **public-key** system (also called two-key or asymmetric) uses two keys:
+
+- a **public key**, which anyone may know, used to encrypt messages and to check signatures;
+- a **private key**, known only to its owner, used to decrypt messages and to create signatures.
+
+It is **asymmetric** because the two sides aren't equal: someone who can encrypt a message or check a signature can't decrypt the message or create the signature. Public-key cryptography adds to private-key cryptography; it doesn't replace it.
+
+The two keys are used in two directions:
+
+- **For secrecy,** Alice encrypts with Bob's public key. Only Bob's private key decrypts it, so only Bob can read it.
+- **For authentication,** Alice signs with her own private key. Anyone can check the signature with Alice's public key, and only Alice could have made it.
+
+<DiagramTabs
+  title="Two keys, two directions"
+  tabs={[
+    {
+      label: "Secrecy",
+      width: 640,
+      height: 160,
+      nodes: [
+        { id: "a", label: "Alice\nplaintext", x: 70, y: 60, w: 100, h: 44, tone: "sky" },
+        { id: "enc", label: "encrypt with\nBob's public key", x: 230, y: 60, w: 140, h: 44, tone: "mint" },
+        { id: "c", label: "ciphertext", x: 390, y: 60, w: 110, h: 34, tone: "orange" },
+        { id: "dec", label: "decrypt with\nBob's private key", x: 550, y: 60, w: 140, h: 44, tone: "violet" },
+        { id: "eve", label: "an eavesdropper sees only this", x: 390, y: 130, w: 210, h: 30, kind: "note" },
+      ],
+      edges: [{ from: "a", to: "enc" }, { from: "enc", to: "c" }, { from: "c", to: "dec" }, { from: "c", to: "eve", dashed: true }],
+      caption: "Anyone can lock a message for Bob with his public key. Only Bob's private key unlocks it.",
+    },
+    {
+      label: "Signature",
+      width: 640,
+      height: 160,
+      nodes: [
+        { id: "a", label: "Alice\nmessage", x: 70, y: 60, w: 100, h: 44, tone: "sky" },
+        { id: "sign", label: "sign with\nAlice's private key", x: 230, y: 60, w: 140, h: 44, tone: "violet" },
+        { id: "s", label: "message +\nsignature", x: 390, y: 60, w: 110, h: 44, tone: "orange" },
+        { id: "ver", label: "verify with\nAlice's public key", x: 550, y: 60, w: 140, h: 44, tone: "mint" },
+        { id: "any", label: "anyone can check; only Alice can sign", x: 390, y: 130, w: 250, h: 30, kind: "note" },
+      ],
+      edges: [{ from: "a", to: "sign" }, { from: "sign", to: "s" }, { from: "s", to: "ver" }, { from: "s", to: "any", dashed: true }],
+      caption: "Alice locks with her private key, so the message isn't secret. What it proves is who sent it, and that nobody changed it.",
+    },
+  ]}
+/>
+
+## Why public-key cryptography?
+
+It was invented to solve two problems:
+
+- **Key distribution:** how to communicate securely without first handing your key to someone you must trust, such as a key distribution center (a server that gives out keys).
+- **Digital signatures:** how to check that a message arrived unchanged and came from the person who claims to have sent it.
+
+Its uses fall into three groups:
+
+| Use | What it gives |
+| --- | --- |
+| encryption and decryption | secrecy |
+| digital signatures | authentication |
+| key exchange (agreeing on a **session key**, a private key used for one conversation only) | a shared private key for a faster cipher |
+
+Some algorithms do all three (RSA does); others do only one. [Diffie-Hellman](/courses/computational-mathematics/discrete-logarithms#a-one-way-street), for example, only exchanges keys.
+
+## How secure is a public-key scheme?
+
+As with private-key schemes, a brute-force search of every key is always possible in theory. In practice the keys are far too large. Keys of 512 bits were once thought large; for RSA today the minimum is 2048 bits.
+
+The security rests on a gap between an **easy problem** and a **hard problem**. Encrypting and decrypting with the key must be easy. Breaking the cipher without the key must be hard. Making that gap large enough needs very large numbers, so public-key schemes are much slower than private-key ones.
+
+## RSA
+
+**RSA**, published in 1977 by Rivest, Shamir and Adleman, is the best-known and most widely used public-key scheme. It works with powers of whole numbers modulo a large number $N$. The numbers are hundreds of digits long: 1024 bits was common for years, and 2048 bits or more is used today. Its security comes from how expensive it is to factor large numbers. You meet it every time a browser checks a site's certificate in [HTTPS](/courses/computer-networks/http-and-https#https-and-tls): the certificate's signature is very often an RSA signature.
+
+### The number theory it needs
+
+Each fact below is taught in full, with proofs and more examples, in Computational Mathematics. Follow a link if a step is new to you.
+
+- A **prime** has [no divisors](/courses/computational-mathematics/primes-and-the-sieve#prime-and-composite) except 1 and itself: 2, 3, 5, 7 are prime; 4, 6, 8, 9, 10 aren't. (1 isn't prime.)
+- The **prime factorization** of a number writes it as a product of primes: $91 = 7 \times 13$, $3600 = 2^4 \times 3^2 \times 5^2$. Multiplying primes together is easy. Factoring the result back is hard.
+- Two numbers are **relatively prime** when their only common divisor is 1. For example, 8 (divisors 1, 2, 4, 8) and 15 (divisors 1, 3, 5, 15). The [greatest common divisor](/courses/computational-mathematics/divisibility-and-euclid#greatest-common-divisor) comes from the factorizations, by taking each prime to its lower power: $300 = 2^2 \times 3 \times 5^2$ and $18 = 2 \times 3^2$, so $\gcd(18, 300) = 2 \times 3 = 6$.
+- **Fermat's theorem** ([Fermat's little theorem](/courses/computational-mathematics/primality-and-the-totient#fermats-little-theorem)): if $p$ is prime and $\gcd(a, p) = 1$, then $a^{p-1} \bmod p = 1$. For example, with $p = 7$ and $a = 2$: $2^6 = 64 = 9 \times 7 + 1$, so $2^6 \bmod 7 = 1$.
+- **Euler's totient** $\varphi(n)$ ([Euler's totient function](/courses/computational-mathematics/primality-and-the-totient#eulers-totient-function)) counts the numbers from 1 to $n$ that are relatively prime to $n$. For $n = 10$ they are 1, 3, 7, 9, so $\varphi(10) = 4$. For a prime, $\varphi(p) = p - 1$, and for two different primes, $\varphi(pq) = (p - 1)(q - 1)$: $\varphi(37) = 36$, $\varphi(21) = \varphi(3 \times 7) = 2 \times 6 = 12$.
+- **Euler's theorem** ([the Euler-Fermat theorem](/courses/computational-mathematics/primality-and-the-totient#the-euler-fermat-theorem)) extends Fermat's to any $N$: if $\gcd(a, N) = 1$, then $a^{\varphi(N)} \bmod N = 1$. For example, $3^4 = 81 \equiv 1 \pmod{10}$, and $2^{10} = 1024 \equiv 1 \pmod{11}$. (Read $81 \equiv 1 \pmod{10}$ as "81 is congruent to 1 mod 10": both leave the same remainder when divided by 10.)
+
+### Key setup
+
+Each user makes a key pair:
+
+1. Choose two large primes at random, $p$ and $q$.
+2. Compute the modulus $N = pq$ and $\varphi(N) = (p - 1)(q - 1)$.
+3. Choose the encryption key $e$ at random, with $1 < e < \varphi(N)$ and $\gcd(e, \varphi(N)) = 1$.
+4. Solve $e \cdot d \equiv 1 \pmod{\varphi(N)}$ for the decryption key $d$, with $0 < d < \varphi(N)$.
+5. Publish the public key $KU = \{e, N\}$. Keep the private key $KR = \{d, p, q\}$ secret.
+
+$KU$ and $KR$ are the usual short names for the public and private key. The private key keeps $p$ and $q$ as well as $d$: they make decryption faster, and anyone who learns them can rebuild $d$, so they must stay secret too.
+
+### Encrypting and decrypting
+
+To send a message $M$, the sender gets the receiver's public key $\{e, N\}$ and computes
+
+$$C = M^e \bmod N, \qquad 0 \le M < N.$$
+
+The receiver decrypts with the private key:
+
+$$M = C^d \bmod N.$$
+
+The message must be smaller than $N$. A longer message is split into blocks, each smaller than $N$.
+
+### A worked example
+
+Here is the whole of RSA on numbers small enough to check by hand: two primes, the key pair, and one message encrypted and decrypted.
+
+1. Choose the primes $p = 17$ and $q = 11$.
+2. $N = 17 \times 11 = 187$, and $\varphi(N) = 16 \times 10 = 160$.
+3. Choose $e = 7$: $\gcd(7, 160) = 1$.
+4. Find $d$ with $7d \equiv 1 \pmod{160}$ and $d < 160$: $d = 23$, since $7 \times 23 = 161 = 1 \times 160 + 1$.
+
+   You don't have to guess $d$. The [extended Euclidean algorithm](/courses/computational-mathematics/modular-inverses#the-extended-euclidean-algorithm) finds it. Divide until the remainder is 1:
+
+   - $160 = 22 \times 7 + 6$
+   - $7 = 1 \times 6 + 1$
+
+   Then work back up, replacing each remainder: $1 = 7 - 6 = 7 - (160 - 22 \times 7) = 23 \times 7 - 160$. So $23 \times 7 \equiv 1 \pmod{160}$, and $d = 23$.
+5. Public key $KU = \{7, 187\}$, private key $KR = \{23, 17, 11\}$.
+
+For the message $M = 88$ (less than 187):
+
+- encryption: $C = 88^7 \bmod 187 = 11$;
+- decryption: $M = 11^{23} \bmod 187 = 88$.
+
+Nobody computes $88^7$ in full and then divides. Reduce after every multiplication, building the power from squares ([square and multiply](/courses/computational-mathematics/fast-exponentiation#square-and-multiply)). Since $7 = 4 + 2 + 1$, $88^7 = 88^4 \times 88^2 \times 88$:
+
+| Step | Product | mod 187 |
+| --- | --- | --- |
+| $88^2$ | $88 \times 88 = 7744$ | 77 |
+| $88^4 = (88^2)^2$ | $77 \times 77 = 5929$ | 132 |
+| $88^4 \times 88^2$ | $132 \times 77 = 10164$ | 66 |
+| $\times 88$ | $66 \times 88 = 5808$ | 11 |
+
+The numbers never grow past $186^2$, however large the exponent. Real RSA does the same with 2048-bit numbers. A 2048-bit exponent needs about 2048 squarings, not the $2^{2048}$ multiplications of the plain method.
+
+<RsaVisualizer />
+
+Why must $\gcd(e, \varphi(N))$ be 1? Try $e = 4$ with $\varphi(N) = 160$. Finding $d$ means finding whole numbers $d$ and $k$ with $4d - 160k = 1$. Every multiple of 4 is even, and so is every multiple of 160, so $4d - 160k$ is always even and can never equal 1. No $d$ exists, and the message could never be decrypted.
+
+### Signing with RSA
+
+The same keys work in the other direction. To **sign** a message, the owner uses the private key: $S = M^d \bmod N$. The owner sends $M$ and $S$ together. Anyone can **verify** the signature with the public key: compute $S^e \bmod N$ and check that it gives the $M$ that came with it.
+
+With the keys above and $M = 42$: $S = 42^{23} \bmod 187 = 168$. A reader checks $168^7 \bmod 187 = 42$, which matches, so the signature is genuine. Only the holder of $d = 23$ could have produced 168.
+
+### Why RSA works
+
+Because $e$ and $d$ are inverses modulo $\varphi(N)$, $e \cdot d = 1 + k\,\varphi(N)$ for some whole number $k$. Then
+
+$$C^d = (M^e)^d = M^{1 + k\varphi(N)} = M \cdot \left(M^{\varphi(N)}\right)^k \equiv M \cdot 1^k = M \pmod N,$$
+
+using Euler's theorem, $M^{\varphi(N)} \equiv 1 \pmod N$.
+
+Euler's theorem needs $\gcd(M, N) = 1$. A few messages share a factor with $N$: the multiples of $p$ or $q$. They decrypt correctly too, by a slightly longer argument, so RSA works for every $M$ from 0 to $N - 1$. You can check that on the small example: all 187 messages come back unchanged.
+
+### Key generation in practice
+
+- The primes $p$ and $q$ must be large enough that nobody can find them from $N = pq$.
+- To find a large prime, guess a random number and test it with a fast **probabilistic primality test**, such as [Miller-Rabin](/courses/computational-mathematics/primality-and-the-totient#fermats-little-theorem), which says "almost certainly prime" or "certainly not".
+- Choose either $e$ or $d$ and compute the other with the inverse algorithm (the extended Euclidean algorithm).
+
+### How RSA can be attacked
+
+- **Brute-force key search:** infeasible at these sizes.
+- **Mathematical attacks:** compute $\varphi(N)$, which in practice means factoring $N$. Anyone who finds $p$ and $q$ gets $\varphi(N)$, and then $d$ from $e$.
+
+On the small example the attack is instant. To factor 187, try each prime up to $\sqrt{187} \approx 13.7$ ([why the square root is enough](/courses/computational-mathematics/primes-and-the-sieve#you-only-need-to-check-up-to-the-square-root)): 2, 3, 5 and 7 don't divide it, 11 does, and $187 = 11 \times 17$. Then $\varphi(N) = 160$, and the extended Euclidean algorithm gives $d = 23$ from $e = 7$. The attacker now has the whole private key. Try it on the example's key and a few others:
+
+<RsaFactorAttack />
+
+At real sizes the same attack is hopeless. A 2048-bit $N$ has 617 digits, and $\sqrt N$ has about 309, far too many primes to try. The best known factoring methods are much faster than trying divisors, but still slow. RSA-250, an 829-bit number published as a public challenge, was factored in 2020. It took about 2,700 years of computer time, spread over many machines. Each extra bit makes it harder, which is the easy-against-hard gap from the start of this lesson. Nobody has proved that factoring has no fast algorithm; like the questions in [P and NP](/courses/advanced-algorithms/p-and-np), it is believed hard because decades of effort haven't found one.
+
+RSA exactly as shown here (often called **textbook RSA**) has one more weakness. The same message always gives the same ciphertext, so an attacker who guesses "yes" or "no" can encrypt both with the public key and compare. Real systems add random padding to the message before encrypting, so each encryption looks different.
+
+<Callout tone="orange" label="Common mistake">
+Computing $d$ as the inverse of $e$ modulo $N$. It is the inverse modulo $\varphi(N)$. With $N = 187$, $\varphi(N) = 160$, $e = 7$, the right answer is $d = 23$.
+</Callout>
+
+<Callout tone="orange" label="Common mistake">
+Encrypting a message larger than $N$. RSA works modulo $N$, so $M = 200$ with $N = 187$ comes back as $200 \bmod 187 = 13$, not 200. Split the message into blocks smaller than $N$ first.
+</Callout>
+
+## Practice
+
+No past midterm or final asked about this topic, so these questions are written in the style the course's exams use for other topics: multiple choice, then hand calculations or short answers to check against a model answer.
+
+<Quiz
+  courseSlug="advanced-algorithms"
+  lessonSlug="public-key-and-rsa"
+  practice
+  questions={[
+    {
+      id: "p1",
+      prompt: "Alice wants to send Bob a message only Bob can read. Which key does she encrypt with?",
+      options: [
+        { id: "a", text: "Alice's private key" },
+        { id: "b", text: "Alice's public key" },
+        { id: "c", text: "Bob's public key" },
+        { id: "d", text: "Bob's private key" },
+      ],
+      correctOptionId: "c",
+      explanation: "Anyone can encrypt with Bob's public key, and only Bob's private key decrypts. Alice's private key is for signing, which proves who sent a message but doesn't hide it. Alice never has Bob's private key.",
+    },
+    {
+      id: "p2",
+      prompt: "RSA with p = 5 and q = 7. What is φ(N)?",
+      options: [
+        { id: "a", text: "35" },
+        { id: "b", text: "24" },
+        { id: "c", text: "12" },
+        { id: "d", text: "30" },
+      ],
+      correctOptionId: "b",
+      explanation: "φ(N) = (p − 1)(q − 1) = 4 × 6 = 24. 35 is N itself, and 30 or 12 come from subtracting in the wrong place.",
+    },
+    {
+      id: "p3",
+      prompt: "Continuing with φ(N) = 24 and e = 5, what is the decryption key d?",
+      options: [
+        { id: "a", text: "5" },
+        { id: "b", text: "19" },
+        { id: "c", text: "7" },
+        { id: "d", text: "29" },
+      ],
+      correctOptionId: "a",
+      explanation: "5 × 5 = 25 = 1 × 24 + 1, so d = 5: here d happens to equal e. 29 is too large (d must be less than φ(N)), and 19 × 5 = 95 leaves remainder 23, not 1.",
+    },
+    {
+      id: "p4",
+      prompt: "Why does RSA's security depend on factoring being hard?",
+      options: [
+        { id: "a", text: "Factoring N gives p and q, then φ(N), then d" },
+        { id: "b", text: "Factoring N reveals the message M directly" },
+        { id: "c", text: "The public key e is a factor of N" },
+        { id: "d", text: "Encryption itself has to factor N each time" },
+      ],
+      correctOptionId: "a",
+      explanation: "N is public. Its factors p and q give φ(N) = (p − 1)(q − 1), and the inverse of e modulo φ(N) is the private key d. Encryption never factors anything, and e isn't a factor of N.",
+    },
+  ]}
+/>
+
+**Written question 1.** Use RSA with p = 3, q = 11, e = 7. Find the private key, then encrypt M = 5 and decrypt the result.
+
+<ModelAnswer>
+1. N = 3 × 11 = 33, and φ(N) = 2 × 10 = 20.
+2. d: 7d ≡ 1 (mod 20). 7 × 3 = 21 = 20 + 1, so d = 3. Public key {7, 33}, private key {3, 3, 11}.
+3. Encrypt: C = 5⁷ mod 33. 5² = 25; 5⁴ = 625 mod 33 = 31; 5⁷ = 5⁴ × 5² × 5 = 31 × 25 × 5 = 3875 mod 33 = 14. So C = 14.
+4. Decrypt: M = 14³ mod 33 = 2744 mod 33 = 5 (since 83 × 33 = 2739). The message comes back.
+</ModelAnswer>
+
+**Written question 2.** Use RSA with p = 5, q = 11, e = 3. Find the private key, then encrypt M = 9 and decrypt the result.
+
+<ModelAnswer>
+1. N = 55, and φ(N) = 4 × 10 = 40.
+2. d: 3d ≡ 1 (mod 40). 3 × 27 = 81 = 2 × 40 + 1, so d = 27. Public key {3, 55}, private key {27, 5, 11}.
+3. Encrypt: C = 9³ mod 55 = 729 mod 55 = 14 (since 13 × 55 = 715).
+4. Decrypt: M = 14²⁷ mod 55. Square repeatedly, reducing each time: 14² = 196 → 31, 14⁴ = 31² = 961 → 26, 14⁸ = 26² = 676 → 16, 14¹⁶ = 16² = 256 → 36. Since 27 = 16 + 8 + 2 + 1: 36 × 16 = 576 → 26, then 26 × 31 = 806 → 36, then 36 × 14 = 504 → 9. M = 9.
+</ModelAnswer>
+
+**Written question 3.** You intercept the ciphertext C = 10 sent to a user whose public key is e = 5, N = 35. What is the plaintext M?
+
+<ModelAnswer>
+N is small, so factor it: 35 = 5 × 7.
+
+1. φ(N) = 4 × 6 = 24.
+2. d: 5d ≡ 1 (mod 24). 5 × 5 = 25 = 24 + 1, so d = 5.
+3. M = 10⁵ mod 35. 10² = 100 → 30, 10⁴ = 30² = 900 → 25, 10⁵ = 25 × 10 = 250 → 5. So M = 5.
+
+Check: 5⁵ = 3125, and 3125 mod 35 = 10, the intercepted ciphertext. This is the factoring attack in miniature: with a 617-digit N, step one is impossible.
+</ModelAnswer>
+

@@ -1,0 +1,231 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { CipherWheel, ShiftBruteForce, FrequencyAnalysisVisualizer } from "@/components/mdx/CipherVisualizers";
+
+# Substitution Ciphers and How to Break Them
+
+A cipher that swaps every letter for another letter looks unreadable. How long does it take an attacker to read it anyway? For the simplest one, about a minute by hand.
+
+## Monoalphabetic substitution
+
+A **monoalphabetic substitution cipher** replaces each plaintext letter with one fixed ciphertext letter, using a single cipher alphabet for the whole message ("mono" means one). There are two kinds.
+
+### The simple shift cipher
+
+The cipher alphabet is the plain alphabet shifted by a fixed amount. With a shift of 3, the [Caesar cipher](/courses/computational-mathematics/caesar-and-shift-ciphers#the-caesar-cipher), the table is:
+
+| Plain | a | b | c | d | e | f | g | h | i | j | k | l | m | n | o | p | q | r | s | t | u | v | w | x | y | z |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Cipher | D | E | F | G | H | I | J | K | L | M | N | O | P | Q | R | S | T | U | V | W | X | Y | Z | A | B | C |
+
+"This is an introductory lecture to cryptography" becomes WKLV LV DQ LQWURGXFWRUB OHFWXUH WR FUBSWRJUDSKB. (The convention is lower case for plaintext, upper case for ciphertext.)
+
+<CipherWheel start="THIS IS AN INTRODUCTORY LECTURE" k={3} />
+
+### The mathematical model
+
+Number the letters a = 0, b = 1, ..., z = 25. "$x \bmod 26$" means the remainder when $x$ is divided by 26, so it's always between 0 and 25. It's what makes the alphabet wrap round: z + 2 = 25 + 2 = 27, and 27 mod 26 = 1, which is b. (The full rules are in [modular arithmetic](/courses/computational-mathematics/modular-arithmetic).) You can picture the cipher as an adder: each plain letter $P_i$ goes into an "adder mod 26" with the constant key $K$, and the cipher letter $C_i$ comes out.
+
+$$C_i = (P_i + K) \bmod 26, \qquad P_i = (C_i - K) \bmod 26.$$
+
+Here $i = 0, 1, \ldots, L - 1$ is the letter's position in a message of $L$ letters. $K$ is the same for every letter.
+
+| a | b | c | d | e | f | g | h | i | j | k | l | m | n | o | p | q | r | s | t | u | v | w | x | y | z |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 |
+
+**Example 1:** "this" with $K = 3$.
+
+| Letter | $P_i$ | $P_i + 3$ | $C_i$ |
+| --- | --- | --- | --- |
+| t | 19 | 22 | W |
+| h | 7 | 10 | K |
+| i | 8 | 11 | L |
+| s | 18 | 21 | V |
+
+Ciphertext: WKLV.
+
+**Example 2:** "sun" with $K = 15$. Now the sums pass 25, and mod 26 wraps them round.
+
+| Letter | $P_i$ | $P_i + 15$ | mod 26 | $C_i$ |
+| --- | --- | --- | --- | --- |
+| s | 18 | 33 | 7 | H |
+| u | 20 | 35 | 9 | J |
+| n | 13 | 28 | 2 | C |
+
+Ciphertext: HJC.
+
+**Decrypting it back** subtracts the key. A negative result gets 26 added until it's between 0 and 25:
+
+| Letter | $C_i$ | $C_i - 15$ | mod 26 | $P_i$ |
+| --- | --- | --- | --- | --- |
+| H | 7 | −8 | 18 | s |
+| J | 9 | −6 | 20 | u |
+| C | 2 | −13 | 13 | n |
+
+### The random-alphabet cipher
+
+Instead of shifting, the cipher alphabet can be any rearrangement (permutation) of A to Z. For example:
+
+| Plain | a | b | c | d | e | f | g | h | i | j | k | l | m | n | o | p | q | r | s | t | u | v | w | x | y | z |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Cipher | G | M | P | S | V | Y | B | E | H | K | N | T | W | C | F | I | L | O | R | U | X | A | Q | D | Z | J |
+
+There is no formula any more: the table itself is the key. To encrypt "bad", look up each letter: b → M, a → G, d → S, so the ciphertext is MGS. To decrypt, look each cipher letter up in the bottom row and read the plain letter above it.
+
+## Key diversity
+
+The **key diversity** of a cipher system is the total number of keys it can properly use.
+
+- **Simple shift cipher:** 25. Shifts 1 to 25 are the only proper ones (a shift of 0 or 26 leaves the message unchanged).
+- **Random-alphabet cipher:** $26!$, the number of ways to order 26 letters, about $4 \times 10^{26}$.
+
+The [affine cipher](/courses/computational-mathematics/affine-ciphers#the-cipher) sits between the two: it multiplies each letter by a number before shifting, which gives it 311 useful keys. That's still few enough to [search them all](/courses/computational-mathematics/affine-ciphers#how-strong-is-it).
+
+## Breaking a shift cipher
+
+There are three ways to do it.
+
+### Method 1: known plaintext
+
+Use letters you can guess. In English, a letter standing alone is almost always "I" or "a".
+
+You intercept WKLV LV D ERRN and assume a shift cipher. The lone letter is D (= 3).
+
+- **First guess, D stands for i (= 8):** $3 = (8 + K) \bmod 26$, so $K = 3 - 8 = -5$, and adding 26 gives $K = 21$. Decrypting gives "bpqa qa i jwws". That isn't English, so reject it.
+- **Second guess, D stands for a (= 0):** $3 = (0 + K) \bmod 26$, so $K = 3$. Decrypting gives "this is a book". Accept it.
+
+### Method 2: exhaustive key search
+
+There are only 25 keys, so try every one and keep the line that reads as English. For WKLV LV D ERRN: K = 1 gives "vjku ku c dqqm", and K = 2 gives "uijt jt b cppl". K = 3 gives "this is a book". At most 25 tries, a few seconds each by hand.
+
+This is the same **brute force** idea as searching every possible answer in [P and NP](/courses/advanced-algorithms/p-and-np): it works only because the search space is tiny. For the random-alphabet cipher the space is $26!$; at a billion keys a second, trying them all would take about 13 billion years.
+
+The time grows with the key's length. A key of $n$ bits has $2^n$ possible values, and on average an attacker finds the right one after trying half of them, $2^{n-1}$. At one decryption per microsecond (µs), and at a million per microsecond:
+
+| Key | Possible keys | Average time at 1 per µs | Average time at $10^6$ per µs |
+| --- | --- | --- | --- |
+| 32 bits | $2^{32} \approx 4.3 \times 10^9$ | $2^{31}$ µs = 35.8 minutes | 2.15 milliseconds |
+| 56 bits | $2^{56} \approx 7.2 \times 10^{16}$ | $2^{55}$ µs = 1,142 years | 10.01 hours |
+| 128 bits | $2^{128} \approx 3.4 \times 10^{38}$ | $2^{127}$ µs = $5.4 \times 10^{24}$ years | $5.4 \times 10^{18}$ years |
+| 168 bits | $2^{168} \approx 3.7 \times 10^{50}$ | $2^{167}$ µs = $5.9 \times 10^{36}$ years | $5.9 \times 10^{30}$ years |
+| random alphabet | $26! \approx 4 \times 10^{26}$ | $2 \times 10^{26}$ µs = $6.4 \times 10^{12}$ years | $6.4 \times 10^6$ years |
+
+Each extra bit doubles the work. A 56-bit key, the size of the old DES standard, falls in hours to fast hardware. A 128-bit key, the smallest AES size, would take far longer than the age of the universe (about $1.4 \times 10^{10}$ years).
+
+<ShiftBruteForce cipher="WKLV LV D ERRN" />
+
+### Method 3: statistical cryptanalysis
+
+In written English some letters are far more common than others. E is the most common (about 12.7% of letters), then T, A and O.
+
+Here is a ciphertext to break:
+
+KVEHY EXMSR TVSNI GXWLS YPHVI JPIGX XLITV EGXMG EPWOM PPWSJ IRKMR IIVWB
+
+<FrequencyAnalysisVisualizer start="KVEHY EXMSR TVSNI GXWLS YPHVI JPIGX XLITV EGXMG EPWOM PPWSJ IRKMR IIVWB" />
+
+Count every letter. The most common is I (7 times). Map it to e: I = 8 and e = 4, so the shift is $K = 8 - 4 = 4$. Decrypting with $K = 4$ gives:
+
+"graduation project should reflect the practical skills of engineers"
+
+The last ciphertext letter, B, decrypts to an x: a padding letter that fills the last group of five.
+
+Why does counting work? A monoalphabetic cipher always turns e into the same letter, so e's frequency survives encryption, just under a new name. That's also true of the **random-alphabet** cipher, which is why its $26!$ keys don't save it. There, one mapping isn't enough, because each letter has its own replacement: match several frequent letters (e, t, a, o), then guess short words such as "the" and "and", and fill in the rest. It takes more work than a shift cipher, but nowhere near $26!$ tries.
+
+Frequency analysis needs enough text. In a ten-letter message the most common letter may well not be e; this 60-letter example is about the shortest that works reliably.
+
+<Callout tone="orange" label="Common mistake">
+Getting the sign wrong when decrypting. Decryption subtracts the key, and a negative remainder must be brought back between 0 and 25 by adding 26: (2 − 15) mod 26 = 13, not −13.
+</Callout>
+
+<Callout tone="orange" label="Common mistake">
+Thinking a huge key diversity makes a cipher safe. The random-alphabet cipher has $26!$ keys, but frequency analysis breaks it without trying any of them.
+</Callout>
+
+## Practice
+
+No past midterm or final asked about cryptography, so these questions are written in the style the course's exams use for other topics: multiple choice, then hand calculations to check against a model answer.
+
+<Quiz
+  courseSlug="advanced-algorithms"
+  lessonSlug="substitution-ciphers"
+  practice
+  questions={[
+    {
+      id: "p1",
+      prompt: "Encrypt \"dog\" with a shift cipher, K = 7.",
+      options: [
+        { id: "a", text: "KVN" },
+        { id: "b", text: "WHZ" },
+        { id: "c", text: "KUN" },
+        { id: "d", text: "JVM" },
+      ],
+      correctOptionId: "a",
+      explanation: "d = 3, o = 14, g = 6. Adding 7 gives 10, 21, 13, which are K, V, N. WHZ subtracts 7 instead of adding it.",
+    },
+    {
+      id: "p2",
+      prompt: "What is the key diversity of the simple shift cipher?",
+      options: [
+        { id: "a", text: "26" },
+        { id: "b", text: "25" },
+        { id: "c", text: "26!" },
+        { id: "d", text: "2^26" },
+      ],
+      correctOptionId: "b",
+      explanation: "Shifts 1 to 25 are the proper keys. A shift of 0 (or 26) leaves the message unchanged. 26! is the random-alphabet cipher's key diversity.",
+    },
+    {
+      id: "p3",
+      prompt: "An intercepted shift ciphertext has a letter Q standing alone. If Q stands for \"a\", what is the key?",
+      options: [
+        { id: "a", text: "8" },
+        { id: "b", text: "10" },
+        { id: "c", text: "16" },
+        { id: "d", text: "17" },
+      ],
+      correctOptionId: "c",
+      explanation: "Q = 16 and a = 0, so 16 = (0 + K) mod 26 gives K = 16. If Q stood for \"i\" (= 8) instead, K would be 8: that's the other guess to try.",
+    },
+    {
+      id: "p4",
+      prompt: "Why does frequency analysis also break the random-alphabet cipher, despite its 26! keys?",
+      options: [
+        { id: "a", text: "Because 26! is small enough to try every key" },
+        { id: "b", text: "Because each plain letter always becomes the same cipher letter, so letter frequencies survive" },
+        { id: "c", text: "Because the random alphabet is always a shift" },
+        { id: "d", text: "It doesn't: frequency analysis only works on shift ciphers" },
+      ],
+      correctOptionId: "b",
+      explanation: "A monoalphabetic cipher only renames letters. e is still the most common letter, under a new name. 26! is about 4 × 10^26, far too many to try, and a random alphabet isn't a shift.",
+    },
+  ]}
+/>
+
+**Written question 1.** Encrypt "hello" with the shift cipher, K = 10, showing each letter's number. Then decrypt your answer to check it.
+
+<ModelAnswer>
+| Letter | $P_i$ | $P_i + 10$ | mod 26 | $C_i$ |
+| --- | --- | --- | --- | --- |
+| h | 7 | 17 | 17 | R |
+| e | 4 | 14 | 14 | O |
+| l | 11 | 21 | 21 | V |
+| l | 11 | 21 | 21 | V |
+| o | 14 | 24 | 24 | Y |
+
+Ciphertext: ROVVY. Decrypting subtracts 10: R = 17 − 10 = 7 = h, and so on, giving "hello" back. The two l's give two V's: a monoalphabetic cipher keeps repeated letters repeated.
+</ModelAnswer>
+
+**Written question 2.** This shift ciphertext was intercepted:
+
+DROWO ODSXQ SCCOD PYBCO FOXKD DROOK CDOBX QKDOX OKBDR ODBOO
+
+Use statistical cryptanalysis to find the key and the plaintext.
+
+<ModelAnswer>
+1. Count the letters. O is the most common (14 times), well ahead of D (9).
+2. Map O to e: O = 14, e = 4, so $K = 14 - 4 = 10$.
+3. Decrypt with K = 10 (subtract 10 from every letter): "the meeting is set for seven at the eastern gate near the tree".
+
+Check: the result is English, so the guess was right. If it hadn't been, the next step would be to map O to t, the second most common English letter.
+</ModelAnswer>

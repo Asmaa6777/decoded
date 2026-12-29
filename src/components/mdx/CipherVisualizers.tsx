@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Panel, Stepper, Toggle, btn, inputCls, useTween } from "@/components/mdx/vizKit";
-import { affineDecrypt, affineEncrypt, affineTable, ALPHABET, bitsToText, findPeakLetter, FLOW_CODE, flowFrames, keystream, letterCounts, letterFrequencies, MATLAB_XOR, shiftDecrypt, shiftEncrypt, textToBits, validAffineKey, xorBits, xorFrames } from "@/lib/ciphers";
+import { rsaFactorAttack, rsaRoundTrip, rsaSetup, affineDecrypt, affineEncrypt, affineTable, ALPHABET, groupsOfFive, inversePermutation, isPermutation, lettersOnly, polyShift, transposeBlocks, bitsToText, findPeakLetter, FLOW_CODE, flowFrames, keystream, letterCounts, letterFrequencies, MATLAB_XOR, shiftDecrypt, shiftEncrypt, textToBits, validAffineKey, xorBits, xorFrames } from "@/lib/ciphers";
 import { gcd, inverseMod } from "@/lib/numberTheory";
 
 /* ------------------------------ secret-key flow ----------------------------- */
@@ -489,6 +489,317 @@ export function AffineMapVisualizer({ start = "SECURITY" }: { start?: string }) 
         <button type="button" className={btn} onClick={() => { setK1(13); setK2(5); }}>Bad key: k₁ = 13</button>
         <button type="button" className={btn} onClick={() => { setK1(2); setK2(0); }}>Bad key: k₁ = 2</button>
       </div>
+    </Panel>
+  );
+}
+
+/* ---------------------------- polyalphabetic cipher ---------------------------- */
+
+/** Each letter gets its own shift from a repeating key, so one plaintext letter can become many ciphertext letters. */
+export function PolyalphabeticVisualizer({ start = "THIS IS AN INTRODUCTORY", keyword = "SURE" }: { start?: string; keyword?: string }) {
+  const [text, setText] = useState(start);
+  const [key, setKey] = useState(keyword);
+  const [at, setAt] = useState(0);
+  const plain = lettersOnly(text).slice(0, 32);
+  const k = lettersOnly(key).slice(0, 8) || "A";
+  const out = polyShift(plain, k);
+  const i = Math.min(at, Math.max(0, plain.length - 1));
+  const p = plain.charCodeAt(i) - 65;
+  const kk = k.charCodeAt(i % k.length) - 65;
+  const cell = "w-6 h-7 shrink-0 flex items-center justify-center rounded-[2px] border text-[12px] transition-colors motion-reduce:transition-none";
+  return (
+    <Panel title="Polyalphabetic cipher" legend={[["bg-mint", "plaintext"], ["bg-violet", "key letter"], ["bg-orange", "ciphertext"], ["bg-neon", "this letter"]]}>
+      <div className="flex flex-wrap gap-2 font-mono text-sm">
+        <input aria-label="Message" className={`${inputCls} flex-1 min-w-[200px]`} value={text} onChange={(e) => { setText(e.target.value.slice(0, 40)); setAt(0); }} />
+        <input aria-label="Key" className={`${inputCls} w-28`} value={key} onChange={(e) => { setKey(e.target.value.slice(0, 8)); setAt(0); }} />
+      </div>
+      <div className="font-mono text-[11px] text-muted-foreground">period P = {k.length} (the key has {k.length} letters, so every {k.length}th letter uses the same shift)</div>
+      <div className="flex flex-wrap gap-x-3 gap-y-3">
+        {Array.from({ length: Math.ceil(plain.length / k.length) }, (_, g) => (
+          <div key={g} className="flex flex-col gap-1 font-mono">
+            {(["p", "k", "c"] as const).map((row) => (
+              <div key={row} className="flex gap-0.5">
+                {plain.slice(g * k.length, g * k.length + k.length).split("").map((ch, j) => {
+                  const idx = g * k.length + j;
+                  const hot = idx === i;
+                  const tone = row === "p" ? "text-mint" : row === "k" ? "text-violet" : "text-orange";
+                  const letter = row === "p" ? ch : row === "k" ? k[idx % k.length] : out[idx];
+                  return (
+                    <button type="button" key={j} aria-label={`Show letter ${idx + 1}`} onClick={() => setAt(idx)} className={`${cell} ${tone} ${hot ? "border-neon bg-neon/20" : "border-border bg-background/50"}`}>{letter}</button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      {plain.length > 0 && (
+        <div className="font-mono text-[12px] text-muted-foreground">
+          letter {i + 1}: {plain[i]} = {p}, key {k[i % k.length]} = {kk}, ({p} + {kk}) mod 26 = {(p + kk) % 26}, which is <span className="text-orange">{out[i]}</span>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={btn} onClick={() => setAt((a) => (a + 1) % Math.max(1, plain.length))}>Next letter →</button>
+        <span className="font-mono text-[11px] text-muted-foreground break-all">ciphertext: <span className="text-orange">{groupsOfFive(out)}</span></span>
+      </div>
+    </Panel>
+  );
+}
+
+/* ---------------------------- transposition cipher ---------------------------- */
+
+const parsePerm = (s: string) => s.replace(/[^0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean).map(Number);
+
+/** Letters keep their identity and only change places, block by block. */
+export function TranspositionVisualizer({ start = "CRYPTO TALK WILL BE INTRODUCED IN ONE PART SOON", keyText = "4 3 1 2 7 6 5" }: { start?: string; keyText?: string }) {
+  const [text, setText] = useState(start);
+  const [permText, setPermText] = useState(keyText);
+  const [pad, setPad] = useState("X");
+  const [decrypt, setDecrypt] = useState(false);
+  const [block, setBlock] = useState(0);
+  const perm = parsePerm(permText);
+  const ok = isPermutation(perm) && perm.length <= 9;
+  const used = ok ? (decrypt ? inversePermutation(perm) : perm) : [];
+  const cipherOfText = ok ? transposeBlocks(text, perm, pad).out.join("") : "";
+  const source = decrypt ? cipherOfText : lettersOnly(text);
+  const { blocks, out } = ok ? transposeBlocks(source, used, pad) : { blocks: [], out: [] };
+  const b = Math.min(block, Math.max(0, blocks.length - 1));
+  const W = 40 * Math.max(used.length, 1) + 20;
+  return (
+    <Panel title="Transposition cipher" legend={[["bg-mint", "input block"], ["bg-orange", "output block"], ["bg-violet", "key"]]}>
+      <div className="flex flex-wrap gap-2 font-mono text-sm">
+        <input aria-label="Message" className={`${inputCls} flex-1 min-w-[200px]`} value={text} onChange={(e) => { setText(e.target.value.slice(0, 60)); setBlock(0); }} />
+        <input aria-label="Key, a permutation such as 4 3 1 2" className={`${inputCls} w-36`} value={permText} onChange={(e) => { setPermText(e.target.value.slice(0, 30)); setBlock(0); }} />
+        <input aria-label="Padding letters" className={`${inputCls} w-20`} value={pad} onChange={(e) => setPad(e.target.value.slice(0, 6))} />
+        <Toggle<string> value={decrypt ? "d" : "e"} onChange={(v) => { setDecrypt(v === "d"); setBlock(0); }} options={[["e", "Encrypt"], ["d", "Decrypt"]]} />
+      </div>
+      {!ok ? (
+        <div className="font-mono text-[12px] text-orange">The key must use each number from 1 to N once (N up to 9), for example 4 3 1 2.</div>
+      ) : (
+        <>
+          <div className="font-mono text-[11px] text-muted-foreground">
+            {decrypt ? <>decryption key = the inverse permutation {used.join(" ")}</> : <>key {used.join(" ")}: output slot j takes input position key[j]</>}
+          </div>
+          <svg viewBox={`0 0 ${W} 150`} className="w-full h-auto max-w-[420px]" role="img" aria-label={`Block ${b + 1}: ${blocks[b]} becomes ${out[b]}`}>
+            {used.map((q, j) => (
+              <g key={j}>
+                <path d={`M${30 + (q - 1) * 40},48 L${30 + j * 40},102`} className="stroke-violet/70" strokeWidth={1.4} fill="none" />
+                <rect x={16 + j * 40} y={14} width={28} height={30} rx={3} className="fill-mint/15 stroke-mint" />
+                <text x={30 + j * 40} y={34} textAnchor="middle" fontSize={14} className="fill-mint font-mono">{blocks[b]?.[j]}</text>
+                <text x={30 + j * 40} y={10} textAnchor="middle" fontSize={9} className="fill-muted-foreground font-mono">{j + 1}</text>
+                <rect x={16 + j * 40} y={106} width={28} height={30} rx={3} className="fill-orange/15 stroke-orange" />
+                <text x={30 + j * 40} y={126} textAnchor="middle" fontSize={14} className="fill-orange font-mono">{out[b]?.[j]}</text>
+                <text x={30 + j * 40} y={148} textAnchor="middle" fontSize={9} className="fill-violet font-mono">{q}</text>
+              </g>
+            ))}
+          </svg>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className={btn} disabled={blocks.length < 2} onClick={() => setBlock((x) => (x + 1) % Math.max(1, blocks.length))}>Next block →</button>
+            <span className="font-mono text-[11px] text-muted-foreground">block {b + 1} of {blocks.length}</span>
+          </div>
+          <div className="font-mono text-[12px] break-all">
+            {decrypt ? "plaintext" : "ciphertext"}: <span className={decrypt ? "text-mint" : "text-orange"}>{decrypt ? out.join("") : groupsOfFive(out.join(""))}</span>
+          </div>
+        </>
+      )}
+    </Panel>
+  );
+}
+
+/* ------------------------------ six attack cases ------------------------------ */
+
+type Attack = { name: string; kind: string; sent: string; got: string | null; attacker: string | null; note: string };
+const ATTACKS: Attack[] = [
+  { name: "Interception", kind: "passive", sent: "MEET AT 3 PM", got: "MEET AT 3 PM", attacker: "reads a copy", note: "Bob gets the message unchanged, so nobody notices. The attacker now knows the plan. Defence: confidentiality (encryption)." },
+  { name: "Modification", kind: "active", sent: "MEET AT 3 PM", got: "MEET AT 6 PM", attacker: "changes 3 to 6", note: "Bob gets a message that looks real but says something else. Defence: integrity (checksum, digital signature)." },
+  { name: "Fabrication or replay", kind: "active", sent: "", got: "MEET AT 3 PM", attacker: "sends it as Alice", note: "Alice sent nothing this time. The attacker invents a message, or sends an old one again. Defence: authentication." },
+  { name: "Interruption", kind: "active", sent: "MEET AT 3 PM", got: null, attacker: "destroys it", note: "The message never arrives. Defence: availability (firewalls, intrusion detection)." },
+  { name: "Sender denies sending", kind: "repudiation", sent: "MEET AT 3 PM", got: "MEET AT 3 PM", attacker: null, note: "Delivery worked. Later Alice says she never sent it. Defence: non-repudiation (digital signature, trusted third party)." },
+  { name: "Receiver denies receiving", kind: "repudiation", sent: "MEET AT 3 PM", got: "MEET AT 3 PM", attacker: null, note: "Delivery worked. Later Bob says it never came. Defence: non-repudiation." },
+];
+
+/** One picture per threat: Alice, Bob, and what (if anything) happens on the line between them. */
+export function AttackScenarios() {
+  const [i, setI] = useState(0);
+  const a = ATTACKS[i];
+  const denier = i === 4 ? "A" : i === 5 ? "B" : null;
+  return (
+    <Panel title="Six ways a message can go wrong" legend={[["bg-mint", "message as sent"], ["bg-orange", "attacker"], ["bg-violet", "denial"]]}>
+      <div className="flex flex-wrap gap-1.5">
+        {ATTACKS.map((x, j) => (
+          <button type="button" key={x.name} onClick={() => setI(j)} className={`${btn} ${j === i ? "border-violet bg-violet/10" : ""}`}>{j + 1}. {x.name}</button>
+        ))}
+      </div>
+      <svg viewBox="0 0 480 200" className="w-full h-auto max-w-[560px]" role="img" aria-label={`${a.name}: ${a.note}`}>
+        <path d="M70,90H410" className="stroke-border" strokeWidth={2} strokeDasharray={a.got === null ? "6 5" : undefined} />
+        {[["A", 40, "Alice"], ["B", 440, "Bob"]].map(([id, x, label]) => (
+          <g key={id as string}>
+            <circle cx={x as number} cy={90} r={26} className={denier === id ? "fill-violet/25 stroke-violet" : "fill-card stroke-border"} strokeWidth={1.6} />
+            <text x={x as number} y={96} textAnchor="middle" fontSize={18} className="fill-foreground font-display">{id}</text>
+            <text x={x as number} y={134} textAnchor="middle" fontSize={11} className="fill-muted-foreground font-mono">{label}</text>
+            {denier === id && <text x={x as number} y={52} textAnchor="middle" fontSize={11} className="fill-violet font-mono">"I never {id === "A" ? "sent" : "got"} it"</text>}
+          </g>
+        ))}
+        {a.sent && <g><rect x={78} y={66} width={112} height={22} rx={3} className="fill-mint/20 stroke-mint" /><text x={134} y={81} textAnchor="middle" fontSize={11} className="fill-mint font-mono">{a.sent}</text></g>}
+        {a.got && <g><rect x={290} y={66} width={112} height={22} rx={3} className={a.got !== a.sent && a.sent ? "fill-orange/20 stroke-orange" : i === 2 ? "fill-orange/20 stroke-orange" : "fill-mint/20 stroke-mint"} /><text x={346} y={81} textAnchor="middle" fontSize={11} className={(a.got !== a.sent && a.sent) || i === 2 ? "fill-orange font-mono" : "fill-mint font-mono"}>{a.got}</text></g>}
+        {a.got === null && <text x={346} y={81} textAnchor="middle" fontSize={11} className="fill-orange font-mono">(nothing arrives)</text>}
+        {a.attacker && (
+          <g>
+            <path d="M240,92V140" className="stroke-orange" strokeWidth={1.6} strokeDasharray="4 3" />
+            <circle cx={240} cy={160} r={18} className="fill-orange/20 stroke-orange" strokeWidth={1.6} />
+            <text x={240} y={165} textAnchor="middle" fontSize={13} className="fill-orange font-display">X</text>
+            <text x={240} y={194} textAnchor="middle" fontSize={11} className="fill-orange font-mono">{a.attacker}</text>
+          </g>
+        )}
+        <text x={240} y={24} textAnchor="middle" fontSize={11} className="fill-muted-foreground font-mono">{a.kind} {a.kind === "repudiation" ? "(no outside attacker)" : "attack"}</text>
+      </svg>
+      <div className="font-mono text-[12px] text-muted-foreground">{a.note}</div>
+    </Panel>
+  );
+}
+
+/* ------------------------------- one-time key ------------------------------- */
+
+/** With a key as long as the message, any plaintext of the right length fits the ciphertext. */
+export function OneTimeKeyVisualizer({ cipher = "XMCKL", guess = "HELLO" }: { cipher?: string; guess?: string }) {
+  const c = lettersOnly(cipher);
+  const [text, setText] = useState(guess);
+  const p = lettersOnly(text).slice(0, c.length);
+  const key = p.split("").map((ch, i) => ALPHABET[((c.charCodeAt(i) - ch.charCodeAt(0)) % 26 + 26) % 26]).join("");
+  return (
+    <Panel title="Every message fits the one-time key ciphertext" legend={[["bg-orange", "ciphertext (fixed)"], ["bg-mint", "your guess"], ["bg-violet", "the key that gives it"]]}>
+      <div className="flex flex-wrap items-center gap-2 font-mono text-sm">
+        <span className="text-muted-foreground text-[12px]">guess a {c.length}-letter message:</span>
+        <input aria-label={`A ${c.length}-letter message`} className={`${inputCls} w-32`} value={text} onChange={(e) => setText(e.target.value.slice(0, c.length))} />
+        {["HELLO", "WORLD", "PEACE", "ABORT"].filter((w) => w.length === c.length).map((w) => (
+          <button type="button" key={w} className={btn} onClick={() => setText(w)}>{w}</button>
+        ))}
+      </div>
+      <div className="grid grid-cols-[5rem_1fr] gap-y-1 font-mono text-sm">
+        <span className="text-[11px] text-muted-foreground self-center">ciphertext</span><span className="tracking-[0.3em] text-orange">{c}</span>
+        <span className="text-[11px] text-muted-foreground self-center">message</span><span className="tracking-[0.3em] text-mint">{p.padEnd(c.length, "·")}</span>
+        <span className="text-[11px] text-muted-foreground self-center">key</span><span className="tracking-[0.3em] text-violet">{key.padEnd(c.length, "·")}</span>
+      </div>
+      <div className="font-mono text-[12px] text-muted-foreground">
+        {p.length === c.length ? <>Key {key} turns {p} into {c}: K<sub>i</sub> = (C<sub>i</sub> − P<sub>i</sub>) mod 26. Every guess has its own key, so the ciphertext can't tell an attacker which message was sent.</> : <>Type {c.length} letters.</>}
+      </div>
+    </Panel>
+  );
+}
+
+/* ------------------------------------ RSA ----------------------------------- */
+
+const RSA_PRESETS: [string, [number, number, number, number]][] = [
+  ["p=17, q=11, e=7, M=88", [17, 11, 7, 88]],
+  ["p=3, q=11, e=7, M=5", [3, 11, 7, 5]],
+  ["p=5, q=11, e=3, M=9", [5, 11, 3, 9]],
+];
+
+function NumberField({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  return (
+    <label className="flex items-center gap-1.5 font-mono text-sm">
+      <span className="text-muted-foreground">{label} =</span>
+      <input
+        aria-label={label}
+        inputMode="numeric"
+        className={`${inputCls} w-20`}
+        value={Number.isFinite(value) ? String(value) : ""}
+        onChange={(ev) => onChange(Math.min(999, Math.max(0, parseInt(ev.target.value.replace(/\D/g, "") || "0", 10))))}
+      />
+    </label>
+  );
+}
+
+export function RsaVisualizer({ p: p0 = 17, q: q0 = 11, e: e0 = 7, m: m0 = 88 }: { p?: number; q?: number; e?: number; m?: number }) {
+  const [[p, q, e, m], setVals] = useState<[number, number, number, number]>([p0, q0, e0, m0]);
+  const set = (i: number) => (v: number) => setVals((old) => old.map((x, j) => (j === i ? v : x)) as [number, number, number, number]);
+  const s = rsaSetup(p, q, e);
+  const trip = rsaRoundTrip(s, m);
+  const k = s.d !== null ? (e * s.d - 1) / s.phi : null;
+  const rows: [string, React.ReactNode, string][] = [
+    ["1", <>n = p × q = {p} × {q} = {s.n}</>, "text-foreground"],
+    ["2", <>φ(n) = (p − 1)(q − 1) = {p - 1} × {q - 1} = {s.phi}</>, "text-foreground"],
+    ["3", <>gcd(e, φ(n)) = gcd({e}, {s.phi}) = {gcd(e, s.phi)}</>, gcd(e, s.phi) === 1 ? "text-foreground" : "text-orange"],
+    ["4", s.d !== null ? <>d = {s.d}, because {e} × {s.d} = {e * s.d} = {k} × {s.phi} + 1</> : <>no d: e needs an inverse mod φ(n)</>, s.d !== null ? "text-foreground" : "text-orange"],
+  ];
+  return (
+    <Panel title="RSA from two primes" legend={[["bg-mint", "public key"], ["bg-violet", "private key"], ["bg-orange", "ciphertext"]]}>
+      <div className="flex flex-wrap gap-2">
+        {RSA_PRESETS.map(([label, v]) => (
+          <button type="button" key={label} className={btn} onClick={() => setVals(v)}>{label}</button>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <NumberField label="p" value={p} onChange={set(0)} />
+        <NumberField label="q" value={q} onChange={set(1)} />
+        <NumberField label="e" value={e} onChange={set(2)} />
+        <NumberField label="M" value={m} onChange={set(3)} />
+      </div>
+      <ol className="flex flex-col gap-1 font-mono text-[13px]">
+        {rows.map(([n, body, tone]) => (
+          <li key={n} className={tone}><span className="text-muted-foreground mr-2">{n}.</span>{body}</li>
+        ))}
+      </ol>
+      {s.problem ? (
+        <div className="font-mono text-[13px] text-orange">Not a valid key: {s.problem}.</div>
+      ) : (
+        <div className="grid gap-2 sm:grid-cols-2 font-mono text-[13px]">
+          <div className="rounded-md border border-mint/40 bg-mint/5 p-2">
+            <div className="text-[11px] uppercase tracking-wider text-mint">public key, for anyone</div>
+            KU = {"{"}e, n{"}"} = {"{"}{e}, {s.n}{"}"}
+          </div>
+          <div className="rounded-md border border-violet/40 bg-violet/5 p-2">
+            <div className="text-[11px] uppercase tracking-wider text-violet">private key, kept secret</div>
+            KR = {"{"}d, p, q{"}"} = {"{"}{s.d}, {p}, {q}{"}"}
+          </div>
+        </div>
+      )}
+      {!s.problem && (trip ? (
+        <div className="flex flex-col gap-1 font-mono text-[13px]">
+          <div>encrypt: C = M<sup>e</sup> mod n = {m}<sup>{e}</sup> mod {s.n} = <span className="text-orange font-semibold">{trip.c}</span></div>
+          <div>decrypt: M = C<sup>d</sup> mod n = {trip.c}<sup>{s.d}</sup> mod {s.n} = <span className="text-mint font-semibold">{trip.back}</span></div>
+        </div>
+      ) : (
+        <div className="font-mono text-[13px] text-orange">The message must be a number from 0 to n − 1 = {s.n - 1}.</div>
+      ))}
+    </Panel>
+  );
+}
+
+/* ------------------------------ RSA: the attack ----------------------------- */
+
+const ATTACK_PRESETS: [number, number][] = [[187, 7], [33, 7], [55, 3], [35, 5], [3233, 17]];
+
+export function RsaFactorAttack({ n: n0 = 187, e: e0 = 7 }: { n?: number; e?: number }) {
+  const [[n, e], setKey] = useState<[number, number]>([n0, e0]);
+  const a = rsaFactorAttack(n, e);
+  return (
+    <Panel title="Breaking RSA by factoring N" legend={[["bg-mint", "public key, known to the attacker"], ["bg-orange", "trial divisions"], ["bg-violet", "the private key, recovered"]]}>
+      <div className="flex flex-wrap items-center gap-2 font-mono text-sm">
+        <span className="text-[12px] text-muted-foreground">intercepted public key:</span>
+        {ATTACK_PRESETS.map(([pn, pe]) => (
+          <button type="button" key={pn} className={`${btn} ${pn === n ? "border-mint text-mint" : ""}`} onClick={() => setKey([pn, pe])}>{"{"}e = {pe}, N = {pn}{"}"}</button>
+        ))}
+      </div>
+      {a ? (
+        <div className="flex flex-col gap-2 font-mono text-[13px]">
+          <div className="flex flex-wrap gap-1">
+            {a.tried.map((k) => (
+              <span key={k} className={`rounded-sm px-1.5 py-0.5 ${k === a.p ? "bg-orange/25 text-orange font-semibold" : "bg-secondary text-muted-foreground"}`}>
+                {n} ÷ {k}{k === a.p ? ` = ${a.q}` : " ✗"}
+              </span>
+            ))}
+          </div>
+          <div>N = {a.p} × {a.q}, found after {a.tried.length} division{a.tried.length === 1 ? "" : "s"} (every k up to √N ≈ {Math.sqrt(n).toFixed(1)} would do).</div>
+          <div>φ(N) = ({a.p} − 1)({a.q} − 1) = {a.phi}</div>
+          <div className="text-violet font-semibold">d = {e}⁻¹ mod {a.phi} = {a.d ?? "none"}: the private key</div>
+          <div className="text-[12px] text-muted-foreground">
+            A 2048-bit N would need trial divisions up to a number with about 309 digits. That is why RSA's security rests on factoring being hard.
+          </div>
+        </div>
+      ) : (
+        <div className="font-mono text-[13px] text-orange">N is prime, so it isn't an RSA modulus.</div>
+      )}
     </Panel>
   );
 }

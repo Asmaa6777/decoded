@@ -2,39 +2,49 @@
 
 Tracked on GitHub as [STACK-42/decoded#65](https://github.com/STACK-42/decoded/issues/65). Tracks the Advanced Algorithms & Analysis course through the rounds in [Build in iterations](../building-a-course.md#build-in-iterations). Each round is committed on its own, ticks its box here, and adds its report below.
 
-Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** Hashing and Search Trees · **M3** Design Strategies · **M4** P and NP
+Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** Hashing and Search Trees · **M3** Design Strategies · **M4** P and NP · **M5** Security and Cryptography (added 2026-12-28 from lecture 21; the software security and RSA lectures added 2026-12-29 as "M5 additions": m5-00 and m5-04)
 
-- [x] 1. Skeleton (whole course)
+- [x] 1. Skeleton (whole course; M5 and the M5 additions added later, see their reports)
 - [x] 2. Source fidelity
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
+  - [x] M5
+  - [x] M5 additions
 - [x] 3. Depth
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
+  - [x] M5
+  - [x] M5 additions
 - [x] 4. Plain language
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
+  - [x] M5
+  - [x] M5 additions
 - [x] 5. Visualizations
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
+  - [x] M5
+  - [x] M5 additions
 - [x] 6. Practice
   - [x] M0
   - [x] M1
   - [x] M2
   - [x] M3
   - [x] M4
+  - [x] M5
+  - [x] M5 additions
 - [x] 7. Connections (whole course)
 - [x] 8. Student read-through
   - [x] M0
@@ -42,6 +52,8 @@ Modules: **M0** Foundations of Analysis · **M1** Divide and Conquer · **M2** H
   - [x] M2
   - [x] M3
   - [x] M4
+  - [x] M5
+  - [x] M5 additions
 - [ ] 9. Real readers (whole course)
 
 **Done before this checklist, informally (not to the round's full bar):** the course was linked to Algorithm Design and Analysis, Discrete Mathematics and Logic Design (round 7, partly).
@@ -509,3 +521,468 @@ Fresh read-through subagents reviewed every lesson in order across **M0** Founda
 - **M4 (`m4-01`, `questions.ts`):** Rewrote the opening around polynomial vs exponential algorithms instead of bare definitions; fixed the **Search space** definition, removed the **Class NP contradiction** (defining NP via polynomial-time verification of decision problems), clarified TSP optimization (NP-hard) vs decision (NP-complete), defined *tractable*, *intractable*, *literal*, *undecidable*, *approximation*, and $R \le_p Q$, removed duplicate clauses and slide leaks, and verified the polynomial-time graph size check in `3-CNF SAT → CLIQUE`.
 
 Updated `rounds: 8` (**Refined**) in `src/content/registry.ts`. Round 5 visualizations were previously completed; Round 9 awaits real student feedback.
+
+### Round 1, skeleton: M5 Cryptography
+
+Lecture 21 (Cryptography, conventional cipher systems) wasn't in the course. Lecture 19's file is only a worked Dijkstra table, already covered in m3-05. No past midterm or final asks about cryptography.
+
+**Added:**
+- **A new module, M5 Cryptography**, with three lessons: m5-01 security threats and the cipher model, m5-02 substitution ciphers and how to break them, and m5-03 polyalphabetic, one-time key and transposition ciphers.
+- **The course description now mentions classical ciphers.**
+- **Two new visualizers in `CipherVisualizers.tsx`:**
+  - `PolyalphabeticVisualizer` steps through the repeating-key shift letter by letter.
+  - `TranspositionVisualizer` draws each block's permutation, with encrypt and decrypt modes and a padding field.
+- **Their helpers in `src/lib/ciphers.ts`:** `polyShift`, `transposeBlocks`, `inversePermutation`, `isPermutation`, `lettersOnly` and `groupsOfFive`.
+- **Reused from Computational Mathematics:** `SecretKeyFlow`, `CipherWheel`, `ShiftBruteForce` and `FrequencyAnalysisVisualizer`.
+
+**Checked in Python against the slides:**
+- the Caesar sentence;
+- both guesses of the known-plaintext attack (k = 21 gives nonsense, k = 3 gives THIS IS A BOOK);
+- the frequency-attack ciphertext: I is the most common letter (7 times), which gives a shift of 4 and the plaintext "graduation project should reflect the practical skills of engineers", plus one padding letter;
+- the SURE polyalphabetic ciphertext, including its XXX padding;
+- all six transposition blocks;
+- the inverse key 3 4 2 1 7 6 5.
+
+**Thin on purpose:** each lesson has the core idea of each section only. Round 2 fills in the slides' details: the six attack examples, the services-and-tools table, the classification tree, the terms list and every worked example.
+
+**Not checked:** no browser check.
+
+### Round 2, source fidelity: M5 Cryptography
+
+Checked lecture 21's 32 slides against m5-01 to m5-03.
+
+**Added:**
+- **m5-01:**
+  - computer, network and internet security;
+  - the passive and active attack lists, and all six Alice-to-Bob examples: interception, modification, fabrication or replay, interruption, and the two kinds of denial;
+  - the services-and-tools table, with each service tied to the threat it answers;
+  - the full basic-terms table, giving both names (encryption and enciphering, cryptanalysis and codebreaking);
+  - the classification table: conventional (substitution, mono- and polyalphabetic; transposition) and modern (private key, stream and block; public key).
+- **m5-02:**
+  - the Caesar table and sentence;
+  - the "adder mod 26" model with $i$ and $L$;
+  - the letter-number table and both worked encryptions;
+  - a random-alphabet table, key diversity (25 and $26!$, and why shift 0 doesn't count);
+  - the known-plaintext attack with both guesses worked out;
+  - exhaustive search, and the statistical attack on the lecture's ciphertext with its count, shift and plaintext.
+- **m5-03:**
+  - the four SURE alphabets and the period, with the grouping, padding and five-letter convention;
+  - the full ciphertext, and the first group worked out by hand;
+  - the one-time key: the formula, the key-stream example, the secure-channel diagram as text, and the advantages and disadvantages;
+  - the pseudo-random generator as the root of stream ciphers;
+  - the transposition example worked block by block, the padding warning and the better random padding;
+  - the inverse key, the key diversity $N!$, the P-box, and transposition as the root of block ciphers;
+  - the lecture's assignment topics (rotor machines and steganography) in one line each.
+
+**Source errors:**
+- The basic-terms slide defines decryption as "recovering ciphertext from plaintext". It's the other way round; the lesson gives the correct direction.
+- The frequency slide's letter counts are wrong for B, G, K, L, M, N, W and X (for example, X appears 5 times, not 4). The count that matters, I = 7 as the most common letter, is right, so the attack still works. Checked in Python.
+- The transposition slide's five-letter ciphertext stops at NOSOX and drops the final XX.
+- The sections are numbered 1, 2, 4 and 5; there is no 3. Rotor machines, the assignment topic, probably filled that gap.
+
+**Changed from the slides:**
+- The second shift example encrypts an institution's initials, so the lesson uses "sun" (HJC with K = 15).
+- The passive-attack example names a building, so it was dropped.
+- The random-alphabet slide's table is garbled in the PDF, so the lesson uses a permutation that was checked to contain all 26 letters.
+
+**Not checked:** no browser check.
+
+### Round 3, depth: M5 Cryptography
+
+Read m5-01 to m5-03 as a first-time reader, looking for terms used before they're explained, steps skipped in examples, and missing common-mistake callouts.
+
+**Changed:**
+- **m5-01:**
+  - plain definitions of checksum and parity, digital signature (and why it appears under three services), firewall, intrusion detection and trusted third party;
+  - a worked example, a bank transfer that needs four services;
+  - what private-key, public-key, stream and block mean;
+  - the common-mistake callout now also covers replay ("pay 500" paid twice) and "passive means harmless".
+- **m5-02:**
+  - what mod 26 means, with a wrap-round example and a link to modular arithmetic;
+  - a worked decryption of HJC showing the negative remainders;
+  - how to use the random-alphabet table;
+  - the negative-key step in the known-plaintext guess (3 − 8 = −5, + 26 = 21);
+  - the first three brute-force tries spelled out;
+  - brute force tied to the search-space idea in P and NP, with a 13-billion-year figure for $26!$ keys;
+  - why frequency analysis still works on the random alphabet, and how much text it needs;
+  - a callout on getting the sign wrong when decrypting.
+- **m5-03:**
+  - a worked polyalphabetic decryption;
+  - why it flattens the counts, and its weakness: once the period is known, it splits into P shift ciphers;
+  - a two-letter example showing why the one-time key can't be broken (FI decrypts to "hi" or "no" depending on the key);
+  - the key-pair count worked for 10 and 1,000 users;
+  - a worked transposition decryption of the first block;
+  - $N!$ = 5,040 for the 7-letter key;
+  - why transposition keeps English letter counts;
+  - a callout on decrypting with the encryption key instead of its inverse;
+  - the key-reuse callout now says why reuse breaks it.
+
+**Checked in Python:** the brute-force lines, MGS, the 13-billion-year figure (12.8) and the FI/"no" example.
+
+**Found but not fixed:** none.
+
+**Not checked:** no browser check. The preview test's baseline on a clean tree is now 8 failures, not 4. Upstream added tests, and these failures aren't from this work.
+
+### Round 4, plain language: M5 Cryptography
+
+Same method as the other modules: a script flagged em-dashes, stock hard words and AI tells, and sentences over 28 words in m5-01 to m5-03, then I rewrote the flagged lines by hand.
+
+**Found:** no em-dashes and no words from the banned list. 13 long sentences, all in m5-02 and m5-03.
+
+**Changed (9 edits):**
+- the polyalphabetic encryption of "this" is now a table instead of one long chain of sums;
+- so is the inverse-permutation working;
+- split the position-index sentence, the brute-force tries, the decryption chain, the period-attack sentence, the rotor-machine and steganography sentence, the transposition letter-count sentence and the key-reuse sentence.
+
+**Left as is:** the one-time key's "hi"/"no" arithmetic. It's long by word count but is a list of sums, each one short.
+
+**Checked and left as is:** plaintext, ciphertext, cipher, key, key diversity, monoalphabetic, polyalphabetic, period, one-time key, transposition, permutation, P-box, stream and block cipher are each explained where they first appear.
+
+**Couldn't do:** the humanizer skill isn't installed here.
+
+**Not checked:** no browser check.
+
+### Round 5, visualizations: M5 Cryptography
+
+Listed every idea in m5-01 to m5-03 that was still only text and judged whether a reader needs something to see or play with.
+
+**Built:**
+- **`AttackScenarios`** (m5-01) shows the six Alice-to-Bob cases, one picture each. It shows what's sent, what arrives (changed, faked or nothing), where the attacker sits, or who denies, plus the service that defends against it.
+- **`OneTimeKeyVisualizer`** (m5-03) fixes the ciphertext XMCKL. Whatever 5-letter message the reader types, it shows the key that produces it, which is the reason the one-time key can't be broken. The preset words were checked in Python.
+
+**Added:**
+- the classification of cipher systems as a tree (`BoxDiagram`), with the dashed "root of" link to block ciphers;
+- the frequency visualizer in m5-02 now starts on the lecture's own ciphertext instead of the Computational Mathematics example;
+- three unit tests in `advanced-algorithms.test.tsx`, pinned to the lecture's examples: the SURE ciphertext and its decryption, all six transposition blocks and the inverse key, and the frequency attack's shift of 4 and plaintext.
+
+**Judged and left as text or tables:** the Caesar and random-alphabet tables, the letter-number table, key diversity (two numbers), the known-plaintext guesses (two short worked lines, with the brute-force visualizer next to them), and the one-time key's advantages and disadvantages.
+
+**Phone width, dark theme, reduced motion (code audit):**
+- the new SVGs scale with `w-full h-auto`, and the letter grids wrap with `flex-wrap`;
+- every colour is a theme class;
+- the only transitions are colour changes, and the polyalphabetic grid turns them off under `motion-reduce`.
+
+**Couldn't check:** no browser automation, so label placement wasn't looked at in a real browser.
+
+### Round 6, practice: M5 Cryptography
+
+No past midterm or final asks about cryptography, so the lessons can't have past-exam sections. Each lesson now ends with a **Practice** section that says so, written in the style the course's exams use elsewhere: multiple choice, then hand calculations with model answers.
+
+**Added:**
+- **m5-01:**
+  - 4 MCQs: passive attack, non-repudiation, a checksum for integrity, and where transposition sits;
+  - a written question naming the attack and the defending service for replay, flooding and a changed invoice.
+- **m5-02:**
+  - 4 MCQs: encrypting "dog" with K = 7, the key diversity of 25, the key from a lone Q, and why frequency analysis breaks the random alphabet;
+  - two written questions: "hello" with K = 10 both ways, and a full statistical attack on a fresh 50-letter ciphertext (peak O, K = 10).
+- **m5-03:**
+  - 4 MCQs: the period of KEY, the one-time key's disadvantages, the inverse of 3 1 2, and which modern family each classical cipher leads to;
+  - three written questions: "attack" with KEY and decrypting RIJVS; "attack at dawn" with 2 4 1 3, its inverse 3 1 4 2 and 4! = 24; and 190 key pairs for 20 people, plus the keys that make KOV read "yes" (MKD) and "not" (XAC).
+- **The scored bank (`questions.ts`):** 12 new questions, 4 per lesson, under a new Cryptography heading. They use different numbers from the lessons' examples (zoo, CDE, H as the peak, bee with ab, crypto with 2 3 1). A script checked that every `section` matches a real heading, because the bank's own heading test fails on Windows for every lesson.
+
+**Checked in Python:** every hand calculation and every MCQ with a computed answer.
+
+**Not checked:** no browser check.
+
+### Round 7, connections: M5 Cryptography
+
+Computational Mathematics already teaches cryptography from the number-theory side, so the links run both ways. Each one is placed at the first mention of the shared idea.
+
+**From M5:**
+- **m5-01:** private-key systems → [secret-key systems](/courses/computational-mathematics/what-is-cryptography#secret-key-systems), the same model written in symbols.
+- **m5-02:**
+  - the Caesar cipher → [the Caesar cipher](/courses/computational-mathematics/caesar-and-shift-ciphers#the-caesar-cipher);
+  - a new short paragraph under key diversity: the affine cipher sits between the shift and random-alphabet ciphers, with 311 useful keys. It links to [the cipher](/courses/computational-mathematics/affine-ciphers#the-cipher) and [how strong is it](/courses/computational-mathematics/affine-ciphers#how-strong-is-it).
+- **m5-03:** the one-time key → the [one-time pad](/courses/computational-mathematics/stream-ciphers#how-it-works), the bit version with XOR in place of mod 26.
+
+**Back to M5:**
+- **what-is-cryptography:** → the cipher system model, with the attacker added.
+- **stream-ciphers:** one-time pad → the one-time key cipher, and its key-pair count.
+- **caesar-and-shift-ciphers:** the frequency count → method 3, statistical cryptanalysis, on a full sentence and on the random alphabet.
+
+**Kept as they are:**
+- **The modular arithmetic link** in m5-02 was already there from round 2.
+- **Paths:** `paths.ts` already lists the course, and its prerequisites still fit.
+- **Tools:** the Encryption entry in `tools.ts` is about number theory (RSA, Diffie-Hellman, TLS), and M5's classical ciphers don't claim any of it. So no tool entry was added.
+
+**Checked:**
+- lesson-links passes, and so do the course and computational-math tests;
+- the lesson-preview test that every link has a preview passes. The 8 failures in that file are the fixture tests that fail on a clean tree too.
+
+### Round 8, student read-through: M5 Cryptography
+
+I read all three lessons top to bottom as someone meeting the topic for the first time, and checked each worked number again. The build guide prefers a fresh session for this round. This pass was done in the same session that wrote the module, and no subagent was used, so round 9 (real readers) matters more than usual here.
+
+**Fixed:**
+- **"The lecture" (about 20 uses):** the lessons pointed to a lecture the site reader has never seen, and no lesson in M0 to M4 does that. Every reference was rewritten ("There are six ways it can go wrong", "Tools", "Two related topics are worth reading about", "Transposition is often drawn as a P-box"), including in two practice questions and one bank question.
+- **Mixed notation (m5-03):** the one-time key formula uses $P_i$ and $K_i$, but the sentence under it named the letters $L_0, L_1, \ldots$ and $k_0, k_1, \ldots$. It now uses $P_i$ and $K_i$ throughout.
+- **One letter, two meanings (m5-03):** in the polyalphabetic formula $P$ is the period and $P_i$ the plain letter. A sentence now says so.
+- **The cipher model demo (m5-01):** it showed a shift of 3 before any cipher was explained. A sentence now introduces it and links ahead to the simple shift cipher.
+- **Small slips:** the authentication row had two parentheticals in a row (m5-01), and the shift formula ended on a comma (m5-02).
+
+**Checked and kept:**
+- **The statistical attack:** I (7 times) leads V and X (5 each) in the 60-letter example, so K = 4.
+- **Brute-force time:** $26!$ at a billion keys a second is about 12.8 billion years, so "about 13 billion" stands.
+- **The transposition examples:** "soonfvh" → NOSOHVF, PYCRTOT → CRYPTOT and the inverse key 3 4 2 1 7 6 5 all still hold.
+
+**Tests:**
+- The course test passes, including its banned-word check. lesson-links passes, and so does every link-preview check. Lint is clean.
+- The 10 known baseline failures remain: 8 lesson-preview fixture tests and 2 question-bank Windows path tests.
+
+### Round 1, skeleton: M5 additions (software security, RSA)
+
+Two more lectures arrived: a software security introduction (an older `.ppt`) and public-key cryptography with RSA (`.pptx`). Neither file converts with the tools on this machine, so the text was read straight out of the files. About half of the software security lecture repeats lecture 21 (the attacks, services and cipher model, and the classical ciphers), which m5-01 to m5-03 already teach. The rest is new.
+
+**Added:**
+- **m5-00 Software Security: Assets, Threats and Goals,** first in the module: assets and risk, stakeholders, threats and attackers, countermeasures, the CIA goals, the four A's, each threat and the goal it breaks, and common software weaknesses. A `BoxDiagram` shows how owners, countermeasures, attackers and vulnerabilities relate to risk.
+- **m5-04 Public-Key Cryptography and RSA,** last in the module: private-key against public-key systems, why public-key cryptography exists, RSA key setup, encryption and decryption, the lecture's worked example, why RSA works, and its security.
+- **`RsaVisualizer` in `CipherVisualizers.tsx`:**
+  - you enter p, q, e and M, and it shows n, φ(n), the gcd check, d with its proof $ed = k\varphi(n) + 1$, both keys, and the encryption and decryption;
+  - it explains any rule the numbers break;
+  - it has presets for the lecture's example and two of its exercises.
+- **Its helpers:** `rsaSetup` and `rsaRoundTrip` in `src/lib/ciphers.ts`, built on `modPow`, `inverseMod` and `isPrime` from `numberTheory.ts`.
+- **Tests:** three new ones covering the lecture's key pair, all three exercises, and the rejected inputs.
+- **The module:** it is now "Security and Cryptography". Its blurb and the course description mention software security and RSA.
+
+**Checked in Python:**
+- the RSA example: n = 187, φ = 160, d = 23, $88^7 \bmod 187 = 11$ and back;
+- the three exercises: d = 3 and C = 14; d = 27 and C = 14; and from C = 10 with n = 35, d = 5 gives M = 5;
+- Euler's examples: $3^4 \bmod 10 = 1$ and $2^{10} \bmod 11 = 1$;
+- gcd(18, 300) = 6, and 3600 = 2⁴·3²·5²;
+- every cell of the brute-force table: 2³¹ µs = 35.8 minutes, 2⁵⁵ µs = 1142 years, and so on.
+
+**Source errors found (fixed in round 2):**
+- "1 is prime";
+- "0 ≤ d ≤ N" (d lies between 1 and φ(N));
+- RSA described as working "modulo a prime" (it works modulo the composite N);
+- keys "over 512 bits" called large (2048 bits is today's minimum);
+- the definitions slide repeats lecture 21's reversed decryption definition.
+
+**Left for round 2:**
+- **m5-00:** the trade-offs, security policy and mechanisms, the extra goals (non-repudiation, privacy, traceability), prevention, detection and reaction, and the ten weaknesses one by one.
+- **m5-01:** what an attacker is assumed to know.
+- **m5-02:** the brute-force time table.
+- **m5-04:** primes, factorization, gcd, Fermat's and Euler's theorems, the totient, and key generation.
+
+**Checks:**
+- **Passing:** the course test, lesson-links and the build.
+- **Still failing:** the 10 known baseline failures (8 lesson-preview fixtures and 2 Windows question-bank tests).
+- **Not checked:** no browser check.
+
+### Round 2, source fidelity: M5 additions (software security, RSA)
+
+Checked both new lectures slide by slide against m5-00 and m5-04. Where a slide repeats lecture 21, I checked it against m5-01 to m5-03 instead.
+
+**Added:**
+- **m5-00:**
+  - the trade-off between security, functionality and convenience;
+  - why security is hard to measure;
+  - why the four lists come first;
+  - security policy against security mechanism, with the results-page example;
+  - non-repudiation, privacy and anonymity;
+  - the concrete goals (traceability and auditing, monitoring, multi-level security);
+  - the four A's in full, with prevention, detection and reaction;
+  - all ten common weaknesses from the CWE list, each in one line, plus what CWE and OWASP are.
+- **m5-01:** what the attacker is assumed to know (Kerckhoffs's principle) and what makes a cipher strong.
+- **m5-02:** the brute-force time table, from 32-bit keys to the random alphabet, at one and at a million decryptions per microsecond.
+- **m5-04:**
+  - the two directions keys are used in (secrecy and authentication);
+  - the key distribution centre;
+  - the three groups of uses;
+  - the easy and hard problems, and why public-key schemes are slower;
+  - the number theory RSA needs, with the lecture's examples: primes, factorization, gcd by least powers, Fermat, the totient (n = 10, 37, 21) and Euler's theorem (3⁴ mod 10, 2¹⁰ mod 11);
+  - KU and KR;
+  - splitting long messages into blocks;
+  - the full worked example in steps;
+  - the proof of why RSA works;
+  - key generation in practice;
+  - the two attacks.
+
+**Source errors fixed:**
+- **"1 is prime":** the lesson says 1 isn't prime.
+- **"0 ≤ d ≤ N":** the lesson gives $0 < d < \varphi(N)$.
+- **"exponentiation in a finite (Galois) field over integers modulo a prime":** RSA works modulo the composite N, so the lesson says "powers of whole numbers modulo a large number N".
+- **Key sizes:** "over 512 bits" and "1024 bits" are now described as past sizes; 2048 bits is today's minimum for RSA.
+
+**Left out on purpose:**
+- the course's topic list (it would promise lessons that don't exist);
+- the textbook list;
+- the vocabulary slide translating terms into Arabic;
+- the slide listing the primes below 200.
+
+**Checked in Python:** the key counts in the brute-force table ($2^{32} \approx 4.3 \times 10^9$, and so on); all other numbers were checked in round 1.
+
+**Tests:** the course test and lesson-links pass. No browser check.
+
+### Round 3, depth: M5 additions (software security, RSA)
+
+Added the steps a student would get stuck on, and the reason behind each rule.
+
+**m5-00:**
+- **A worked threat table for the results page:** five threats, each with its goal and a concrete mechanism. It also explains why naming threats turns "make it secure" into requirements you can test.
+- **SQL injection step by step:** the glued-together query, the `' OR '1'='1` input and the query it produces, why it returns every row, and the parameterized fix.
+- **Integer overflow step by step:** 2,147,483,647 + 1 wraps to −2,147,483,648, with the near-free order example and the fix.
+- **A second Common mistake callout:** "fixing" SQL injection by stripping quote marks.
+
+**m5-04:**
+- **Finding d with the extended Euclidean algorithm,** instead of guessing: 160 = 22 × 7 + 6, then 7 = 6 + 1, so 1 = 23 × 7 − 160.
+- **88⁷ mod 187 by repeated squaring,** as a table: 77, 132, 66, 11. It says why the numbers stay small.
+- **Why gcd(e, φ(N)) must be 1,** shown with e = 4 and φ = 160.
+- **A new "Signing with RSA" section:** S = M^d mod N, checked with S^e. With M = 42, S = 168 and 168⁷ mod 187 = 42. I chose M = 42 because with M = 88 the signature equals the ciphertext, 11, which would confuse a reader.
+- **The proof's gcd(M, N) = 1 condition:** RSA still works for every M below N. Python checked all 187 messages.
+- **The factoring attack:**
+  - done by hand on 187 (trial division up to 13 finds 11);
+  - why it fails at 2048 bits ($N$ has 617 digits, $\sqrt N$ about 309);
+  - the RSA-250 factorization of 2020, about 2,700 core-years.
+- **Textbook RSA is deterministic,** and real systems add random padding.
+- **A second Common mistake callout:** a message of N or more. With N = 187, 200 comes back as 13.
+
+**Checked in Python:**
+- every step of the squaring table and the Euclid steps;
+- the signature: 42²³ mod 187 = 168, and 168⁷ mod 187 = 42;
+- the round trip for all M below 187;
+- 200 → 13;
+- the digit counts of a 2048-bit number and of its square root.
+
+**Tests:** the course test and lesson-links pass. No browser check.
+
+### Round 4, plain language: M5 additions (software security, RSA)
+
+Reread m5-00 and m5-04 in full, and ran a scan for em-dashes, the guide's banned words and sentences over 32 words. The scan found no em-dashes and no banned words.
+
+**Changed:**
+- **Idioms replaced:**
+  - "a security discussion has nothing to stand on" became "you can't judge any defense, because you don't know what it protects or from whom";
+  - "the whole private key falls out" became "the attacker now has the whole private key";
+  - "in transit" became "on its way to the browser".
+- **Defined in place:** **forensics** (collecting evidence after an attack) and **textbook RSA**.
+- **"In order to" dropped,** and the semicolons in m5-00's opening were split into sentences.
+- **Three long sentences split:** the RSA key sizes, the messages that share a factor with N, and RSA-250.
+- **The undefined $k$:** "4d − 160k" now says it holds for any whole numbers $d$ and $k$.
+- **The square-and-multiply cost is now a concrete comparison:** about 2048 squarings against $2^{2048}$ multiplications.
+- **The buffer overflow row** now says what the extra data overwrites.
+- **Spelling:** American spellings in the new text (defense, center, catalog, wraps around).
+
+**Not run:** the writing guide asks for a humanizer pass, but that skill isn't installed in this environment. The scan and the full reread stood in for it.
+
+**Tests:** the course test and lesson-links pass.
+
+### Round 5, visualizations: M5 additions (software security, RSA)
+
+**New in m5-00:**
+- **`SqlInjectionDemo`** (new `SecurityVisualizers.tsx`). The typed ID is pasted into the query and run on a four-student table, by a small WHERE-clause evaluator in the new `src/lib/security.ts`. That evaluator handles strings with `''`, numbers, the columns, `=` and `<>`, AND, OR, brackets and `--` comments.
+  - The four presets show the honest lookup, `' OR '1'='1` and `' OR 1=1 --` (both return every row), and `O'Brien`, an honest name that causes a syntax error.
+  - A toggle switches to the parameterized query, where the same inputs match nothing.
+  - The table lights up the rows the page would show.
+- **`IntegerOverflowCalculator`:** price × quantity, the true total against what a 32-bit signed integer holds. For example, 50 × 100,000,000 is stored as 705,032,704, and 1 × 2,147,483,648 as −2,147,483,648.
+
+**New in m5-04:**
+- **`DiagramTabs` "Two keys, two directions":** a Secrecy tab (encrypt with Bob's public key, decrypt with his private key) and a Signature tab (sign with Alice's private key, verify with her public key), each with what an outsider can and can't do.
+- **`RsaFactorAttack`:** given an intercepted public key, it shows every trial division until a factor appears, then rebuilds φ(N) and d. Presets: {7, 187}, the exercises' keys, and {17, 3233}.
+
+**Kept:** `RsaVisualizer` from round 1 sits after the worked example. m5-00's owners-and-attackers `BoxDiagram` stays.
+
+**Tests:**
+- **New:** the injection model (each preset, a two-row OR, the parameterized mode, and `wrapInt32` at the boundary), and the factor attack (187 → 11 × 17, φ = 160, d = 23 after 10 divisions; a prime N returns nothing).
+- **Checked in Python:** every attack preset.
+- **Lessons render:** the course test renders every lesson, so the new components render without throwing.
+
+**Not checked:** no browser check.
+
+### Round 6, practice: M5 additions (software security, RSA)
+
+No past midterm or final asks about these topics, so each lesson's Practice section says so and gives exam-style questions, as the other M5 lessons do.
+
+**m5-00, software security:**
+- **4 practice MCQs:** the broken goal in a flooding attack, a mechanism against a policy, the right fix for SQL injection, and detection against prevention.
+- **2 written questions:** four threats to a banking app, each with its goal and a mechanism; and the query that `' OR 1=1 --` produces, why it returns every row, and the fix.
+
+**m5-04, RSA:**
+- **4 practice MCQs:** which key encrypts a secret for Bob, φ(N) for p = 5 and q = 7, d for e = 5 (d = e = 5), and why security depends on factoring.
+- **3 written questions,** which are the lecture's three exercises worked in full:
+  - p = 3, q = 11, e = 7, M = 5: d = 3, C = 14, back to 5;
+  - p = 5, q = 11, e = 3, M = 9: d = 27, C = 14, with 14²⁷ mod 55 computed by repeated squaring;
+  - the interception (C = 10, e = 5, N = 35): factor, d = 5, M = 5, checked back.
+
+**The scored bank (`questions.ts`):** 8 new questions under a "Software security and RSA" heading, 4 per lesson.
+- **Fresh numbers and cases:**
+  - m5-00: a tampered invoice, a denied order, restoring from a backup, a password in the source code;
+  - m5-04: p = 7 and q = 13, d = 29 for e = 5 mod 72, which key signs, and an attack on N = 143.
+- **Option lengths:** kept close within each question.
+- **Sections:** a script checked every `section` against the lessons' real headings. The bank's own heading test fails on Windows for every lesson.
+
+**Checked in Python:** every hand calculation and every computed MCQ answer, including the wrong options' remainders.
+
+**Tests:** the course test, lesson-links, generated-questions and lint pass. question-bank shows only its 2 known Windows failures, and neither message names the new lessons.
+
+### Round 7, connections: M5 additions (software security, RSA)
+
+Linked the new lessons to what the site already teaches, at the first use of each idea, and linked back from those lessons.
+
+**From m5-04 (RSA):**
+- **Computational Mathematics, for each piece of number theory** (with a line saying the proofs are there):
+  - primes;
+  - the greatest common divisor;
+  - Fermat's little theorem;
+  - Euler's totient function;
+  - the Euler-Fermat theorem;
+  - the extended Euclidean algorithm (for d);
+  - square and multiply (for 88⁷);
+  - Miller-Rabin (the probabilistic primality test);
+  - why trial division stops at √N;
+  - Diffie-Hellman (the "key exchange only" example).
+- **Computer Networks:** HTTPS and TLS, with a new sentence saying RSA signatures check site certificates.
+- **Within this course:** P and NP (factoring is believed hard, not proven hard), and m5-01's kinds of cipher systems ("the earlier lessons").
+
+**From m5-00 (software security):**
+- the RSA lesson's signing section (for non-repudiation);
+- the rest of this module (encryption as the tool for confidentiality);
+- HTTPS (in the worked threat table);
+- Logic Design's signed overflow (for integer overflow).
+
+**m5-01 corrected and linked:** "Every cipher in this module is private-key" and the diagram caption ("this module covers the left half") stopped being true once RSA joined the module. Both now mention public-key ciphers and RSA, and link to it. The lesson also links back to m5-00's goals, and its digital signature bullet links to signing with RSA.
+
+**Back-links:**
+- **Computational Mathematics:**
+  - primality-and-the-totient, "How RSA decrypts", links to the full RSA example;
+  - modular-inverses, "Building an RSA private key", links to finding d by hand;
+  - discrete-logarithms, "Integer factorization", links to breaking a small RSA key.
+- **Advanced Algorithms p-and-np:** "Cryptography relies on hardness" links to the RSA attack.
+
+**Tools:**
+- **Encryption** now lists public-key-and-rsa.
+- **New entry, "Prepared statements and SQL injection":** points to software-security. Its badges are OWASP, PostgreSQL and SQLite.
+
+**Paths:** `paths.ts` already lists the course, and nothing there changed.
+
+**Tests:**
+- lesson-links, the tools tests (badges and mentions), the course test and computational-math pass;
+- every link-preview check passes. The 8 failures in that file are the known fixture tests.
+
+### Round 8, student read-through: M5 additions (software security, RSA)
+
+I read m5-00 and m5-04 top to bottom as someone meeting the topics for the first time. As with M5, this was done in the session that wrote the lessons and without a subagent, so round 9 (real readers) matters more than usual.
+
+**Fixed in m5-04:**
+- **Undefined terms:** "session key" is now defined where it first appears, and the first ≡ says how to read it ("congruent to … mod 10: both leave the same remainder").
+- **A gap in the examples:** Fermat's theorem had no example; it now has 2⁶ mod 7 = 1. φ(21) now shows the 3 × 7.
+- **Unexplained choices:**
+  - the key setup now explains the names KU and KR, and why the private key keeps p and q (faster decryption, and they would give away d);
+  - the e = 4 argument now says first that finding d means solving 4d − 160k = 1, so "always even" follows.
+- **The signing section** didn't say the message travels with its signature. It now does, so it's clear what the check compares.
+
+**Fixed in m5-00:**
+- **Undefined terms:** SQL itself, and what the example query asks for (`*`, the matching `student_id`). Rate limits are now defined in the threat table.
+- **Code:** `price × quantity` in code font became `price * quantity`, as real code would write it.
+- **A sentence fragment:** "Four A's:" now reads "The goals are reached with four A's:".
+
+**Checked and kept:** the order of sections, the visualizers' placement after the step-by-step text they demonstrate, and every worked number (Python again: 2⁶ mod 7).
+
+**Full checks:**
+- **Test suite:** 12 failures, all known ones:
+  - 8 lesson-preview fixtures;
+  - 2 question-bank Windows path tests;
+  - the home-page quotes test (Windows line endings);
+  - exam-page, which passes when run alone and times out only under the full load.
+- **Production build:** succeeds.
+- **Not checked:** no browser check.

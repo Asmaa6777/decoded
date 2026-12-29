@@ -1,0 +1,210 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { PolyalphabeticVisualizer, TranspositionVisualizer, OneTimeKeyVisualizer } from "@/components/mdx/CipherVisualizers";
+
+# Polyalphabetic, One-Time Key and Transposition Ciphers
+
+Frequency analysis breaks any cipher that always turns E into the same letter. The fix is to stop doing that: change the shift from letter to letter, or don't change the letters at all and only move them.
+
+## Polyalphabetic substitution
+
+A **polyalphabetic cipher** uses several cipher alphabets in turn. Take the secret key "sure". It gives four shifted alphabets, one starting at each key letter:
+
+| Plain | a | b | c | d | e | ... | x | y | z |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Cipher 1 (s) | S | T | U | V | W | ... | P | Q | R |
+| Cipher 2 (u) | U | V | W | X | Y | ... | R | S | T |
+| Cipher 3 (r) | R | S | T | U | V | ... | O | P | Q |
+| Cipher 4 (e) | E | F | G | H | I | ... | B | C | D |
+
+The first letter of the message uses cipher 1, the second cipher 2, the third cipher 3, the fourth cipher 4, then back to cipher 1. The number of alphabets in use is the cipher's **period**, here $P = 4$. In numbers, letter $i$ is shifted by key letter $i \bmod P$:
+
+$$C_i = (P_i + K_{i \bmod P}) \bmod 26.$$
+
+Two P's appear here: $P$ on its own is the period, and $P_i$ is still the $i$-th plain letter.
+
+**Worked example:** "This is an introductory lecture to cryptography".
+
+1. Split the plaintext into groups of $P = 4$ letters, and pad the last group with x: this isan intr oduc tory lect uret ocry ptog raph yxxx.
+2. Encrypt each group with the four alphabets. For the first group, "this":
+
+   | Letter | Key | Sum | mod 26 | Cipher |
+   | --- | --- | --- | --- | --- |
+   | t = 19 | s = 18 | 37 | 11 | L |
+   | h = 7 | u = 20 | 27 | 1 | B |
+   | i = 8 | r = 17 | 25 | 25 | Z |
+   | s = 18 | e = 4 | 22 | 22 | W |
+
+3. The groups give LBZW AMRR AHKV GXLG LIIC DYTX MLVX GWIC HNFK JUGL QROB.
+4. Write the result in groups of five, the usual convention for ciphertext, padding the last group: LBZWA MRRAH KVGXL GLIIC DYTXM LVXGW ICHNF KJUGL QROBX.
+
+The two i's in "this is" became Z and A: the same plain letter no longer gives the same cipher letter. That flattens the letter counts, so the single-peak frequency attack from the [previous lesson](/courses/advanced-algorithms/substitution-ciphers) stops working.
+
+**Decrypting** subtracts the same key letters in the same order. L − s = 11 − 18 = −7, and adding 26 gives 19 = t. B − u = 1 − 20 = −19, and adding 26 gives 7 = h. Carry on and LBZW becomes "this" again.
+
+**Its weakness is the period.** The key repeats every $P$ letters, so letters 1, 5, 9, ... were all shifted by s. Suppose an attacker works out $P$. (Repeated chunks of ciphertext a multiple of $P$ apart give it away.) Then the message splits into $P$ separate shift ciphers, and each one falls to frequency analysis. A longer key makes that harder, and the one-time key below takes the idea to its end.
+
+<PolyalphabeticVisualizer />
+
+## The one-time key cipher
+
+Push the idea to its limit. Give every letter its own key letter, from a random key stream as long as the message:
+
+$$C_i = (P_i + K_i) \bmod 26,$$
+
+where $P_i$ is the $i$-th plain letter and $K_i$ the $i$-th key letter, taken from a random stream such as YAXGTQZYNADXFWZQRSVHIGN...
+
+The sender and receiver both need the key. A random number generator makes it, it travels to the receiver over a **secure channel**, and the ciphertext travels over the insecure one. The receiver subtracts the same key letters to decrypt.
+
+| Advantages | Disadvantages |
+| --- | --- |
+| the largest possible key diversity | $N$ users need $N(N-1)/2$ key pairs |
+| the ciphertext is truly random | the key stream is as long as all the traffic |
+| it can't be broken: an absolutely secure system | the keys need a secure channel to be shared |
+
+**Why it can't be broken.** Take the two-letter message "hi" and the key "YA": h + Y = 7 + 24 = 31 → 5 = F, and i + A = 8 + 0 = 8 = I, so the ciphertext is FI. An attacker who tries the key "SU" instead gets F − S = 5 − 18 = −13 → 13 = n and I − U = 8 − 20 = −12 → 14 = o: the message "no". Every two-letter message comes from some key, and every key is equally likely, so the ciphertext says nothing about which message was sent. Trying every key gives every possible message. On bits, where adding mod 26 becomes XOR, the same cipher is called a [one-time pad](/courses/computational-mathematics/stream-ciphers#how-it-works), and the same argument proves it unbreakable.
+
+Try it on a five-letter ciphertext. Whatever message you type, there is a key that produces it:
+
+<OneTimeKeyVisualizer />
+
+**Why the key pairs grow so fast.** Each pair of users needs its own key. With $N$ users there are $N(N-1)/2$ pairs: 10 users need 45 keys, and 1,000 users need 499,500, each as long as all the traffic between that pair.
+
+With many users and large amounts of data, the one-time key became impractical. Replace the truly random key with a **pseudo-random number generator**, started from the same short seed at both ends, and you get the modern **stream cipher**. The one-time key cipher is its root.
+
+Two related topics are worth reading about: **rotor machines** and **steganography**. Rotor machines, such as Enigma, were electro-mechanical polyalphabetic ciphers used from the 1920s to the 1940s. Steganography hides that a message exists at all, for example inside an image, instead of making it unreadable.
+
+## Transposition
+
+A **transposition cipher** keeps every letter and only changes their order (transposes, shuffles or reorders them). The key is a **permutation** of the positions in a block.
+
+**Worked example:** "Crypto talk will be introduced in one part soon" with the 7-element key 4 3 1 2 7 6 5.
+
+1. Split the letters into blocks of 7: cryptot alkwill beintro ducedin onepart soonxxx (the last block is padded).
+2. In each block, output position 1 takes letter 4, position 2 takes letter 3, position 3 takes letter 1, and so on through the key. "cryptot" becomes PYCRTOT.
+3. All blocks: PYCRTOT WKALLLI NIBEORT ECDUNID PEONTRA NOSOXXX.
+4. In groups of five: PYCRT OTWKA LLLIN IBEOR TECDU NIDPE ONTRA NOSOX XX.
+
+The padding gives itself away: NOSOXXX ends in three X's. Random padding letters such as "fvh" (soonfvh → NOSOHVF) hide it.
+
+**Decryption** uses the **inverse permutation**. Read off where each letter of the block went:
+
+| Plain letter | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| went to position | 3 | 4 | 2 | 1 | 7 | 6 | 5 |
+
+That bottom row is the decryption key: 3 4 2 1 7 6 5.
+
+Decrypting the first block, PYCRTOT, with 3 4 2 1 7 6 5: position 1 takes letter 3 (C), position 2 takes letter 4 (R), then letter 2 (Y), letter 1 (P), letter 7 (T), letter 6 (O) and letter 5 (T). That gives CRYPTOT.
+
+The **key diversity** of a transposition cipher with an $N$-element permutation key is $N!$: 5,040 for the 7-letter key above.
+
+A transposition leaves the letter counts exactly as they were. That makes it easy to spot: the ciphertext's counts look like plain English, with e the most common. But frequency analysis alone can't undo it, because no letter changed.
+
+<TranspositionVisualizer />
+
+Transposition is often drawn as a **P-box** (permuter): a block of plaintext goes in, the key permutes it, a block of ciphertext comes out, and a second P-box with the inverse key undoes it. Reordering fixed-size blocks under a key is the root of the modern **block cipher**.
+
+<Callout tone="orange" label="Common mistake">
+Decrypting a transposition with the encryption key. Applying 4 3 1 2 7 6 5 again scrambles the block further; you need the inverse permutation, 3 4 2 1 7 6 5. Check it on one block before doing the rest.
+</Callout>
+
+<Callout tone="orange" label="Common mistake">
+Reusing a one-time key. Its security comes from using each key letter once. If one key encrypts two messages, subtracting one ciphertext from the other cancels the key. The attacker is left with the two plaintexts mixed together, and those can be pulled apart.
+</Callout>
+
+## Practice
+
+No past midterm or final asked about cryptography, so these questions are written in the style the course's exams use for other topics: multiple choice, then hand calculations to check against a model answer.
+
+<Quiz
+  courseSlug="advanced-algorithms"
+  lessonSlug="polyalphabetic-one-time-and-transposition"
+  practice
+  questions={[
+    {
+      id: "p1",
+      prompt: "What is the period of a polyalphabetic cipher with the key \"KEY\"?",
+      options: [
+        { id: "a", text: "1" },
+        { id: "b", text: "3" },
+        { id: "c", text: "26" },
+        { id: "d", text: "It has no period" },
+      ],
+      correctOptionId: "b",
+      explanation: "The period is the number of alphabets used in turn, one per key letter: K, E, Y, then K again. A period of 1 would be a plain shift cipher.",
+    },
+    {
+      id: "p2",
+      prompt: "Which is NOT a disadvantage of the one-time key cipher?",
+      options: [
+        { id: "a", text: "The key stream is as long as all the traffic" },
+        { id: "b", text: "N users need N(N − 1)/2 key pairs" },
+        { id: "c", text: "Keys must travel over a secure channel" },
+        { id: "d", text: "Its ciphertext can be broken by frequency analysis" },
+      ],
+      correctOptionId: "d",
+      explanation: "With a truly random key used once, the ciphertext is truly random and can't be broken. The other three are its real disadvantages, and the reason the one-time key became impractical.",
+    },
+    {
+      id: "p3",
+      prompt: "A transposition cipher uses the key 3 1 2. What is the decryption key?",
+      options: [
+        { id: "a", text: "3 1 2" },
+        { id: "b", text: "2 3 1" },
+        { id: "c", text: "1 2 3" },
+        { id: "d", text: "2 1 3" },
+      ],
+      correctOptionId: "b",
+      explanation: "Output 1 takes letter 3, output 2 takes letter 1, output 3 takes letter 2. So letter 1 went to position 2, letter 2 to position 3, and letter 3 to position 1, giving 2 3 1. Using 3 1 2 again scrambles further.",
+    },
+    {
+      id: "p4",
+      prompt: "Which modern cipher family does each classical cipher lead to?",
+      options: [
+        { id: "a", text: "One-time key → block ciphers; transposition → stream ciphers" },
+        { id: "b", text: "One-time key → stream ciphers; transposition → block ciphers" },
+        { id: "c", text: "Both lead to public-key ciphers" },
+        { id: "d", text: "Neither: modern ciphers have no classical roots" },
+      ],
+      correctOptionId: "b",
+      explanation: "Replacing the one-time key's random stream with a pseudo-random generator gives a stream cipher. Permuting fixed-size blocks under a key (the P-box) is the root of block ciphers. Public-key ciphers use different, number-theoretic ideas.",
+    },
+  ]}
+/>
+
+**Written question 1.** Encrypt "attack" with a polyalphabetic cipher and the key "key". Then decrypt RIJVS with the same key.
+
+<ModelAnswer>
+k = 10, e = 4, y = 24, repeating.
+
+| Letter | a | t | t | a | c | k |
+| --- | --- | --- | --- | --- | --- | --- |
+| $P_i$ | 0 | 19 | 19 | 0 | 2 | 10 |
+| key | k = 10 | e = 4 | y = 24 | k = 10 | e = 4 | y = 24 |
+| sum mod 26 | 10 | 23 | 43 mod 26 = 17 | 10 | 6 | 34 mod 26 = 8 |
+| $C_i$ | K | X | R | K | G | I |
+
+Ciphertext: KXRKGI. The two t's became X and R, and the two a's both became K only because they are 3 apart, exactly one period.
+
+Decrypting RIJVS subtracts k, e, y, k, e: R − k = 17 − 10 = 7 = h; I − e = 8 − 4 = 4 = e; J − y = 9 − 24 = −15, + 26 = 11 = l; V − k = 21 − 10 = 11 = l; S − e = 18 − 4 = 14 = o. Plaintext: "hello".
+</ModelAnswer>
+
+**Written question 2.** Encrypt "attack at dawn" with the transposition key 2 4 1 3. Give the decryption key and the key diversity of a 4-element key.
+
+<ModelAnswer>
+1. Blocks of 4: atta ckat dawn. (12 letters, so no padding.)
+2. Output 1 takes letter 2, output 2 takes letter 4, output 3 takes letter 1, output 4 takes letter 3. "atta" becomes TAAT, "ckat" becomes KTCA, "dawn" becomes ANDW.
+3. Ciphertext: TAATK TCAAN DW.
+4. Decryption key: letter 1 went to position 3, letter 2 to position 1, letter 3 to position 4, letter 4 to position 2, so it is 3 1 4 2.
+5. Key diversity: $4! = 24$.
+</ModelAnswer>
+
+**Written question 3.** A company of 20 people wants every pair to share its own one-time key. How many keys is that? The one-time key ciphertext KOV was intercepted. Find the key that would make it read "yes", and the key that would make it read "not".
+
+<ModelAnswer>
+1. $N(N-1)/2 = 20 \times 19 / 2 = 190$ keys, each as long as all the traffic between that pair.
+2. Key = (C − P) mod 26, letter by letter. For "yes": K − y = 10 − 24 = −14 → 12 = M; O − e = 14 − 4 = 10 = K; V − s = 21 − 18 = 3 = D. Key MKD.
+3. For "not": K − n = 10 − 13 = −3 → 23 = X; O − o = 0 = A; V − t = 21 − 19 = 2 = C. Key XAC.
+
+Both answers are possible, and so is every other three-letter word. That is exactly why the one-time key can't be broken.
+</ModelAnswer>
