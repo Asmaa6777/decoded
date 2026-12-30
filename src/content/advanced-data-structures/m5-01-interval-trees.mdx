@@ -1,0 +1,208 @@
+import { Callout, Quiz } from "@/components/mdx/MdxComponents";
+import { DoctorNote, Board } from "@/components/mdx/DoctorNote";
+import { IntervalTreeSearch } from "@/components/mdx/AdsVisualizers";
+
+# Interval Trees
+
+A calendar app holds thousands of meetings, and you drag a new one onto Tuesday from 2 to 3. Before it saves, the app has to ask: does anything already booked overlap this slot? Checking every meeting is $O(n)$ for each drag. People add and cancel meetings all day, so the meetings can't be sorted once and left alone. This lesson builds a tree that answers the question in $O(\log n)$ and still lets you insert and delete in $O(\log n)$.
+
+## Intervals and when they overlap
+
+An **interval** $[lo, hi]$ is every number from $lo$ to $hi$, both ends included, with $lo \le hi$. A single point is the interval where $lo = hi$. The [segment tree](/courses/advanced-data-structures/segment-trees) in the next lesson uses a different kind, the **right-open** interval $[lo, hi[$, which stops just before $hi$.
+
+<DoctorNote id="L5-1" />
+
+When do two intervals $a$ and $b$ overlap? It is easier to say when they don't: one of them starts after the other one ends, so $a.lo > b.hi$ or $b.lo > a.hi$. Overlapping is the opposite of that. Take NOT of the whole thing: each $>$ becomes $\le$, and "or" becomes "and". So two intervals **overlap** when
+
+$$a.lo \le b.hi \quad\text{and}\quad b.lo \le a.hi.$$
+
+In words: each one starts before the other one ends.
+
+<DoctorNote id="L5-2" />
+
+For example, take the query $[4, 7]$ and four TV programs:
+
+| program | starts before the query ends? ($lo \le 7$) | query starts before it ends? ($4 \le hi$) | overlap? |
+| --- | --- | --- | --- |
+| $[1, 3]$ | $1 \le 7$, yes | $4 \le 3$, no | no |
+| $[2, 6]$ | $2 \le 7$, yes | $4 \le 6$, yes | yes |
+| $[5, 9]$ | $5 \le 7$, yes | $4 \le 9$, yes | yes |
+| $[8, 10]$ | $8 \le 7$, no | $4 \le 10$, yes | no |
+
+<Callout tone="orange" label="The usual mistake">
+Calling touching ends an overlap in both kinds of interval. The closed intervals $[2, 4]$ and $[4, 6]$ share the moment 4, so they overlap. The right-open $[2, 4[$ and $[4, 6[$ don't: the first one stops just before 4. For right-open intervals the test uses strict signs, $a.lo < b.hi$ and $b.lo < a.hi$.
+</Callout>
+
+## A red-black tree keyed by lo
+
+An **interval tree** is a balanced [binary search tree](/courses/data-structures/binary-search-trees#the-ordering-rule) of intervals, keyed by $lo$. The lecture uses a [red-black tree](/courses/advanced-data-structures/red-black-rules-and-height), but any balanced search tree works, an AVL tree too. Each node holds one interval. Smaller $lo$ goes left and bigger goes right, so an in-order walk gives the intervals sorted by start.
+
+<DoctorNote id="L5-3" />
+
+Sorting by $lo$ alone isn't enough to search, though. An interval far to the left can still be very long and reach the query. So every node also stores one more number, **max**: the largest $hi$ anywhere in the node's subtree.
+
+$$\text{node.max} = \max(\text{node.hi},\ \text{left.max},\ \text{right.max})$$
+
+An empty child counts as $-\infty$, so a leaf's max is its own $hi$.
+
+<DoctorNote id="L5-4" />
+
+Think of a TV guide sorted by start time, with a sticky note on each section saying "the latest any program in here ends is ___". If your free time starts after that time, you can skip the whole section without reading it.
+
+Insert $[5, 8]$, $[2, 4]$, $[7, 10]$, $[1, 3]$ in that order. $[5, 8]$ is the root; $[2, 4]$ goes left and $[7, 10]$ goes right; $[1, 3]$ goes left of $[2, 4]$. Its uncle $[7, 10]$ is red, so this is a recolouring from the [insertion lesson](/courses/advanced-data-structures/red-black-insertion), with no rotation. Then the max values, from the bottom up:
+
+- $[1, 3]$ has no children: max 3.
+- $[2, 4]$: the biggest of 4 and 3 is 4.
+- $[7, 10]$: max 10.
+- The root $[5, 8]$: the biggest of 8, 4 and 10 is 10.
+
+A good check: the root's max is always the biggest $hi$ of all the intervals.
+
+Keeping max right costs nothing extra. An insert or delete only changes the nodes on one path from a leaf to the root, so you walk back up that path and recompute max at each node. A rotation moves two nodes, and you recompute those two, the lower one first. That is $O(\log n)$ extra work, so insert and delete stay $O(\log n)$.
+
+<DoctorNote id="L5-5" />
+
+<Callout tone="orange" label="The usual mistake">
+Storing the biggest $lo$ instead of the biggest $hi$. In the tree above the root's max is 10, from $[7, 10]$, not 7. Max answers "how late does anything in here end?", which is the question the search needs.
+</Callout>
+
+## Finding one overlapping interval
+
+Start at the root. If the query overlaps the node's interval, return it. If not, look at the left child's max:
+
+- If $q.lo > \text{left.max}$, everything on the left ends before the query starts, so nothing there can overlap. Go right.
+- Otherwise go left.
+
+If you fall off the tree, the answer is "none".
+
+<DoctorNote id="L5-6" />
+
+```text
+node ← root
+while (node ≠ null)
+  if (Overlap(query, node.interval)) return node.interval
+  if (node.left = null or query.lo > node.left.max) node ← node.right
+  else node ← node.left
+return null
+```
+
+Going right when $q.lo > \text{left.max}$ is clearly safe. Going left in the other case needs an argument, because something on the right might overlap too, and the search never comes back. The argument: let $m$ be the interval on the left whose $hi$ is left.max. We know $q.lo \le m.hi$. Suppose some interval $r$ on the right overlaps the query. Then $q.hi \ge r.lo$, and $r.lo \ge m.lo$ because the tree is sorted by $lo$. So $q.hi \ge m.lo$ as well, and the query overlaps $m$. Whenever the right side has an answer, the left side has one too, so going left never loses.
+
+<DoctorNote id="L5-7" />
+
+On the example tree, search for $[9, 12]$. The root $[5, 8]$ doesn't overlap, since $9 > 8$. The left max is 4 and $9 > 4$, so go right. $[7, 10]$ overlaps: $7 \le 12$ and $9 \le 10$. Done, in two steps.
+
+On paper, keep a table with one row per node: node, overlap?, left.max, go left or right. It makes every choice easy to check.
+
+<Board title="Two versions of the search">
+
+On the right of the board, the loop above, written as `while (true)`:
+
+```text
+node ← root
+while (true)
+  if (Overlap(q, node.interval)) return node.interval
+  if (q.lo > node.left.max) then node ← node.right
+  else node ← node.left
+```
+
+On the left, a recursive Search that looks at the left side first and at the node only after:
+
+```text
+Search(node, query)
+  if (q.lo ≤ node.left.max)
+  then
+    result = Search(node.left, query)
+    if (result ≠ null) return result
+    if (Overlap(query, node.interval)) return node.interval
+    return null
+  else
+    if (Overlap(query, node.interval)) return node.interval
+    return Search(node.right, query)
+```
+
+</Board>
+
+The recursive version returns the overlapping interval with the **smallest lo**, still in $O(\log n)$. Its first branch returns null without trying the right side, which is the same argument as above. Neither version on the board writes the check for an empty node; add it: an empty node returns null, and an empty child's max is $-\infty$.
+
+The two versions can give different answers. For the query $[3, 6]$ on the example tree:
+
+| version | what happens | answer |
+| --- | --- | --- |
+| the loop | the root $[5, 8]$ overlaps $[3, 6]$, stop | $[5, 8]$ |
+| the recursive Search | root: $3 \le$ left.max 4, go left. $[2, 4]$: $3 \le$ left.max 3, go left. $[1, 3]$: no left child, and it overlaps | $[1, 3]$, the smallest lo |
+
+Both are correct answers to "find an overlapping interval". In an exam, follow the version the question gives.
+
+<Callout tone="orange" label="The usual mistake">
+Checking both sides "to be safe" when you only need one answer. The argument above shows the left side is enough whenever $q.lo \le \text{left.max}$. Searching both sides turns an $O(\log n)$ search into $O(n)$. You only visit both sides when you need every overlapping interval.
+</Callout>
+
+## Finding all of them
+
+To report every interval that overlaps the query, find one, delete it from the tree, and search again. Repeat until the search says "none". Then insert all the deleted ones back, so the tree is the same as before. Each round is a search and a delete, $O(\log n)$, so $k$ answers cost $O(k \log n)$.
+
+<DoctorNote id="L5-8" />
+
+The method is correct because of the guarantee in the second note: if any overlapping interval is still in the tree, the search finds one, and if it says "none", there is none left.
+
+Try it on the example tree. Switch between one and all, and change the query:
+
+<IntervalTreeSearch intervals={[[5, 8], [2, 4], [7, 10], [1, 3]]} query={[9, 12]} />
+
+If the intervals never change, a **static** interval tree, built once from all of them, uses $O(n)$ space and reports all $k$ in $O(\log n + k)$, but it can't take new intervals efficiently. For a fixed list there is also the segment tree, which reaches the same $O(\log n + k)$ in a different way, and the next lesson compares the two.
+
+| operation | cost |
+| --- | --- |
+| insert or delete an interval | $O(\log n)$ |
+| find one overlapping interval | $O(\log n)$ |
+| find all $k$ overlapping intervals | $O(k \log n)$ |
+| space | $O(n)$ |
+
+## Past exam practice
+
+<Quiz
+  courseSlug="advanced-data-structures"
+  lessonSlug="interval-trees"
+  practice
+  questions={[
+    {
+      id: "f21-36",
+      prompt: "Final 2021, Q36. The following structure allows efficient finding of all input intervals overlapping with a query interval. Also, it allows efficient insertion and removal of input intervals:",
+      options: [
+        { id: "a", text: "interval tree" },
+        { id: "b", text: "segment tree" },
+        { id: "c", text: "range tree" },
+        { id: "d", text: "Kd tree" },
+        { id: "e", text: "suffix tree" },
+      ],
+      correctOptionId: "a",
+      explanation: "The interval tree is a red-black tree, so inserting and removing an interval cost O(log n). The segment tree also finds overlapping intervals, but it is static: it is built once and can't take new intervals efficiently.",
+    },
+    {
+      id: "f21-37",
+      prompt: "Final 2021, Q37. The following dynamic structure allows efficient finding of all input intervals overlapping with a query interval, by finding one, then removing it, then finding another one, until all of them are found:",
+      options: [
+        { id: "a", text: "interval tree" },
+        { id: "b", text: "segment tree" },
+        { id: "c", text: "range tree" },
+        { id: "d", text: "Kd tree" },
+        { id: "e", text: "suffix tree" },
+      ],
+      correctOptionId: "a",
+      explanation: "That is exactly how the interval tree finds all of them: an O(log n) search, remove what it found, and repeat, O(k log n) in total.",
+    },
+    {
+      id: "trace",
+      prompt: "In the example tree (root [5,8] with max 10, left child [2,4] with max 4, right child [7,10]), the loop searches for the query [11,12]. What does it do?",
+      options: [
+        { id: "a", text: "Goes left, because [2,4] has the smaller lo" },
+        { id: "b", text: "Goes right, because 11 > 4; [7,10] doesn't overlap and has no children, so it returns none" },
+        { id: "c", text: "Visits all four nodes, then returns none" },
+        { id: "d", text: "Returns [7,10], because 11 ≤ 10 + 1" },
+      ],
+      correctOptionId: "b",
+      explanation: "The root doesn't overlap (11 > 8). The left max is 4, and 11 > 4 means every interval on the left ends too early, so it goes right. [7,10] ends at 10 < 11, and it has no left child, so the search goes right again and falls off the tree. [1,3] and [2,4] are never visited, and skipping them is safe.",
+    },
+  ]}
+/>

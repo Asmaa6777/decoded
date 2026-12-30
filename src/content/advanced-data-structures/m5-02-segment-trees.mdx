@@ -1,0 +1,285 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { DoctorNote, Board } from "@/components/mdx/DoctorNote";
+import { SegmentTreeView, RangeQueryTree } from "@/components/mdx/AdsVisualizers";
+
+# Segment Trees
+
+A TV guide is fixed for the whole week, and viewers keep asking "which programs are on between 8 and 10?". The [interval tree](/courses/advanced-data-structures/interval-trees) answers that in $O(k \log n)$ for $k$ programs: it finds one, deletes it, and searches again. Since the guide never changes, we can spend more time and memory once, at the start, and then answer every question in $O(\log n + k)$. That is the segment tree.
+
+## Built once, queried many times
+
+A **segment tree** stores $n$ right-open intervals $[lo, hi[$. It is **static**: it is built once from all the intervals, and a new interval can't be inserted efficiently. It takes $O(n \log n)$ space and $O(n \log n)$ time to build, more than the interval tree's $O(n)$ space, and in return a query reports all $k$ overlapping intervals in $O(\log n + k)$.
+
+<DoctorNote id="L5-9" />
+
+Building it is two jobs. First cut the number line into pieces and build a balanced tree on the pieces. Then attach each input interval to a few nodes of that tree.
+
+## Cutting the line into leaves
+
+Write every endpoint of every interval, sort them, and keep each value once. Remove the biggest one. The values left are the keys of the **leaves**, and each leaf covers the piece from its key up to the next value, $[key, \text{next}[$. The last leaf ends at the biggest value, the one you removed.
+
+Then pair neighbouring leaves from left to right under a parent, pair the parents, and keep going until one node is left, the root. Each node covers its two children joined together. A parent's **key** is the smallest key in its right subtree.
+
+<DoctorNote id="L5-10" />
+
+Take the intervals $[1, 4[$, $[2, 6[$, $[4, 8[$. The endpoints sorted are 1, 2, 4, 6, 8. Remove 8, so there are four leaves:
+
+| leaf key | covers |
+| --- | --- |
+| 1 | $[1, 2[$ |
+| 2 | $[2, 4[$ |
+| 4 | $[4, 6[$ |
+| 6 | $[6, 8[$ |
+
+The parent of leaves 1 and 2 covers $[1, 4[$, and its key is 2, the smallest key on its right. The parent of 4 and 6 covers $[4, 8[$ with key 6. The root covers $[1, 8[$, and its key is 4, because its right subtree holds 4 and 6.
+
+The key also says where a node's piece splits between its children. The root's $[1, 8[$ splits at 4 into $[1, 4[$ and $[4, 8[$. The two halves don't need to be the same length.
+
+<DoctorNote id="L5-12" />
+
+<Callout tone="orange" label="The usual mistake">
+Keeping the biggest endpoint as a leaf. With endpoints 1, 2, 4, 6, 8, a leaf "8" would cover $[8, ?[$, which has no end. The biggest value only closes the last leaf. The other slip is taking the parent's key from the left: the parent of leaves 1 and 2 has key 2, not 1, because the key separates the two sides.
+</Callout>
+
+The tree is **almost complete**: every level is full except maybe the last, which fills from the left. So, like a [heap](/courses/data-structures/heaps#the-heap-rule), it can live in an array, with the children and parent of a node found by a formula instead of pointers. Every past paper has 8 leaves, so the pairing always comes out even: 8, 4, 2, 1.
+
+<DoctorNote id="L5-13" />
+
+## The canonical representation
+
+Now attach the inputs. Each input interval is written as a union of node pieces, using as few nodes as possible. That set of nodes is its **canonical representation**, and the input is put in the list of every node in it.
+
+To find it, start at the root and, at each node:
+
+1. The node's piece is fully inside the interval: take this node and don't go below it.
+2. The piece partly overlaps the interval: go into both children.
+3. The piece is outside the interval: stop.
+
+<DoctorNote id="L5-11" />
+
+In the small example, $[1, 4[$ is exactly a node, so it goes into the node $[1, 4[$. $[2, 6[$ only partly covers $[1, 4[$ and $[4, 8[$, so it goes down both sides and ends up in the leaves $[2, 4[$ and $[4, 6[$. $[4, 8[$ goes into the node $[4, 8[$.
+
+This is like paying 175 pounds with 100 + 50 + 20 + 5 rather than 175 one-pound coins. A node high in the tree replaces many leaves below it, so the higher you take them, the fewer you need.
+
+<DoctorNote id="L5-14" />
+
+<Board title="The segment tree for [2,7[ [4,5[ [4,15[ [7,12[ [9,13[ [11,13[ [11,15[">
+
+Endpoints 2 4 5 7 9 11 12 13 15, so the leaves are 2, 4, 5, 7, 9, 11, 12, 13. Each node is written as key: piece. The inputs attached to a node (red on the board) are after the arrow.
+
+- Root 9: $[2, 15[$
+- 5: $[2, 9[$ and 12: $[9, 15[$ → $[4, 15[$
+- 4: $[2, 5[$ → $[2, 7[$ · 7: $[5, 9[$ → $[4, 15[$ · 11: $[9, 12[$ → $[7, 12[$ · 13: $[12, 15[$
+- Leaves: 2: $[2, 4[$ · 4: $[4, 5[$ → $[4, 15[$, $[4, 5[$ · 5: $[5, 7[$ → $[2, 7[$ · 7: $[7, 9[$ → $[7, 12[$ · 9: $[9, 11[$ · 11: $[11, 12[$ · 12: $[12, 13[$ · 13: $[13, 15[$
+
+So the canonical representation of $[4, 15[$ is $[4, 5[\ \cup\ [5, 9[\ \cup\ [9, 15[$, of $[2, 7[$ it is $[2, 5[\ \cup\ [5, 7[$, and of $[7, 12[$ it is $[7, 9[\ \cup\ [9, 12[$. On the right of the board, $[7, 12[$ and $[9, 12[$ are drawn as lines to compare their pieces.
+
+</Board>
+
+Type any interval to see its canonical nodes. The inputs attached to each node are shown in orange under it.
+
+<SegmentTreeView intervals={[[2, 7], [4, 5], [4, 15], [7, 12], [9, 13], [11, 13], [11, 15]]} query={[4, 15]} />
+
+<Callout tone="orange" label="The usual mistake">
+Writing the children when the parent fits. The canonical representation of $[4, 8[$ in the small example is the single node $[4, 8[$, not $[4, 6[\ \cup\ [6, 8[$: once a node is fully inside, you take it and never visit its children. A second check for every answer: the pieces you wrote must be real nodes of this tree, and together they must cover the interval exactly, with no gap and no overlap.
+</Callout>
+
+## Answering a query
+
+A query asks which inputs overlap the interval $[a, b[$. It walks the tree with the same three cases, but reports differently:
+
+1. The node's piece is fully inside the query: report every input attached to this node and to every node below it, then stop.
+2. It partly overlaps: report the inputs attached to this node only, then go into both children.
+3. It is outside: stop.
+
+Report each input once. The cost is $O(\log n + k)$, and the $k$ can't be avoided, because every answer has to be written out.
+
+<DoctorNote id="L5-15" />
+
+In the small example, query $[5, 7[$. The root $[1, 8[$ partly overlaps and has nothing attached, so go into both children. $[1, 4[$ is outside: stop. $[4, 8[$ partly overlaps: report $[4, 8[$, which is attached there, and go down. $[4, 6[$ partly overlaps: report $[2, 6[$. $[6, 8[$ partly overlaps and has nothing attached. The answer is $[4, 8[$ and $[2, 6[$, and $[1, 4[$ correctly isn't in it.
+
+If the query is a single point $x$, it is simpler still: walk down like a normal search tree using the keys ($x$ smaller than the key goes left, otherwise right) and report everything attached to every node you pass. For $x = 5$ that is the root, $[4, 8[$ and $[4, 6[$, which gives the same two intervals.
+
+## Why it is O(log n)
+
+On any level of the tree, only the nodes that partly overlap the interval keep going down, and there are at most two of them: the one at the left end and the one at the right end. Every node between them is fully inside and stops. Each of those two has two children, so at most four nodes are visited on a level, and the tree has $O(\log n)$ levels.
+
+<DoctorNote id="L5-16" />
+
+So finding a canonical representation costs $O(\log n)$, and each input is attached to $O(\log n)$ nodes, at most two per level. With $n$ inputs that gives the $O(n \log n)$ space and build time.
+
+## Range sums and minimums
+
+The same tree shape does a second job. Put an array in the leaves and store in each node the sum of its part of the array. Any range is then a few ready-made nodes: find its canonical representation and add those nodes. The lecture calls these **dynamic range queries**, because here the values may change.
+
+<Board title="Dynamic range queries on 0 1 0 0 1 0 0 1">
+
+The array is in the boxes at the bottom, positions 0 to 7. The sums above it: positions 0..1 = 1, 2..3 = 0, 4..5 = 1, 6..7 = 1; then 0..3 = 1 and 4..7 = 2; the root, 0..7, is 3.
+
+Range sum, range min, range update. The nodes for the range 2..7 are circled: 2..3 and 4..7, so the sum is 0 + 2 = 2.
+
+Under the array: Occ('A', 5).
+
+</Board>
+
+| operation | how | example | cost |
+| --- | --- | --- | --- |
+| range sum | add the nodes of the canonical representation | sum of 2..7 = (2..3) + (4..7) = 0 + 2 = 2 | $O(\log n)$ |
+| range min | each node stores the min of its part; take the min of the canonical nodes | min of 2..7 = 0 | $O(\log n)$ |
+| change one value | change the leaf, then recompute the nodes on its path to the root | set position 2 to 1: 2..3 becomes 1, 0..3 becomes 2, the root 4 | $O(\log n)$ |
+| range update | write the change once on each canonical node instead of on every leaf | add 5 to 2..7: write +5 on 2..3 and 4..7 | $O(\log n)$ |
+
+The board only names range update; the table shows the usual way to do it.
+
+Why it comes up here: the Occ function of [backward search](/courses/advanced-data-structures/burrows-wheeler-transform#backward-search). Put a 1 where B has an `A` and a 0 everywhere else. Then $\text{Occ}(A, 5)$ is the sum of positions 0 to 5, which is the nodes 0..3 and 4..5: $1 + 1 = 2$.
+
+Try a range, switch to min, or change a value and watch the path update:
+
+<RangeQueryTree values={[0, 1, 0, 0, 1, 0, 0, 1]} range={[2, 7]} />
+
+## Interval tree or segment tree?
+
+<DoctorNote id="L5-17" />
+
+| | interval tree | segment tree |
+| --- | --- | --- |
+| built on | a red-black tree keyed by lo, plus max | a balanced tree over the sorted endpoints |
+| intervals | closed, $[lo, hi]$ | right-open, $[lo, hi[$ |
+| changes | dynamic: insert and delete in $O(\log n)$ | static: built once |
+| find one overlap | $O(\log n)$ | |
+| find all $k$ overlaps | $O(k \log n)$ | $O(\log n + k)$ |
+| space | $O(n)$ | $O(n \log n)$ |
+
+Use the interval tree when intervals come and go, and the segment tree when the list is fixed and you want every overlap as fast as possible.
+
+## Past exam practice
+
+Every final has five or six canonical-representation questions on one tree. Build the tree once, then walk it from the root for each question.
+
+<Quiz
+  courseSlug="advanced-data-structures"
+  lessonSlug="segment-trees"
+  practice
+  questions={[
+    {
+      id: "f21-19",
+      prompt: "Final 2021, Q19. For questions 19 to 24, consider the static segment tree constructed over the input intervals [2,7[ [4,5[ [4,15[ [7,12[ [9,13[ [11,13[ [11,15[. The canonical representation of [9,13[ is:",
+      options: [
+        { id: "a", text: "[9,13[" },
+        { id: "b", text: "[9,11[ [11,12[ [12,13[" },
+        { id: "c", text: "[9,11[ [11,13[" },
+        { id: "d", text: "[9,12[ [12,13[" },
+        { id: "e", text: "[9,11[ [11,12[" },
+      ],
+      correctOptionId: "d",
+      explanation: "This is the tree on the board. From the root [2,15[: [2,9[ is outside. [9,15[ partly overlaps, so go down: [9,12[ is inside, take it. [12,15[ partly overlaps: [12,13[ is inside, take it, and [13,15[ is outside. [9,13[ is not a node, and [9,11[ [11,12[ uses two leaves where their parent [9,12[ fits.",
+    },
+    {
+      id: "f21-20",
+      prompt: "Final 2021, Q20. Same tree. The canonical representation of [2,15[ is:",
+      options: [
+        { id: "a", text: "[2,15[" },
+        { id: "b", text: "[2,9[ [9,12[ [12,15[" },
+        { id: "c", text: "[2,5[ [5,15[" },
+        { id: "d", text: "[2,12[ [12,15[" },
+        { id: "e", text: "[2,9[ [9,15[" },
+      ],
+      correctOptionId: "a",
+      explanation: "The root covers [2,15[, which is fully inside the query, so you take the root and stop.",
+    },
+    {
+      id: "f21-21",
+      prompt: "Final 2021, Q21. Same tree. The canonical representation of [5,12[ is:",
+      options: [
+        { id: "a", text: "[5,12[" },
+        { id: "b", text: "[5,7[ [7,9[ [9,12[" },
+        { id: "c", text: "[5,7[ [7,12[" },
+        { id: "d", text: "[5,9[ [9,12[" },
+        { id: "e", text: "[5,11[ [11,12[" },
+      ],
+      correctOptionId: "d",
+      explanation: "[2,9[ partly overlaps: [2,5[ is outside and [5,9[ is inside, take it. [9,15[ partly overlaps: [9,12[ is inside, take it, and [12,15[ is outside.",
+    },
+    {
+      id: "f21-22",
+      prompt: "Final 2021, Q22. Same tree. The canonical representation of [4,11[ is:",
+      options: [
+        { id: "a", text: "[4,11[" },
+        { id: "b", text: "[4,5[ [5,9[ [9,11[" },
+        { id: "c", text: "[4,7[ [7,11[" },
+        { id: "d", text: "[4,9[ [9,11[" },
+        { id: "e", text: "[4,5[ [5,11[" },
+      ],
+      correctOptionId: "b",
+      explanation: "On the left, [2,5[ partly overlaps, so go down to [4,5[ (take it); [5,9[ is inside, take it. On the right, [9,12[ partly overlaps, so go down to [9,11[ (take it); [11,12[ is outside. [4,9[ and [5,11[ are not nodes of this tree.",
+    },
+    {
+      id: "f21-23",
+      prompt: "Final 2021, Q23. Same tree. The canonical representation of [2,12[ is:",
+      options: [
+        { id: "a", text: "[2,12[" },
+        { id: "b", text: "[2,5[ [5,9[ [9,12[" },
+        { id: "c", text: "[2,5[ [5,12[" },
+        { id: "d", text: "[2,9[ [9,12[" },
+        { id: "e", text: "[2,11[ [11,12[" },
+      ],
+      correctOptionId: "d",
+      explanation: "[2,9[ is fully inside, so take it without going down. On the right, [9,12[ is inside, take it. [2,5[ [5,9[ [9,12[ covers the same numbers with one node too many.",
+    },
+    {
+      id: "f21-24",
+      prompt: "Final 2021, Q24. Same tree. The canonical representation of [4,12[ is:",
+      options: [
+        { id: "a", text: "[4,12[" },
+        { id: "b", text: "[4,5[ [5,9[ [9,12[" },
+        { id: "c", text: "[4,5[ [5,12[" },
+        { id: "d", text: "[4,9[ [9,12[" },
+        { id: "e", text: "[4,11[ [11,12[" },
+      ],
+      correctOptionId: "b",
+      explanation: "[2,9[ only partly overlaps, so on the left you get [4,5[ and [5,9[. On the right, [9,12[ is inside. [4,9[, [5,12[ and [4,11[ are not nodes of this tree.",
+    },
+    {
+      id: "f24-28",
+      prompt: "Final 2024, Q28. Given a list of TV programs, where each program has start and end times. The following data structure can find all given TV programs which are available at any query time interval asymptotically faster than other structures:",
+      options: [
+        { id: "a", text: "Kd tree" },
+        { id: "b", text: "segment tree" },
+        { id: "c", text: "orthogonal range tree" },
+        { id: "d", text: "suffix tree" },
+        { id: "e", text: "suffix array" },
+      ],
+      correctOptionId: "b",
+      explanation: "The list is fixed, so the static segment tree fits, and it reports all k overlapping programs in O(log n + k), faster than the interval tree's O(k log n).",
+    },
+  ]}
+/>
+
+**Written question (Final 2024, Q16 to Q20).** Consider the static segment tree constructed over the input intervals $[1,12[$ $[1,6[$ $[3,8[$ $[8,12[$ $[9,11[$ $[9,15[$ $[10,12[$ $[10,15[$. Give the canonical representations of $[8,12[$, $[9,15[$, $[3,10[$, $[3,11[$ and $[6,15[$.
+
+<ModelAnswer>
+Endpoints sorted: 1 3 6 8 9 10 11 12 15. Remove 15, so the leaves are 1, 3, 6, 8, 9, 10, 11, 12, covering $[1,3[$ $[3,6[$ $[6,8[$ $[8,9[$ $[9,10[$ $[10,11[$ $[11,12[$ $[12,15[$.
+
+Pairing them: key 3 $[1,6[$, key 8 $[6,9[$, key 10 $[9,11[$, key 12 $[11,15[$. Then key 6 $[1,9[$ and key 11 $[9,15[$. The root has key 9 and covers $[1,15[$.
+
+- $[8,12[$ = **$[8,9[$ $[9,11[$ $[11,12[$**. $[1,9[$ partly overlaps, down to $[6,9[$ and then the leaf $[8,9[$. On the right, $[9,11[$ is inside and $[11,15[$ gives the leaf $[11,12[$.
+- $[9,15[$ = **$[9,15[$**, a node of its own.
+- $[3,10[$ = **$[3,6[$ $[6,9[$ $[9,10[$**.
+- $[3,11[$ = **$[3,6[$ $[6,9[$ $[9,11[$**.
+- $[6,15[$ = **$[6,9[$ $[9,15[$**.
+
+<SegmentTreeView intervals={[[1, 12], [1, 6], [3, 8], [8, 12], [9, 11], [9, 15], [10, 12], [10, 15]]} query={[3, 10]} />
+</ModelAnswer>
+
+**Written question (Final 2022, Q19 to Q24).** Same task for the tree over $[2,9[$ $[3,6[$ $[3,8[$ $[4,12[$ $[8,12[$ $[9,15[$ $[10,12[$ $[10,15[$, with the intervals $[4,12[$, $[2,15[$, $[6,12[$, $[4,10[$, $[2,12[$ and $[6,15[$.
+
+<ModelAnswer>
+Endpoints 2 3 4 6 8 9 10 12 15, so the leaves are 2, 3, 4, 6, 8, 9, 10, 12. The level above: key 3 $[2,4[$, key 6 $[4,8[$, key 9 $[8,10[$, key 12 $[10,15[$. Then key 4 $[2,8[$ and key 10 $[8,15[$, and the root, key 8, $[2,15[$.
+
+- $[4,12[$ = **$[4,8[$ $[8,10[$ $[10,12[$**
+- $[2,15[$ = **$[2,15[$**, the root
+- $[6,12[$ = **$[6,8[$ $[8,10[$ $[10,12[$**
+- $[4,10[$ = **$[4,8[$ $[8,10[$**
+- $[2,12[$ = **$[2,8[$ $[8,10[$ $[10,12[$**
+- $[6,15[$ = **$[6,8[$ $[8,15[$**
+</ModelAnswer>

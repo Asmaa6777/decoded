@@ -3,7 +3,7 @@ import { Stepper, Panel, Toggle, btn, inputCls } from "./vizKit";
 import { RB_PSEUDO, fmtKey, parseRBOps, rbRun, type RBTreeSnap } from "@/lib/ads/redBlack";
 import { BTREE_PSEUDO, bRun, parseBOps, type BSnap } from "@/lib/ads/bTree";
 import { bwtB, bwtC, bwtSearch, charCmp, prefixDoubling, suffixTree, suffixTrie, trie, withSentinel, type STNode } from "@/lib/ads/strings";
-import { canonical, fmtIv, intervalSearches, intervalTree, segmentTree, type Interval, type SegNode } from "@/lib/ads/intervals";
+import { canonical, fmtIv, intervalSearches, intervalTree, rangeQueryTree, segmentTree, type Interval, type RangeOp, type RQNode, type SegNode } from "@/lib/ads/intervals";
 import { fmtPt, inRect, kdTree, type KdNode, type Point, type Rect } from "@/lib/ads/geometry";
 import { DisjointSets, bloomFalsePositive, bloomPositions, ehRun } from "@/lib/ads/sets";
 import type { Frame } from "@/lib/algorithms";
@@ -509,10 +509,10 @@ export function SegmentTreeView({ intervals, query: q0 }: { intervals: [number, 
   const [hi, setHi] = useState(String(q0[1]));
   const res = useMemo(() => canonical(root, Number(lo), Number(hi)), [root, lo, hi]);
   const verdict = new Map(res.visits.map((v) => [v.node.id, v.verdict]));
-  const { nodes, w, h } = layout<SegNode>(root, (n) => (n.leaf ? [] : [n.left!, n.right!]), 54, 56, 32);
+  const { nodes, w, h } = layout<SegNode>(root, (n) => (n.leaf ? [] : [n.left!, n.right!]), 64, 62, 36);
   const fill = (id: number) => (verdict.get(id) === "contained" ? "fill-neon/25 stroke-neon" : verdict.get(id) === "partial" ? "fill-sky/15 stroke-sky" : verdict.get(id) === "disjoint" ? "fill-card stroke-muted-foreground/40" : "fill-card stroke-border");
   return (
-    <Panel title="Segment tree" legend={[["bg-neon", "canonical node: fully inside"], ["bg-sky", "partly inside: go down"], ["bg-muted", "outside or not visited"]]}>
+    <Panel title="Segment tree" legend={[["bg-neon", "canonical node: fully inside"], ["bg-sky", "partly inside: go down"], ["bg-muted", "outside or not visited"], ["bg-orange", "input intervals stored at a node"]]}>
       <div className="mb-3 flex flex-wrap items-center gap-2 font-mono text-xs">
         query [
         <input aria-label="query low" className={`${inputCls} w-16`} value={lo} onChange={(e) => setLo(e.target.value)} />,
@@ -527,12 +527,86 @@ export function SegmentTreeView({ intervals, query: q0 }: { intervals: [number, 
               <text textAnchor="middle" dominantBaseline="central" fontSize={10} className={nodeText}>
                 [{p.node.lo},{p.node.hi}[
               </text>
+              {p.node.att.length > 0 && (
+                <text y={20} textAnchor="middle" fontSize={8} className="fill-orange font-mono">
+                  {p.node.att.map((iv) => `[${iv[0]},${iv[1]}[`).join(" ")}
+                </text>
+              )}
             </g>
           ))}
         </Svg>
       </div>
       <p className="mt-3 font-mono text-xs">
         Canonical pieces: {res.nodes.map((n) => `[${n.lo},${n.hi}[`).join(" ") || "none"}
+      </p>
+    </Panel>
+  );
+}
+
+/** An array in the leaves, and the sum (or minimum) of each part in the nodes above. A range is answered from its canonical nodes. */
+export function RangeQueryTree({ values: v0 = [0, 1, 0, 0, 1, 0, 0, 1], range = [2, 7] }: { values?: number[]; range?: [number, number] }) {
+  const [values, setValues] = useState(v0);
+  const [op, setOp] = useState<RangeOp>("sum");
+  const [i, setI] = useState(String(range[0]));
+  const [j, setJ] = useState(String(range[1]));
+  const [pos, setPos] = useState("2");
+  const [val, setVal] = useState("1");
+  const [changed, setChanged] = useState<RQNode[]>([]);
+  const t = useMemo(() => rangeQueryTree(values, op), [values, op]);
+  const lo = Math.max(0, Math.min(Number(i) || 0, values.length - 1));
+  const hi = Math.max(lo, Math.min(Number(j) || 0, values.length - 1));
+  const q = t.query(lo, hi);
+  const used = new Set(q.used.map((n) => `${n.lo}-${n.hi}`));
+  const touched = new Set(changed.map((n) => `${n.lo}-${n.hi}`));
+  const { nodes, w, h } = layout<RQNode>(t.root, (n) => (n.left ? [n.left, n.right!] : []), 48, 56, 30);
+  const update = () => {
+    const p = Number(pos);
+    if (!Number.isInteger(p) || p < 0 || p >= values.length) return;
+    const next = [...values];
+    next[p] = Number(val) || 0;
+    const path = rangeQueryTree(values, op).update(p, Number(val) || 0);
+    setChanged(path);
+    setValues(next);
+  };
+  return (
+    <Panel title={`Range ${op} with a segment tree`} legend={[["bg-neon", "canonical nodes of the range"], ["bg-orange", "recomputed by the last change"]]}>
+      <div className="mb-3 flex flex-wrap items-center gap-2 font-mono text-xs">
+        <Toggle<RangeOp> value={op} options={[["sum", "sum"], ["min", "min"]]} onChange={(o) => { setOp(o); setChanged([]); }} />
+        range
+        <input aria-label="from" className={`${inputCls} w-14`} value={i} onChange={(e) => setI(e.target.value)} />…
+        <input aria-label="to" className={`${inputCls} w-14`} value={j} onChange={(e) => setJ(e.target.value)} />
+        <span className="ml-2">A[</span>
+        <input aria-label="position" className={`${inputCls} w-12`} value={pos} onChange={(e) => setPos(e.target.value)} />
+        ] =
+        <input aria-label="new value" className={`${inputCls} w-14`} value={val} onChange={(e) => setVal(e.target.value)} />
+        <button type="button" className={btn} onClick={update}>
+          Change
+        </button>
+        <button type="button" className={btn} onClick={() => { setValues(v0); setChanged([]); }}>
+          Reset
+        </button>
+      </div>
+      <div className="overflow-x-auto">
+        <Svg w={w} h={h} label="Range query tree">
+          {nodes.map((p, k) => p.parent && <line key={`e${k}`} x1={p.parent.x} y1={p.parent.y} x2={p.x} y2={p.y} className={edgeCls} strokeWidth={1.5} />)}
+          {nodes.map((p, k) => {
+            const id = `${p.node.lo}-${p.node.hi}`;
+            return (
+              <g key={k} transform={`translate(${p.x},${p.y})`}>
+                <rect x={-21} y={-12} width={42} height={24} rx={4} strokeWidth={used.has(id) ? 2.5 : 1.5} className={used.has(id) ? "fill-neon/20 stroke-neon" : touched.has(id) ? "fill-orange/15 stroke-orange" : "fill-card stroke-border"} />
+                <text y={-2} textAnchor="middle" fontSize={11} className={nodeText}>
+                  {p.node.value}
+                </text>
+                <text y={8} textAnchor="middle" fontSize={7} className="fill-muted-foreground font-mono">
+                  {p.node.lo === p.node.hi ? `i=${p.node.lo}` : `${p.node.lo}…${p.node.hi}`}
+                </text>
+              </g>
+            );
+          })}
+        </Svg>
+      </div>
+      <p className="mt-3 font-mono text-xs">
+        {op} of {lo}…{hi} = {q.used.map((n) => (n.lo === n.hi ? `A[${n.lo}]` : `[${n.lo}…${n.hi}]`)).join(op === "sum" ? " + " : ", ")} = {q.value}
       </p>
     </Panel>
   );

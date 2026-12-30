@@ -84,6 +84,9 @@ const AdsStQuiz = lesson(() => import("@/content/advanced-data-structures/m3-03-
 const AdsSuffixArrays = lesson(() => import("@/content/advanced-data-structures/m4-01-suffix-arrays.mdx"));
 const AdsBwt = lesson(() => import("@/content/advanced-data-structures/m4-02-burrows-wheeler-transform.mdx"));
 const AdsSaQuiz = lesson(() => import("@/content/advanced-data-structures/m4-03-suffix-array-quiz.mdx"));
+const AdsIntervalTrees = lesson(() => import("@/content/advanced-data-structures/m5-01-interval-trees.mdx"));
+const AdsSegmentTrees = lesson(() => import("@/content/advanced-data-structures/m5-02-segment-trees.mdx"));
+const AdsItQuiz = lesson(() => import("@/content/advanced-data-structures/m5-03-interval-tree-quiz.mdx"));
 // ADS-IMPORTS
 const AseAgeOfAi = lesson(() => import("@/content/advanced-software-engineering/m1-01-engineering-in-the-age-of-ai.mdx"));
 const AsePid = lesson(() => import("@/content/advanced-software-engineering/m1-02-case-study-ai-generated-pid.mdx"));
@@ -631,6 +634,15 @@ export const courses: Course[] = [
           { slug: "suffix-arrays", title: "Suffix Arrays and Prefix Doubling", duration: "22 min", Component: AdsSuffixArrays },
           { slug: "burrows-wheeler-transform", title: "The Burrows-Wheeler Transform", duration: "20 min", Component: AdsBwt },
           { slug: "suffix-array-quiz", title: "Quiz: Suffix Arrays", duration: "10 min", kind: "quiz", Component: AdsSaQuiz },
+        ],
+      },
+      {
+        title: "Interval and Segment Trees",
+        blurb: "Lecture 5: which stored intervals overlap a query, with a tree that changes and a tree built once.",
+        lessons: [
+          { slug: "interval-trees", title: "Interval Trees", duration: "18 min", Component: AdsIntervalTrees },
+          { slug: "segment-trees", title: "Segment Trees", duration: "22 min", Component: AdsSegmentTrees },
+          { slug: "interval-tree-quiz", title: "Quiz: Interval and Segment Trees", duration: "10 min", kind: "quiz", Component: AdsItQuiz },
         ],
       },
       // ADS-MODULES
