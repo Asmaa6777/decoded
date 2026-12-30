@@ -1,6 +1,7 @@
 import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
 import { DoctorNote, Board } from "@/components/mdx/DoctorNote";
 import { KdTreePlane } from "@/components/mdx/AdsVisualizers";
+import { DecisionTree } from "@/components/mdx/DecisionTree";
 
 # Kd Trees
 
@@ -54,6 +55,24 @@ A query walks down from the root. At each line, it goes only to the side or side
 Every leaf the walk reaches is **tested**: its point is checked against the whole rectangle and reported only if it is inside.
 
 <DoctorNote id="L6-11" />
+
+<DecisionTree
+  title="At a line: coordinate = sep"
+  tree={{
+    q: "Is this a leaf?",
+    yes: { do: "Test its point", note: "Report it only if both coordinates are inside the rectangle", end: "done" },
+    no: {
+      q: "Does the rectangle's range for this coordinate end before the line (hi < sep)?",
+      yes: { do: "Go left only", end: "repeat" },
+      no: {
+        q: "Does the range start after the line (lo ≥ sep)?",
+        yes: { do: "Go right only", end: "repeat" },
+        no: { do: "Go both ways", note: "The line cuts through the rectangle", end: "repeat" },
+      },
+    },
+  }}
+  caption="At an X line use the rectangle's x range, at a Y line its y range."
+/>
 
 For the rectangle $x \in [0, 4]$, $y \in [5, 7.5]$:
 
@@ -113,6 +132,29 @@ Another way to see it: at the $x$ levels the number of visited nodes doubles and
 | space | $O(n \log^{d-1} n)$ | $O(n)$ for any $d$, smaller |
 | build | $O(n \log^{d-1} n)$ | $O(n \log n)$ |
 | changes | static | static |
+
+Every structure in the last two modules answers a different question. The theory questions in the finals are this choice:
+
+<DecisionTree
+  title="Which structure?"
+  tree={{
+    q: "Do you store intervals that get inserted and removed?",
+    yes: { do: "Interval tree", note: "All k overlaps in O(k log n), O(n) space", end: "done" },
+    no: {
+      q: "Do you store a fixed list of intervals?",
+      yes: { do: "Segment tree", note: "All k overlaps in O(log n + k), O(n log n) space", end: "done" },
+      no: {
+        q: "You store points. Are they single values (one dimension)?",
+        yes: { do: "A balanced search tree with GetSuccessor", note: "O(log n + k)", end: "done" },
+        no: {
+          q: "Is memory tight?",
+          yes: { do: "Kd tree", note: "O(n) space, O(n^(1 − 1/d) + k) query", end: "done" },
+          no: { do: "Orthogonal range tree", note: "O(log^d n + k) query, O(n log^(d − 1) n) space", end: "done" },
+        },
+      },
+    },
+  }}
+/>
 
 Choose the range tree when queries must be as fast as possible, and the Kd tree when memory is tight.
 
