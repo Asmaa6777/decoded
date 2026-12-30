@@ -1,6 +1,7 @@
 import { Callout, Quiz } from "@/components/mdx/MdxComponents";
 import { DoctorNote, Board } from "@/components/mdx/DoctorNote";
 import { BloomFilterPlay } from "@/components/mdx/AdsVisualizers";
+import { DecisionTree } from "@/components/mdx/DecisionTree";
 
 # Bloom Filters
 
@@ -20,6 +21,27 @@ The filter is an array of $m$ bits, all 0 at the start, plus $k$ fixed hash func
 
 - **Insert** $x$: compute its $k$ hash values and set those $k$ bits to 1. A bit that is already 1 stays 1. The element itself is not stored at all.
 - **Query** $y$: compute its $k$ hash values. If any of those bits is 0, $y$ is definitely not in the set. If all $k$ are 1, it is possibly in the set.
+
+<DecisionTree
+  title="Query y"
+  tree={{
+    q: "Is any of y's k bits 0?",
+    yes: { do: "Definitely not in the set", note: "Always right", end: "done" },
+    no: {
+      q: "Was y really inserted?",
+      yes: { do: "Possibly in the set, and it is", note: "A true positive", end: "done" },
+      no: { do: "Possibly in the set, but it isn't", note: "A false positive: the filter can't tell these apart", end: "repeat" },
+    },
+  }}
+  caption="The filter only sees the first question. The second is what the real structure behind it finds out."
+/>
+
+The four outcomes, and which ones can happen:
+
+| | y was inserted | y was never inserted |
+| --- | --- | --- |
+| some bit is 0, "definitely not" | impossible: a false negative never happens | correct: a true negative |
+| all bits are 1, "possibly" | correct: a true positive | possible: a false positive |
 
 <DoctorNote id="L8-2" />
 
