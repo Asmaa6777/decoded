@@ -1,6 +1,7 @@
 import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
 import { DoctorNote } from "@/components/mdx/DoctorNote";
 import { SuffixTreeView } from "@/components/mdx/AdsVisualizers";
+import { DecisionTree } from "@/components/mdx/DecisionTree";
 
 # Suffix Trees
 
@@ -30,11 +31,36 @@ You should never build the $O(n^2)$ trie first just to compact it. **Ukkonen's a
 
 <DoctorNote id="L3-8" />
 
+How the structures for one string compare, with $n$ the length of the text and $m$ the length of the pattern:
+
+| structure | size | build | search for a pattern |
+| --- | --- | --- | --- |
+| [suffix trie](/courses/advanced-data-structures/tries-and-suffix-tries#suffix-tries) | about $n^2/2$ nodes | $O(n^2)$ | $O(m + \text{occ})$ |
+| suffix tree | at most $2n$ nodes, $O(n)$ | $O(n)$ with Ukkonen's algorithm | $O(m + \text{occ})$ |
+| [suffix array](/courses/advanced-data-structures/suffix-arrays) | $n$ integers, much smaller in practice | $O(n \log^2 n)$ by prefix doubling | $O(m \log n + \text{occ})$ |
+
 ## Searching
 
 To find a pattern of length $m$, walk down from the root along its characters, possibly stopping partway along an edge. Then visit the leaves below that point; their IDs are the positions where the pattern occurs. The walk costs $O(m)$ and the visit costs $O(\text{occ})$, one step per occurrence, so a search costs $O(m + \text{occ})$, however long the text is.
 
 Where does `ana` occur in `banana$`? Walk `a`, then `na`: you are at the node for `ana`. The leaves below it are 3 and 1, so `ana` starts at positions 1 and 3.
+
+<DecisionTree
+  title="Searching for a pattern P"
+  tree={{
+    q: "From where you stand, is there an edge that starts with P's next character?",
+    no: { do: "P does not occur", end: "done" },
+    yes: {
+      q: "Do the characters along that edge match P's next characters?",
+      no: { do: "P does not occur", note: "It stopped matching partway along the edge", end: "done" },
+      yes: {
+        q: "Does P end on this edge or at its end?",
+        yes: { do: "Report the leaf IDs below this point", note: "Each one is a position where P starts", end: "done" },
+        no: { do: "Move to the node at the end of the edge", note: "Ask again with the rest of P", end: "repeat" },
+      },
+    },
+  }}
+/>
 
 <DoctorNote id="L3-9" />
 
@@ -59,6 +85,38 @@ The exams give a short string and ask how many nodes its suffix tree has, how ma
 7. The depth of leaf $i$ is the number of splits suffix $i$ went through, which is the number of edges from the root to it.
 
 For `banana$`: sorted, the suffixes are `$`, `a$`, `ana$`, `anana$`, `banana$`, `na$`, `nana$`. The root splits them into 4 groups: `$`, the three starting with `a`, `banana$`, and the two starting with `na`. The `a` group splits right after `a` into `$` and `na`, and the `ana` group splits after `ana` into `$` and `na$`. The `na` group splits after `na`. So there are 3 internal nodes besides the root and 7 leaves: $1 + 3 + 7 = 11$ nodes, 3 with 2 children, and 1 (the root) with 4.
+
+The same steps, as a decision for each group of sorted suffixes:
+
+<DecisionTree
+  title="Looking at one group of suffixes"
+  tree={{
+    q: "Does the group hold just one suffix?",
+    yes: { do: "A leaf", note: "Its ID is the suffix's start", end: "done" },
+    no: {
+      q: "Do all its suffixes agree on the next letter?",
+      yes: { do: "No node here: read one letter further", end: "repeat" },
+      no: {
+        q: "Does the next letter split it into exactly 2 groups?",
+        yes: { do: "An internal node with 2 children", note: "Repeat for each group", end: "repeat" },
+        no: { do: "An internal node with 3 or more children", note: "Repeat for each group", end: "repeat" },
+      },
+    },
+  }}
+  caption="Start with the whole list at the root (the root splits by the first letter, and counts as a node too)."
+/>
+
+Every leaf of `banana$` and the path to it:
+
+| suffix | ID | the splits on its way down | depth |
+| --- | --- | --- | --- |
+| `$` | 6 | root | 1 |
+| `a$` | 5 | root, after `a` | 2 |
+| `ana$` | 3 | root, after `a`, after `ana` | 3 |
+| `anana$` | 1 | root, after `a`, after `ana` | 3 |
+| `banana$` | 0 | root | 1 |
+| `na$` | 4 | root, after `na` | 2 |
+| `nana$` | 2 | root, after `na` | 2 |
 
 <Callout tone="orange" label="The usual mistake">
 Putting a node after every letter, as in the trie. A node goes only where a group splits. In `banana$`, `na$` and `nana$` share `na`, so there is one node after `na`, not one after `n` and another after `a`. And depth counts edges, not letters: leaf 0 (`banana$`) hangs straight from the root by one long edge, at depth 1.
