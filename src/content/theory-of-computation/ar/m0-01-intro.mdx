@@ -1,0 +1,38 @@
+import { Callout, Epigraph } from "@/components/mdx/MdxComponents";
+
+# الفجوة بين التجريد والواقع
+
+<Epigraph quote="We can only see a short distance ahead, but we can see plenty there that needs to be done." by="Alan Turing" source="Computing Machinery and Intelligence (Mind), 1950" />
+
+يستطيع regular expression أن يتحقق من صحة عنوان بريد إلكتروني في سطر واحد. لكن نفس الـ regex ينهار بمجرد أن تطلب منه التأكد من أن الـ tags في HTML أو الأقواس في JSON متطابقة مهما كان عمق التداخل. وأداة الـ static analysis تصطدم بحائط أصعب: لا يوجد برنامج يستطيع فحص أي كود وضمان أنه لن يتعطل أبدًا أو أنه لا يخفي malware.
+
+هذه الحدود ليست عيوبًا في [`grep`](/courses/operating-systems/lab-linux-commands#redirection-and-pipes) أو JavaScript أو الـ compiler الذي تستخدمه. بين الثلاثينيات والخمسينيات من القرن العشرين، سأل Alan Turing وAlonzo Church وStephen Kleene: ما الذي تستطيع الآلة حسابه، وما الذي لن تستطيع حسابه أبدًا مهما كانت سرعة الـ hardware؟ وإجاباتهم ترتبط مباشرة بالأدوات التي تستخدمها:
+
+- **[Finite Automata](/courses/theory-of-computation/how-to-read-a-machine)** آلات لها كمية ثابتة من الذاكرة، وتقرأ حرفًا واحدًا في كل خطوة. هي التي تشغّل محركات الـ regular expressions (مثل `grep` و`sed` و`ripgrep` وخانات البحث)، وتبقى سريعة لأنها لا تحجز ذاكرة إضافية أثناء القراءة.
+- **[Pushdown Automata](/courses/theory-of-computation/pushdown-automata)** تضيف إلى الـ finite automaton [stack](/courses/data-structures/stacks#the-interface) واحدًا يعمل بمبدأ last-in, first-out. هذا الـ stack الإضافي هو السبب في أن الـ compilers والـ HTML parsers في المتصفحات تستطيع مطابقة الأقواس والـ tags واستدعاءات الدوال المتداخلة.
+- **Turing Machines** تستبدل الـ stack بشريط (tape) غير محدود يُقرأ ويُكتب عليه، وهي النموذج الرياضي وراء كل CPU متعدد الأغراض.
+- **Decidability** تسأل: هل يوجد algorithm يتوقف دائمًا ويعطي إجابة بنعم أو لا لكل مدخل ممكن؟ ولأن كثيرًا من خصائص البرامج undecidable، لا يوجد antivirus أو linter يستطيع اكتشاف كل malware أو كل infinite loop.
+- **[Complexity Classes (P vs NP)](/courses/advanced-algorithms/p-and-np#p-vs-np)** تفصل بين مسائل نستطيع حلها بسرعة، ومسائل نستطيع فقط التحقق من إجاباتها بسرعة. والتشفير الحديث يعتمد على فجوة من هذا النوع: التشفير باستخدام الـ key سريع، أما كسره بدون الـ key فيستغرق وقتًا أطول بكثير مما يُحتمل.
+
+## مثال عملي: لماذا يفشل الـ regex مع الأقواس المتداخلة
+
+لنفترض أنك تريد آلة تتحقق من أن أقواسًا مثل `((()))` متوازنة، أي أن لكل `(` قوسًا مقابلًا `)`. الـ [finite automaton](/courses/theory-of-computation/how-to-read-a-machine#the-anatomy-of-a-state-diagram) لها عدد ثابت من الـ states، لنقل $k$ من الـ states، وليس لديها عدّاد خارجي ولا stack.
+
+أعطِها أقواس الفتح واحدًا بعد الآخر:
+
+1. ابدأ بإدخال `(` حرفًا حرفًا: `(` ثم `((` ثم `(((` وهكذا.
+2. افترض أن الآلة تستخدم state مختلفة لكل عدد من الأقواس المفتوحة التي لم تُغلق بعد.
+3. بعد قراءة $k + 1$ من أقواس الفتح، تكون الآلة قد رأت $k + 1$ عددًا مختلفًا وليس لديها إلا $k$ من الـ states. وحسب [pigeonhole principle](/courses/discrete-mathematics/pigeonhole-principle)، لا بد أن عددين مختلفين على الأقل، لنقل $i$ و$j$ من أقواس الفتح ($i \neq j$)، ينتهيان في نفس الـ state.
+4. من تلك اللحظة تنسى الآلة هل رأت $i$ أم $j$ من أقواس الفتح. افترض أنك أدخلت بعد ذلك $i$ من أقواس الإغلاق `)`. السلسلة المتوازنة ($i$ أقواس فتح ثم $i$ أقواس إغلاق) والسلسلة غير المتوازنة ($j$ أقواس فتح ثم $i$ أقواس إغلاق) تمران بنفس الـ state وتقرآن نفس الباقي. فتنتهي الآلة في نفس الـ state في الحالتين، وبالتالي إما أن تقبل سلسلة غير متوازنة أو ترفض سلسلة متوازنة.
+
+إضافة stack واحد (أي pushdown automaton) تحل هذه المشكلة. ضع علامة في الـ stack مع كل `(`، وأخرج علامة مع كل `)`. إذا جاء `)` والـ stack فارغ بالفعل (كما في `)(`)، ارفض فورًا. وفي النهاية اقبل إذا كان الـ stack فارغًا. هذا الحد بين الذاكرة المحدودة (Module 1) وذاكرة الـ stack (Module 2) هو السبب في أنك تستخدم regex في مهمة وparser في المهمة التالية.
+
+<Callout tone="neon" label="سؤال الهندسة العكسية">
+  في كل موضوع من هذا الكورس اسأل: *"ما الذي سينكسر لو لم يكن هذا النموذج موجودًا؟"* السؤال عما لا يستطيع النموذج فعله يجعل التجريد ملموسًا أسرع من حفظ قوائم الرموز.
+</Callout>
+
+<Callout tone="orange" label="الخطأ الشائع: التعامل مع النظرية كرموز ميتة">
+  كثير من الطلاب يتعاملون مع الرموز مثل $\Sigma$ و$\varepsilon$ و$\Rightarrow$ كرموز تُحفظ للامتحان. بدلًا من ذلك، كلما قابلت نموذجًا جديدًا اسأل سؤالين محددين: *ما الذي يُسمح لهذه الآلة أن تتذكره*، و*كيف تقرأ مدخلاتها*؟ كل رمز في الترميز يكتب هاتين القاعدتين.
+</Callout>
+
+يقدّم Module 0 الـ alphabets والـ grammars والـ state diagrams. ثم يبني Module 1 وModule 2 من الصفر الـ finite automata والـ regular expressions والـ context-free grammars والـ pushdown automata، ويربط كل فكرة نظرية بالأداة التي تفسّرها وبنوع الفشل الذي تشرحه. أما Turing machines والـ decidability فهي خارج هذا الكورس.
