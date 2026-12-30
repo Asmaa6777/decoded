@@ -1,6 +1,7 @@
 import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
 import { DoctorNote } from "@/components/mdx/DoctorNote";
 import { RBTreeSteps } from "@/components/mdx/AdsVisualizers";
+import { DecisionTree } from "@/components/mdx/DecisionTree";
 
 # Red-Black Trees: Deletion
 
@@ -29,6 +30,48 @@ Call the double-black node $x$ and its parent $p$. Look at the **sibling** $s$ (
 | Case 2 | black, with **two black children** | take one black from $x$ and one from $s$: $s$ becomes red, and the extra black moves up to $p$. A red $p$ becomes black and absorbs it. | only if $p$ was red |
 | Case 3 | black, with a **red inner child** | double rotation: the inner nephew moves up to $p$'s place and takes $p$'s color, and $p$ becomes black | yes |
 | Case 4 | black, with a red outer child and a black inner child | single rotation at $p$: $s$ moves up and takes $p$'s color, and $p$ and the outer nephew become black | yes |
+
+Before the cases, one tree for the whole delete. First find the node that is physically removed: the key's own node, or its predecessor's node if the key's node has two children. Then:
+
+<DecisionTree
+  title="After removing a node"
+  tree={{
+      q: "Is the removed node red?",
+      yes: { do: "Nothing changes in any black count", end: "done" },
+      no: {
+        q: "Is the child that takes its place red?",
+        yes: { do: "Color that child black", end: "done" },
+        no: {
+          q: "Is that child now the root?",
+          yes: { do: "Drop the extra black", end: "done" },
+          no: { do: "It is double black: go to the four cases", note: "Use the next tree", end: "repeat" },
+        },
+      },
+  }}
+/>
+
+And the four cases, in the order the course checks them:
+
+<DecisionTree
+  title="A double-black node x"
+  tree={{
+    q: "Is the sibling s red?",
+    yes: { tag: "Case 1", do: "Rotate at p, swap the colors of p and s", note: "Now the sibling is black; ask again", end: "repeat" },
+    no: {
+      q: "Is the inner nephew red?",
+      yes: { tag: "Case 3", do: "Double rotation", note: "The inner nephew takes p's place and color; p turns black", end: "done" },
+      no: {
+        q: "Is the outer nephew red?",
+        yes: { tag: "Case 4", do: "Single rotation at p", note: "s takes p's color; p and the outer nephew turn black", end: "done" },
+        no: {
+          q: "Is the parent p red?",
+          yes: { tag: "Case 2", do: "s turns red, p turns black", note: "p absorbs the extra black", end: "done" },
+          no: { tag: "Case 2", do: "s turns red, the extra black moves up to p", note: "Ask again with p as x", end: "repeat" },
+        },
+      },
+    },
+  }}
+/>
 
 Check **Case 3 before Case 4**. If both nephews are red, the course uses Case 3, because Case 3 only needs the inner child to be red and the other child's color doesn't matter. In the drawings a node whose color doesn't matter is marked with a different color (green in the notes).
 

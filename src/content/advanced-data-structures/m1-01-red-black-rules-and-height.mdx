@@ -1,6 +1,7 @@
 import { Callout, Epigraph, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
 import { DoctorNote, Board } from "@/components/mdx/DoctorNote";
 import { RBTreeSteps } from "@/components/mdx/AdsVisualizers";
+import { DecisionTree } from "@/components/mdx/DecisionTree";
 
 # Red-Black Trees: The Rules and the Height
 
@@ -30,6 +31,37 @@ Rule 2 sounds impossible, since a real tree has nodes with one child. The trick 
 <Callout tone="orange" label="The usual mistake">
 Counting $B(x)$ with $x$ itself included, or forgetting the sentinels. In this course a path's black count includes the black sentinel at the bottom, and the leaf case of the proof below needs that: a sentinel has $B = 0$ and a real leaf has $B = 1$ or $0$.
 </Callout>
+
+To check whether a drawn tree is a red-black tree, ask the rules as questions, with the sentinels drawn in:
+
+<DecisionTree
+  title="Is this a red-black tree?"
+  tree={{
+    q: "Is it a binary search tree (smaller keys left, bigger right)?",
+    no: { do: "Not a red-black tree", note: "The colors don't matter yet", end: "repeat" },
+    yes: {
+      q: "Is the root black?",
+      no: { tag: "Rule 1", do: "Not valid", note: "Though recoloring the root black would fix it", end: "repeat" },
+      yes: {
+        q: "Is any red node's parent or child red?",
+        yes: { tag: "Rule 3", do: "Not valid: two adjacent reds", end: "repeat" },
+        no: {
+          q: "Does every path from a node down to a sentinel pass the same number of blacks?",
+          no: { tag: "Rule 4", do: "Not valid: the black heights differ", end: "repeat" },
+          yes: { do: "A valid red-black tree", end: "done" },
+        },
+      },
+    },
+  }}
+  caption="Rule 2 always holds once the sentinels are drawn. Click Yes or No to follow one tree's check."
+/>
+
+| rule | what it says | what breaks it |
+| --- | --- | --- |
+| 1 | every node is red or black, and the root is black | a red root, which recoloring fixes at once |
+| 2 | every internal node has exactly two children | nothing, once the sentinels are counted |
+| 3 | no two adjacent red nodes | inserting a red node under a red parent |
+| 4 | every path from a node to a leaf has the same number of blacks | inserting a black node, or removing a black one |
 
 ## Why red nodes are allowed
 
