@@ -4,11 +4,11 @@ import { Callout, Epigraph } from "@/components/mdx/MdxComponents";
 
 <Epigraph quote="We can only see a short distance ahead, but we can see plenty there that needs to be done." by="Alan Turing" source="Computing Machinery and Intelligence (Mind), 1950" />
 
-A regular expression validates an email address in one line. The same regex breaks as soon as you ask it to check whether HTML or JSON tags match at any nesting depth. A static analyzer hits a harder wall: no program can inspect arbitrary code and guarantee it will never crash or hide malware.
+A regular expression validates an email address in one line. The same regex breaks as soon as you ask it to check whether HTML tags or JSON brackets match at any nesting depth. A static analyzer hits a harder wall: no program can inspect arbitrary code and guarantee it will never crash or hide malware.
 
-None of those limits are quirks of [`grep`](/courses/operating-systems/lab-linux-commands#redirection-and-pipes), JavaScript, or your compiler. Between the 1930s and 1950s, Alan Turing, Alonzo Church, and Stephen Kleene asked what a machine can compute and what it can never compute, regardless of hardware speed. Their answers map directly onto the tools you use:
+None of those limits are quirks of `grep`, JavaScript, or your compiler. Between the 1930s and 1950s, Alan Turing, Alonzo Church, and Stephen Kleene asked what a machine can compute and what it can never compute, regardless of hardware speed. Their answers map directly onto the tools you use:
 
-- **[Finite Automata](/courses/theory-of-computation/how-to-read-a-machine)** are machines with a fixed amount of memory that read one character at a time. They power regular expression engines (`grep`, `sed`, `ripgrep`, and search bars), which stay fast because they never allocate extra memory while scanning.
+- **Finite Automata** are [deterministic finite automata](/courses/theory-of-computation/how-to-read-a-machine#what-dfa-means) with a fixed amount of memory that read one character at a time. They power regular expression engines (`grep`, `sed`, `ripgrep`, and search bars), which stay fast because they never allocate extra memory while scanning.
 - **[Pushdown Automata](/courses/theory-of-computation/pushdown-automata)** add a single last-in, first-out [stack](/courses/data-structures/stacks#the-interface) to a finite automaton. That extra stack is why compilers and browser HTML parsers can match nested brackets, tags, and function calls.
 - **Turing Machines** replace the stack with an unbounded read/write tape, giving the mathematical model behind every general-purpose CPU.
 - **Decidability** asks whether an algorithm exists that always halts and gives a yes-or-no answer for every possible input. Because many program properties are undecidable, no antivirus or linter can catch every piece of malware or every infinite loop.
@@ -16,14 +16,14 @@ None of those limits are quirks of [`grep`](/courses/operating-systems/lab-linux
 
 ## A concrete example: why regex fails on nested brackets
 
-Suppose you want a machine to check whether parentheses like `((()))` are balanced, meaning every `(` has a matching `)`. A [finite automaton](/courses/theory-of-computation/how-to-read-a-machine#the-anatomy-of-a-state-diagram) has a fixed number of states, say $k$ states, and no external counter or stack.
+Suppose you want a machine to check whether parentheses like `((()))` are balanced, meaning every `(` has a matching `)` later on and closing brackets never outnumber opening ones. A [deterministic finite automaton](/courses/theory-of-computation/how-to-read-a-machine#what-dfa-means) has a fixed number of memory states (circles in its diagram), say $k$ states, and no external counter or stack.
 
 Feed it opening brackets one by one:
 
 1. Start feeding `(` one character at a time: `(`, `((`, `(((`, and so on.
-2. Suppose the machine uses a different state for each count of unclosed brackets it has seen so far.
-3. After reading $k + 1$ opening brackets, the machine has seen $k + 1$ counts using only $k$ states. By the [pigeonhole principle](/courses/discrete-mathematics/pigeonhole-principle), at least two different counts, say $i$ and $j$ opening brackets ($i \neq j$), must land in the same state.
-4. From that moment on, the machine has forgotten whether it saw $i$ or $j$ opening brackets. Suppose you feed $i$ closing `)` brackets next. Both the balanced string ($i$ opening brackets followed by $i$ closing brackets) and the unbalanced string ($j$ opening brackets followed by $i$ closing brackets) pass through that shared state and read the same tail. The machine ends in the same state for both, so it either accepts an unbalanced string or rejects a balanced one.
+2. To tell different nesting depths apart, the machine would need a separate state for each count of unclosed brackets ($0, 1, \dots, k$).
+3. By the time it reads $k$ opening brackets, it has passed through $k + 1$ counts ($0$ through $k$) using only $k$ states. By the [pigeonhole principle](/courses/discrete-mathematics/pigeonhole-principle), at least two different counts, say $i$ and $j$ opening brackets ($i \neq j$), must land in the same state.
+4. From that moment on, the machine has forgotten whether it saw $i$ or $j$ opening brackets. Suppose you feed $i$ closing `)` brackets next. From that shared state, both the balanced string `(`$^i$`)`$^i$ and the unbalanced string `(`$^j$`)`$^i$ read the exact same remaining $i$ closing brackets. The machine ends in the same state for both, so it either accepts an unbalanced string or rejects a balanced one.
 
 Adding one stack (a pushdown automaton) fixes that limit. Push a marker onto the stack for every `(`, and pop one for every `)`. If the stack is already empty when a `)` arrives (as in `)(`), reject right away. At the end, accept if the stack is empty. That boundary between finite memory (Module 1) and stack memory (Module 2) is why you reach for a regex in one job and a parser in the next.
 
@@ -32,7 +32,7 @@ Adding one stack (a pushdown automaton) fixes that limit. Push a marker onto the
 </Callout>
 
 <Callout tone="orange" label="The usual mistake: treating theory as dead notation">
-  Students often treat formal symbols like $\Sigma$, $\varepsilon$, and $\Rightarrow$ as symbols to memorize for an exam. Whenever you meet a new model, ask two concrete questions instead: *what is this machine allowed to remember*, and *how does it read its input*? Every symbol in the notation writes those two rules down.
+  Students often treat formal notation like $\Sigma$, $\varepsilon$, and $\Rightarrow$ as marks to memorize for an exam. Whenever you meet a new model, ask two concrete questions instead: *what is this machine allowed to remember*, and *how does it read its input*? Every symbol in the notation writes those two rules down.
 </Callout>
 
-Module 0 introduces alphabets, grammars, and state diagrams. Modules 1 and 2 then build finite automata, regular expressions, context-free grammars, and pushdown automata from scratch, pairing each formal idea with the tool and failure mode it explains. Turing machines and decidability sit outside this course.
+Module 0 covers alphabets, grammars, and state diagrams. Module 1 builds finite automata and regular expressions, and Module 2 adds context-free grammars and pushdown automata. Turing machines and decidability sit outside this course.

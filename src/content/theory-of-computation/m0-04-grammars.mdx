@@ -4,7 +4,7 @@ import { DerivationStepper } from "@/components/mdx/TocVisualizers";
 
 # Grammars: Rules That Generate a Language
 
-The last lesson described languages as sets: either you list the strings, or you write a rule in set notation like $\{w \in \Sigma^* \mid w \text{ starts with } a\}$. Set notation is precise, but it only tells you how to *check* a string. It doesn't tell you how to *produce* one.
+The last lesson described languages as sets. Either you list the strings, or you write a set rule like $\{w \in \Sigma^* \mid w \text{ starts with } a\}$. Set notation is precise, but it only tells you how to *check* a string. It doesn't tell you how to *produce* one.
 
 In 1956 the linguist Noam Chomsky proposed a different way to define a language: give a finite set of rewriting rules that generate its strings, and nothing else. He called this a **grammar**. His paper was about English, but the idea became the standard way to specify programming languages, file formats, and network protocols.
 
@@ -17,13 +17,13 @@ G = (V,\ T,\ P,\ S)
 $$
 
 - $V$ is a finite set of **variables** (also called **non-terminals**), placeholders that still need to be expanded. We write them as uppercase letters: $S$, $A$, $B$.
-- $T$ is the set of **terminals**, the finished output symbols that never get rewritten again. It's the [alphabet](/courses/theory-of-computation/language-of-languages#alphabet-sigma) $\Sigma$ from the last lesson, written in lowercase: $a$, $b$, $0$, $1$. Variables and terminals cannot overlap ($V \cap T = \emptyset$, meaning their [intersection](/courses/discrete-mathematics/sets#set-operations) is empty), otherwise you could never tell whether a symbol is finished output or a placeholder waiting to be replaced.
-- $P$ is a finite set of **productions** (rewriting rules) of the form $\alpha \rightarrow \beta$, read "$\alpha$ can be rewritten as $\beta$", where $\alpha$ and $\beta$ are strings of variables and terminals and $\alpha$ holds at least one variable.
-- $S \in V$ is the **start variable**, the single placeholder every derivation begins from.
+- $T$ is the set of **terminals**, the finished output symbols that never get rewritten again. It's the [alphabet](/courses/theory-of-computation/language-of-languages#alphabet-sigma) $\Sigma$ from the last lesson, usually written as lowercase letters, digits, or punctuation ($a$, $b$, $0$, $1$, `(`). Variables and terminals cannot overlap ($V \cap T = \emptyset$, an empty [intersection](/courses/discrete-mathematics/sets#set-operations)). Otherwise, you could not tell finished output from a placeholder.
+- $P$ is a finite set of **productions** (rewriting rules) of the form $\alpha \rightarrow \beta$, read "$\alpha$ can be rewritten as $\beta$". Both $\alpha$ and $\beta$ are strings of variables and terminals, and $\alpha$ must hold at least one variable.
+- $S \in V$ is the **start variable**, the single placeholder every [derivation](#derivations) begins from.
 
 Some textbooks write the same four parts as $(N, \Sigma, P, S)$ or $(V, \Sigma, R, S)$, with $N$ for non-terminals and $R$ for rules. The parts are identical; only the letters change.
 
-When several rules share a left-hand side, they're written on one line with a vertical bar `|`. For example, $S \rightarrow aS \mid b$ is shorthand for the two separate rules $S \rightarrow aS$ and $S \rightarrow b$: whenever you see $S$, you may replace it with either $aS$ or $b$.
+When several rules share a left-hand side, they're written on one line with a vertical bar `|`. For example, $S \rightarrow aS \mid b$ is shorthand for two rules: $S \rightarrow aS$ and $S \rightarrow b$. Whenever you see $S$, you can replace it with either $aS$ or $b$.
 
 ## Derivations
 
@@ -46,9 +46,9 @@ $$
 S \Rightarrow aS \Rightarrow aaS \Rightarrow aab
 $$
 
-The intermediate strings like $aS$ and $aaS$, which still contain variables, are called **sentential forms**. A derivation finishes only when no variables are left, leaving a string of terminals alone.
+Any working string reachable from $S$ along the way, such as $aS$ and $aaS$, is called a **sentential form**. A derivation finishes only when no variables are left, leaving a string of terminals alone. Sentential forms with leftover variables, such as $aaS$, are **never** in $L(G)$; only strings made purely of terminals ($w \in T^*$) belong to the language.
 
-Write $\Rightarrow^*$ for "in zero or more steps" (for instance $S \Rightarrow^* S$ in zero steps, and $S \Rightarrow^* aab$ in three steps), and $\Rightarrow^+$ for "in one or more steps". The **language of the grammar** is every string of terminals you can reach from $S$:
+Write $\Rightarrow^*$ for "in zero or more steps" ($S \Rightarrow^* S$ in zero steps, and $S \Rightarrow^* aab$ in three). Write $\Rightarrow^+$ for "in one or more steps". The **language of the grammar** is every string of terminals you can reach from $S$:
 
 $$
 L(G) = \{w \in T^* \mid S \Rightarrow^* w\}
@@ -60,13 +60,11 @@ For $S \rightarrow aS \mid b$: zero applications of $S \rightarrow aS$ followed 
   Students often swap the two arrows when writing proofs:
   - $\rightarrow$ lives inside a **production rule** in $P$ (for example, $S \rightarrow aS$ is a rule you are allowed to use).
   - $\Rightarrow$ shows one **derivation step** on the whole working string (for example, $aS \Rightarrow aaS$ shows the string before and after applying a rule).
-
-  Also remember that sentential forms with leftover variables, such as $aaS$, are **never** in $L(G)$. Only strings made purely of terminals ($w \in T^*$) belong to the language.
 </Callout>
 
 ## Try it: deriving $a^nb^n$
 
-Here is the grammar for $a^nb^n = \{a^nb^n \mid n \ge 0\}$ (some number of $a$'s followed by the exact same number of $b$'s), a language that [Module 2 proves](/courses/theory-of-computation/limits-of-finite-memory#proving-it-the-pumping-lemma) no finite automaton can recognize:
+Here is the grammar for $a^nb^n = \{a^nb^n \mid n \ge 0\}$ (some $a$'s followed by the same number of $b$'s). Later, the [pumping lemma](/courses/theory-of-computation/limits-of-finite-memory#proving-it-the-pumping-lemma) proves no [finite automaton](/courses/theory-of-computation/how-to-read-a-machine#what-dfa-means) can recognize it:
 
 $$
 S \rightarrow aSb \mid \varepsilon
@@ -93,27 +91,31 @@ Chomsky's other contribution was to sort grammars by how much freedom their rule
 | 3 | Regular | $A \rightarrow aB$ or $A \rightarrow a$ (or $A \rightarrow \varepsilon$) | Finite automaton | $a^*b$ |
 | 2 | Context-free | $A \rightarrow \beta$ (one variable on the left) | Pushdown automaton | $a^nb^n$ |
 | 1 | Context-sensitive | $\alpha \rightarrow \beta$ with $\lvert\alpha\rvert \le \lvert\beta\rvert$ | Linear-bounded automaton | $a^nb^nc^n$ |
-| 0 | Unrestricted | $\alpha \rightarrow \beta$, anything | Turing machine | Anything a program can enumerate |
+| 0 | Unrestricted | $\alpha \rightarrow \beta$, no length limit | Turing machine | Anything a program can enumerate |
 
 Why do those four restrictions separate four different machines?
-- **Type 3 (Regular):** every rule produces at most one terminal and keeps at most one variable at the right end ($A \rightarrow aB$, $A \rightarrow a$, or $A \rightarrow \varepsilon$), which is called a **right-linear grammar**. A **left-linear grammar** puts the variable on the left instead, $A \rightarrow Ba$, which has the same power as long as you don't mix both in one grammar. Because there is at most one active variable at the end of the working string, a recognizer only needs to remember *which variable it is currently in*, so finite memory is enough.
-- **Type 2 (Context-free):** the left-hand side is still a single variable $A$, so you can rewrite $A$ anywhere it appears, regardless of its neighbors. Allowing terminals on *both* sides of $A$ (as in $S \rightarrow aSb$, where the left count of $a$'s must match the right count of $b$'s later) can require a [stack](/courses/data-structures/stacks#the-interface), which gives a [pushdown automaton](/courses/theory-of-computation/pushdown-automata).
-- **Type 1 (Context-sensitive):** the left-hand side can require surrounding symbols ($\alpha \rightarrow \beta$), and rules cannot shrink the total symbol count ($\lvert\alpha\rvert \le \lvert\beta\rvert$, except optionally $S \rightarrow \varepsilon$ if $S$ never appears on a right-hand side). Because strings never get shorter during derivation, a recognizer only needs a scratch tape bounded by the input length (a **linear-bounded automaton**).
-- **Type 0 (Unrestricted):** any string of variables and terminals with at least one variable on the left can rewrite to anything, including shrinking or erasing symbols. That gives the full power of a Turing machine, which can generate any language a program can list out, even when non-members might loop forever.
 
-Each row is a wider family than the row above it. Every [regular language](/courses/theory-of-computation/kleenes-theorem) is context-free, every [context-free language](/courses/theory-of-computation/context-free-grammars) is context-sensitive, and every context-sensitive language is unrestricted. The examples in the last column sit one level up each time: $a^nb^n$ is context-free and not regular, and $a^nb^nc^n$ (equal counts of $a$'s, $b$'s, and $c$'s in order) is context-sensitive and not context-free.
+Type 3 rules produce at most one terminal and keep at most one variable at the right end ($A \rightarrow aB$, $A \rightarrow a$, or $A \rightarrow \varepsilon$), which is a **right-linear grammar**. A **left-linear grammar** puts the variable on the left ($A \rightarrow Ba$) and has the same power as long as you don't mix both in one grammar. With at most one active variable at the end, a recognizer only needs to remember *which variable it is in*, so finite memory is enough.
 
-This table is also a map of this course. Module 1 covers type 3 and Module 2 covers type 2. Types 1 and 0, along with the Turing machine, are outside this course.
+Type 2 rules keep a single variable $A$ on the left-hand side, so you can rewrite $A$ wherever it appears regardless of its neighbors. Allowing terminals on both sides of $A$ (as in $S \rightarrow aSb$) can require a [stack](/courses/data-structures/stacks#the-interface) to match left counts against right counts, which gives a [pushdown automaton](/courses/theory-of-computation/pushdown-automata).
 
-<Callout tone="violet" label="Why the left-hand side matters">
-  "Context-free" means a rule like $A \rightarrow \beta$ can be applied wherever $A$ appears, whatever surrounds it. A context-sensitive rule such as $aAb \rightarrow aab$ only fires when $A$ sits between an $a$ and a $b$. That dependence on the neighbors is the "context".
+Type 1 rules can require surrounding symbols on the left-hand side ($\alpha \rightarrow \beta$). They cannot shrink the total symbol count ($\lvert\alpha\rvert \le \lvert\beta\rvert$, except optionally $S \rightarrow \varepsilon$ if $S$ never appears on a right-hand side). Because strings never shorten during a derivation, a recognizer only needs a scratch tape bounded by the input length (a **linear-bounded automaton**).
+
+Type 0 rules let any string of variables and terminals with at least one variable on the left rewrite to anything, including shrinking or erasing symbols. That gives the full power of a Turing machine, which can generate any language a program can list out, even when non-members loop forever.
+
+Each row is a wider family than the row above it. Every [regular language](/courses/theory-of-computation/kleenes-theorem) is context-free, every [context-free language](/courses/theory-of-computation/context-free-grammars) is context-sensitive, and every context-sensitive language is unrestricted. In the last column, $a^nb^n$ is context-free but not regular. Next up, $a^nb^nc^n$ (equal counts of $a$, $b$, and $c$ in order) is context-sensitive but not context-free.
+
+Module 1 covers type 3, and Module 2 covers type 2. Types 1 and 0 (and Turing machines) sit outside this course.
+
+<Callout tone="violet" label="Why restricting the left-hand side makes parsing practical">
+  Limiting the left-hand side to one variable $A$ lets you replace $A$ using the same rules everywhere it appears, without scanning neighboring tokens first. By contrast, a context-sensitive rule such as $aAb \rightarrow aab$ only fires when $A$ sits between $a$ and $b$, making parsers far slower and harder to build.
 </Callout>
 
 ## A regular grammar is a finite automaton
 
-Type 3 rules give you a preview of **state diagrams**, which the [next lesson](/courses/theory-of-computation/how-to-read-a-machine#the-anatomy-of-a-state-diagram) teaches in full. In a state diagram, circles are states (with a start arrow into the start state and a double circle marking an accept state) and labeled arrows move from state to state as symbols are read.
+Type 3 rules give you a preview of [state diagrams](/courses/theory-of-computation/how-to-read-a-machine), which the next lesson teaches in full. In a state diagram, circles are states and labeled arrows move between them as symbols are read. An incoming arrow marks the start state, and a double circle marks an accept state.
 
-In $A \rightarrow aB$, read $A$ and $B$ as states and the rule as an arrow from $A$ to $B$ labeled $a$. A rule $A \rightarrow a$ is an arrow from $A$ to an [accept state](/courses/theory-of-computation/how-to-read-a-machine#the-anatomy-of-a-state-diagram), and $A \rightarrow \varepsilon$ marks state $A$ itself as an accept state. Here is $S \rightarrow aS \mid b$ drawn as a shorthand diagram (leaving out the error arrows for invalid paths, which the next lesson adds using a trap state):
+In $A \rightarrow aB$, read $A$ and $B$ as states and the rule as an arrow from $A$ to $B$ labeled $a$. A rule $A \rightarrow a$ is an arrow from $A$ to an [accept state](/courses/theory-of-computation/how-to-read-a-machine#the-anatomy-of-a-state-diagram), and $A \rightarrow \varepsilon$ marks state $A$ itself as an accept state. Here is $S \rightarrow aS \mid b$ as a shorthand diagram (it omits error arrows for invalid paths; the next lesson adds those with a trap state):
 
 <AutomatonDiagram
   states={["S", "F"]}
@@ -126,14 +128,14 @@ In $A \rightarrow aB$, read $A$ and $B$ as states and the rule as an arrow from 
   accepting={["F"]}
 />
 
-Run `aab` through it step by step: start in `S`, read `a` and loop to `S` ($S \Rightarrow aS$), read `a` and loop to `S` ($aS \Rightarrow aaS$), then read `b` and move to `F` ($aaS \Rightarrow aab$). You finish in the double-circle accept state `F`. Now try `aba`: after reading `ab` you sit in `F`, and no arrow leaves `F` for the trailing `a`, so the string fails. The grammar matches that behavior, because once $S \rightarrow b$ ends the derivation, no further $a$ can appear. That match holds for every right-linear grammar, which is why regular grammars, finite automata, and regular expressions all describe the same family of languages.
+Run `aab` through it step by step: start in `S`, read `a` and loop to `S` ($S \Rightarrow aS$), read `a` and loop to `S` ($aS \Rightarrow aaS$). Then read `b` and move to `F` ($aaS \Rightarrow aab$). You finish in the double-circle accept state `F`. Now try `aba`: after reading `ab` you sit in `F`, and no arrow leaves `F` for the trailing `a`, so the string fails. The grammar matches that behavior, because once $S \rightarrow b$ ends the derivation, no further $a$ can appear. That match holds for every right-linear grammar, which is why regular grammars, finite automata, and regular expressions all describe the same family of languages.
 
 ## Two exam questions you'll meet
 
-**"What language does this grammar generate?"** Derive the three or four shortest strings, look for the pattern, then check that every rule preserves it and that no stray strings slip in.
+**"What language does this grammar generate?"** Derive the three or four shortest strings and look for the pattern. Then check that every rule preserves that pattern and blocks stray strings.
 1. For $S \rightarrow aSb \mid \varepsilon$: applying the base rule once gives $\varepsilon$; using $S \rightarrow aSb$ once then $\varepsilon$ gives $ab$; twice gives $aabb$; three times gives $aaabbb$.
-2. Every step adds one $a$ on the left and one $b$ on the right, so the count of $a$'s always equals the count of $b$'s, and no $b$ can ever appear before an $a$.
-3. So $L(G) = \{a^nb^n \mid n \ge 0\}$. Checking a [counterexample](/courses/discrete-mathematics/direct-and-indirect-proof#disproof-by-counterexample) such as `aab` or `ba` confirms neither can be derived because $S$ never places a $b$ to the left of an $a$ or adds $a$ without $b$.
+2. Every step adds one $a$ on the left and one $b$ on the right. That keeps the counts equal and keeps every $a$ before every $b$.
+3. So $L(G) = \{a^nb^n \mid n \ge 0\}$. Test [counterexamples](/courses/discrete-mathematics/direct-and-indirect-proof#disproof-by-counterexample) like `aab` and `ba`. Neither works because $S$ never places a $b$ before an $a$, and never adds an $a$ without a $b$.
 
 **"Write a grammar for this language."** Work out what has to stay balanced or ordered, and let one variable carry that job. For "strings over $\{a, b\}$ with an even number of symbols":
 1. Every valid string has length $0, 2, 4, \ldots$, so start from length $0$ with $S \rightarrow \varepsilon$.

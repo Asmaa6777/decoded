@@ -2,7 +2,7 @@ import { Callout, PracticalApplication, ApplicationsGrid, RegexPlayground } from
 
 # Practical: Building Regex from Automata
 
-When you write `\d{3}-\d{4}` to validate a phone number, your regex engine turns that pattern into a finite automaton and scans your input one character at a time. That's why tool syntax shares the same core ideas as textbook regular expressions, even though a few details work differently.
+When you write `\d{3}-\d{4}` (three digits, a hyphen, four digits) to validate a phone number, your regex engine turns that pattern into a finite automaton and scans your input one character at a time. That's why tool syntax shares the same core ideas as textbook regular expressions, even though a few details work differently.
 
 Translate the automata from this module into working regex patterns below, and test where real engines differ from textbook theory.
 
@@ -78,9 +78,9 @@ Phone extensions in your company's system follow the format `XXX-XXXX` (three di
 
 ## Exercise C: The ReDoS trap
 
-This exercise shows **catastrophic backtracking** (**ReDoS**, Regular Expression Denial of Service) by example. The pattern `(a+)+$` triggers it on purpose.
+Ambiguous nested quantifiers can trigger **catastrophic backtracking**, also called **ReDoS** (Regular Expression Denial of Service). The pattern `(a+)+$` triggers it directly.
 
-Why does it blow up on `"aaaa...!"`? Look at just three `a`'s followed by `!` (`"aaa!"`): the inner `a+` and outer `+` can split three `a`'s in $2^{3-1} = 4$ ways, namely `(aaa)`, `(aa)(a)`, `(a)(aa)`, or `(a)(a)(a)`. Each way fails at `$` when it hits `!`, so a **backtracking engine** (like JavaScript's `RegExp` or Python's `re`) rewinds and tries the next split. For $n$ `a`'s, each of the $n - 1$ gaps between letters can split or stay merged, giving $2^{n-1}$ paths from the start alone (and an unanchored `(a+)+$` retries from each later position too). At $n = 25$, that is at least $2^{24} = 16,777,216$ failed attempts before the engine gives up, hanging your application. Removing the nested quantifier (writing `^a+$`, which matches the exact same strings) eliminates the ambiguity immediately.
+Why does it blow up on `"aaaa...!"`? Look at `"aaa!"`: the inner `a+` and outer `+` can split three `a`'s in $2^{3-1} = 4$ ways, namely `(aaa)`, `(aa)(a)`, `(a)(aa)`, or `(a)(a)(a)`. Each way fails at `$` when it hits `!`, so a **backtracking engine** (like JavaScript's `RegExp` or Python's `re`) rewinds and tries the next split. For $n$ `a`'s, each of the $n - 1$ gaps can split or stay merged, giving $2^{n-1}$ paths from the start alone. Unanchored `(a+)+$` retries from every later position too. At $n = 25$, that is at least $2^{24} = 16,777,216$ failed attempts before giving up, hanging your application. Removing the nested quantifier (writing `a+$`, or `^a+$` when anchored at the start like `^(a+)+$`) removes the ambiguity.
 
 <RegexPlayground
   prompt="Try the ReDoS trap: (a+)+$ with overlapping quantifiers. Type a pattern, then test it against long strings of 'a' followed by a non-matching character to see catastrophic backtracking."
@@ -91,9 +91,9 @@ Why does it blow up on `"aaaa...!"`? Look at just three `a`'s followed by `!` (`
     { string: "a".repeat(25) + "!", shouldMatch: false, note: "25 a's then !, watch the timeout" },
   ]}
   placeholder="(a+)+$"
-  solutionHint="This is a demonstration, not an exercise to 'solve'. Try (a+)+$ and watch it hang on the long string with a '!' at the end. Then try ^a+$ as a non-catastrophic alternative that matches the exact same strings."
+  solutionHint="Try (a+)+$ to see it hang on the string ending in '!', then try a+$ (or ^a+$ if anchored) without nested ambiguity."
 />
 
 <Callout tone="mint" label="Why DFAs don't hang on ReDoS">
-  Knowing automata changes how you read regex. When catastrophic backtracking takes down production, you can explain *why*: someone wrote an ambiguous nested quantifier that a backtracking NFA engine had to explore along exponentially many paths. By contrast, a DFA engine (like `ripgrep` or Go's `regexp`) tracks the single active DFA state in [$O(n)$ time](/courses/algorithm-design-and-analysis/counting-steps#getting-the-big-o-without-the-algebra) (or simulates the NFA active state set without backtracking). If you are stuck on a backtracking engine, you can fix the bug by rewriting the pattern without nested ambiguity (`^a+$`).
+  Knowing automata changes how you read regex. When catastrophic backtracking takes down production, you can explain *why*: someone wrote an ambiguous nested quantifier that a backtracking NFA engine had to explore along exponentially many paths. By contrast, a DFA engine (like `ripgrep` or Go's `regexp`) tracks the single active DFA state in [$O(n)$ time](/courses/algorithm-design-and-analysis/counting-steps#getting-the-big-o-without-the-algebra) (or simulates the NFA active state set without backtracking). If you are stuck on a backtracking engine, you can fix the bug by rewriting the pattern without nested ambiguity (`a+$` or `^a+$`).
 </Callout>

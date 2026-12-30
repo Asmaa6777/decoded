@@ -14,7 +14,7 @@ Together they say that the [context-free languages](/courses/theory-of-computati
 
 ## From a grammar to a PDA
 
-The proof of Theorem 1 is a construction, and you can carry it out by hand. Start from a grammar in [Chomsky Normal Form](/courses/theory-of-computation/normal-forms), so every rule is $X \rightarrow YZ$ or $X \rightarrow a$. The PDA uses one central POP box to run a leftmost derivation directly on the stack:
+The proof of Theorem 1 is a construction, and you can carry it out by hand. Start from a grammar in [Chomsky Normal Form](/courses/theory-of-computation/normal-forms#chomsky-normal-form), so every rule is $X \rightarrow YZ$ or $X \rightarrow a$. The PDA uses one central POP box to run a leftmost derivation directly on the stack:
 
 1. START, then **PUSH $S$**, then go to the POP.
 2. For every rule $X \rightarrow YZ$: an edge labeled $X$ out of the POP, then **PUSH $Z$**, then **PUSH $Y$**, then back to the POP. Because a stack is LIFO, $Z$ goes in first so that $Y$ ends up on top and gets popped next, keeping the derivation left to right.
@@ -45,9 +45,17 @@ Step through `aabb` and watch the line beside the stack. At each return to the P
 
 On a wrong word, the run crashes: on `aab`, step 8 tries to READ `b` and finds $\Delta$ (crashes); on `aabbb`, step 9 pops $\Delta$ and goes to READ, which finds the leftover `b` instead of $\Delta$ (crashes).
 
-Because each rule is applied by one POP (steps 2 through 8 above), and a CNF derivation of a word of length $n$ uses exactly $2n - 1$ rules, a word reaches ACCEPT on an accepting run if and only if some leftmost derivation produces it, using $2n - 1$ variable pops. For `aabb` ($n = 4$), count seven variable pops.
+Because each rule is applied by one POP (steps 2 through 8 above), and a CNF derivation of a non-empty word of length $n \ge 1$ uses exactly $2n - 1$ rules, a non-empty word reaches ACCEPT on an accepting run if and only if some leftmost derivation produces it, using $2n - 1$ variable pops. For `aabb` ($n = 4$), count seven variable pops.
 
-Now edit the grammar to `S -> AbA | BaB`, `A -> aA | a`, `B -> bB | b` from the [Context-Free Grammars lesson](/courses/theory-of-computation/context-free-grammars), click **Build PDA**, and change the test word from `aabb` (which that grammar rejects) to `aba` or `aaaabaaa`. There are several edges with the same label out of the POP, so the machine is nondeterministic: it has to guess which rule to use, just as you do when you derive a word by hand.
+Now edit the grammar in the box above (one variable per line) to the grammar from [Context-Free Grammars](/courses/theory-of-computation/context-free-grammars):
+
+```text
+S -> AbA | BaB
+A -> aA | a
+B -> bB | b
+```
+
+Click **Build PDA**, and change the test word from `aabb` (which that grammar rejects) to `aba` or `aaaabaaa`. There are several edges with the same label out of the POP, so the machine is nondeterministic: it has to guess which rule to use, just as you do when you derive a word by hand.
 
 <Callout tone="orange" label="Pushing in reverse order">
   A frequent mistake in Theorem 1 is writing `PUSH Y` then `PUSH Z` for $X \rightarrow YZ$. That leaves $Z$ on top of the stack instead of $Y$, which flips the grammar in reverse (turning $S \rightarrow aSb$ into $bSa$). Always push the right-hand side **in reverse**, $Z$ first and $Y$ last, so the leftmost symbol $Y$ sits on top.
@@ -73,13 +81,18 @@ Now edit the grammar to `S -> AbA | BaB`, `A -> aA | a`, `B -> bB | b` from the 
 
 ## From a PDA to a grammar
 
-Theorem 2 goes the other way, turning any PDA into a CFG. Assume the PDA is normalized in the 7-tuple view so every transition either pushes one symbol or pops one symbol. Define one variable $A_{p, q}$ for every pair of states $(p, q)$ in the PDA, standing for all input strings that carry the machine from $p$ to $q$ starting and ending with an empty stack above the trip's base (without dipping below that height in between).
+Theorem 2 goes the other way, turning any PDA into a CFG. Normalize the PDA in the 7-tuple view so it has a single accept state $q_{\text{accept}}$ reached with an empty stack, and every transition either pushes one symbol or pops one symbol (no both-at-once or zero-change moves). Define one variable $A_{p, q}$ for every pair of states $(p, q)$ in the PDA, standing for all input strings that carry the machine from $p$ to $q$ starting and ending with an empty stack above the trip's base (without dipping below that height in between). The grammar's start variable is $S = A_{q_0, q_{\text{accept}}}$.
 
-A zero-step trip to the same state gives the base rule $A_{p, p} \rightarrow \Lambda$. Because everything pushed and popped during a trip sits above whatever was already on the stack, two trips glue together sequentially ($A_{p, q} \rightarrow A_{p, r} A_{r, q}$). Likewise, a transition at the start reading $a$ and pushing $X$ ($p \rightarrow r$) matched by a later transition reading $b$ and popping $X$ ($s \rightarrow q$) wraps around an inner trip ($A_{p, q} \rightarrow a A_{r, s} b$). Any string a PDA accepts can be generated from those trip variables.
+Three rule patterns generate every valid trip:
+- **Zero-step trip:** $A_{p, p} \rightarrow \Lambda$ for every state $p$.
+- **Sequential trips:** because everything pushed and popped during one trip sits above whatever was already on the stack, two trips glue together via $A_{p, q} \rightarrow A_{p, r} A_{r, q}$ for every triple of states $p, r, q$.
+- **Matched push and pop:** if a transition from $p$ to $r$ reads $a \in \Sigma \cup \{\Lambda\}$ and pushes $X$, and a transition from $s$ to $q$ reads $b \in \Sigma \cup \{\Lambda\}$ and pops $X$, the outer pair wraps around an inner trip via $A_{p, q} \rightarrow a A_{r, s} b$. For example, if $q_0$ reads `a` and pushes `X` to reach $q_1$, and $q_2$ reads `b` and pops `X` to reach $q_{\text{accept}}$, we add $A_{q_0, q_{\text{accept}}} \rightarrow a A_{q_1, q_2} b$.
+
+Any string the PDA accepts from $q_0$ to $q_{\text{accept}}$ with an empty stack can be generated from $A_{q_0, q_{\text{accept}}}$.
 
 ## What it means
 
-Every context-free grammar comes with a machine that recognizes its language, using one stack. That machine is usually nondeterministic. Real parsers can't guess, so they restrict the grammar enough that the next input letter always tells them which rule to use. Then the same machine becomes deterministic.
+Every context-free grammar comes with a machine that recognizes its language, using one stack. That machine is usually nondeterministic. Real parsers can't guess, so they restrict the grammar (for instance, with the leading-terminal idea behind [Greibach Normal Form](/courses/theory-of-computation/normal-forms#greibach-normal-form)) so the next input letter always tells them which rule to use. Then the same machine becomes deterministic.
 
 Some languages need more than one stack. $a^nb^nc^n$ has to compare three counts, and a single stack can only compare two before it's used up: if you push $a$'s and pop them against $b$'s, the stack is empty when the $c$'s arrive so the count $n$ is gone; if you push $b$'s on top of the $a$'s instead, the LIFO stack buries the $a$'s underneath. Formally proving $a^nb^nc^n$ is not context-free uses a context-free pumping lemma (outside this course). That language sits one level up as context-sensitive. A machine with two stacks is as powerful as a Turing machine, the model behind everything a computer can compute, and Turing machines sit at the top of the Chomsky hierarchy, outside this course.
 

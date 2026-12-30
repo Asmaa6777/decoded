@@ -2,7 +2,7 @@ import { Callout, ApplicationsGrid, AutomatonDiagram, ModelAnswer, PracticalAppl
 
 # NFA: Nondeterministic Automata
 
-Try designing a DFA from scratch for strings over $\{a, b\}$ that end in $ab$: you have to map out every fallback arrow for every prefix and every symbol. A **nondeterministic finite automaton** (**NFA**) drops that bookkeeping by relaxing three rules at once: a state can have multiple arrows for the same symbol, arrows that move without reading any symbol, or no arrow at all for a symbol.
+Try designing a DFA from scratch for strings over $\{a, b\}$ that end in $ab$: you have to map out fallback arrows for every prefix and symbol. A **nondeterministic finite automaton** (**NFA**) drops that bookkeeping by relaxing three rules at once. A state can have multiple arrows for the same symbol, arrows that move without reading a symbol, or no arrow at all for a symbol.
 
 Even with that extra freedom, Michael Rabin and Dana Scott proved in 1959 that NFAs recognize the exact same class of languages as DFAs.
 
@@ -11,7 +11,7 @@ Even with that extra freedom, Michael Rabin and Dana Scott proved in 1959 that N
 An NFA is still a five-tuple $(Q, \Sigma, \delta, q_0, F)$, and $Q$, $\Sigma$, $q_0$, and $F$ keep their exact DFA meanings. Only the transition function $\delta$ changes, in two ways:
 
 1. **Free moves ($\Sigma_\varepsilon = \Sigma \cup \{\varepsilon\}$):** an NFA can also transition on the [empty string](/courses/theory-of-computation/language-of-languages#string-word), moving to a new state without consuming any input symbol.
-2. **Sets of next states ($\mathcal{P}(Q)$):** instead of returning a single state, $\delta$ returns a subset of $Q$ from the **[power set](/courses/discrete-mathematics/sets#power-sets)** $\mathcal{P}(Q)$ (the set of all subsets of $Q$, including $\emptyset$ and $Q$ itself). For example, if $Q = \{q_0, q_1\}$, then $\mathcal{P}(Q) = \{\emptyset, \{q_0\}, \{q_1\}, \{q_0, q_1\}\}$, which has $2^2 = 4$ subsets. When a state has no arrow for a symbol, $\delta$ returns $\emptyset$.
+2. **Sets of next states ($\mathcal{P}(Q)$):** instead of returning one state, $\delta$ returns a subset of $Q$ from the **[power set](/courses/discrete-mathematics/sets#power-sets)** $\mathcal{P}(Q)$. That is the set of all subsets of $Q$, including $\emptyset$ and $Q$ itself (for $Q = \{q_0, q_1\}$, $\mathcal{P}(Q) = \{\emptyset, \{q_0\}, \{q_1\}, \{q_0, q_1\}\}$). When a state has no arrow for a symbol, $\delta$ returns $\emptyset$.
 
 Compare the two function types side by side:
 
@@ -22,7 +22,7 @@ $$
 \end{aligned}
 $$
 
-Returning a set of states instead of a single state is the whole definition of nondeterminism.
+Returning a set of states instead of one state is what **nondeterminism** means.
 
 ## How to read an NFA
 
@@ -47,7 +47,7 @@ Here is a small NFA over $\Sigma = \{a, b\}$ that accepts strings ending in $ab$
 
 From a DFA's point of view, something is wrong here: $q_0$ has *two* arrows labeled $a$, one looping back and one going to $q_1$. A DFA can't have that. An NFA handles it by splitting: when you read $a$ from $q_0$, the machine simultaneously stays at $q_0$ and moves to $q_1$.
 
-Also, $q_1$ has no $a$-arrow and $q_2$ has no arrows at all. Both are illegal in a DFA. In an NFA, a missing transition returns $\emptyset$, meaning that copy dies while the others keep going. (If you test `aba` in the diagram above, `q2` dies on the trailing `a` while `q0` splits into `{q0, q1}`, and the diagram displays `REJECTED` because no surviving copy sits in `q2`.)
+Also, $q_1$ has no $a$-arrow and $q_2$ has no arrows at all. Both are illegal in a DFA. In an NFA, a missing transition returns $\emptyset$, so that copy dies while the others keep going. Test `aba` above: on the trailing `a`, `q2` dies while `q0` splits into `{q0, q1}`, and the machine rejects because neither surviving copy is `q2`.
 
 Trace the string $aab$:
 
@@ -80,11 +80,11 @@ The machine accepts exactly the strings ending in $ab$: anything can come before
 
 Try building the equivalent DFA in your head. You'd need states for "I just saw an $a$", "I just saw $ab$" and "neither", with every transition filled in. The NFA also has three states, but it was much easier to design: you describe the ending you want and let nondeterminism handle whatever comes before it.
 
-## ε-Transitions
+## ε-transitions
 
 NFAs have one more feature: the **ε-transition** (epsilon-transition). An arrow labeled $\varepsilon$ is a transition that happens without consuming any symbol, and the machine can take a copy along it freely at any point.
 
-To keep track of free moves, define the **$\varepsilon$-closure** of a state $q$, written $E(q)$: the set of all states reachable from $q$ by following zero or more $\varepsilon$-arrows (so $q$ itself is always in $E(q)$). For a set of states $S$, $E(S)$ is the [union](/courses/discrete-mathematics/sets#set-operations) of $E(q)$ for every $q \in S$.
+To track free moves, define the **ε-closure** of a state $q$, written $E(q)$. It is the set of all states reachable from $q$ by following zero or more $\varepsilon$-arrows, so $q$ itself is always in $E(q)$. For a set of states $S$, $E(S)$ is the [union](/courses/discrete-mathematics/sets#set-operations) of $E(q)$ for every $q \in S$.
 
 Here is a concrete example for $a^*b^*$ (any number of $a$'s followed by any number of $b$'s) over $\Sigma = \{a, b\}$, with $Q = \{q_0, q_1\}$, start $q_0$, and $F = \{q_1\}$:
 
@@ -99,15 +99,15 @@ $$
 
 State $q_0$ accepts $a$'s, state $q_1$ accepts $b$'s, and the $\varepsilon$-arrow $q_0 \xrightarrow{\varepsilon} q_1$ connects them without redesigning either half. Before reading anything, the $\varepsilon$-closures are $E(q_0) = \{q_0, q_1\}$ and $E(q_1) = \{q_1\}$.
 
-To trace a word through an $\varepsilon$-NFA systematically, start with the active set $S_0 = E(q_0)$. For each symbol $c$ in the word, follow every $c$-arrow from every state in the current active set, take the union, and then apply $E(\cdot)$ to that union (including any free $\varepsilon$-moves reachable *after* reading $c$).
+To trace a word through an $\varepsilon$-NFA systematically, start with the active set $S_0 = E(q_0)$. For each symbol $c$ in the word, follow every $c$-arrow out of the current active set and take their union. Then apply $E(\cdot)$ to that union to include any free $\varepsilon$-moves reachable *after* reading $c$.
 
 Trace three strings through this machine:
 - **$\varepsilon$ (accepted):** Start in $q_0$ and immediately take the $\varepsilon$-closure to $\{q_0, q_1\}$. No symbols are left, and $q_1 \in F$, so $\varepsilon$ is accepted.
 - **$ab$ (accepted):** Start in $E(q_0) = \{q_0, q_1\}$. Read $a$: $q_0 \xrightarrow{a} q_0$, while $q_1$ has no $a$-arrow and dies, leaving $\{q_0\}$; take its $\varepsilon$-closure to get $\{q_0, q_1\}$. Read $b$: $q_0$ has no $b$-arrow and dies, while $q_1 \xrightarrow{b} q_1$, leaving $E(\{q_1\}) = \{q_1\}$. Since $q_1 \in F$, $ab$ is accepted.
-- **$ba$ (rejected):** Start in $\{q_0, q_1\}$. Read $b$: $q_0$ dies and $q_1 \xrightarrow{b} q_1$, leaving $\{q_1\}$. Read $a$: $q_1$ has no $a$-arrow, so the active set becomes $\emptyset$. With no surviving copies in $F$, $ba$ is rejected.
+- **$ba$ (rejected):** Start in $\{q_0, q_1\}$. Read $b$: $q_0$ dies and $q_1 \xrightarrow{b} q_1$, leaving $E(\{q_1\}) = \{q_1\}$. Read $a$: $q_1$ has no $a$-arrow, so the active set becomes $\emptyset$. With no surviving copies in $F$, $ba$ is rejected.
 
 <Callout tone="orange" label="ε-transitions do not add power">
-  Every NFA with $\varepsilon$-transitions can be converted to an equivalent DFA (and an NFA without $\varepsilon$-transitions). They're a convenience for the designer and give the machine no new capabilities. The subset construction below shows why.
+  Students often assume free $\varepsilon$-moves make $\varepsilon$-NFAs more powerful than ordinary NFAs or DFAs. They don't: every $\varepsilon$-NFA can be converted to an equivalent DFA. Free moves are a designer's shorthand, and the subset construction below shows how to eliminate them.
 </Callout>
 
 ## The theorem: NFA = DFA
@@ -118,7 +118,7 @@ Here is what Rabin and Scott proved in 1959:
 
 The proof is constructive and gives you a mechanical procedure called the **subset construction** (also called the **powerset construction**) for building the DFA directly from the NFA.
 
-The idea: if an NFA can be in several states at once, build a DFA where each state stands for a set of NFA states, namely all the states the NFA could currently be in.
+The idea: if an NFA can be in several states at once, build a DFA where each state stands for the set of NFA states it could currently occupy.
 
 For an NFA with $n$ states, the DFA has at most $2^n$ states, one per subset of $Q$. In practice most subsets are unreachable from the start state and the DFA ends up much smaller, but the worst case is exponential.
 
@@ -150,11 +150,11 @@ $$
 \end{array}
 $$
 
-It's the same language, now as a complete DFA with every cell filled.
-
 Two extra cases show up on other NFAs when you do subset construction by hand:
 - **What if every state in a subset has no arrow for a symbol?** Their union is $\emptyset$. In the DFA, $\emptyset$ becomes a real state (its [trap state](/courses/theory-of-computation/how-to-read-a-machine#two-important-notes)): every symbol takes $\emptyset$ back to $\emptyset$, and $\emptyset$ is never an accept state.
-- **What if the NFA has $\varepsilon$-transitions?** Start the DFA at $E(q_0)$ instead of $\{q_0\}$, and after taking the union of transitions on a symbol, take the $\varepsilon$-closure of that union. On the $a^*b^*$ $\varepsilon$-NFA above ($E(q_0) = \{q_0, q_1\}$, $E(q_1) = \{q_1\}$), starting at $\{q_0, q_1\}$ (final, since $q_1 \in F$) sends $a \mapsto E(\{q_0\}) = \{q_0, q_1\}$ and $b \mapsto E(\{q_1\}) = \{q_1\}$ (final); from $\{q_1\}$, $a \mapsto \emptyset$ (trap) and $b \mapsto \{q_1\}$:
+- **What if the NFA has $\varepsilon$-transitions?** Start the DFA at $E(q_0)$ instead of $\{q_0\}$. After taking the union of transitions on a symbol, take the $\varepsilon$-closure of that union. On the $a^*b^*$ $\varepsilon$-NFA above ($E(q_0) = \{q_0, q_1\}$, $E(q_1) = \{q_1\}$):
+  - Start at $\{q_0, q_1\}$ (final, since $q_1 \in F$). On $a$: $E(\{q_0\}) = \{q_0, q_1\}$. On $b$: $E(\{q_1\}) = \{q_1\}$ (final).
+  - From $\{q_1\}$: on $a$, neither state transitions, giving $\emptyset$ (trap). On $b$, $E(\{q_1\}) = \{q_1\}$.
 
 $$
 \begin{array}{c|cc}
@@ -196,7 +196,7 @@ The standard pipeline followed by most serious regex engines:
 4. Minimize the DFA (merge states whose future behavior is identical on every remaining suffix to shrink the table; the algorithm itself belongs to a later compilers topic)
 5. Simulate
 
-Tools like `lex`, `flex`, and `ripgrep`'s regex engine follow this exact pipeline.
+Lexer generators like `lex` and `flex` follow this full pipeline ahead of time, while search engines like `ripgrep` build DFA states lazily on demand.
 
 ## Practice: subset construction by hand
 

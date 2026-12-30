@@ -4,7 +4,7 @@ import { RegexWords, ReChallenge } from "@/components/mdx/TocVisualizers";
 
 # Reading and Writing Regular Expressions
 
-[The Language of Languages](/courses/theory-of-computation/language-of-languages#regular-expressions-the-first-compact-notation) defined regular expressions with three rules: [union](/courses/discrete-mathematics/sets#set-operations), concatenation, and star. Exams ask three questions about them:
+[The Language of Languages](/courses/theory-of-computation/language-of-languages#regular-expressions-the-first-compact-notation) defined regular expressions with three rules: [union](/courses/discrete-mathematics/sets#set-operations), [concatenation](/courses/theory-of-computation/language-of-languages#concatenation), and star. Exams ask three questions about them:
 
 1. **Describe the language** of a given expression in words.
 2. **List the first words** of its language.
@@ -12,9 +12,9 @@ import { RegexWords, ReChallenge } from "@/components/mdx/TocVisualizers";
 
 ## The notation, and what binds tighter
 
-A **regular expression** is a short formula for a language, built from single symbols, the empty string $\varepsilon$, and the empty language $\emptyset$ with three operations: union, [concatenation](/courses/theory-of-computation/language-of-languages#concatenation), and star.
+A **regular expression** is a short formula for a language, built from single symbols, the [empty string](/courses/theory-of-computation/language-of-languages#string-word) $\varepsilon$, and the empty language $\emptyset$ with three operations: union, concatenation, and star.
 
-Course notes and exams use textbook notation, which differs from the regex in your editor in one important way: **$+$ means "or"**. In [`grep`](/courses/operating-systems/lab-linux-commands#redirection-and-pipes) or JavaScript, `+` means "one or more", but here $a + b$ is the language $\{a, b\}$.
+Course notes and exams use textbook notation, which differs from the regex in your editor in one important way: **$+$ means "or"**. In `grep` or JavaScript, `+` means "one or more", but here $a + b$ is the language $\{a, b\}$.
 
 | Notation | Means | Example | Language |
 | --- | --- | --- | --- |
@@ -32,8 +32,8 @@ Read from the outside in. Find the top-level operator (the last operation applie
 
 - **$a^* + b^*$:** The top-level operator is `+` (union), joining $a^*$ and $b^*$. Every word comes entirely from $a^*$ or entirely from $b^*$: "only $a$'s, or only $b$'s" ($\varepsilon$, $a$, $b$, $aa$, $bb$, and so on). Both halves allow zero repetitions, so $\varepsilon$ is in the language, while a word like $ab$ mixes the two and is **not** in the language.
 - **$a^*ab^*$:** There is no top-level `+`, so the expression is a concatenation of three pieces: $a^*$, then $a$, then $b^*$. Because $a^*$ can contribute $\varepsilon$, the shortest word is $a$. The required middle $a$ guarantees at least one $a$, followed by zero or more $b$'s: $a$, $aa$, $ab$, $aaa$, $aab$, $abb$, and so on. Every $a$ must appear before every $b$, so $ba$ is not in the language.
-- **$(a + b)^*ba(a + b)^*$:** Since $(a + b)^*$ matches any string over $\{a, b\}$ (the [Kleene star](/courses/theory-of-computation/language-of-languages#kleene-star-sigma) of the alphabet), this concatenation reads as "anything, then $ba$, then anything": every word that **contains** $ba$ somewhere.
-- **$ab^*ab^*a$:** Concatenation of five pieces ($a$, $b^*$, $a$, $b^*$, $a$). That fixes three $a$'s (at the start, somewhere in the middle, and at the end) with zero or more $b$'s in the two gaps: every word over $\{a, b\}$ that starts with $a$, ends with $a$, and has **exactly three** $a$'s.
+- **$(a + b)^*ba(a + b)^*$:** $(a + b)^*$ matches any string over $\{a, b\}$ (the [Kleene star](/courses/theory-of-computation/language-of-languages#kleene-star-sigma) of the alphabet). So this concatenation reads as "anything, then $ba$, then anything": every word that **contains** $ba$ somewhere.
+- **$ab^*ab^*a$:** Concatenation of five pieces: $a$, $b^*$, $a$, $b^*$, $a$. That fixes three $a$'s (start, middle, and end) with zero or more $b$'s in the two gaps. So it describes every word over $\{a, b\}$ that starts with $a$, ends with $a$, and has **exactly three** $a$'s.
 
 <Callout tone="orange" label="Two reading traps: a* + b* and (a + b)*">
   Students often confuse $a^* + b^*$ with $(a + b)^*$. In $a^* + b^*$, the choice between $a$ and $b$ happens **once** at the start, so you never switch letters ($ab$ is rejected). In $(a + b)^*$, the choice happens on **every step**, so any mix of $a$'s and $b$'s is allowed.
@@ -52,7 +52,7 @@ That puts the first seven words in exact order: $aa$, $abaa$, $baaa$, $ababaa$, 
 
 <RegexWords initial="(ab+ba)*aa" count={14} />
 
-The membership box is useful for checking a claim like "$ab$ is not in $a^* + b^*$" before you write it down.
+Test `"ab"` in the membership check to confirm it is not in $a^* + b^*$.
 
 ## Writing an expression
 
@@ -66,12 +66,12 @@ Most exam languages are built from a handful of patterns over $\Sigma = \{a, b\}
 | Words with **exactly one** $a$ | $b^*ab^*$ |
 | Words of **even length** | $((a + b)(a + b))^*$ |
 
-"Exactly one $a$" uses $b^*ab^*$ instead of $(a + b)^*a(a + b)^*$ because around the fixed $a$, $b^*$ allows only $b$'s, blocking any second $a$ from sneaking into the gaps. For "even length", $((a + b)(a + b))^*$ repeats any two-letter block zero or more times (including length $0$, $\varepsilon$), whereas $(aa + bb)^*$ would miss mixed pairs like $ab$ and $ba$.
+"Exactly one $a$" uses $b^*ab^*$ instead of $(a + b)^*a(a + b)^*$. Around the fixed $a$, $b^*$ allows only $b$'s, blocking any second $a$ from sneaking into the gaps. For "even length", $((a + b)(a + b))^*$ repeats any two-letter block zero or more times (including length $0$, $\varepsilon$). By contrast, $(aa + bb)^*$ would miss mixed pairs like $ab$ and $ba$.
 
 When writing an expression from a word description, work in three steps:
-1. **Split into cases** if several shapes are allowed, and join them with $+$.
-2. **Place the required parts** in order, and fill each gap with $(a + b)^*$ if anything is allowed there, or with only the non-forbidden letters (like $b^*$) if a symbol is banned.
-3. **Test from both sides:** list a few short words your expression generates and verify each belongs, then think of edge-case words (especially $\varepsilon$ and single-letter words) and verify your expression handles them. The checker below does the second half for you by trying every word up to length 8 and reporting the shortest one where your answer and the language disagree.
+1. **Split into cases:** if several shapes are allowed, join them with $+$.
+2. **Place the required parts:** put fixed letters in order, and fill each gap with $(a + b)^*$ if anything is allowed. If a symbol is banned there, use only the non-forbidden letters (like $b^*$).
+3. **Test from both sides:** list a few short words your expression generates and verify each belongs. Then check edge cases (especially $\varepsilon$ and single-letter words); the checker below tests every word up to length 8 for disagreements.
 
 <ReChallenge
   prompt="Every word ends with triple b (bbb)."
@@ -126,7 +126,7 @@ To express an **optional** symbol in textbook notation, write $(\varepsilon + a)
     Textbook union $+$ is `|` in tools, so $(a + b)^*bbb$ becomes `(a|b)*bbb`. Tools add shorthands like `a+` for $aa^*$ and `a?` for $(a + \varepsilon)$, but every one of them can be rewritten with the three textbook operators.
   </PracticalApplication>
   <PracticalApplication title="Input validation" tool="WEB">
-    Patterns in HTML `pattern` attributes and validation libraries are regular expressions. Writing them with the "starts with / contains / exactly one" patterns above, then testing the [empty string](/courses/theory-of-computation/language-of-languages#string-word) first, catches most bugs before users do.
+    Patterns in HTML `pattern` attributes and validation libraries are regular expressions. Writing them with the "starts with / contains / exactly one" patterns above, then testing the empty string first, catches most bugs before users do.
   </PracticalApplication>
 </ApplicationsGrid>
 

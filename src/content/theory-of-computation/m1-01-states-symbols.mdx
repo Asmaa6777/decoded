@@ -4,11 +4,11 @@ import { Callout, AutomatonDiagram, ModelAnswer } from "@/components/mdx/MdxComp
 
 In Module 0 you traced strings through diagrams to tell whether a machine accepts or rejects them. Pictures are easy to read, yet two people looking at different diagrams still need a shared notation to compare machines, prove facts about them, or combine them.
 
-The formal definition gives you that notation, letting you reason about machines the way you reason about equations.
+The formal definition gives you that notation so you can reason about machines the way you reason about equations.
 
 ## Deterministic finite automaton definition
 
-You write a deterministic finite automaton as a **five-tuple** (an ordered list of five components, where position matters):
+You write a [deterministic finite automaton](/courses/theory-of-computation/how-to-read-a-machine#what-dfa-means) as a **five-tuple** (an ordered list of five components, where position matters):
 
 $$
 M = (Q,\ \Sigma,\ \delta,\ q_0,\ F)
@@ -38,10 +38,10 @@ Given any state in $Q$ and any symbol in $\Sigma$, $\delta$ returns one next sta
 
 **$q_0$** is the **initial state** (also called the **start state**), where computation always begins. $q_0 \in Q$.
 
-**$F$** is the set of [accept states](/courses/theory-of-computation/how-to-read-a-machine#the-anatomy-of-a-state-diagram) (also called **final states**), the double circles. $F \subseteq Q$. Because $F$ can be *any* [subset](/courses/discrete-mathematics/sets#subsets) of $Q$, a DFA can have zero accept states ($F = \emptyset$, rejecting every string), can include the start state ($q_0 \in F$, meaning the empty string is accepted), or can make every state accepting ($F = Q$). If the machine runs out of input while its current state is in $F$, it accepts the input.
+**$F$** is the set of [accept states](/courses/theory-of-computation/how-to-read-a-machine#the-anatomy-of-a-state-diagram) (also called **final states**), the double circles. $F \subseteq Q$. Because $F$ can be *any* [subset](/courses/discrete-mathematics/sets#subsets) of $Q$, a DFA can have zero accept states ($F = \emptyset$, rejecting every string) or make every state accepting ($F = Q$). It can also include the start state ($q_0 \in F$), which accepts the [empty string](/courses/theory-of-computation/language-of-languages#string-word). If the machine runs out of input while its current state is in $F$, it accepts the input.
 
 <Callout tone="violet" label="Why a five-tuple">
-  Five components are the minimum needed to fully specify a [DFA](/courses/theory-of-computation/how-to-read-a-machine#what-dfa-means). Give someone these five and they can reconstruct the diagram exactly, and they can also reason about the machine mathematically without drawing it.
+  Five components are the minimum needed to fully specify a DFA. Give someone these five and they can reconstruct the diagram exactly, and they can also reason about the machine mathematically without drawing it.
 </Callout>
 
 ## Mapping diagram to tuple
@@ -77,7 +77,7 @@ $$
 \text{start state} = q_0 \qquad F = \{q_2\}
 $$
 
-The fourth component of the tuple names which state in $Q$ is the start state, which here happens to be $q_0$ (in another machine, the start state could just as well be named $s$ or $A$).
+The fourth component of the tuple names which state in $Q$ is the start state. Here it happens to be $q_0$, though in another machine it could be named $s$ or $A$.
 
 And the transition function $\delta$ as a table, with one entry for every state and symbol:
 
@@ -99,23 +99,23 @@ Each row is a state, each column a symbol, and each cell is where $\delta$ sends
 
 ## The extended transition function: $\hat{\delta}$
 
-$\delta$ handles one symbol at a time, but what you care about is what happens after reading a whole string. For that, mathematicians define $\hat{\delta}$ (delta-hat), the **extended transition function**, which works on strings from $\Sigma^*$ (the [Kleene star](/courses/theory-of-computation/language-of-languages#kleene-star-sigma) of $\Sigma$) instead of single symbols:
+$\delta$ handles one symbol at a time, but what you care about is what happens after reading a whole string. For that, mathematicians define $\hat{\delta}$ (delta-hat), the **extended transition function**. It takes a state and a full string from $\Sigma^*$ (the [Kleene star](/courses/theory-of-computation/language-of-languages#kleene-star-sigma) of $\Sigma$) and returns the ending state:
 
 $$
 \hat{\delta} : Q \times \Sigma^* \rightarrow Q
 $$
 
+Reading the empty string from any state leaves you in that state, because zero symbols have been consumed:
+
 $$
 \hat{\delta}(q,\ \varepsilon) = q
 $$
 
-Reading the [empty string](/courses/theory-of-computation/language-of-languages#string-word) from any state leaves you in that state, because zero symbols have been consumed.
+Reading a non-empty string $wc$ (any prefix $w \in \Sigma^*$ followed by a final symbol $c \in \Sigma$) takes two steps. First process $w$ from $q$ to get an intermediate state $\hat{\delta}(q, w)$, then take one final step from there on $c$ using $\delta$:
 
 $$
 \hat{\delta}(q,\ wc) = \delta(\hat{\delta}(q,\ w),\ c)
 $$
-
-Reading a non-empty string $wc$ (any prefix $w \in \Sigma^*$ followed by a final symbol $c \in \Sigma$) works in two steps: first process $w$ from $q$ to get an intermediate state $\hat{\delta}(q, w)$, then take one final step from there on $c$ using $\delta$.
 
 The definition is recursive: it builds up the computation one symbol at a time, exactly as you did by hand in [How to Read a Machine](/courses/theory-of-computation/how-to-read-a-machine#a-machine-read-by-hand). $\hat{\delta}$ is the formal name for that process.
 
@@ -147,13 +147,13 @@ $$
 \hat{\delta}(q_0,\ ba) = \delta(\hat{\delta}(q_0,\ b),\ a) = \delta(q_0,\ a) = q_1
 $$
 
-The language a DFA $M$ accepts (also called the language **recognized** by $M$) is then defined as:
+The language a DFA $M$ accepts (also called the language **recognized** by $M$) is all strings that, fed to $M$ from $q_0$, end in an accept state:
 
 $$
 L(M) = \{w \in \Sigma^* \mid \hat{\delta}(q_0,\ w) \in F\}
 $$
 
-That's all strings that, fed to the machine from $q_0$, end in an accept state. For $ab$, the trace ends at $q_2 \in F$, so $ab \in L(M)$. For $ba$, the trace ends at $q_1 \notin F$, so $ba \notin L(M)$. You reached the same conclusions by hand earlier; this time they come straight from the definition, with no diagram involved.
+For $ab$, the trace ends at $q_2 \in F$, so $ab \in L(M)$. For $ba$, the trace ends at $q_1 \notin F$, so $ba \notin L(M)$. You reached the same conclusions by hand earlier; this time they come straight from the definition, with no diagram involved.
 
 ## What "deterministic" buys you
 
@@ -163,11 +163,11 @@ $$
 \delta : Q \times \Sigma \rightarrow Q
 $$
 
-The return type is $Q$, not the [power set](/courses/discrete-mathematics/sets#power-sets) of $Q$ (the set of all subsets of $Q$, defined in the next lesson), so one input pair always gives one state, which is the entire rule of determinism.
+The return type is $Q$, not the [power set](/courses/discrete-mathematics/sets#power-sets) of $Q$ (the set of all subsets of $Q$, used in the next lesson). So one input pair always gives one state, which is the entire rule of determinism.
 
-Two consequences follow. First, a DFA simulator is a simple loop: read one character, look up the next state in a table, and never backtrack (never rewind to try an alternative path). That's why regex engines built on DFAs run in [time linear in the length of the input](/courses/algorithm-design-and-analysis/counting-steps#getting-the-big-o-without-the-algebra). Second, this single-arrow rule is exactly what the next lesson relaxes. An NFA's transition function returns a *set* of states, and the machine explores all of them at once. The diagrams look the same, but the signature differs and the runtime behaves very differently.
+Two consequences follow. First, a DFA simulator is a simple loop: read one character, look up the next state in a table, and never backtrack (never rewind to try an alternative path). That's why regex engines built on DFAs run in time linear in the length of the input ([$O(n)$](/courses/algorithm-design-and-analysis/counting-steps#getting-the-big-o-without-the-algebra)). Second, this single-arrow rule is exactly what the next lesson relaxes. An NFA's transition function returns a *set* of states, and the machine explores all of them at once. The diagrams look the same, but the signature differs and the runtime behaves very differently.
 
-The DFA was formally defined by Warren McCulloch and Walter Pitts in 1943 as a mathematical model of how neurons fire, before it was used to describe computation, and Kleene connected it to [regular expressions](/courses/theory-of-computation/regular-expressions#the-notation-and-what-binds-tighter) in 1951. The [parking meter](/courses/theory-of-computation/how-to-read-a-machine#a-first-example-a-parking-meter), the regex engine, and the original neuron model are all instances of the same five-tuple.
+Warren McCulloch and Walter Pitts formally defined the DFA in 1943 as a model of how neurons fire, before it was used for computation. Stephen Kleene then connected it to [regular expressions](/courses/theory-of-computation/regular-expressions#the-notation-and-what-binds-tighter) in 1951. The [parking meter](/courses/theory-of-computation/how-to-read-a-machine#a-first-example-a-parking-meter), the regex engine, and the original neuron model are all instances of the same five-tuple.
 
 ## Building your first DFA
 
@@ -175,7 +175,7 @@ To build a DFA from a language description, follow four steps:
 
 **Step 1: Identify the conditions.** What does the machine need to remember to make the right decision at the end? Each distinct condition becomes a state. Track only the conditions that affect the final answer, not the full history of what it has seen.
 
-**Step 2: Name the states.** One state per condition. Add a [trap state](/courses/theory-of-computation/how-to-read-a-machine#two-important-notes) (also called a **dead state** or **sink state**, one with self-loops on every symbol) if the machine can reach a point where acceptance is impossible regardless of what follows. For example, a machine for "starts with $a$" over $\{a, b\}$ needs three states: start $q_0$, accept state $q_1$ (once an $a$ starts the string, every $a$ or $b$ stays in $q_1$), and $\text{dead}$ (if the first letter is $b$, stay in $\text{dead}$ forever: $\delta(q_0, b) = \text{dead}$ and $\delta(\text{dead}, a) = \delta(\text{dead}, b) = \text{dead}$). By contrast, "at least one $a$" below needs no dead state because an $a$ can still show up later.
+**Step 2: Name the states.** Assign one state per condition. Add a [trap state](/courses/theory-of-computation/how-to-read-a-machine#two-important-notes) (also called a **dead state** or **sink state**, looping to itself on every symbol) if acceptance can become impossible partway through. For example, a machine for "starts with $a$" over $\{a, b\}$ needs three states: start $q_0$, accept state $q_1$ (where every $a$ or $b$ stays in $q_1$), and $\text{dead}$. If the first letter is $b$, $\delta(q_0, b) = \text{dead}$, and $\delta(\text{dead}, a) = \delta(\text{dead}, b) = \text{dead}$. By contrast, "at least one $a$" below needs no dead state because an $a$ can still show up later.
 
 **Step 3: Fill the transition table.** For every state, for every symbol, decide: if I am in this condition and I read this symbol, what condition am I in now?
 
@@ -261,5 +261,5 @@ $$
 </ModelAnswer>
 
 <Callout tone="mint" label="What you now have">
-  You can now write a DFA as a five-tuple, read its [transition table](/courses/theory-of-computation/how-to-read-a-machine#a-machine-read-by-hand), apply $\hat{\delta}$ to trace any string, and build a new DFA from the conditions your language needs to track. Next, you'll see NFAs, where $\delta$ returns a set of states instead of one, and learn why they still recognize the exact same languages as DFAs.
+  You can now write a DFA as a five-tuple, read its [transition table](/courses/theory-of-computation/how-to-read-a-machine#a-machine-read-by-hand), apply $\hat{\delta}$ to trace strings, and design new DFAs from the conditions a language tracks. Next, you'll see NFAs, where $\delta$ returns a set of states instead of one, and learn why they still recognize the exact same languages as DFAs.
 </Callout>

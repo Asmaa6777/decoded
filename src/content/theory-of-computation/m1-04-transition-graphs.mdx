@@ -10,13 +10,13 @@ A [DFA](/courses/theory-of-computation/how-to-read-a-machine#what-dfa-means) is 
 
 Even an [NFA](/courses/theory-of-computation/nfa) keeps two strict rules: every edge still reads at most one letter (or $\varepsilon$), and there is only one start state. A **transition graph** drops both rules as well, so it has:
 
-- a finite set of states, **at least one** of which is a start state (marked $-$ in textbook diagrams, or labeled `start` below), and a set of final states (marked $+$, or double circles labeled `final` below; the set can even be empty);
+- a finite set of states: **at least one** is a start state (marked $-$ in textbook diagrams, or `start` below). A subset of states are final states (marked $+$, or double circles labeled `final`; this set can even be empty);
 - an [alphabet](/courses/theory-of-computation/language-of-languages#alphabet-sigma) $\Sigma$;
-- edges labeled with **words** over $\Sigma$ instead of single letters. A label can also be $\Lambda$ (capital lambda, the same [empty word](/courses/theory-of-computation/language-of-languages#string-word) written $\varepsilon$ in earlier lessons), which lets the machine move without reading anything.
+- edges labeled with **words** over $\Sigma$ instead of single letters. A label can also be $\Lambda$ (capital lambda, the same [empty string](/courses/theory-of-computation/language-of-languages#string-word) written $\varepsilon$ in earlier lessons), which lets the machine move without reading anything.
 
-A word $w$ is **accepted** if you can cut it into pieces, $w = w_1 w_2 \ldots w_k$, so that some path from a start state to a final state has edges labeled $w_1$, $w_2$, ..., $w_k$ in that order (where any $\Lambda$-edge contributes $\Lambda$ without consuming letters from $w$). If no such cut and path exist, the word is rejected.
+A word $w$ is **accepted** if you can cut it into pieces, $w = w_1 w_2 \ldots w_k$, along some path from a start state to a final state whose edges are labeled $w_1, w_2, \ldots, w_k$ in order. Any $\Lambda$-edge along the path contributes $\Lambda$ without consuming letters from $w$. If no such cut and path exist, the word is rejected.
 
-Nothing else is required. A state can have no edge for some letter, two edges with the same label, or both. The machine doesn't have to be told which path to take; a word is in the language as long as **some** path works.
+No other rules apply: a state can have no edge for some letter, two edges with the same label, or both. The machine doesn't have to be told which path to take; a word is in the language as long as **some** path works.
 
 <Callout tone="violet" label="Every FA is a TG">
   A finite automaton is a transition graph that happens to follow extra rules: one start state and single-letter labels, one edge per letter. So anything a DFA or [NFA](/courses/theory-of-computation/nfa) can do, a TG can do too. The question for the next lesson is whether TGs can do *more*.
@@ -84,14 +84,14 @@ Check two edge cases by hand:
 
 ## From a TG to a regular expression
 
-Exams often draw a TG and ask for its [regular expression](/courses/theory-of-computation/regular-expressions#the-notation-and-what-binds-tighter). The method is **state elimination**: replace the TG by a **generalized transition graph** (GTG), where edges can be labeled with full regular expressions instead of just words, and remove states one at a time until a single edge is left.
+Exams often draw a TG and ask for its [regular expression](/courses/theory-of-computation/regular-expressions#the-notation-and-what-binds-tighter). The method is **state elimination**: replace the TG by a **generalized transition graph** (GTG), where edges carry full regular expressions instead of words. Then remove states one at a time until a single edge is left.
 
-1. Add a new start state $-$ with $\Lambda$-edges into every old start state, and a new final state $+$ with $\Lambda$-edges out of every old final state, then remove the start and final markers from the old states. (Here $-$ and $+$ are state names, distinct from the union operator $+$ inside edge labels.) Why? Old start states often have incoming arrows (like state 1 below) and old final states can have outgoing arrows or multiple copies. Fresh $-$ and $+$ states guarantee one clean entry with no incoming arrows and one clean exit with no outgoing arrows.
+1. Add a new start state $-$ with $\Lambda$-edges into every old start state, and a new final state $+$ with $\Lambda$-edges out of every old final state. Remove the start and final markers from the old states. ($-$ and $+$ are state names here, not the union operator.) Old start states often have incoming arrows (like state 1 below), and old final states can have outgoing arrows or several start/final states; fresh $-$ and $+$ states give one clean entry and one clean exit.
 2. If two edges join the same pair of states (including two self-loops on the same state), merge them: labels $r_1$ and $r_2$ become one edge labeled $r_1 + r_2$.
-3. Pick an interior state $q$ to remove (never $-$ or $+$). For every incoming edge $p \rightarrow q$ ($p \neq q$) labeled $r_1$ and every outgoing edge $q \rightarrow s$ ($s \neq q$) labeled $r_3$ (including when $p = s$), add a shortcut edge $p \rightarrow s$ labeled $r_1 r_2^* r_3$, where $r_2$ is the self-loop on $q$. If $q$ has no self-loop, omit the middle starred part and write $r_1 r_3$. If $p \rightarrow s$ already had an edge, join the two with $+$. Then delete $q$ and its edges.
+3. Pick an interior state $q$ to remove (never $-$ or $+$), and check every incoming edge $p \rightarrow q$ ($p \neq q$, label $r_1$) paired with every outgoing edge $q \rightarrow s$ ($s \neq q$, label $r_3$), including when $p = s$. Add a shortcut edge $p \rightarrow s$ labeled $r_1 r_2^* r_3$, where $r_2$ is the self-loop on $q$ (omit $r_2^*$ if $q$ has no self-loop). If $p \rightarrow s$ already had an edge, join them with $+$, then delete $q$ and its edges.
 4. Repeat steps 2 and 3 until only $-$ and $+$ are left. The label on the single edge $-\rightarrow +$ is the answer (or $\emptyset$ if no edge connects $-$ to $+$).
 
-Step 3 is the one to understand. If you could go from $p$ to $q$ on $r_1$, circle around $q$ any number of times on $r_2$, and leave to $s$ on $r_3$, then bypassing $q$ does all of that in one step: $r_1 r_2^* r_3$.
+Step 3 bypasses $q$ in one jump. Moving from $p$ to $q$ on $r_1$, circling $q$ any number of times on $r_2$, and leaving to $s$ on $r_3$ becomes the single edge $r_1 r_2^* r_3$.
 
 Here is the finite automaton for "an even number of $a$'s" over $\{a, b\}$. State 1 is both the start and the only final state.
 
@@ -114,13 +114,13 @@ Here is the finite automaton for "an even number of $a$'s" over $\{a, b\}$. Stat
 Follow the algorithm on this machine step by step:
 1. **Add $-$ and $+$:** Connect $-\xrightarrow{\Lambda} 1$ and $1 \xrightarrow{\Lambda} +$ (the old start/final markers on 1 are now replaced by $-$ and $+$).
 2. **Eliminate state 2:** State 2 has one incoming edge ($1 \xrightarrow{a} 2$), a self-loop ($2 \xrightarrow{b} 2$), and one outgoing edge ($2 \xrightarrow{a} 1$). Here $p = s = 1$, so the shortcut creates a new self-loop $1 \rightarrow 1$ labeled $ab^*a$. Merge it with the existing loop $1 \xrightarrow{b} 1$ to get a single loop on state 1 labeled $b + ab^*a$.
-3. **Eliminate state 1:** Now state 1 has one incoming edge ($-\xrightarrow{\Lambda} 1$), one self-loop ($b + ab^*a$), and one outgoing edge ($1 \xrightarrow{\Lambda} +$). Bypassing state 1 gives $-\rightarrow +$ labeled $\Lambda (b + ab^*a)^* \Lambda = (b + ab^*a)^*$ (because $\Lambda$ is the empty word, concatenating it on either side drops out: $\Lambda r = r \Lambda = r$).
+3. **Eliminate state 1:** Now state 1 has incoming $-\xrightarrow{\Lambda} 1$, self-loop $b + ab^*a$, and outgoing $1 \xrightarrow{\Lambda} +$. Bypassing state 1 gives $-\rightarrow +$ labeled $\Lambda (b + ab^*a)^* \Lambda = (b + ab^*a)^*$, because $\Lambda r = r \Lambda = r$.
 
-Every word it generates is a mix of single $b$'s and blocks $ab^*a$ that start and end with an $a$, so every word has an even number of $a$'s (for instance, $\Lambda$ takes zero repetitions, and `aba` comes from one pass through $ab^*a$).
+Every word it generates mixes single $b$'s with blocks $ab^*a$ that start and end with $a$. So every word has an even number of $a$'s ($\Lambda$ takes zero repetitions, and `aba` comes from one pass through $ab^*a$).
 
 <Callout tone="orange" label="Two state-elimination traps">
   When eliminating a state $q$ by hand, two mistakes come up repeatedly:
-  - **Missing a $(p, s)$ pair:** If $q$ has $2$ incoming edges and $2$ outgoing edges, there are $2 \times 2 = 4$ paths through $q$, and every pair needs a shortcut edge before you delete $q$.
+  - **Missing a $(p, s)$ pair:** If $q$ has $2$ incoming edges and $2$ outgoing edges, there are $2 \times 2 = 4$ paths through $q$. Add a shortcut edge for every pair before deleting $q$.
   - **Dropping parentheses:** When you merge $b$ and $ab^*a$ into $b + ab^*a$ and then star that loop, you must write $(b + ab^*a)^*$, not $b + ab^*a^*$. The same trap happens if $r_1$ or $r_3$ contains `+`: e.g. $(a + b)c$, not $a + bc$. Whenever you substitute an edge label containing `+` into $r_1 r_2^* r_3$, wrap it in parentheses first.
 </Callout>
 

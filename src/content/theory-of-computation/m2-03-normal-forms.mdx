@@ -94,7 +94,7 @@ After the three clean-ups, two more steps finish the conversion:
 
 Work through `S -> ABa, A -> aab, B -> Ac` step by step before stepping through the converter below:
 
-- Steps 1 to 3 (clean-up): there are no $\Lambda$-productions and no unit productions. Every variable generates a terminal string ($A \Rightarrow aab$, $B \Rightarrow aabc$, $S \Rightarrow aabaabca$) and every variable is reachable from $S$, so nothing is removed.
+- Steps 1 to 3 (clean-up): there are no $\Lambda$-productions and no unit productions. Every variable generates a terminal string ($A \Rightarrow^* aab$, $B \Rightarrow^* aabc$, $S \Rightarrow^* aabaabca$) and every variable is reachable from $S$, so nothing is removed.
 - Step 4 (isolate terminals): introduce $T_1 \rightarrow a$, $T_2 \rightarrow b$, and $T_3 \rightarrow c$, then replace every terminal inside the three multi-symbol rules:
   $$S \rightarrow ABT_1 \qquad A \rightarrow T_1 T_1 T_2 \qquad B \rightarrow AT_3$$
   The rule $B \rightarrow Ac$ needed $T_3 \rightarrow c$ too, because mixing a variable and a terminal on the right-hand side is not allowed in CNF.
@@ -119,7 +119,7 @@ The "test a word" box checks a non-empty word against the original grammar and a
 
 ### Why Chomsky Normal Form helps
 
-In CNF, every [parse tree](/courses/theory-of-computation/context-free-grammars#parse-trees) is a [binary tree](/courses/data-structures/binary-trees#nodes-with-two-children): each $A \rightarrow BC$ rule splits one variable into two (increasing the total number of symbols in the working string by $1$), and each $A \rightarrow a$ rule turns one variable into one letter (keeping the symbol count unchanged). Starting from $1$ symbol ($S$) and ending with $n$ terminals, a derivation must take $n - 1$ binary steps and $n$ terminal steps in *any* order (leftmost, rightmost, or mixed). Every derivation of a word of length $n \ge 1$ takes exactly $2n - 1$ steps, no matter how the grammar is written.
+In CNF, every [parse tree](/courses/theory-of-computation/context-free-grammars#parse-trees) is a [binary tree](/courses/data-structures/binary-trees#nodes-with-two-children): each $A \rightarrow BC$ rule splits one variable into two (increasing the total number of symbols in the working string by $1$), and each $A \rightarrow a$ rule turns one variable into one letter (keeping the symbol count unchanged). Starting from $1$ symbol ($S$) and ending with $n$ terminals, a derivation must take $n - 1$ binary steps and $n$ terminal steps in *any* order ([leftmost](/courses/theory-of-computation/context-free-grammars#leftmost-and-rightmost-derivations), rightmost, or mixed). Every derivation of a word of length $n \ge 1$ takes exactly $2n - 1$ steps, no matter how the grammar is written.
 
 That fixed structure makes CNF the starting point for proofs about [context-free languages](/courses/theory-of-computation/context-free-grammars), and for the **CYK algorithm**, which the box above uses. CYK uses [dynamic programming](/courses/algorithm-design-and-analysis/dynamic-programming) to decide whether a CNF grammar generates a word: it fills a table storing which variables derive each substring. For `ab` under $S \rightarrow AB$, $A \rightarrow a$, $B \rightarrow b$, length-1 cells find `a` $\leftarrow \{A\}$ and `b` $\leftarrow \{B\}$, then length-2 checks the single split `a | b` and sees $S \rightarrow AB$ matches, so $S$ derives `ab`. For length $n$, there are $\frac{n(n+1)}{2} = O(n^2)$ substrings and up to $n - 1$ split points $k$ per substring, giving [$O(n^3)$ time](/courses/algorithm-design-and-analysis/counting-steps#the-three-notations).
 
@@ -159,11 +159,23 @@ $$
 
 In GNF, every derivation step produces one terminal, so a word of length $n$ takes exactly $n$ steps. A parser always knows which letter the next rule must start with, which makes GNF natural for top-down parsing.
 
-Converting an arbitrary grammar to GNF assumes $\Lambda$-productions and unit productions have already been removed, and takes more work than CNF. If a rule starts with a variable ($S \rightarrow Ba$), you substitute $B$'s rules until a terminal appears in front. That breaks on **left recursion**, where a variable begins its own right-hand side (such as $E \rightarrow E + T \mid T$). To fix left recursion, rewrite it to the right ($E \rightarrow T \mid T E'$ with $E' \rightarrow + T \mid + T E'$, which generates $T$ followed by zero or more $+T$ blocks), then substitute $T$'s rules into $E$ so a terminal leads.
+Converting an arbitrary grammar to GNF assumes $\Lambda$-productions and unit productions have already been removed, and takes more work than CNF. If a rule starts with a variable ($S \rightarrow Ba$), you substitute $B$'s rules until a terminal leads. That breaks on **left recursion**, where a variable begins its own right-hand side (directly like $E \rightarrow E + T \mid T$, or indirectly through a cycle like $A \rightarrow B \dots$ and $B \rightarrow A \dots$). To fix direct left recursion, rewrite it to the right ($E \rightarrow T \mid T E'$ with $E' \rightarrow + T \mid + T E'$), then expand $T$'s rules into $E$ (which also clears the new unit rule $E \rightarrow T$, once $T$ has no left recursion of its own) so a terminal leads every rule.
 
 <Callout tone="orange" label="GNF allows only one leading terminal">
   A common mistake is stopping as soon as a rule *starts* with a terminal, like $S \rightarrow abB$. GNF requires **one** terminal at the front followed purely by variables, so $b$ in the second position must still be replaced by a variable ($T_b \rightarrow b$), giving $S \rightarrow a T_b B$.
 </Callout>
+
+**Practice (converting to GNF):** Convert $S \rightarrow aSb \mid ab$ to Greibach Normal Form by hand.
+
+<ModelAnswer>
+Both rules already start with the terminal $a$ and have no left recursion or $\Lambda$-rules. Only the trailing terminal $b$ violates GNF, so introduce $T_b \rightarrow b$ and replace every non-leading $b$ with $T_b$:
+
+$$
+S \rightarrow a S T_b \mid a T_b \qquad T_b \rightarrow b
+$$
+
+Every rule now starts with one terminal followed by zero or more variables, and a word of length $2n$ (like $aabb$) takes $2n$ steps: $S \Rightarrow aST_b \Rightarrow aaT_bT_b \Rightarrow aabT_b \Rightarrow aabb$.
+</ModelAnswer>
 
 ## Where this shows up today
 

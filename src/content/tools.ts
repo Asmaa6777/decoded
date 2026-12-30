@@ -13,6 +13,7 @@ export const tools: Tool[] = [
       { course: "theory-of-computation", lesson: "regular-expressions", mentions: "grep" },
       { course: "theory-of-computation", lesson: "transition-graphs", mentions: "ripgrep" },
       { course: "theory-of-computation", lesson: "regex-playground", mentions: "regex" },
+      { course: "theory-of-computation", lesson: "limits-of-finite-memory", mentions: "HTML" },
     ],
   },
   {
@@ -21,7 +22,8 @@ export const tools: Tool[] = [
     lessons: [
       { course: "theory-of-computation", lesson: "grammars", mentions: "yacc" },
       { course: "theory-of-computation", lesson: "context-free-grammars", mentions: "parser" },
-      { course: "theory-of-computation", lesson: "pushdown-automata", mentions: "JSON" },
+      { course: "theory-of-computation", lesson: "normal-forms", mentions: "CYK" },
+      { course: "theory-of-computation", lesson: "pushdown-automata", mentions: "Bison" },
       { course: "theory-of-computation", lesson: "cfg-equals-pda", mentions: "parser" },
       { course: "microprocessors", lesson: "addressing-modes", mentions: "Compilers" },
       { course: "microprocessors", lesson: "stack-and-procedures", mentions: "compiler" },

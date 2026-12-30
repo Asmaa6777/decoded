@@ -1,4 +1,4 @@
-import { Callout, ApplicationsGrid, AutomatonDiagram, ModelAnswer, PracticalApplication } from "@/components/mdx/MdxComponents";
+import { Callout, ApplicationsGrid, ModelAnswer, PracticalApplication } from "@/components/mdx/MdxComponents";
 
 # The Language of Languages
 
@@ -26,7 +26,7 @@ $$
 \Sigma = \{x\}
 $$
 
-Two restrictions matter in that definition. First, $\Sigma$ must be **finite**, because a machine can only store rules for a finite list of symbols. Second, $\Sigma$ must be **non-empty**, because an alphabet with zero symbols can never build any non-empty strings. A symbol does not have to be a single letter: in a vending machine, a coin like `$5` or a token like `if` in a compiler can be one single symbol in $\Sigma$.
+Two restrictions matter in that definition. First, $\Sigma$ must be **finite**, because a machine can only store rules for a finite list of symbols. Second, $\Sigma$ must be **non-empty**, because an alphabet with zero symbols can never build any non-empty strings. A symbol does not have to be one letter. In a vending machine, a coin like `$5` can be a symbol, and in a compiler, a whole token like `if` can be one symbol in $\Sigma$.
 
 ### String (word)
 
@@ -34,14 +34,14 @@ A **string** (also called a **word**) is a **finite sequence of symbols from the
 
 The **length** of a string $w$, written $|w|$, is the number of symbols in it, so $|abb| = 3$ and $|a| = 1$.
 
-The **empty string** $\varepsilon$ (epsilon) is the string with zero symbols. (Some textbooks write $\Lambda$, capital lambda, for the same string; Modules 0 and 1 mostly use $\varepsilon$, while transition graphs and Module 2 use $\Lambda$.) Do not treat $\varepsilon$ as the empty set $\emptyset$: $\varepsilon$ exists, it is a valid string over every alphabet, and its length is zero:
+The **empty string** $\varepsilon$ (epsilon) is the string with zero symbols (some books and later lessons write $\Lambda$, capital lambda). Unlike the empty set $\emptyset = \{\}$ (which holds zero strings), $\varepsilon$ is a real string over every alphabet, and its length is zero:
 
 $$
 |\varepsilon| = 0
 $$
 
 <Callout tone="violet" label="Why the empty string exists">
-  Just as `0` is the identity for addition ($x + 0 = x$), $\varepsilon$ is the identity for string concatenation ($w\varepsilon = \varepsilon w = w$). Without $\varepsilon$, simple patterns like "an optional sign" or "zero or more digits" would need special cases.
+  Just as `0` is the identity for addition ($x + 0 = x$), $\varepsilon$ is the identity for joining strings side by side (putting $\varepsilon$ at the front or back of $w$ leaves $w$ unchanged). Without $\varepsilon$, simple patterns like "an optional sign" or "zero or more digits" would need special cases.
 </Callout>
 
 ### Language: $L$
@@ -53,49 +53,26 @@ L = \{ab,\ ba,\ aba\}
 $$
 
 $$
-L = \{w \in \Sigma^* \mid w \text{ starts with } a\}
+L = \{w \text{ over } \Sigma \mid w \text{ starts with } a\}
 $$
 
-Both of those are valid languages. One is finite and listed explicitly. The other is infinite and described by a rule (read $\in$ as "in", the vertical bar $\mid$ as "such that", and $\Sigma^*$ as every possible string over $\Sigma$, defined in the next section). Since you can't list an infinite language, formal language theory is mostly about finding short, exact rules that describe one.
+Both of those are valid languages. One is finite and listed explicitly. The other is infinite and described by a rule: read $\in$ as "in" and the vertical bar $\mid$ as "such that". Since you can't list an infinite language, formal language theory is mostly about finding short, exact rules that describe one.
 
 <Callout tone="orange" label="The ε mistake">
   Students often confuse the empty string $\varepsilon$ with the empty set $\emptyset$, and the language $\{\varepsilon\}$ with $\emptyset$:
   - $\varepsilon$ is a **string** of length $0$. $\emptyset$ is a **set** containing zero strings.
   - $\{\varepsilon\}$ is a **language with one string in it** ($\lvert\{\varepsilon\}\rvert = 1$), whereas $\emptyset = \{\}$ is the **empty language with zero strings** ($\lvert\emptyset\rvert = 0$).
 
-  A language that contains $\varepsilon$ behaves very differently from one that does not. This distinction will matter in every module that follows.
+  A language that contains $\varepsilon$ behaves very differently from one that does not. For example, joining another language with $\{\varepsilon\}$ leaves it unchanged, whereas joining it with $\emptyset$ wipes it out.
 </Callout>
 
-<table>
-  <thead>
-    <tr>
-      <th>Concept</th>
-      <th>What it is</th>
-      <th>Example</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>**Alphabet** $\Sigma$</td>
-      <td>The allowed symbols: finite, fixed</td>
-      <td>$\{a, b\}$</td>
-    </tr>
-    <tr>
-      <td>**String** $w$</td>
-      <td>A finite sequence of those symbols</td>
-      <td>$abb$, $\varepsilon$, $ba$</td>
-    </tr>
-    <tr>
-      <td>**Language** $L$</td>
-      <td>A set of strings, possibly infinite</td>
-      <td>$\{ab,\ ba,\ aba\}$</td>
-    </tr>
-  </tbody>
-</table>
+| Concept | What it is | Example |
+| --- | --- | --- |
+| **Alphabet** $\Sigma$ | The allowed symbols: finite, fixed | $\{a, b\}$ |
+| **String** $w$ | A finite sequence of those symbols | $abb$, $\varepsilon$, $ba$ |
+| **Language** $L$ | A set of strings, possibly infinite | $\{ab,\ ba,\ aba\}$ |
 
 ## Kleene star: $\Sigma^*$
-
-You'll see this operator more than any other in the course.
 
 The **Kleene star** $\Sigma^*$ means **all possible strings over $\Sigma$, including the empty string**: every string of every length, made from any combination of the alphabet's symbols.
 
@@ -114,7 +91,7 @@ $$
 
 $\Sigma^*$ is always infinite (because $\Sigma$ is non-empty, you can keep making longer strings forever). It is the universe of all strings your alphabet can produce.
 
-The $+$ variant, **positive closure** $\Sigma^+$, is the same set **without** $\varepsilon$ (strings of length 1 or more):
+The $+$ variant, **positive closure** $\Sigma^+$, drops $\varepsilon$ from $\Sigma^*$ (using [set difference](/courses/discrete-mathematics/sets#set-operations)), leaving all strings of length 1 or more:
 
 $$
 \Sigma^+ = \Sigma^* - \{\varepsilon\}
@@ -123,7 +100,7 @@ $$
 The same star operator works on any language $L$: $L^*$ means zero or more strings from $L$ placed side by side, and $L^+$ means one or more.
 
 <Callout tone="orange" label="What is ∅*?">
-  Students often guess that $\emptyset^* = \emptyset$, assuming "repeating nothing gives nothing". Picking **zero** strings from $L$ always produces the empty string $\varepsilon$ (just as $L^0 = \{\varepsilon\}$), so:
+  Students often guess that $\emptyset^* = \emptyset$, assuming "repeating nothing gives nothing". Picking **zero** strings from $L$ always produces the empty string $\varepsilon$, so:
   $$\emptyset^* = \{\varepsilon\} \qquad \text{while} \qquad \emptyset^+ = \emptyset$$
   $\emptyset^*$ has one element ($\varepsilon$), whereas $\emptyset^+$ requires picking at least one string from an empty set and has none.
 </Callout>
@@ -149,7 +126,7 @@ $$
 
 Order matters: $vu = baab$, which is not the same string as $uv$. Joining any string $w$ with the empty string $\varepsilon$ leaves $w$ unchanged: $w\varepsilon = \varepsilon w = w$.
 
-This extends to languages. The **concatenation of two languages** $X$ and $Y$ pairs every string in $X$ with every string in $Y$:
+This extends to languages. The **concatenation of two languages** $X$ and $Y$ (sometimes written with a dot, $X \cdot Y$) pairs every string in $X$ with every string in $Y$:
 
 $$
 XY = \{uv \mid u \in X \text{ and } v \in Y\}
@@ -167,7 +144,7 @@ $$
 
 If two pairs produce the same string, the set keeps only one copy. For example, if $X = \{a, aa\}$ and $Y = \{a, aa\}$, the pairs give $aa, aaa, aaa, aaaa$, so $XY = \{aa, aaa, aaaa\}$ (three strings, not four).
 
-Exponents abbreviate repeated concatenation: $w^k$ joins $k$ copies of a string $w$, and $L^k$ joins $k$ copies of a language $L$ (so for $\Sigma = \{a, b\}$, $\Sigma^2 = \Sigma \cdot \Sigma$):
+Exponents abbreviate repeated concatenation. $w^k$ joins $k$ copies of a string $w$, and $L^k$ joins $k$ copies of a language $L$ (so $\Sigma^2 = \Sigma \cdot \Sigma$):
 
 $$
 a^3 = aaa \qquad \Sigma^2 = \{aa,\ ab,\ ba,\ bb\}
@@ -183,13 +160,13 @@ For zero copies, $w^0 = \varepsilon$ for any string $w$, and $L^0 = \{\varepsilo
 
 ## Regular expressions: the first compact notation
 
-You may know [regular expressions](/courses/theory-of-computation/regular-expressions#the-notation-and-what-binds-tighter) from [`grep`](/courses/operating-systems/lab-linux-commands#redirection-and-pipes). In math, a **regular expression** is a formal notation for describing [regular languages](https://en.wikipedia.org/wiki/Regular_language), invented by [Stephen Kleene](https://en.wikipedia.org/wiki/Stephen_Cole_Kleene) in 1951, and built from three operations: [union](/courses/discrete-mathematics/sets#set-operations), concatenation, and Kleene star. (Unlike `grep` or JavaScript, where `+` means "one or more", textbook notation uses `+` for **union**, meaning "or".)
+You may know [regular expressions](/courses/theory-of-computation/regular-expressions#the-notation-and-what-binds-tighter) from `grep`. In math, a **regular expression** is a formal notation for describing [regular languages](/courses/theory-of-computation/kleenes-theorem), invented by Stephen Kleene in 1951. It uses three operations: [union](/courses/discrete-mathematics/sets#set-operations), concatenation, and Kleene star. (Unlike `grep` or JavaScript, where `+` means "one or more", textbook notation uses `+` for **union**, meaning "or".)
 
 A regular expression over $\Sigma$ is built by three rules:
 
-1. **Basis** (the atoms): $\varepsilon$ is a regular expression describing $\{\varepsilon\}$, $\emptyset$ is a regular expression describing $\{\}$, and any single symbol $a \in \Sigma$ is a regular expression describing $\{a\}$.
-2. **Recursion** (combining expressions): if $r_1$ and $r_2$ are regular expressions, so are concatenation $r_1 r_2$ (a string from $r_1$ followed by one from $r_2$), union $r_1 + r_2$ (any string in $r_1$ or $r_2$), and Kleene star $r_1^*$ (zero or more strings from $r_1$ concatenated together).
-3. **Closure**: nothing else is a regular expression.
+1. Start with the atoms: $\varepsilon$ describes $\{\varepsilon\}$, $\emptyset$ describes $\{\}$, and any single symbol $a \in \Sigma$ describes $\{a\}$.
+2. Combine expressions: if $r_1$ and $r_2$ are regular expressions, so are $r_1 r_2$ (concatenation, one string from $r_1$ followed by one from $r_2$), $r_1 + r_2$ (union, any string in $r_1$ or $r_2$), and $r_1^*$ (Kleene star, zero or more strings from $r_1$).
+3. Nothing else is a regular expression.
 
 Those three rules generate every regular expression, from a search pattern in your terminal to an input check in your code.
 
@@ -244,7 +221,7 @@ Throughout this course, $\Sigma = \{a, b\}$ and $\Sigma = \{0, 1\}$ are intercha
 | $XY$           | Concatenation     | $\{uv \mid u \in X,\ v \in Y\}$                          |
 
 <Callout tone="mint" label="What you just built">
-  You now have the three building blocks that the rest of this course uses: an alphabet defines the symbols, strings are finite sequences of those symbols, and languages are sets of strings. Regular expressions are the first tool for describing those sets compactly. Every machine you study from here (finite automata, then [pushdown automata](/courses/theory-of-computation/pushdown-automata)) is a different way to decide which strings belong to a language.
+  You now have the three building blocks for the rest of the course: alphabets (allowed symbols), strings (finite sequences), and languages (sets of strings). Regular expressions are the first tool for describing those sets compactly. Every machine you study from here ([finite automata](/courses/theory-of-computation/how-to-read-a-machine#what-dfa-means), then [pushdown automata](/courses/theory-of-computation/pushdown-automata)) is a different way to decide which strings belong to a language.
 </Callout>
 
 ## Practice by hand
