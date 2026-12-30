@@ -18,8 +18,8 @@ export const learningPaths: LearningPath[] = [
   {
     slug: "algorithms",
     title: "Algorithms in depth",
-    description: "From proofs and counting to your first sort, core data structures, matrices, number theory and cryptography, then hashing, balanced trees, dynamic programming and P vs NP.",
-    courses: ["discrete-mathematics", "algorithm-design-and-analysis", "data-structures", "computational-mathematics", "advanced-algorithms"],
+    description: "From proofs and counting to your first sort, core data structures, matrices, number theory and cryptography, then hashing, balanced trees, dynamic programming, P vs NP, and the trees behind databases, text search and maps.",
+    courses: ["discrete-mathematics", "algorithm-design-and-analysis", "data-structures", "computational-mathematics", "advanced-algorithms", "advanced-data-structures"],
   },
   {
     slug: "languages",
@@ -46,6 +46,7 @@ export const prerequisites: Record<string, string[]> = {
   "algorithm-design-and-analysis": ["discrete-mathematics"],
   "data-structures": ["discrete-mathematics"],
   "advanced-algorithms": ["algorithm-design-and-analysis", "discrete-mathematics", "data-structures"],
+  "advanced-data-structures": ["data-structures", "advanced-algorithms"],
   "computational-mathematics": ["discrete-mathematics"],
   "advanced-software-engineering": ["data-structures", "operating-systems", "computer-networks"],
   "theory-of-computation": ["discrete-mathematics"],
@@ -66,7 +67,7 @@ export const trackGroups: TrackGroup[] = [
   {
     slug: "algorithms",
     title: "Algorithms & maths",
-    courses: ["algorithm-design-and-analysis", "data-structures", "computational-mathematics", "advanced-algorithms"],
+    courses: ["algorithm-design-and-analysis", "data-structures", "computational-mathematics", "advanced-algorithms", "advanced-data-structures"],
   },
   { slug: "systems", title: "Systems", courses: ["operating-systems", "computer-networks", "distributed-systems", "advanced-software-engineering"] },
   { slug: "theory", title: "Theory & graphics", courses: ["theory-of-computation", "computer-graphics", "game-development"] },

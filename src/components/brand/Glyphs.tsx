@@ -44,6 +44,14 @@ const COURSE_GLYPHS: Record<string, (p: IconProps) => JSX.Element> = {
       <path d="M10.6 7.1L7.2 15.8M13.4 7.1l3.4 8.7" />
     </svg>
   ),
+  // a segment tree: one span split into halves, then quarters
+  "advanced-data-structures": ({ className }) => (
+    <svg {...base} className={className}>
+      <path d="M4 5h16M4 12h7M13 12h7M4 19h3M9 19h2M13 19h2M17 19h3" />
+      <path d="M12 5v4M7.5 12v4M16.5 12v4" />
+      <circle cx="16.5" cy="19" r="1.6" fill="currentColor" />
+    </svg>
+  ),
   // three stacked layers: an architecture
   "advanced-software-engineering": ({ className }) => (
     <svg {...base} className={className}>

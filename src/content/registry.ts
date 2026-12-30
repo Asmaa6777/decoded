@@ -95,7 +95,6 @@ const AdsDsQuiz = lesson(() => import("@/content/advanced-data-structures/m7-02-
 const AdsBloom = lesson(() => import("@/content/advanced-data-structures/m8-01-bloom-filters.mdx"));
 const AdsSignatures = lesson(() => import("@/content/advanced-data-structures/m8-02-signature-files.mdx"));
 const AdsBloomQuiz = lesson(() => import("@/content/advanced-data-structures/m8-03-bloom-filter-quiz.mdx"));
-// ADS-IMPORTS
 const AseAgeOfAi = lesson(() => import("@/content/advanced-software-engineering/m1-01-engineering-in-the-age-of-ai.mdx"));
 const AsePid = lesson(() => import("@/content/advanced-software-engineering/m1-02-case-study-ai-generated-pid.mdx"));
 const AseL1Practice = lesson(() => import("@/content/advanced-software-engineering/m1-03-lecture-1-practice.mdx"));
@@ -679,7 +678,6 @@ export const courses: Course[] = [
           { slug: "bloom-filter-quiz", title: "Quiz: Bloom Filters and Signature Files", duration: "8 min", kind: "quiz", Component: AdsBloomQuiz },
         ],
       },
-      // ADS-MODULES
     ],
   },
   {

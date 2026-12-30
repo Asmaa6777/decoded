@@ -51,6 +51,9 @@ export const tools: Tool[] = [
       { course: "advanced-algorithms", lesson: "balanced-search-trees", mentions: "B-tree" },
       { course: "data-structures", lesson: "binary-search-trees", mentions: "B-tree" },
       { course: "discrete-mathematics", lesson: "trees", mentions: "B-trees" },
+      { course: "advanced-data-structures", lesson: "b-tree-insertion", mentions: "B-tree" },
+      { course: "advanced-data-structures", lesson: "indexes-and-b-plus-trees", mentions: "B+ tree" },
+      { course: "advanced-data-structures", lesson: "bloom-filters", mentions: "database" },
     ],
   },
   {
@@ -95,7 +98,10 @@ export const tools: Tool[] = [
   {
     name: "Autocomplete and search boxes",
     what: "How suggestions appear as you type, one step per letter.",
-    lessons: [{ course: "data-structures", lesson: "tries", mentions: "autocomplete" }],
+    lessons: [
+      { course: "data-structures", lesson: "tries", mentions: "autocomplete" },
+      { course: "advanced-data-structures", lesson: "tries-and-suffix-tries", mentions: "autocomplete" },
+    ],
   },
   {
     name: "ping, traceroute and Wireshark",
