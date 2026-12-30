@@ -1,0 +1,202 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { DoctorNote, Board } from "@/components/mdx/DoctorNote";
+import { PrefixDoublingTable } from "@/components/mdx/AdsVisualizers";
+
+# Suffix Arrays and Prefix Doubling
+
+A [suffix tree](/courses/advanced-data-structures/suffix-trees) of the human genome needs about 20 bytes per character of text, so 60 gigabytes for three billion characters, more memory than most computers have. Counting nodes on paper, you sorted the suffixes and read the tree off the sorted list. What if you kept only the sorted list, one number per suffix? That is the suffix array: about 4 bytes per character, and nearly as fast to search.
+
+## The suffix array
+
+The **suffix array** of a string is the list of its suffix IDs, written in the sorted order of the suffixes, with `$` the smallest character. It does the same job as the suffix tree. It supports fewer operations, but it takes much less memory: one integer per suffix.
+
+For `banana$` the sorted suffixes are `$` (6), `a$` (5), `ana$` (3), `anana$` (1), `banana$` (0), `na$` (4) and `nana$` (2), so the suffix array is `6 5 3 1 0 4 2`. In the implementation only the numbers are stored, because each suffix can be read back from the original string using its ID.
+
+<DoctorNote id="L4-1" />
+
+<Callout tone="orange" label="The usual mistake">
+Reading SA[k] as a rank. SA[0] = 6 for `banana$` means "the smallest suffix starts at position 6", not "suffix 0 has rank 6". The array of ranks is the opposite, the **inverse suffix array**, and the end of this lesson turns one into the other.
+</Callout>
+
+## Searching with binary search
+
+All the suffixes that start with a query sit together in one block of the sorted list. So [binary search](/courses/algorithm-design-and-analysis/linear-and-binary-search#binary-search-throw-away-half) finds where the block starts, and then you read down while the query still matches.
+
+The lecture writes the search range as an interval [first, last + 1[, a first index and one past the last index, so the number of elements is just the second minus the first.
+
+1. Start with first = 0 and last + 1 = $n$.
+2. middle = (first + last + 1) / 2, rounded down. Compare the query with the suffix at that index, reading only as many characters as the query has.
+3. If the query is bigger, the block is below: first = middle + 1.
+4. If the query is smaller, or is the start of that suffix, the block is here or above: last + 1 = middle.
+5. Repeat until first = last + 1. That index is where the block starts. Then read down, reporting each suffix's ID while the query is the start of it.
+
+<DoctorNote id="L4-2" />
+
+Each comparison reads at most $m$ characters, the binary search makes $O(\log n)$ comparisons, and reading the block costs $O(m)$ per occurrence, so the search costs $O(m(\log n + \text{occ}))$. A second binary search, which treats "the query is the start of the suffix" as bigger, finds the end of the block directly. Then the occurrences don't need to be checked one by one, and the cost is $O(m \log n + \text{occ})$.
+
+<DoctorNote id="L4-3" />
+
+<Callout tone="orange" label="The usual mistake">
+Treating a match as "found, stop". In the first binary search, a suffix that starts with the query counts as bigger than it, so the search keeps moving up. That is how it lands on the first occurrence instead of one in the middle of the block.
+</Callout>
+
+## Why the simple build is slow
+
+Sorting the $n$ suffixes with merge sort makes $O(n \log n)$ comparisons. But comparing two suffixes can read up to $n$ characters, so each comparison costs $O(n)$, and the total is $O(n^2 \log n)$.
+
+The suffixes are not unrelated strings, though. The tail of suffix 1 of `banana$` (`anana$`) is suffix 2 (`nana$`). If you already know how suffix 2 compares with the others, you shouldn't read its characters again. Prefix doubling uses exactly that.
+
+<DoctorNote id="L4-4" />
+
+## Ranks
+
+A **rank** is a small number that says how a suffix compares with the others, looking only at its first few characters. **Iteration 0** looks at the first character only: each character gets its place in the alphabet, starting from `$` = 0. For `ACGACTACGATAAC$` that is `$` = 0, A = 1, C = 2, G = 3, T = 4, and each suffix gets the number of its first character.
+
+Two suffixes with the same rank start the same way, as far as we have looked, and a smaller rank means a smaller suffix.
+
+<DoctorNote id="L4-5" />
+
+Ranks have **no gaps**: they are 0, 1, 2, ... with no number skipped, however many suffixes share one. So the largest rank is the number of different values minus 1. The exams ask for the largest rank and the sum of the ranks because both show whether you grouped the suffixes correctly.
+
+## Prefix doubling
+
+**Iteration $t$** ranks every suffix by its first $2^t$ characters: 1, then 2, 4, 8. It uses only the ranks from iteration $t - 1$, which cover the first $h = 2^{t-1}$ characters. The first $2h$ characters of suffix $i$ are its first $h$ characters followed by the first $h$ characters of suffix $i + h$. So to compare two suffixes:
+
+- If their old ranks differ, the order stays as it was.
+- If their old ranks are equal, their first $h$ characters match, so compare the old ranks of suffixes $i + h$ and $j + h$.
+
+That is a comparison of two integers, $O(1)$, instead of reading up to $n$ characters.
+
+<DoctorNote id="L4-6" />
+
+In other words, each suffix is sorted by the pair (its old rank, the old rank $h$ places later), with $-1$ if $i + h$ is past the end.
+
+On paper, go group by group:
+
+1. Write the positions $0, \dots, n - 1$ and, under them, the old ranks.
+2. Under each position $i$ write the old rank of position $i + h$, or $-1$ past the end.
+3. Take the old ranks in order, 0, 1, 2, .... A group with one suffix gets the next new rank. A group of several suffixes is sorted by the numbers from step 2; equal numbers share a rank, and each different number takes the next one.
+4. Write the new row under the positions. If some ranks are still equal, do the next iteration with this row; if all are different, stop.
+
+<Board title="Prefix doubling on ACGACTACGATAAC$, as sorted triples">
+
+Positions 0 to 14. Iteration 0, by the first character ($ 0, A 1, C 2, G 3, T 4):
+
+`1 2 3 1 2 4 1 2 3 1 4 1 1 2 0`
+
+Iteration 1 (2 characters, $h = 1$):
+
+`2 5 7 2 6 8 2 5 7 3 8 1 2 4 0`
+
+For iteration 2 ($h = 2$), write a triple (old rank of $i$, old rank of $i + 2$, $i$) for every position, sort the triples, and give equal first two numbers the same rank: (0, −1, 14), (1, 4, 11), (2, 0, 12), (2, 7, 0), (2, 7, 6), (2, 8, 3), ...
+
+Iteration 2 (4 characters): `3 7 10 4 9 13 3 8 11 5 12 1 2 6 0`
+
+Iteration 3 (8 characters): `3 8 11 5 10 14 4 9 12 6 13 1 2 7 0`, all different, so stop.
+
+Then $S[T[i]] = i$ in $O(n)$: S = 14, 11, 12, 0, ...
+
+On the left of the board: iteration 0 costs $O(n \log n)$, and the $O(\log n)$ iterations together cost $O(n \log^2 n)$.
+
+</Board>
+
+<DoctorNote id="L4-7" />
+
+Step through the same string, or any of the past papers' strings:
+
+<PrefixDoublingTable text="ACGACTACGATAAC" />
+
+<Callout tone="orange" label="The usual mistake">
+Shifting by the new length. In iteration $t$ you shift by $2^{t-1}$, the length the old ranks cover: by 1 in iteration 1, 2 in iteration 2, 4 in iteration 3. You glue two old pieces together to get the new length.
+</Callout>
+
+The $-1$ past the end never decides anything: two suffixes in the same group start with the same $h$ characters, and `$` appears only once, so neither has reached `$` yet and both shifted positions are inside the string.
+
+## From ranks to the suffix array
+
+When every rank is different, the last row says "suffix $i$ is in place rank[$i$]". That is the inverse suffix array, so one scan turns it into the suffix array: $SA[\text{rank}[i]] = i$, in $O(n)$.
+
+| question | answer | why |
+| --- | --- | --- |
+| number of iterations | $O(\log n)$ | the prefix length doubles; once $2^t \ge n$, all suffixes differ |
+| one iteration | $O(n \log n)$ with a normal sort, $O(n)$ with radix sort | sort $n$ pairs of integers below $n$ |
+| whole prefix doubling | $O(n \log^2 n)$, or $O(n \log n)$ with radix sort | $O(\log n)$ iterations |
+| naive build | $O(n^2 \log n)$ | each comparison reads up to $n$ characters |
+| search | $O(m(\log n + \text{occ}))$, or $O(m \log n + \text{occ})$ with two binary searches | |
+| compared with the suffix tree | the array uses less memory; the tree searches faster | |
+
+<DoctorNote id="L4-8" />
+
+## Past exam practice
+
+Each final gives a string and its iteration 0, and asks for the largest rank and the sum of the ranks after iterations 1, 2 and 3. Write each row in position order: entry $i$ is the rank of suffix $i$.
+
+<Quiz
+  courseSlug="advanced-data-structures"
+  lessonSlug="suffix-arrays"
+  practice
+  questions={[
+    {
+      id: "f21-13",
+      prompt: "(Final 2021) Prefix doubling on bananabana$. Iteration 0 ($ = 0, a = 1, b = 2, n = 3) is 2 1 3 1 3 1 2 1 3 1 0. What is the largest rank after iteration 1?",
+      options: [
+        { id: "a", text: "3" },
+        { id: "b", text: "4" },
+        { id: "c", text: "5" },
+        { id: "d", text: "6" },
+        { id: "e", text: "7" },
+      ],
+      correctOptionId: "c",
+      explanation: "Iteration 1 ranks by the first 2 characters. bananabana$ has six different ones: $ (0), a$ (1), ab (2), an (3), ba (4), na (5). The row is 4 3 5 3 5 2 4 3 5 1 0 and the largest rank is 5. A gap in the ranks would make it bigger.",
+    },
+    {
+      id: "f21-14",
+      prompt: "(Final 2021) What is the sum of the ranks after iteration 1?",
+      options: [
+        { id: "a", text: "35" },
+        { id: "b", text: "37" },
+        { id: "c", text: "39" },
+        { id: "d", text: "41" },
+        { id: "e", text: "43" },
+      ],
+      correctOptionId: "a",
+      explanation: "4 + 3 + 5 + 3 + 5 + 2 + 4 + 3 + 5 + 1 + 0 = 35.",
+    },
+    {
+      id: "f21-15",
+      prompt: "(Final 2021) What is the largest rank after iteration 2?",
+      options: [
+        { id: "a", text: "6" },
+        { id: "b", text: "7" },
+        { id: "c", text: "8" },
+        { id: "d", text: "9" },
+        { id: "e", text: "10" },
+      ],
+      correctOptionId: "d",
+      explanation: "Iteration 2 (4 characters, shift 2) gives 6 5 9 4 8 2 6 3 7 1 0. Suffixes 0 and 6 (bana…) still share rank 6, so there are 10 different values and the largest is 9.",
+    },
+    {
+      id: "f21-17",
+      prompt: "(Final 2021) What is the largest rank after iteration 3?",
+      options: [
+        { id: "a", text: "7" },
+        { id: "b", text: "8" },
+        { id: "c", text: "9" },
+        { id: "d", text: "10" },
+        { id: "e", text: "11" },
+      ],
+      correctOptionId: "d",
+      explanation: "Iteration 3 (8 characters, shift 4) separates suffixes 0 and 6: 7 5 10 4 9 2 6 3 8 1 0. All 11 ranks are different, so the largest is n − 1 = 10.",
+    },
+  ]}
+/>
+
+**Written question.** (Final 2022) Prefix doubling on `abtababtabt$`, iteration 0 being `1 2 3 1 2 1 2 3 1 2 3 0`. Give the largest rank and the sum after iterations 1, 2 and 3.
+
+<ModelAnswer>
+- Iteration 1: `1 3 5 1 2 1 3 5 1 3 4 0`, largest **5**, sum **29**.
+- Iteration 2: `3 6 8 1 4 3 6 9 2 5 7 0`, largest **9**, sum **54**.
+- Iteration 3: `3 7 10 1 5 4 8 11 2 6 9 0`, largest **11**, sum **66**. All different, so this is the last iteration.
+
+<PrefixDoublingTable text="abtababtabt" />
+</ModelAnswer>

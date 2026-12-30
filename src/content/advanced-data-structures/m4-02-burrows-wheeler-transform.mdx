@@ -1,0 +1,161 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { Board } from "@/components/mdx/DoctorNote";
+import { BWTExplorer } from "@/components/mdx/AdsVisualizers";
+
+# The Burrows-Wheeler Transform
+
+A [suffix array](/courses/advanced-data-structures/suffix-arrays) needs the original text next to it, plus 4 bytes per character. For DNA, where each character fits in 2 bits, the index is 16 times bigger than the text. The Burrows-Wheeler transform does something that sounds impossible: it rearranges the text so that it compresses well, the original can be recovered from it, and it can be searched without the original text at all. Tools that line up DNA reads against a genome, such as BWA and Bowtie, are built on it.
+
+## B[ ]: the character before each sorted suffix
+
+Sort the suffixes of the text, as for the suffix array. The **lex-order** of a suffix is its place in that sorted list, counting from 0. Then:
+
+$$B[j] = \text{the character just before the suffix of lex-order } j$$
+
+The suffix that starts at position 0 has nothing before it, so its B is `$`. The array B is the **Burrows-Wheeler transform** of the text.
+
+<Callout tone="sky" label="Two names for the same thing">
+Many books build the transform from all the rotations of the text and call their last column "L". That column is the course's B. This course uses suffixes, not rotations, and its L[ ] is a different array (below). In the exam, use the course's names.
+</Callout>
+
+<Board title="B[ ] and L[ ] for T = mississippi$">
+
+| j | start | sorted suffix | L[j] | B[j] |
+| --- | --- | --- | --- | --- |
+| 0 | 11 | `$` | 1 | i |
+| 1 | 10 | `i$` | 6 | p |
+| 2 | 7 | `ippi$` | 8 | s |
+| 3 | 4 | `issippi$` | 9 | s |
+| 4 | 1 | `ississippi$` | 5 | m |
+| 5 | 0 | `mississippi$` | 0 | $ |
+| 6 | 9 | `pi$` | 7 | p |
+| 7 | 8 | `ppi$` | 2 | i |
+| 8 | 6 | `sippi$` | 10 | s |
+| 9 | 3 | `sissippi$` | 11 | s |
+| 10 | 5 | `ssippi$` | 3 | i |
+| 11 | 2 | `ssissippi$` | 4 | i |
+
+$B[j]$ = char before suffix of lex-order $j$. $L[j]$ = lex-order of the suffix starting one char before suffix of lex-order $j$. Circled: $L[7] = 2$.
+
+Pairs $(B[r], r)$: (i,0) (p,1) (s,2) (s,3) (m,4) ($,5) (p,6) (i,7) (s,8) (s,9) (i,10) (i,11)
+
+Sorted and numbered: ($,5)=0 (i,0)=1 (i,7)=2 (i,10)=3 (i,11)=4 (m,4)=5 (p,1)=6 (p,6)=7 (s,2)=8 (s,3)=9 (s,8)=10 (s,9)=11
+
+</Board>
+
+Read one row: row 2 is `ippi$`, which starts at 7. The character at position 6 is `s`, so B[2] = `s`.
+
+## L[ ]: the row of the suffix one character longer
+
+$$L[j] = \text{the lex-order of the suffix that starts one character before the suffix of lex-order } j$$
+
+Row 7 is `ppi$`, which starts at 8. One character earlier, at 7, starts `ippi$`, which is row 2. So L[7] = 2.
+
+You can compute L from B alone, without the suffixes:
+
+1. Write the pair (B[r], r) for every row r.
+2. Sort the pairs by the character (`$` smallest), and pairs with the same character by r.
+3. Number the sorted pairs 0, 1, 2, .... If the pair (c, r) gets number x, then L[r] = x.
+
+It works because L[r] is the row of "B[r] followed by suffix r". Sorting those longer suffixes compares their first character, B[r], and when that is equal, compares the rest, which is suffix r, already in order by r.
+
+<Callout tone="sky" label="A slip on the board">
+On the board, (m,4) is written after (p,1) and (p,6), with number 7. But m comes before p, so the right numbers are (m,4) = 5, (p,1) = 6, (p,6) = 7. The board's own L column is right and agrees: L[4] = 5, L[1] = 6, L[6] = 7.
+</Callout>
+
+## Getting the text back
+
+Start at the row where B[j] is `$`, which is the row of the whole text. Write B[j] as the last character, jump to row L[j], and repeat. The text comes out from its **end** to its start.
+
+```text
+j ← the row where B[j] = $
+for i = n − 1 down to 0
+    T[i] ← B[j]
+    j ← L[j]
+```
+
+For `mississippi$`: j = 5 gives `$`, then j = L[5] = 0 gives `i`, then j = L[0] = 1 gives `p`, and the text grows from the right: `$`, `i$`, `pi$`, `ppi$`, ....
+
+<Callout tone="orange" label="The usual mistake">
+Writing the characters from left to right. The first character you get is `$`, and it goes in the last place. Also, not every string is a transform of some text: if the jumps come back to the `$` row before visiting every row, no text has that B, so check your L.
+</Callout>
+
+## Backward search
+
+All the suffixes that start with a pattern P sit together in the sorted list, in rows First to Last. Backward search finds that range using only B, by adding the characters of P **from the last one to the first**. It needs two tables:
+
+- $C[c]$ = how many characters of the text are smaller than $c$. That is the first row whose suffix starts with $c$.
+- $\text{Occ}(c, i)$ = how many times $c$ appears in $B[0..i]$, with $i$ included. $\text{Occ}(c, -1) = 0$.
+
+```text
+BackwardSearch(P[0 .. p−1])
+  j ← p − 1        c ← P[p−1]
+  First ← C[c]     Last ← C[c+1] − 1
+  while (First ≤ Last and j > 0)
+      c ← P[j−1]
+      First ← C[c] + Occ(c, First − 1)
+      Last  ← C[c] + Occ(c, Last) − 1
+      j ← j − 1
+```
+
+$c + 1$ means the next character of the text's alphabet; after the last one, use $n$. At the end, if First ≤ Last, P occurs Last − First + 1 times, in rows First to Last. If First > Last, P is not in the text.
+
+Why the formula works: $C[c]$ is the first row starting with $c$. The rows before First whose previous character is $c$ give longer suffixes that sort before the ones you want, and there are $\text{Occ}(c, \text{First} - 1)$ of them, so skip them. Up to Last there are $\text{Occ}(c, \text{Last})$ such rows, minus 1 because rows count from 0.
+
+<Board title="Backward search in mississippi$, C = {$: 0, i: 1, m: 5, p: 6, s: 8}">
+
+**P = si.** Start with `i`: rows $C[i] = 1$ to $C[m] - 1 = 4$. Add `s`: First $= 8 + \text{Occ}(s, 0) = 8 + 0 = 8$, Last $= 8 + \text{Occ}(s, 4) - 1 = 8 + 2 - 1 = 9$. Rows 8 to 9: found 2 times.
+
+**P = iss.** Start with `s`: rows 8 to 11. Add `s`: First $= 8 + \text{Occ}(s, 7) = 8 + 2 = 10$, Last $= 8 + \text{Occ}(s, 11) - 1 = 8 + 4 - 1 = 11$. Add `i`: First $= 1 + \text{Occ}(i, 9) = 1 + 2 = 3$, Last $= 1 + \text{Occ}(i, 11) - 1 = 1 + 4 - 1 = 4$. Rows 3 to 4: found 2 times.
+
+</Board>
+
+<BWTExplorer text="mississippi" pattern="iss" />
+
+<Callout tone="orange" label="The usual mistake">
+Using the new First when computing Last. Both come from the range of the step before. And First uses $\text{Occ}(c, \text{First} - 1)$, while Last uses $\text{Occ}(c, \text{Last})$ and then subtracts 1.
+</Callout>
+
+## Indexing compressed text
+
+The search never reads the text or the suffixes; it needs only B, C and Occ. This is the idea behind the **FM-index** (the board writes "indexing compressed text, Ferragina", after Paolo Ferragina, one of its inventors). B compresses well: suffixes that start alike are neighbors, and the character before them is often the same, so B has long runs like `ss` and `ii`.
+
+A pattern of length $p$ takes $p - 1$ rounds of the loop, each needing two Occ values. To get Occ quickly, keep a 0/1 array for each character, with a 1 where B has it. Occ is then a sum over a prefix of that array, which a [segment tree for range sums](/courses/advanced-data-structures/segment-trees#range-sums-and-minimums) answers fast.
+
+To report where the matches are, the index stores the start positions of only some rows. For a row without one, follow L until you reach a stored row, and add the number of jumps. Row 7 is not stored: 7 → L[7] = 2 → L[2] = 8 → L[8] = 10, and row 10 starts at 5. That was 3 jumps, so row 7 starts at $5 + 3 = 8$.
+
+## Past exam practice
+
+No past paper on file has asked about the transform, so these questions are practice in the style of the others.
+
+**Written question.** (a) Find B[ ] and L[ ] for `papatpa$`. (b) Get the text back from B = `bbaa$`. (c) Use backward search on `abracadabra$` to count `bra`.
+
+<ModelAnswer>
+**(a)** The sorted suffixes of `papatpa$` are `$` (7), `a$` (6), `apatpa$` (1), `atpa$` (3), `pa$` (5), `papatpa$` (0), `patpa$` (2), `tpa$` (4). The character before each: B = `apppt$aa`. Pairs (a,0) (p,1) (p,2) (p,3) (t,4) ($,5) (a,6) (a,7) sort to ($,5) (a,0) (a,6) (a,7) (p,1) (p,2) (p,3) (t,4), so L = `1 4 5 6 7 0 2 3`.
+
+**(b)** Pairs (b,0) (b,1) (a,2) (a,3) ($,4) sort to ($,4) (a,2) (a,3) (b,0) (b,1), so L = `3 4 1 2 0`. Start at row 4 (B = `$`): `$`, then row 0 gives `b`, row 3 gives `a`, row 2 gives `a`, row 1 gives `b`. Written from the end: **`baab$`**.
+
+**(c)** `C = {$: 0, a: 1, b: 6, c: 8, d: 9, r: 10}`. Start with `a`: rows 1 to 5. Add `r`: rows 10 to 11. Add `b`: rows **6 to 7**, so `bra` occurs 2 times.
+
+<BWTExplorer text="abracadabra" pattern="bra" />
+</ModelAnswer>
+
+<Quiz
+  courseSlug="advanced-data-structures"
+  lessonSlug="burrows-wheeler-transform"
+  practice
+  questions={[
+    {
+      id: "backward",
+      prompt: "Why does backward search add the pattern's characters from the last to the first?",
+      options: [
+        { id: "a", text: "Because B is stored in reverse" },
+        { id: "b", text: "Because B gives the character before a suffix, so a range of suffixes can only be extended on the left" },
+        { id: "c", text: "Because the last character is the rarest" },
+        { id: "d", text: "It is only a convention; either direction works" },
+      ],
+      correctOptionId: "b",
+      explanation: "From the rows that start with P[j..], B tells you which ones are preceded by P[j−1], so each step grows the matched part by one character on its left. Going forward would need the character after a suffix, which B doesn't hold.",
+    },
+  ]}
+/>
