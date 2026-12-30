@@ -1,6 +1,7 @@
 import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
 import { DoctorNote, Board } from "@/components/mdx/DoctorNote";
 import { SegmentTreeView, RangeQueryTree } from "@/components/mdx/AdsVisualizers";
+import { DecisionTree } from "@/components/mdx/DecisionTree";
 
 # Segment Trees
 
@@ -55,6 +56,19 @@ To find it, start at the root and, at each node:
 2. The piece partly overlaps the interval: go into both children.
 3. The piece is outside the interval: stop.
 
+<DecisionTree
+  title="Canonical representation of [a, b[, at one node"
+  tree={{
+    q: "Is the node's piece fully inside [a, b[?",
+    yes: { do: "Take this node", note: "Don't go below it", end: "done" },
+    no: {
+      q: "Does the piece overlap [a, b[ at all?",
+      yes: { do: "Go into both children", end: "repeat" },
+      no: { do: "Stop here", note: "Nothing below can help", end: "done" },
+    },
+  }}
+/>
+
 <DoctorNote id="L5-11" />
 
 In the small example, $[1, 4[$ is exactly a node, so it goes into the node $[1, 4[$. $[2, 6[$ only partly covers $[1, 4[$ and $[4, 8[$, so it goes down both sides and ends up in the leaves $[2, 4[$ and $[4, 6[$. $[4, 8[$ goes into the node $[4, 8[$.
@@ -95,6 +109,27 @@ A query asks which inputs overlap the interval $[a, b[$. It walks the tree with 
 Report each input once. The cost is $O(\log n + k)$, and the $k$ can't be avoided, because every answer has to be written out.
 
 <DoctorNote id="L5-15" />
+
+<DecisionTree
+  title="Query [a, b[: which inputs overlap it? At one node"
+  tree={{
+    q: "Is the node's piece fully inside the query?",
+    yes: { do: "Report every input attached here and anywhere below", note: "Then stop", end: "done" },
+    no: {
+      q: "Does the piece overlap the query at all?",
+      yes: { do: "Report the inputs attached to this node only", note: "Then go into both children", end: "repeat" },
+      no: { do: "Stop here", end: "done" },
+    },
+  }}
+/>
+
+The two walks differ only in what happens at each node:
+
+| the node's piece is | canonical representation | query |
+| --- | --- | --- |
+| fully inside | take the node, stop | report everything in the subtree, stop |
+| partly overlapping | go into both children | report this node's list, go into both children |
+| outside | stop | stop |
 
 In the small example, query $[5, 7[$. The root $[1, 8[$ partly overlaps and has nothing attached, so go into both children. $[1, 4[$ is outside: stop. $[4, 8[$ partly overlaps: report $[4, 8[$, which is attached there, and go down. $[4, 6[$ partly overlaps: report $[2, 6[$. $[6, 8[$ partly overlaps and has nothing attached. The answer is $[4, 8[$ and $[2, 6[$, and $[1, 4[$ correctly isn't in it.
 
