@@ -1,0 +1,268 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { DoctorNote, Board } from "@/components/mdx/DoctorNote";
+import { KdTreePlane } from "@/components/mdx/AdsVisualizers";
+
+# Kd Trees
+
+A [range tree](/courses/advanced-data-structures/range-trees) answers a rectangle query in $O(\log^2 n + k)$, but it stores every point $O(\log n)$ times, and in three dimensions $O(\log^2 n)$ times. With 10 million points that is hundreds of millions of copies. The Kd tree stores each point once, in $O(n)$ space for any number of dimensions, and pays with a slower query. It is also the tree the finals make you trace by hand, five or six questions every year.
+
+## Cutting the plane in halves
+
+A **Kd tree** cuts the points into two equal halves with a vertical line, then cuts each half with a horizontal line, then vertical again, and so on, until every piece holds one point. Each line is an internal node, and the points are only in the leaves. It is one tree: its levels alternate between splitting by $x$ and splitting by $y$.
+
+The line goes halfway between the two middle values, never on a point. For $x$ values 1 2 3 4 | 5 6 7 8, the line is $X = (4 + 5)/2 = 4.5$. Points on the smaller side go to the left child: left of a vertical line, or below a horizontal one.
+
+<DoctorNote id="L6-10" />
+
+On paper, use a table and draw the tree only at the end:
+
+1. Write all the points sorted by $x$ and draw a bar in the middle. The separator is halfway between the values on either side of the bar.
+2. Take each half on its own, sort it again by the next coordinate ($y$, then $x$, then $y$, ...), and draw a bar in its middle.
+3. Repeat until every piece is one point. With an odd count, the extra point goes right: the left half gets $\lfloor n/2 \rfloor$.
+4. Now draw the tree: each bar is a node, its left side the left child and its right side the right child.
+
+The lecture's points, $(1,4)$ $(2,7)$ $(3,6)$ $(4,8)$ $(5,2)$ $(6,3)$ $(7,1)$ $(8,5)$, which are also the Final 2021 points:
+
+| level | split by | the group, sorted, with the bar | separator |
+| --- | --- | --- | --- |
+| 0, the root | $x$ | $(1,4)$ $(2,7)$ $(3,6)$ $(4,8)$ \| $(5,2)$ $(6,3)$ $(7,1)$ $(8,5)$ | $X = 4.5$ |
+| 1, left | $y$ | $(1,4)$ $(3,6)$ \| $(2,7)$ $(4,8)$ | $Y = 6.5$ |
+| 1, right | $y$ | $(7,1)$ $(5,2)$ \| $(6,3)$ $(8,5)$ | $Y = 2.5$ |
+| 2 | $x$ | $(1,4)$ \| $(3,6)$ | $X = 2$ |
+| 2 | $x$ | $(2,7)$ \| $(4,8)$ | $X = 3$ |
+| 2 | $x$ | $(5,2)$ \| $(7,1)$ | $X = 6$ |
+| 2 | $x$ | $(6,3)$ \| $(8,5)$ | $X = 7$ |
+
+So the root is $X = 4.5$, its children are $Y = 6.5$ and $Y = 2.5$, the next level is $X = 2$, $X = 3$, $X = 6$, $X = 7$, and the leaves, from left to right, are $(1,4)$ $(3,6)$ $(2,7)$ $(4,8)$ $(5,2)$ $(7,1)$ $(6,3)$ $(8,5)$. The lecture names the internal nodes L1 to L7, level by level.
+
+<Callout tone="orange" label="The usual mistake">
+Keeping the $x$ order when the level splits by $y$. The left half is $(1,4)$ $(2,7)$ $(3,6)$ $(4,8)$ in $x$ order, but sorted by $y$ it is $(1,4)$ $(3,6)$ $(2,7)$ $(4,8)$. Without sorting again you put the bar in the wrong place and get the wrong tree.
+</Callout>
+
+Two leaves split by the same last line are **sibling leaves**, and a final asks for them: they are the last pairs in the table, such as $(5,2)$ and $(7,1)$. You don't need to draw the tree for that question.
+
+Building costs $O(n \log n)$: each level finds the [median](/courses/advanced-algorithms/order-statistics#worst-case-linear-time-order-statistics) of every group in $O(n)$ in total, so $T(n) = 2T(n/2) + O(n)$.
+
+## Which points are tested
+
+A query walks down from the root. At each line, it goes only to the side or sides the rectangle touches. At a line "coordinate = sep", use the rectangle's range for that same coordinate:
+
+1. The range ends before the line ($hi < sep$): go left only.
+2. The range starts after it ($lo \ge sep$): go right only.
+3. The line cuts through the range: go both ways.
+
+Every leaf the walk reaches is **tested**: its point is checked against the whole rectangle and reported only if it is inside.
+
+<DoctorNote id="L6-11" />
+
+For the rectangle $x \in [0, 4]$, $y \in [5, 7.5]$:
+
+| node | range used | crosses? | keep |
+| --- | --- | --- | --- |
+| $X = 4.5$ | $x \in [0, 4]$ | no, $4 < 4.5$ | left only |
+| $Y = 6.5$ | $y \in [5, 7.5]$ | yes | both |
+| $X = 2$ | $x \in [0, 4]$ | yes | both: $(1,4)$ $(3,6)$ |
+| $X = 3$ | $x \in [0, 4]$ | yes | both: $(2,7)$ $(4,8)$ |
+
+Tested: $(1,4)$ $(3,6)$ $(2,7)$ $(4,8)$. Reported: only $(3,6)$ and $(2,7)$, because $(1,4)$ has $y = 4 < 5$ and $(4,8)$ has $y = 8 > 7.5$.
+
+<Callout tone="orange" label="The usual mistake">
+Listing only the reported points when the question asks which are tested. "Exactly and only the following points will be tested" means every leaf the search reaches, inside the rectangle or not. The other slip is using the wrong range: at an $X$ line compare the rectangle's $x$ range, at a $Y$ line its $y$ range. Write the coordinate next to each node before you start.
+</Callout>
+
+Change the rectangle and watch which points are tested:
+
+<KdTreePlane points={[[1, 4], [2, 7], [3, 6], [4, 8], [5, 2], [6, 3], [7, 1], [8, 5]]} rect={[0, 4, 5, 7.5]} />
+
+## Why the query costs √n
+
+The Kd tree uses $O(n)$ space and $O(n \log n)$ build time for any number of dimensions. Its query is slower than the range tree's: $O(n^{1 - 1/d} + k)$, which is $O(\sqrt{n} + k)$ in two dimensions. That is worse than $O(\log^2 n + k)$ but far better than checking all $n$, and both trees are used in practice. Like range trees, the Kd tree is static: there is no way to insert and delete while keeping it balanced.
+
+<DoctorNote id="L6-12" />
+
+<Board title="The query cost, from a rectangle as thin as a line">
+
+The tree from above, with L1 at the root ($X = 4.5$), L2 ($Y = 6.5$) and L3 ($Y = 2.5$), L4 to L7 below, and the query $[x = 0, x = 4]$, $[y = 5, y = 7.5]$, with ticks under $(3,6)$ and $(2,7)$ and crosses under $(1,4)$ and $(4,8)$. On the left: the build, $T(n) = 2T(n/2) + O(n) = O(n \log n)$.
+
+On the right, the [master theorem](/courses/advanced-algorithms/solving-recurrences#4-the-master-method) $T(n) = aT(n/b) + O(n^k)$ and:
+
+$$T(n) = 2T(n/4) + O(1) = O(\sqrt{n})$$
+
+$$T(n) = 4T(n/8) + O(1) \text{ in 3D}, \qquad T(n) = 2^{d-1}\, T(n / 2^d) + O(1)$$
+
+with $a = 2^{d-1}$, $b = 2^d$, $k = 0$, so $a > b^k$ and the power is
+
+$$\log_{2^d} 2^{d-1} = \frac{(d-1)\log 2}{d \log 2} = 1 - \frac{1}{d}.$$
+
+</Board>
+
+Take a rectangle as thin as a horizontal line and go down two levels, one $x$ and one $y$. At the $x$ level the line crosses the separator, so the search goes both ways. At the $y$ level it is on one side, so it goes one way. Of the four grandchildren it visits only two, and each holds $n/4$ points:
+
+$$T(n) = 2T(n/4) + O(1).$$
+
+Here $a = 2$, $b = 4$ and $k = 0$, and $2 > 4^0$, so $T(n) = O(n^{\log_4 2}) = O(n^{1/2}) = O(\sqrt{n})$. In $d$ dimensions, go down $d$ levels; only one of them is one-way, which gives $T(n) = 2^{d-1} T(n/2^d) + O(1) = O(n^{1 - 1/d})$. Add $k$ for the reported points.
+
+Another way to see it: at the $x$ levels the number of visited nodes doubles and at the $y$ levels it doesn't, so it doubles on only half of the $\log_2 n$ levels and ends at $2^{\frac{1}{2}\log_2 n} = \sqrt{n}$.
+
+## Kd tree or range tree?
+
+| | orthogonal range tree | Kd tree |
+| --- | --- | --- |
+| query, 2D | $O(\log^2 n + k)$, faster | $O(\sqrt{n} + k)$ |
+| query, $d$ dimensions | $O(\log^d n + k)$ | $O(n^{1-1/d} + k)$ |
+| space | $O(n \log^{d-1} n)$ | $O(n)$ for any $d$, smaller |
+| build | $O(n \log^{d-1} n)$ | $O(n \log n)$ |
+| changes | static | static |
+
+Choose the range tree when queries must be as fast as possible, and the Kd tree when memory is tight.
+
+## Past exam practice
+
+<Quiz
+  courseSlug="advanced-data-structures"
+  lessonSlug="kd-trees"
+  practice
+  questions={[
+    {
+      id: "f21-25",
+      prompt: "Final 2021, Q25. For questions 25 to 30, consider the static Kd tree over (1,4) (2,7) (3,6) (4,8) (5,2) (6,3) (7,1) (8,5). When the query rectangle {[x=0, x=4], [y=5, y=7.5]} is applied, exactly and only the following points will be tested:",
+      options: [
+        { id: "a", text: "(2,7)(3,6)" },
+        { id: "b", text: "(1,4)(2,7)(3,6)" },
+        { id: "c", text: "(2,7)(3,6)(4,8)" },
+        { id: "d", text: "(1,4)(2,7)(3,6)(4,8)" },
+        { id: "e", text: "(1,4)(2,7)(3,6)(4,8)(5,2)" },
+      ],
+      correctOptionId: "d",
+      explanation: "This is the lesson's example. X = 4.5: left only. Y = 6.5: both. X = 2 and X = 3: both, so all four leaves on the left are tested. (2,7)(3,6) is the reported set, not the tested one.",
+    },
+    {
+      id: "f21-26",
+      prompt: "Final 2021, Q26. Same tree, query {[x=2.5, x=4], [y=5, y=7.5]}. The tested points are:",
+      options: [
+        { id: "a", text: "(2,7)(3,6)" },
+        { id: "b", text: "(1,4)(2,7)(3,6)" },
+        { id: "c", text: "(2,7)(3,6)(4,8)" },
+        { id: "d", text: "(1,4)(2,7)(3,6)(4,8)" },
+        { id: "e", text: "(1,4)(2,7)(3,6)(4,8)(5,2)" },
+      ],
+      correctOptionId: "c",
+      explanation: "X = 4.5: left only. Y = 6.5: both. X = 2: x_lo = 2.5 ≥ 2, so right only, (3,6). X = 3: the range [2.5,4] crosses 3, so both, (2,7) and (4,8).",
+    },
+    {
+      id: "f21-27",
+      prompt: "Final 2021, Q27. Same tree, query {[x=4.8, x=6.5], [y=1.5, y=3.5]}. The tested points are:",
+      options: [
+        { id: "a", text: "(5,2)(7,1)" },
+        { id: "b", text: "(4,8)(5,2)(7,1)" },
+        { id: "c", text: "(5,2)(6,3)(7,1)" },
+        { id: "d", text: "(5,2)(6,3)(7,1)(8,5)" },
+        { id: "e", text: "(4,8)(5,2)(6,3)(7,1)(8,5)" },
+      ],
+      correctOptionId: "c",
+      explanation: "X = 4.5: x_lo = 4.8 ≥ 4.5, right only. Y = 2.5: [1.5,3.5] crosses, both. X = 6: [4.8,6.5] crosses, so (5,2) and (7,1). X = 7: 6.5 < 7, left only, so (6,3).",
+    },
+    {
+      id: "f21-28",
+      prompt: "Final 2021, Q28. Same tree, query {[x=4.8, x=7.5], [y=1.5, y=3.5]}. The tested points are:",
+      options: [
+        { id: "a", text: "(5,2)(7,1)" },
+        { id: "b", text: "(4,8)(5,2)(7,1)" },
+        { id: "c", text: "(5,2)(6,3)(7,1)" },
+        { id: "d", text: "(5,2)(6,3)(7,1)(8,5)" },
+        { id: "e", text: "(4,8)(5,2)(6,3)(7,1)(8,5)" },
+      ],
+      correctOptionId: "d",
+      explanation: "The same walk as Q27, except at X = 7: now [4.8,7.5] crosses 7, so both (6,3) and (8,5) are tested.",
+    },
+    {
+      id: "f21-29",
+      prompt: "Final 2021, Q29. Same tree, query {[x=2.5, x=6.5], [y=2.8, y=5.2]}. The tested points are:",
+      options: [
+        { id: "a", text: "(6,3)" },
+        { id: "b", text: "(3,6)(6,3)" },
+        { id: "c", text: "(1,4)(3,6)(6,3)" },
+        { id: "d", text: "(3,6)(6,3)(8,5)" },
+        { id: "e", text: "(1,4)(3,6)(6,3)(8,5)" },
+      ],
+      correctOptionId: "b",
+      explanation: "X = 4.5: both. Left, Y = 6.5: 5.2 < 6.5, left only; X = 2: 2.5 ≥ 2, right only, (3,6). Right, Y = 2.5: 2.8 ≥ 2.5, right only; X = 7: 6.5 < 7, left only, (6,3).",
+    },
+    {
+      id: "f21-30",
+      prompt: "Final 2021, Q30. Same tree, query {[x=1.5, x=6.5], [y=2.8, y=5.2]}. The tested points are:",
+      options: [
+        { id: "a", text: "(6,3)" },
+        { id: "b", text: "(3,6)(6,3)" },
+        { id: "c", text: "(1,4)(3,6)(6,3)" },
+        { id: "d", text: "(3,6)(6,3)(8,5)" },
+        { id: "e", text: "(1,4)(3,6)(6,3)(8,5)" },
+      ],
+      correctOptionId: "c",
+      explanation: "As in Q29, except at X = 2 the range [1.5,6.5] now crosses 2, so both (1,4) and (3,6) are tested.",
+    },
+    {
+      id: "f22-40",
+      prompt: "Final 2022, Q40. The space complexity of 3d Kd tree storing n points is:",
+      options: [
+        { id: "a", text: "O(n)" },
+        { id: "b", text: "O(n²)" },
+        { id: "c", text: "O(n³)" },
+        { id: "d", text: "O(n log n)" },
+        { id: "e", text: "O(n² log n)" },
+      ],
+      correctOptionId: "a",
+      explanation: "A Kd tree stores each point once, in one leaf, so its space is O(n) whatever the number of dimensions.",
+    },
+    {
+      id: "f24-29",
+      prompt: "Final 2024, Q29. Given a list of points (x,y) in the 2D space, the following data structure can find all given points which belong to a query rectangle asymptotically faster than other structures:",
+      options: [
+        { id: "a", text: "interval tree" },
+        { id: "b", text: "segment tree" },
+        { id: "c", text: "orthogonal range tree" },
+        { id: "d", text: "Kd tree" },
+        { id: "e", text: "suffix tree" },
+      ],
+      correctOptionId: "c",
+      explanation: "The range tree answers in O(log² n + k), faster than the Kd tree's O(√n + k). The Kd tree wins only on space.",
+    },
+  ]}
+/>
+
+**Written question (Final 2022, Q25 to Q30).** Consider the static Kd tree over $(1,3)$ $(2,6)$ $(3,5)$ $(4,2)$ $(5,8)$ $(6,7)$ $(7,1)$ $(8,4)$. Which points are tested for each query rectangle: (a) $x \in [0.5, 4.2]$, $y \in [4.2, 8.2]$; (b) $x \in [0.5, 4.2]$, $y \in [3.2, 8.2]$; (c) $x \in [4.8, 8.2]$, $y \in [1.5, 4.5]$; (d) $x \in [4.8, 8.2]$, $y \in [1.5, 8.2]$; (e) $x \in [2.8, 6.5]$, $y \in [2.8, 5.2]$; (f) $x \in [1.5, 6.5]$, $y \in [2.8, 5.2]$?
+
+<ModelAnswer>
+The table:
+
+| split by | the group, sorted, with the bar | separator |
+| --- | --- | --- |
+| $x$ | $(1,3)$ $(2,6)$ $(3,5)$ $(4,2)$ \| $(5,8)$ $(6,7)$ $(7,1)$ $(8,4)$ | $X = 4.5$ |
+| $y$ | $(4,2)$ $(1,3)$ \| $(3,5)$ $(2,6)$ | $Y = 4$ |
+| $y$ | $(7,1)$ $(8,4)$ \| $(6,7)$ $(5,8)$ | $Y = 5.5$ |
+| $x$ | $(1,3)$ \| $(4,2)$, and $(2,6)$ \| $(3,5)$ | $X = 2.5$ for both |
+| $x$ | $(7,1)$ \| $(8,4)$, and $(5,8)$ \| $(6,7)$ | $X = 7.5$ and $X = 5.5$ |
+
+- (a) Left only; $Y = 4$: $4.2 \ge 4$, right only; $X = 2.5$: both. Tested **$(2,6)$ $(3,5)$**.
+- (b) Left only; $Y = 4$: both; both $X = 2.5$ nodes: both. Tested **$(1,3)$ $(4,2)$ $(2,6)$ $(3,5)$**.
+- (c) Right only; $Y = 5.5$: $4.5 < 5.5$, left only; $X = 7.5$: both. Tested **$(7,1)$ $(8,4)$**.
+- (d) Right only; $Y = 5.5$: both; $X = 7.5$ and $X = 5.5$: both. Tested **$(7,1)$ $(8,4)$ $(5,8)$ $(6,7)$**.
+- (e) Both. Left: $Y = 4$ both, and at each $X = 2.5$, $2.8 \ge 2.5$, right only: $(4,2)$ and $(3,5)$. Right: $Y = 5.5$ left only, $X = 7.5$ left only: $(7,1)$. Tested **$(4,2)$ $(3,5)$ $(7,1)$**.
+- (f) As (e), but $[1.5, 6.5]$ crosses 2.5, so both sides there. Tested **$(1,3)$ $(4,2)$ $(2,6)$ $(3,5)$ $(7,1)$**.
+
+<KdTreePlane points={[[1, 3], [2, 6], [3, 5], [4, 2], [5, 8], [6, 7], [7, 1], [8, 4]]} rect={[2.8, 6.5, 2.8, 5.2]} />
+</ModelAnswer>
+
+**Written question (Final 2024, Q21 to Q25).** Consider the static Kd tree over the 16 points $(1,8)$ $(2,11)$ $(3,2)$ $(4,6)$ $(5,15)$ $(6,13)$ $(7,10)$ $(8,12)$ $(9,16)$ $(10,3)$ $(11,14)$ $(12,5)$ $(13,4)$ $(14,1)$ $(15,7)$ $(16,9)$. Which point is stored in the sibling leaf of $(1,8)$, of $(4,6)$, of $(2,11)$, of $(9,16)$ and of $(10,3)$?
+
+<ModelAnswer>
+Four levels: $x$ splits the 16 into 8 | 8, $y$ splits each into 4 | 4, $x$ into 2 | 2, and $y$ into 1 | 1. The last split makes the sibling pairs.
+
+- $x$: $(1,8)$ ... $(8,12)$ | $(9,16)$ ... $(16,9)$, $X = 8.5$.
+- Left, by $y$: $(3,2)$ $(4,6)$ $(1,8)$ $(7,10)$ | $(2,11)$ $(8,12)$ $(6,13)$ $(5,15)$, $Y = 10.5$.
+- Right, by $y$: $(14,1)$ $(10,3)$ $(13,4)$ $(12,5)$ | $(15,7)$ $(16,9)$ $(11,14)$ $(9,16)$, $Y = 6$.
+- By $x$ again: $(1,8)$ $(3,2)$ | $(4,6)$ $(7,10)$; $(2,11)$ $(5,15)$ | $(6,13)$ $(8,12)$; $(10,3)$ $(12,5)$ | $(13,4)$ $(14,1)$; $(9,16)$ $(11,14)$ | $(15,7)$ $(16,9)$.
+- Each pair, split by $y$, is two sibling leaves.
+
+So the siblings are: $(1,8)$ and **$(3,2)$**; $(4,6)$ and **$(7,10)$**; $(2,11)$ and **$(5,15)$**; $(9,16)$ and **$(11,14)$**; $(10,3)$ and **$(12,5)$**.
+</ModelAnswer>

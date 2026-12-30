@@ -1,0 +1,250 @@
+import { Callout, Quiz } from "@/components/mdx/MdxComponents";
+import { DoctorNote, Board } from "@/components/mdx/DoctorNote";
+
+# Range Trees
+
+A map app stores every shop as a point $(x, y)$. You drag a rectangle over the city centre and ask for every shop inside it. With a million shops, checking each one is too slow, and a tree sorted by $x$ alone only finds the shops in the right columns, many of them far above or below the rectangle. This lesson starts with the one-dimensional question and then builds the orthogonal range tree, which answers the rectangle question in $O(\log^2 n + k)$.
+
+## Range queries on a line
+
+The [last module](/courses/advanced-data-structures/interval-trees) stored intervals. This one stores **points**, single values, and asks a **range query**: given $[lo, hi]$, which stored points lie between $lo$ and $hi$, both ends included?
+
+<DoctorNote id="L6-1" />
+
+A plain balanced [binary search tree](/courses/data-structures/binary-search-trees#the-ordering-rule), such as a red-black tree, already answers it:
+
+1. Search for $lo$ as usual. The search ends at the smallest stored value $\ge lo$. Report it if it is $\le hi$.
+2. Jump to its successor, the next bigger value, and report it.
+3. Keep jumping until a value is bigger than $hi$.
+
+## GetSuccessor
+
+The **successor** of a node is the next value in sorted order: the smallest stored value bigger than it. In the tree it can be below the node or above it.
+
+- If the node has a right child, go right once, then left as far as you can.
+- If it has no right child, go up. If you arrive from the right side, you have already reported that parent, so keep going up. The first time you arrive from the left side, that parent is the successor. If you reach the root this way, there is no successor.
+
+Nodes don't need a parent pointer for the second case. On the way down from the root, push each node on a stack; its size is the height, $O(\log n)$.
+
+<DoctorNote id="L6-2" />
+
+<Board title="GetSuccessor, and the range query [5½, 15] on the values 1 to 17">
+
+```text
+GetSuccessor(node)
+  if (node.right ≠ null)
+  then
+    node ← node.right
+    while (node.left ≠ null)
+      node ← node.left
+    return node
+  else
+    while (node ≠ root)
+      if (node = node.parent.left)
+      then return node.parent
+      else node ← node.parent
+    return null
+```
+
+The tree, level by level: root 10; then 4 and 14; then 2, 8, 12, 16; then 1, 3, 6, 9, 11, 13, 15, 17; and under 6, the leaves 5 and 7.
+
+The search for 5½ goes 10, 4, 8, 6, 5 and stops: the smallest value $\ge$ 5½ is 6. GetSuccessor then gives 7, 8, 9, 10, 11, 12, 13, 14, 15, and the next one, 16, is past 15, so the query stops. The reported nodes are circled, and two outlines on the board mark the paths from the root to $lo$ and to $hi$.
+
+On the side: $2 \log n$, $2k$, and $O(k + \log n)$.
+
+</Board>
+
+Two of those steps show both cases. The successor of 7 has no right child: go up to 6, arriving from its right, so keep going; go up to 8, arriving from its left, so 8 is the answer. The successor of 10 has a right child, 14: go there, then left to 12 and left to 11, which has no left child, so 11 is the answer.
+
+<Callout tone="orange" label="The usual mistake">
+Taking the right child as the successor. The successor of 10 is 11, three steps down, not its right child 14; and the successor of 7 is 8, two steps up. The tree's shape decides where you walk, and the sorted list decides the answer, so check yourself against the list.
+</Callout>
+
+## Why it costs O(log n + k)
+
+Every node the query touches is in one of three groups: on the path from the root to $lo$, one of the $k$ reported nodes, or on the path from the root to $hi$. That is $\log n + k + \log n$ nodes. Each one is visited at most three times: from its parent, from its left child and from its right child. So the whole query is $O(\log n + k)$.
+
+<DoctorNote id="L6-3" />
+
+## Points in a rectangle
+
+In two dimensions a query is a rectangle, which is two intervals: $x$ between $x_{lo}$ and $x_{hi}$, and $y$ between $y_{lo}$ and $y_{hi}$. A point is inside when both of its coordinates are in their intervals.
+
+<DoctorNote id="L6-4" />
+
+The running example is the lecture's eight points $(1,4)$ $(3,8)$ $(4,10)$ $(5,2)$ $(6,7)$ $(7,3)$ $(8,1)$ $(9,5)$ and the query $x \in [1, 8]$, $y \in [2, 5]$. The points inside are $(5,2)$, $(1,4)$ and $(7,3)$.
+
+## The x-tree
+
+The first part of an **orthogonal range tree** is built like the [segment tree](/courses/advanced-data-structures/segment-trees#cutting-the-line-into-leaves). Sort the points by $x$ and put them in the leaves. Pair neighbours under parents until one root is left. Each internal node has:
+
+- a **key**, the smallest $x$ in its right subtree, as in the segment tree;
+- a closed **interval**, from the smallest $x$ in its left subtree to the largest $x$ in its right subtree.
+
+Only the leaves hold points. The internal nodes only guide the search, which is different from a red-black tree, where every node holds a key of its own.
+
+<DoctorNote id="L6-5" />
+
+For the eight points:
+
+| node | key | interval | its points |
+| --- | --- | --- | --- |
+| root | 6 | $[1, 9]$ | all eight |
+| left child | 4 | $[1, 5]$ | $(1,4)$ $(3,8)$ $(4,10)$ $(5,2)$ |
+| right child | 8 | $[6, 9]$ | $(6,7)$ $(7,3)$ $(8,1)$ $(9,5)$ |
+| next level | 3, 5, 7, 9 | $[1, 3]$, $[4, 5]$, $[6, 7]$, $[8, 9]$ | two each |
+| leaves | | $[1,1]$, $[3,3]$, ..., $[9,9]$ | one each |
+
+A search tree needs every key to be different. When two points have the same coordinate, break the tie with the other coordinate. Which way you break it doesn't matter, as long as you do it the same way every time.
+
+<DoctorNote id="L6-6" />
+
+## A y-tree in every node
+
+The x-tree finds the right columns. To cut them down to the right rows, every node of the x-tree gets a second tree, its **associated tree**: a tree built the same way over the points of that node's subtree, but sorted by $y$.
+
+So the root's associated tree holds all eight points sorted by $y$. The node $[1, 5]$ has the points $(1,4)$ $(3,8)$ $(4,10)$ $(5,2)$, and its associated tree has them in the order of $y$: 2, 4, 8, 10. A leaf's associated tree is just its own point.
+
+<DoctorNote id="L6-7" />
+
+<Board title="The build, for d dimensions">
+
+The points $p$ are sorted by $x$, and $i_{end}$ is one past the last one.
+
+```text
+BuildRangeTree(p[ist ... iend])
+  imed ← ⌊(ist + iend) / 2⌋
+  construct the root node
+  root.key ← p[imed].x
+  root.interval ← [p[ist].x, p[iend − 1].x]
+  root.left  ← BuildRangeTree(p[ist ... imed])
+  root.right ← BuildRangeTree(p[imed ... iend])
+  root.assoc_tree ← a tree of the points p[ist ... iend − 1], keyed by y
+  return root
+```
+
+For three dimensions the board uses the same code with the last line building a whole 2D range tree of the same points. Next to it: $T(n) = 2T(n/2) + O(n \log n)$, the costs $O(n \log^{d-1} n)$ and $O(\log^d n + k)$, and a circled $O(n)$ for the 2D associated tree.
+
+</Board>
+
+Check with eight points: $i_{st} = 0$ and $i_{end} = 8$ give $i_{med} = 4$. The left half is points 0 to 3, the right half is points 4 to 7, and the key is $p[4].x = 6$, the smallest $x$ on the right. The board leaves out the stop case: a single point becomes a leaf.
+
+## The query
+
+The query has two steps, and both use the three rules of the [canonical representation](/courses/advanced-data-structures/segment-trees#the-canonical-representation).
+
+Step A, in the x-tree, with $[x_{lo}, x_{hi}]$:
+
+1. The node's interval is outside: stop.
+2. It partly overlaps: go into both children.
+3. It is fully inside: stop going down, and do step B in this node's associated tree.
+
+Step B, in that associated tree, with $[y_{lo}, y_{hi}]$: the same three rules, and a node fully inside reports every point in its subtree.
+
+<DoctorNote id="L6-8" />
+
+For $x \in [1, 8]$, $y \in [2, 5]$:
+
+1. The root $[1, 9]$ partly overlaps, so go into both children.
+2. $[1, 5]$ is fully inside. Its associated tree has $y$ = 2, 4, 8, 10, and $[2, 5]$ gives $(5,2)$ and $(1,4)$.
+3. $[6, 9]$ partly overlaps. Its child $[6, 7]$ is fully inside, and its associated tree gives $(7,3)$; $(6,7)$ has $y = 7$, too high. Its other child $[8, 9]$ partly overlaps: the leaf $[8, 8]$ is inside but $(8,1)$ has $y = 1$, too low, and the leaf $[9, 9]$ is outside.
+
+The answer is $(5,2)$, $(1,4)$ and $(7,3)$.
+
+Step A finds $O(\log n)$ fully-inside nodes, as a canonical representation does, and step B costs $O(\log n)$ in each of them. So the query costs $O(\log^2 n + k)$.
+
+## Costs in d dimensions
+
+Every point is in the associated tree of every node above it, one per level, so it is stored $O(\log n)$ times, and the space is $O(n \log n)$. The build splits the points in half twice and builds one associated tree: $T(n) = 2T(n/2) + O(n)$. The $O(n)$ is possible if you sort by $y$ once at the start and get each node's sorted list by [merging](/courses/algorithm-design-and-analysis/merge-sort#the-merge-step) its children's lists. So the build is $O(n \log n)$ too.
+
+The idea extends to any number of dimensions $d$: each node's associated tree is a range tree of $d - 1$ dimensions.
+
+<DoctorNote id="L6-9" />
+
+| dimensions | query | space and build |
+| --- | --- | --- |
+| 1, a search tree with GetSuccessor | $O(\log n + k)$ | $O(n)$ |
+| 2 | $O(\log^2 n + k)$ | $O(n \log n)$ |
+| 3 | $O(\log^3 n + k)$ | $O(n \log^2 n)$ |
+| $d$ | $O(\log^d n + k)$ | $O(n \log^{d-1} n)$ |
+
+Range trees are static: they are built once from all the points.
+
+<Callout tone="orange" label="The usual mistake">
+Giving the space the same power as the query. The query's power is $d$, and the space's power is $d - 1$: a 3D range tree answers in $O(\log^3 n + k)$ and uses $O(n \log^2 n)$ space. Final 2022 asked both, one after the other.
+</Callout>
+
+## Past exam practice
+
+<Quiz
+  courseSlug="advanced-data-structures"
+  lessonSlug="range-trees"
+  practice
+  questions={[
+    {
+      id: "f21-38",
+      prompt: "Final 2021, Q38. Using orthogonal 2d range tree storing n points, the complexity of searching for all input points belonging to a query rectangle is (k points satisfy the query):",
+      options: [
+        { id: "a", text: "O((log n) + k)" },
+        { id: "b", text: "O(log²(n + k))" },
+        { id: "c", text: "O((log² n) + k)" },
+        { id: "d", text: "O((log² n) + k²)" },
+        { id: "e", text: "O(k log² n)" },
+      ],
+      correctOptionId: "c",
+      explanation: "The x-interval gives O(log n) fully-inside nodes, and each one is searched in its associated tree in O(log n). Reporting adds k.",
+    },
+    {
+      id: "f21-39",
+      prompt: "Final 2021, Q39. The space complexity of orthogonal 2d range tree storing n points is:",
+      options: [
+        { id: "a", text: "O(n + log n)" },
+        { id: "b", text: "O(n² + log² n)" },
+        { id: "c", text: "O(n log² n)" },
+        { id: "d", text: "O(n log n)" },
+        { id: "e", text: "O(n²)" },
+      ],
+      correctOptionId: "d",
+      explanation: "Each point is in one associated tree per level, O(log n) of them. In d dimensions the space is O(n log^(d−1) n).",
+    },
+    {
+      id: "f22-36",
+      prompt: "Final 2022, Q36. The following structure allows efficient finding of all input points belonging to a query interval:",
+      options: [
+        { id: "a", text: "interval tree" },
+        { id: "b", text: "segment tree" },
+        { id: "c", text: "range tree" },
+        { id: "d", text: "suffix tree" },
+        { id: "e", text: "suffix array" },
+      ],
+      correctOptionId: "c",
+      explanation: "A range query asks which stored points are inside the query interval, and that is the range tree's job. Interval and segment trees store intervals, not points.",
+    },
+    {
+      id: "f22-38",
+      prompt: "Final 2022, Q38. Using orthogonal 3d range tree storing n points, the time complexity of searching for all input points belonging to a query rectangle is:",
+      options: [
+        { id: "a", text: "O(k + log² n)" },
+        { id: "b", text: "O(log²(n + k))" },
+        { id: "c", text: "O(k + log³ n)" },
+        { id: "d", text: "O(k³ + log³ n)" },
+        { id: "e", text: "O(k log³ n)" },
+      ],
+      correctOptionId: "c",
+      explanation: "The query in d dimensions is O(log^d n + k), so d = 3 gives O(log³ n + k).",
+    },
+    {
+      id: "f22-39",
+      prompt: "Final 2022, Q39. The space complexity of orthogonal 3d range tree storing n points is:",
+      options: [
+        { id: "a", text: "O(n + log n)" },
+        { id: "b", text: "O(n³ + log³ n)" },
+        { id: "c", text: "O(n log³ n)" },
+        { id: "d", text: "O(n log² n)" },
+        { id: "e", text: "O(n³)" },
+      ],
+      correctOptionId: "d",
+      explanation: "The space is O(n log^(d−1) n), so d = 3 gives O(n log² n). The power is d − 1, not d.",
+    },
+  ]}
+/>

@@ -87,6 +87,9 @@ const AdsSaQuiz = lesson(() => import("@/content/advanced-data-structures/m4-03-
 const AdsIntervalTrees = lesson(() => import("@/content/advanced-data-structures/m5-01-interval-trees.mdx"));
 const AdsSegmentTrees = lesson(() => import("@/content/advanced-data-structures/m5-02-segment-trees.mdx"));
 const AdsItQuiz = lesson(() => import("@/content/advanced-data-structures/m5-03-interval-tree-quiz.mdx"));
+const AdsRangeTrees = lesson(() => import("@/content/advanced-data-structures/m6-01-range-trees.mdx"));
+const AdsKdTrees = lesson(() => import("@/content/advanced-data-structures/m6-02-kd-trees.mdx"));
+const AdsKdQuiz = lesson(() => import("@/content/advanced-data-structures/m6-03-kd-tree-quiz.mdx"));
 // ADS-IMPORTS
 const AseAgeOfAi = lesson(() => import("@/content/advanced-software-engineering/m1-01-engineering-in-the-age-of-ai.mdx"));
 const AsePid = lesson(() => import("@/content/advanced-software-engineering/m1-02-case-study-ai-generated-pid.mdx"));
@@ -643,6 +646,15 @@ export const courses: Course[] = [
           { slug: "interval-trees", title: "Interval Trees", duration: "18 min", Component: AdsIntervalTrees },
           { slug: "segment-trees", title: "Segment Trees", duration: "22 min", Component: AdsSegmentTrees },
           { slug: "interval-tree-quiz", title: "Quiz: Interval and Segment Trees", duration: "10 min", kind: "quiz", Component: AdsItQuiz },
+        ],
+      },
+      {
+        title: "Range Trees and Kd Trees",
+        blurb: "Lecture 6: every stored point inside a query rectangle, fast with a range tree or in little memory with a Kd tree.",
+        lessons: [
+          { slug: "range-trees", title: "Range Trees", duration: "20 min", Component: AdsRangeTrees },
+          { slug: "kd-trees", title: "Kd Trees", duration: "22 min", Component: AdsKdTrees },
+          { slug: "kd-tree-quiz", title: "Quiz: Range Trees and Kd Trees", duration: "10 min", kind: "quiz", Component: AdsKdQuiz },
         ],
       },
       // ADS-MODULES
