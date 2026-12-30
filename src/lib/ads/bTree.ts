@@ -19,10 +19,12 @@ import type { Frame } from "@/lib/algorithms";
      and may underflow in turn).
    ============================================================ */
 
-export type BNode = { keys: number[]; kids: BNode[] };
-export type BSnap = { keys: number[]; kids: BSnap[]; hl?: boolean };
+/** Keys are numbers or single letters, as in the lecture notes; both compare with < and >. */
+export type BKey = number | string;
+export type BNode = { keys: BKey[]; kids: BNode[] };
+export type BSnap = { keys: BKey[]; kids: BSnap[]; hl?: boolean };
 export type BState = { tree: BSnap };
-export type BOp = { op: "insert" | "delete"; key: number };
+export type BOp = { op: "insert" | "delete"; key: BKey };
 
 export const BTREE_PSEUDO = [
   "insert(k):",
@@ -70,8 +72,8 @@ export class BTree {
     return n.keys.length + n.kids.reduce((s, c) => s + this.keyCount(c), 0);
   }
   /** Nodes level by level, left to right, as lists of keys. */
-  levels(): number[][][] {
-    const out: number[][][] = [];
+  levels(): BKey[][][] {
+    const out: BKey[][][] = [];
     let row = [this.root];
     while (row.length && (row[0].keys.length || row.length > 1 || out.length === 0)) {
       out.push(row.map((n) => [...n.keys]));
@@ -89,7 +91,7 @@ export class BTree {
     go(this.root);
     return out;
   }
-  private path(k: number): [BNode, number][] {
+  private path(k: BKey): [BNode, number][] {
     const path: [BNode, number][] = [];
     let n = this.root;
     for (;;) {
@@ -101,7 +103,7 @@ export class BTree {
     }
   }
 
-  insert(k: number): boolean {
+  insert(k: BKey): boolean {
     const path = this.path(k);
     const last = path[path.length - 1];
     let n = last[0];
@@ -134,7 +136,7 @@ export class BTree {
     return true;
   }
 
-  remove(k: number): boolean {
+  remove(k: BKey): boolean {
     let path = this.path(k);
     const last = path[path.length - 1];
     let n = last[0];
@@ -211,7 +213,7 @@ export class BTree {
   }
 }
 
-export function bRun(m: number, ops: BOp[], start: number[] = []): { tree: BTree; frames: Frame<BState>[] } {
+export function bRun(m: number, ops: BOp[], start: BKey[] = []): { tree: BTree; frames: Frame<BState>[] } {
   const tree = new BTree(m);
   start.forEach((k) => tree.insert(k));
   tree.frames = [{ state: { tree: tree.snap() }, line: 0, message: start.length ? `Start: ${start.join(", ")} already inserted (order ${m}).` : `An empty B-tree of order ${m}: at most ${m - 1} keys per node.`, stats: { keys: tree.keyCount(), height: tree.height() } }];
@@ -223,8 +225,8 @@ export function bRun(m: number, ops: BOp[], start: number[] = []): { tree: BTree
 }
 
 export function parseBOps(text: string): BOp[] {
-  return [...text.matchAll(/(insert|delete|ins|del|i|d|\+|-)\s*\(?\s*(-?\d+)\s*\)?/gi)].map((m) => ({
+  return [...text.matchAll(/(insert|delete|ins|del|i|d|\+|-)\s*\(?\s*(-?\d+|[A-Za-z](?![A-Za-z]))\s*\)?/gi)].map((m) => ({
     op: m[1].toLowerCase().startsWith("d") || m[1] === "-" ? "delete" : "insert",
-    key: Number(m[2]),
+    key: /\d/.test(m[2]) ? Number(m[2]) : m[2].toUpperCase(),
   }));
 }

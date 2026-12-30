@@ -153,7 +153,7 @@ describe("B-trees (split at m keys, predecessor, right sibling first)", () => {
     for (const m of [3, 4, 5, 6]) {
       const ops = parseBOps(Array.from({ length: 80 }, (_, i) => (i % 3 === 2 ? `d${(i * 7) % 40}` : `i${(i * 13) % 40}`)).join(" "));
       const { tree } = bRun(m, ops);
-      const go = (n: { keys: number[]; kids: unknown[] }, isRoot: boolean) => {
+      const go = (n: { keys: unknown[]; kids: unknown[] }, isRoot: boolean) => {
         expect(n.keys.length).toBeLessThanOrEqual(m - 1);
         if (!isRoot) expect(n.keys.length).toBeGreaterThanOrEqual(Math.ceil(m / 2) - 1);
         if (n.kids.length) expect(n.kids.length).toBe(n.keys.length + 1);
@@ -367,5 +367,19 @@ describe("disjoint sets, Bloom filters, signatures and hashing", () => {
     const { table } = ehRun(3, [6, 7, 11, 5, 9], 4);
     expect(table.global).toBe(2);
     expect(table.dir.map((b) => [...b.keys].sort((a, c) => a - c))).toEqual([[6], [5, 9], [6], [7, 11]]);
+  });
+});
+
+describe("B-trees with letter keys", () => {
+  it("builds the notes' order-5 example and deletes E, F, G, K", () => {
+    const { tree } = bRun(5, parseBOps("Insert(G) Insert(I) Insert(B) Insert(J) Insert(C) Insert(A) Insert(K) Insert(E) Insert(D) Insert(S) Insert(T) Insert(R) Insert(L) Insert(F) Insert(H) Insert(M) Insert(N) Insert(P) Insert(Q)"));
+    expect(tree.levels().length).toBe(3);
+    const after = bRun(5, parseBOps("+G +I +B +J +C +A +K +E +D +S +T +R +L +F +H +M +N +P +Q -E -F -G -K")).tree;
+    expect(after.levels()[0]).toEqual([["C", "J", "N", "R"]]);
+  });
+  it("runs the notes' 2-3 tree example", () => {
+    const lv = (s: string) => bRun(3, parseBOps(s)).tree.levels().map((l) => l.map((n) => n.join("")).join(" ")).join(" / ");
+    expect(lv("Insert(M) Insert(T) Insert(F) Insert(Q) Insert(P)")).toBe("MQ / F P T");
+    expect(lv("+M +T +F +Q +P -F -Q -T")).toBe("MP");
   });
 });
