@@ -121,7 +121,10 @@ describe("Arabic lessons", () => {
           </ArabicContentContext.Provider>,
         );
         await waitFor(() => expect(screen.queryByTestId("loading")).toBeNull(), { timeout: 60_000 });
-        const ids = [...container.querySelectorAll("h1, h2, h3, h4, h5, h6")].map((h) => h.id);
+        // the lesson's own headings sit at the top level; components such as PracticalApplication draw their own
+        const ids = [...container.querySelectorAll("h1, h2, h3, h4, h5, h6")]
+          .filter((h) => h.parentElement === container)
+          .map((h) => h.id);
         expect(ids).toEqual(markdownHeadings(englishSource(file)).map((h) => h.id));
         expect(container.querySelector("bdi[dir=ltr]")).toBeTruthy();
         expect(container.querySelector(".katex-error")).toBeNull();
