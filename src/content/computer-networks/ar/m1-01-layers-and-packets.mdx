@@ -1,0 +1,97 @@
+import { Callout, Epigraph, PracticalApplication, ApplicationsGrid } from "@/components/mdx/MdxComponents";
+import { EncapsulationDemo } from "@/components/mdx/NetworkVisualizers";
+
+# الطبقات والـ Packets
+
+<Epigraph quote="TCP implementations should follow a general principle of robustness: be conservative in what you do, be liberal in what you accept from others." by="Jon Postel" source="Transmission Control Protocol (RFC 761), 1980" />
+
+عندما تفتح صفحة ويب، يعبر طلبك شبكة الـ Wi-Fi، وربما كابلًا تحت البحر، وعشرات من الـ **routers** (حواسيب شبكات متخصصة تمرّر البيانات من شبكة إلى الشبكة التالية) تملكها شركات لم تسمع بها من قبل، ومع ذلك يصل سليمًا وبالترتيب إلى جهاز يبعد آلاف الكيلومترات. لا يوجد برنامج واحد يعرف كيف يتعامل مع كل سلك فيزيائي وكل قاعدة من قواعد التطبيقات في نفس الوقت. يعمل الإنترنت لأن هذه المهمة مقسّمة إلى **[layers](/courses/advanced-software-engineering/ten-styles-at-a-glance#layered-architecture)**، كل طبقة تحل مشكلة واحدة، وتثق في الطبقة التي تحتها لتتولى الباقي.
+
+## Packets وليست خطوط هاتف
+
+شبكة الهاتف القديمة كانت تحجز مسارًا مخصصًا لكل مكالمة اسمه **circuit**. وعندما تصمت لتفكر، يبقى السلك فارغًا ولا يستطيع أحد غيرك استخدامه. أما الإنترنت فيستخدم الـ **packet switching**: تُقطّع البيانات إلى أجزاء صغيرة اسمها **packets**، وتُكتب على كل منها وجهتها، وتُرسل على روابط يشترك فيها الجميع في نفس الوقت. وفي الـ **Ethernet** (تقنية الشبكة المحلية السلكية القياسية) تحمل كل packet حتى 1,500 [bytes](/courses/computer-organization/bits-and-bytes#the-byte)، وهذا الحد يسمى **maximum transmission unit (MTU)**.
+
+إبقاء الـ packets صغيرة يتجنب فخّين. الأول أن ملفًا ضخمًا واحدًا لن يحتكر السلك لدقائق بينما ينتظر الجميع. والثاني أنه إذا أفسد التشويش الكهربائي bit واحدًا، فلن تحتاج الشبكة إلا إلى إعادة إرسال packet صغيرة واحدة بدلًا من الملف كله.
+
+مشاركة الروابط تجعل الإنترنت رخيصًا وقادرًا على الصمود: لا توجد خطوة حجز، وإذا تعطل router، تأخذ الـ packets طريقًا آخر. والثمن هو عدم القدرة على التنبؤ: قد **تتأخر** الـ packets عندما تكون الروابط مزدحمة، وقد **تُفقد** عندما يمتلئ الـ **buffer** الخاص بالـ router (طابور الانتظار في ذاكرته)، وقد **يختل ترتيبها** عندما تسلك packets مختلفة طرقًا مختلفة. والطبقات العليا هي التي تحوّل هذا التوصيل غير الموثوق إلى برامج موثوقة.
+
+## الطبقات الأربع
+
+الـ **protocol** مجموعة قواعد مشتركة لتنسيق الرسائل وتوقيتها، حتى يتفق جهازان على معنى الـ bytes. وتصميم الإنترنت (الـ **TCP/IP model**، الذي سُمّي باسم أهم protocolين فيه، Transmission Control Protocol وInternet Protocol) يرتّب الـ protocols في أربع طبقات. كل طبقة تتعامل فقط مع الطبقة التي فوقها مباشرة والتي تحتها مباشرة، ومع الطبقة المقابلة لها على الجهاز الآخر.
+
+| الطبقة | وظيفتها | الوحدة | العنوان | أمثلة |
+|---|---|---|---|---|
+| **Application** | ما يريد البرنامج قوله | **message** | أسماء مثل `csdecod.ing` | HTTP (الويب)، DNS (الأسماء)، SMTP (البريد)، SSH (الدخول عن بُعد) |
+| **Transport** | إيصال البيانات إلى الـ **program** الصحيح، وبشكل موثوق إن طُلب | **segment** (أو datagram) | أرقام الـ [port](/courses/computer-networks/udp-and-ports#ports) | TCP، UDP، QUIC |
+| **Network** | إيصال البيانات إلى الـ **machine** الصحيح عبر شبكات كثيرة | **packet** | [IP address](/courses/computer-networks/ip-addresses-and-subnets#an-ipv4-address-is-32-bits) | IP (v4 وv6) |
+| **Link** | نقل البيانات عبر قفزة فيزيائية **واحدة** | **frame** | **MAC address** (Media Access Control، عنوان hardware مكتوب في كارت الشبكة) | Ethernet، Wi-Fi |
+
+ستسمع أيضًا عن الـ **OSI model** ذي الطبقات السبع (Open Systems Interconnection)، وهو مخطط مرجعي يُستخدم في الفصول الدراسية وشهادات الشبكات. يقسّم طبقة الـ application إلى ثلاث (Application وPresentation وSession)، ويضع السلك الفيزيائي (Physical) في طبقة مستقلة تحت Data Link. وعندما يتحدث مهندس عن "layer 2 **switch**" (جهاز في الشبكة المحلية يمرّر الـ frames حسب الـ MAC address) أو "layer 7 **load balancer**" (خادم أمامي يقرأ طلبات HTTP ويوزعها على خوادم الـ backend)، فهو يستخدم أرقام طبقات OSI.
+
+<Callout tone="violet" label="لماذا ينجح تقسيم الطبقات">
+لم يكن Wi-Fi موجودًا عندما صُمّم TCP في السبعينيات، ومع ذلك يعمل TCP فوق Wi-Fi دون أي تغيير، لأن TCP لا يطلب من طبقة الـ network إلا أن تحاول توصيل الـ packets. يمكن استبدال أي طبقة دون إعادة كتابة الطبقات الأخرى، تمامًا كما تغيّر إطارات السيارة دون إعادة بناء المحرك.
+</Callout>
+
+## الـ Encapsulation
+
+بينما تنزل البيانات عبر الطبقات عند المرسل، **تغلّف** كل طبقة ما استلمته من الطبقة التي فوقها بـ **header** خاص بها، وهو كتلة صغيرة من bytes التحكم موجّهة للطبقة المقابلة عند المستقبل. وتضيف طبقة الـ link أيضًا **trailer** قصيرًا في النهاية (اسمه **frame check sequence**، أو **FCS**) لاكتشاف أخطاء الـ bits على السلك. عملية التغليف هذه اسمها **encapsulation**. وعند المستقبل، تقرأ كل طبقة الـ header الخاص بها، وتنزعه، وتسلّم الـ **payload** الداخلي (البيانات المحمولة بداخله) إلى الطبقة التالية.
+
+تتبّع طلب HTTP حجمه 500 byte خطوة بخطوة:
+
+1. **طبقة الـ Application:** تنشئ رسالة HTTP حجمها 500 byte.
+2. **طبقة الـ Transport:** تضيف TCP header حجمه 20 byte (الـ ports، وأرقام تتبع الـ bytes، والـ control flags، وكلها مشروحة في [درس TCP](/courses/computer-networks/tcp-reliable-delivery))، فينتج segment حجمه 520 byte.
+3. **طبقة الـ Network:** تضيف IP header حجمه 20 byte (عنوانا IP للمصدر والوجهة، وعدّاد قفزات اسمه time to live أو TTL)، فتنتج packet حجمها 540 byte.
+4. **طبقة الـ Link:** تضيف Ethernet header حجمه 14 byte (عنوانا MAC للمصدر والوجهة) وFCS trailer حجمه 4 bytes، فينتج frame حجمه 558 byte جاهز للسلك.
+
+تابع هذه الرحلة خطوة بخطوة في الاتجاهين:
+
+<EncapsulationDemo />
+
+الـ routers في منتصف الإنترنت لا تفتح الـ frame إلا بالقدر الذي تحتاجه. يقرأ الـ router الـ Ethernet header ليستلم الـ frame من السلك، ثم يقرأ الـ IP header ليختار القفزة التالية، ثم ينزع الـ Ethernet header والـ trailer القديمين، ويغلّف الـ IP packet في Ethernet frame جديد للرابط التالي. ولا ينظر أبدًا داخل الـ TCP segment أو رسالة HTTP. إبقاء الذكاء في الأطراف مع إبقاء القلب بسيطًا اسمه **end-to-end principle**.
+
+<Callout tone="orange" label="الـ Encapsulation ليس encryption، والـ MACs تتغير في كل قفزة">
+تغليف البيانات في header لا يخفيها. أي router أو Wi-Fi access point على الطريق يستطيع قراءة HTTP العادي داخل الـ packet، إلا إذا شفّرته بـ [TLS](/courses/computer-networks/http-and-https#https-and-tls). ولا تخلط بين عناوين IP وعناوين MAC: الـ IP الخاص بوجهة الـ packet يبقى كما هو عبر الإنترنت كله، بينما تُستبدل عناوين الـ Ethernet MAC عند كل router تمر به.
+</Callout>
+
+تستطيع أن تبني IPv4 header بنفسك في Python. هذا هو الـ header بحجمه 20 byte تمامًا كما يخرج على السلك (`B` تحزم unsigned integer من byte واحد، و`H` تحزم unsigned integer من 2 bytes، و`4s` تحزم 4 bytes خام):
+
+```python
+import struct, ipaddress
+
+def ipv4_header(src, dst, payload_len, ttl=64, proto=6):          # proto 6 = TCP
+    return struct.pack("!BBHHHBBH4s4s",
+        (4 << 4) | 5,          # pack two 4-bit fields into 1 byte: version 4 (left-shifted 4 bits) + header length 5 words (20 bytes)
+        0, 20 + payload_len,   # service flags (0), total packet length (header + payload)
+        0, 0,                  # packet ID and fragmentation fields (0 = unfragmented demo)
+        ttl, proto, 0,         # hop limit (ttl), upper protocol number, header checksum (left 0 here)
+        ipaddress.ip_address(src).packed, ipaddress.ip_address(dst).packed)
+
+h = ipv4_header("192.168.1.20", "203.0.113.10", payload_len=520)
+print(len(h))  # 20
+print(h[:4].hex())  # 4500021c
+print(h[8], h[9])  # 64 6
+print(ipaddress.ip_address(h[16:20]))  # 203.0.113.10
+```
+
+اقرأ أول أربعة bytes، أي `4500021c`، جزءًا جزءًا: `4` تعني IPv4، و`5` تعني أن طول الـ header خمس words كل منها 32 bit ($5 \times 4 = 20$ byte)، و`00` هو الـ service byte، و`021c` بالـ [hexadecimal](/courses/logic-design/number-systems#why-programmers-love-hex) تساوي $2 \times 256 + 1 \times 16 + 12 = 540$ byte إجمالًا (الـ TCP segment بحجم 520 byte مع الـ IP header بحجم 20 byte). والعلامة `!` في format string تختار الـ **network byte order** (أي big-endian)، فتضع الـ byte الأعلى قيمة أولًا على السلك، حتى يقرأ كل CPU نفس الرقم مهما كان ترتيب الـ bytes بداخله.
+
+## أين ستقابل هذا
+
+<ApplicationsGrid>
+<PracticalApplication title="Wireshark" tool="Packet capture">
+يلتقط Wireshark الـ frames من كارت الشبكة ويعرضها كطبقات يمكن فتحها (Ethernet ثم IP ثم TCP ثم HTTP)، تمامًا مثل عرض الـ encapsulation السابق.
+</PracticalApplication>
+<PracticalApplication title="Load balancers" tool="Layer 4 vs layer 7">
+الـ layer 4 load balancer يوجّه الحركة حسب الـ IP address والـ port دون قراءة بيانات HTTP. أما الـ layer 7 balancer مثل nginx فيفتح الـ HTTP headers، ويستطيع التوجيه حسب مسار الـ URL أو حسب session token في المتصفح (cookie).
+</PracticalApplication>
+<PracticalApplication title="الـ VPNs والـ tunnels" tool="WireGuard, IPsec">
+الـ virtual private network (VPN) تأخذ IP packet كاملة، وتشفّرها، وتغلّفها كـ payload داخل UDP packet أو IP packet أخرى، حتى تعبر شبكة غير موثوقة بأمان.
+</PracticalApplication>
+<PracticalApplication title="Firewalls" tool="iptables, cloud security groups">
+الـ packet-filtering firewalls (مثل `iptables` في Linux) تفحص حقولًا في الطبقتين 3 و4: الـ IP الخاص بالمصدر، والـ port الخاص بالوجهة، ورقم الـ protocol.
+</PracticalApplication>
+</ApplicationsGrid>
+
+<Callout tone="mint" label="ما تعلمته الآن">
+يقسّم الإنترنت البيانات إلى packets، ويوزّع عمل الشبكة على أربع طبقات في TCP/IP، ويغلّف الرسالة بـ headers في كل خطوة. و[الدرس التالي](/courses/computer-networks/delay-and-throughput) يقيس كم تستغرق هذه الرحلة.
+</Callout>
