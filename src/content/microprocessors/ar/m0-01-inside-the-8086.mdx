@@ -1,0 +1,136 @@
+import { Callout, Epigraph, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { BiuEuQueue, FetchExecuteCompare } from "@/components/mdx/MicroprocessorVisualizers";
+
+# داخل الـ 8086
+
+<Epigraph quote="People who are really serious about software should make their own hardware." by="Alan Kay" source="Creative Think seminar, 1982" />
+
+في الحواسيب الأولى، كانت وحدة المعالجة المركزية تملأ عشرات من لوحات الدوائر الموصّلة ببعضها داخل خزانة. وتصغير الـ CPU كله على chip واحدة من السيليكون أنتج الـ **[microprocessor](/courses/computer-organization/whats-inside)**.
+
+الـ Intel 8086، الذي صدر عام 1978، أسّس الـ **x86 architecture** (سُميت باسم الـ 8086 والمعالجات التي جاءت بعده: 80186 و80286 و80386 و80486)، وهي ما زالت تشغّل الحواسيب المكتبية والخوادم حتى اليوم. وهو صغير بما يكفي لدراسته حتى آخر pin وآخر register، ومع ذلك ما زالت المعالجات الحديثة ذات الـ 64 bit تحافظ على أنماط تعليماته.
+
+قبل الـ 8086، كانت معالجات الـ 8 bit مثل Intel 8085 تتعامل مع byte واحد في كل مرة. ثم وسّع الـ 8086 الـ **datapath** (الدوائر والـ registers الداخلية التي تنقل البيانات وتحوّلها):
+
+| الخاصية | 8085 (8-bit) | 8086 (16-bit) |
+|---|---|---|
+| Word size | 8-bit | 16-bit |
+| Data bus | 8 خطوط | 16 خطًا |
+| Address bus | 16 خطًا (64 KB) | 20 خطًا (1 MB) |
+| Instruction buffer | لا يوجد | queue من 6 bytes (first-in, first-out) |
+| أسلوب التنفيذ | مرحلة واحدة متسلسلة | مرحلتان (الـ fetch يتداخل مع الـ execute) |
+
+الـ **word size** هو عدد الـ bits التي يعالجها المعالج بالتوازي في عملية واحدة. وفي الـ 8086 يساوي الـ word size قيمة 16 bit ([أي two bytes](/courses/computer-organization/bits-and-bytes#the-byte)). وهذا العرض موجود في كل أجزاء القلب: الـ [registers](/courses/microprocessors/registers) الداخلية تخزّن قيمًا من 16 bit، والـ **[ALU](/courses/computer-organization/inside-the-cpu)** (arithmetic logic unit) يعالج 16 bit في خطوة واحدة باستخدام [logic gates](/courses/logic-design/logic-gates) داخلية.
+
+يتواصل المعالج مع الذاكرة عبر اثنين من الـ [buses](/courses/computer-organization/buses) المنطقية (على الـ chip الفعلية ذات الـ 40 pin، تشترك خطوط العنوان الـ 16 السفلى مع خطوط البيانات في pins بنظام multiplexing، وستتتبع ذلك في [bus cycles](/courses/microprocessors/bus-cycles#multiplexing-and-the-four-t-states)):
+
+- الـ **data bus** فيه 16 خطًا bidirectional (في الاتجاهين) ($D_{15}$ إلى $D_0$). ينقل words البيانات أو bytes التعليمات بين المعالج والذاكرة الخارجية أو chips الـ input/output (I/O).
+- الـ **address bus** فيه 20 خطًا unidirectional (في اتجاه واحد) للخروج ($A_{19}$ إلى $A_0$). يحمل الموقع الفعلي الذي يريد المعالج الوصول إليه.
+
+## حساب مدى الذاكرة من خطوط العنوان
+
+المعالج الذي لديه $k$ من خطوط العنوان الفعلية يستطيع توليد $2^k$ تركيبة binary مختلفة. ولأن كل memory address في الـ 8086 يحدد byte واحدًا من 8 bits:
+
+$$
+2^{20} = 1{,}048{,}576\text{ bytes} = \frac{1{,}048{,}576}{1024}\text{ KB} = 1024\text{ KB} = 1\text{ MB}
+$$
+
+تمتد مساحة الذاكرة من العنوان `00000h` إلى `FFFFFh` بالـ [hexadecimal](/courses/logic-design/number-systems#why-programmers-love-hex) (اللاحقة `h` تعني hexadecimal). أما الـ 8085 الأقدم فكان لديه 16 خطًا فقط للعنوان، فكان حده $2^{16} = 65{,}536\text{ bytes} = 64\text{ KB}$. والخطوط الأربعة الإضافية في الـ 8086 ضاعفت الذاكرة المتاحة 16 مرة.
+
+الـ **[clock cycle](/courses/computer-organization/machine-cycle#keeping-time-with-the-clock)** هي الفترة بين نبضتين متتاليتين من إشارة الـ oscillator في الـ CPU. فإذا كان الـ 8086 يعمل بتردد 5 MHz، تستمر كل clock cycle:
+
+$$
+T = \frac{1}{5\text{ MHz}} = \frac{1}{5 \times 10^6\text{ s}^{-1}} = 0.2\ \mu\text{s} = 200\text{ ns}
+$$
+
+<Callout tone="orange" label="فخ: الخلط بين عرض الـ register ومساحة العناوين">
+من الأخطاء الشائعة الظن بأن معالج الـ 16 bit لا يستطيع الوصول إلا إلى $2^{16} = 64\text{ KB}$ من الـ [RAM](/courses/computer-organization/ram-and-rom#primary-memory-four-kinds-of-chip). هذا خلط بين عرض البيانات الداخلي وعرض العنوان الخارجي. فالـ registers والـ ALU في الـ 8086 عرضها 16 bit، لكن الـ address bus فيه 20 pin. ويحسب adder داخلي الـ [physical addresses](/courses/microprocessors/segments-and-addresses) ذات الـ 20 bit من أزواج من registers الـ 16 bit، فيصل إلى 1 MB كاملة.
+</Callout>
+
+<Callout tone="orange" label="فخ: سرعة الـ clock وحدها لا تحدد الأداء">
+مقارنة معالجين بتردد الـ clock وحده مضللة. فالـ 8085 الذي يعمل بـ 5 MHz يحتاج إلى عدة [bus cycles](/courses/microprocessors/bus-cycles) ليجلب رقمًا من 16 bit، لأن الـ data bus الخاص به عرضه 8 bits فقط. أما الـ 8086 بنفس الـ clock عند 5 MHz فيجلب الـ word كاملة من 16 bit في bus cycle واحدة، فيضاعف عرض نطاق الذاكرة، مع تداخل جلب التعليمات مع تنفيذها.
+</Callout>
+
+## وحدتان بدلًا من واحدة
+
+في المعالجات الأقدم، كان الـ hardware يتبع [machine cycle](/courses/computer-organization/machine-cycle) متسلسلة تمامًا: يجلب تعليمة من الذاكرة، ثم يفك شفرتها، ثم ينفّذها، وبعد ذلك فقط يجلب التالية. وبينما تحسب وحدة التنفيذ، يبقى الـ memory bus فارغًا. وبينما تُقرأ الذاكرة، تبقى دوائر الحساب فارغة.
+
+حل الـ 8086 هذا الاختناق بتقسيم المعالج إلى وحدتين مستقلتين من الـ hardware تعملان في نفس الوقت:
+
+- **Bus Interface Unit (BIU)**: الوحدة التي تدير التواصل الخارجي. تتحكم الـ BIU في الـ address bus ذي الـ 20 bit، وتجلب bytes التعليمات من الذاكرة، وتنقل البيانات من وإلى الذاكرة أو الـ I/O ports، وتدير الـ segment registers.
+- **Execution Unit (EU)**: الوحدة التي تفك شفرة التعليمات وتنفّذها. تضم الـ EU الـ ALU ذا الـ 16 bit، والـ [flags register](/courses/microprocessors/flags)، والـ [general-purpose registers](/courses/microprocessors/registers). وليس للـ EU اتصال مباشر بـ pins العنوان أو البيانات الخارجية؛ فهي تستلم bytes التعليمات من الـ BIU، وتعيد البيانات إلى الـ BIU عندما يلزم الكتابة في الذاكرة.
+
+وبين الوحدتين يوجد **instruction queue**: buffer تخزين من 6 bytes يعمل بمبدأ first-in, first-out ([FIFO](/courses/data-structures/queues-and-deques#the-interface)). تحافظ الـ BIU على امتلاء الـ queue. فكلما فرغ فيه byteان على الأقل، تقرأ الـ BIU الـ bytes التالية من التعليمات من الذاكرة عبر الـ bus وتضعها في آخر الـ queue. هذه القراءة المسبقة اسمها **prefetching**.
+
+<BiuEuQueue />
+
+تسحب الـ EU الـ bytes الخام من machine code من أول الـ queue وتفك شفرتها. وعندما لا تحتاج التعليمة إلى الـ bus الخارجي، مثل جمع registerين، تُنهي الـ EU عملها داخل الـ chip بينما تواصل الـ BIU الـ prefetching عبر الـ bus.
+
+### تتبع خطوة بخطوة: تنفيذ الـ BIU والـ EU في نفس الوقت
+
+لنرَ ما يحدث عبر عدة clock cycles عندما تنفّذ الـ EU عملية حسابية على registers بينما في الـ queue مكان فارغ:
+
+1. في الـ cycle 1، تقرأ الـ EU التعليمة `ADD AX, BX` (2 bytes) من أول الـ queue. فيصبح في الـ queue الآن 4 bytes، ومكانان فارغان.
+2. خلال الـ cycles من 2 إلى 4، تفك الـ EU شفرة التعليمة داخل الـ chip وتستخدم الـ ALU لجمع `BX` إلى `AX`. ولأن هذه التعليمة لا تلمس أي operands في الذاكرة، تترك الـ EU الـ memory bus الخارجي متاحًا للـ BIU.
+3. خلال الـ cycles من 2 إلى 5 (في نفس الوقت)، ترى الـ BIU مكانين فارغين في الـ queue، فتضع عنوان التعليمة التالية على الـ bus، وتنفّذ قراءة من 4 cycles لتجلب word من 16 bit من الذاكرة.
+4. في نهاية الـ cycle 5، تضع الـ BIU الـ bytes الاثنين في آخر الـ queue، فيمتلئ مرة أخرى بـ 6 bytes. وتكون الـ EU قد أنهت `ADD AX, BX` بالفعل، فتسحب التعليمة التالية من الـ queue مباشرة دون انتظار الذاكرة.
+
+## هذا هو الـ Pipelining
+
+تداخل جلب التعليمات القادمة مع تنفيذ التعليمة الحالية اسمه **[pipelining](/courses/computer-architecture/pipelining)**. والـ 8086 يستخدم pipeline من مرحلتين: الـ fetch في الـ BIU، والـ execute في الـ EU.
+
+<FetchExecuteCompare />
+
+في التنفيذ المتسلسل، يبقي الـ queue الـ EU مزوّدة بالتعليمات دون [wait states](/courses/microprocessors/bus-cycles#multiplexing-and-the-four-t-states) للذاكرة (cycles فارغة في انتظار RAM بطيئة). لكن عندما يتفرع البرنامج، تضيع هذه الأسبقية.
+
+### الـ Branch penalties وتفريغ الـ queue
+
+عندما ينفّذ البرنامج تعليمة jump أو call أو return (`JMP` و`CALL` و`RET`)، ينكسر التدفق المتسلسل:
+
+1. تنفّذ الـ EU التعليمة `JMP 0450h`، فتقفز إلى الـ offset `0450h` بدلًا من التعليمة التي تلي الـ jump مباشرة.
+2. الـ bytes الستة الموجودة في الـ queue جُلبت مسبقًا من العناوين المتسلسلة القديمة بعد `JMP`، فلن ينفّذها البرنامج.
+3. يقوم المعالج بـ **queue flush**، أي يتخلص من كل byte في الـ FIFO buffer ذي الـ 6 bytes.
+4. تحسب الـ BIU الـ physical address ذا الـ 20 bit للـ offset `0450h`، وترسله عبر الـ address bus، وتنتظر حتى تعيد الذاكرة أول byte من التعليمة.
+5. وبينما تجلب الـ BIU الهدف الجديد، لا تجد الـ EU أي bytes لتفك شفرتها، فتتوقف (stall). هذا الـ jump يسبب **pipeline hazard**، والـ clock cycles الضائعة هي الـ **[branch penalty](/courses/computer-architecture/pipeline-hazards#control-hazards)**.
+
+وبمجرد أن يصل أول byte من العنوان الجديد، تستأنف الـ EU التنفيذ، وتبدأ الـ BIU الـ prefetching للـ bytes المتسلسلة التالية لتملأ الـ queue من جديد.
+
+### تشغيل برامج الـ 8086 بنفسك
+
+لا تحتاج إلى hardware أصلي للـ 8086 لكي تجرّب. الـ visualizers التفاعلية في هذا الكورس تحاكي تعليمات 8086 حقيقية مباشرة في المتصفح. وللعمل المستقل على جهازك، تتيح لك أدوات مفتوحة المصدر مثل NASM داخل DOSBox، أو برامج محاكاة مثل emu8086، أن تقوم بالـ assemble وتنفّذ نفس الـ machine code خطوة بخطوة.
+
+## تدرّب بيدك
+
+### المسألة 1: مدى الذاكرة وعرض الـ buses
+
+نسخة افتراضية معدّلة من معالج 16 bit تزيد الـ address bus من 20 خطًا إلى 24 خطًا، مع إبقاء الـ data bus عند 16 bit.
+
+1. ما أقصى مساحة ذاكرة فعلية يمكن عنونتها بالـ byte في الـ chip المعدّلة؟
+2. كم byte يستطيع المعالج نقله عبر الـ data bus في read cycle واحدة؟
+
+<ModelAnswer>
+1. مع 24 خطًا للعنوان ($A_{23}$ إلى $A_0$)، يستطيع المعالج توليد $2^{24}$ عنوانًا مختلفًا في الذاكرة:
+$$
+2^{24}\text{ bytes} = 16{,}777{,}216\text{ bytes} = \frac{16{,}777{,}216}{1024 \times 1024}\text{ MB} = 16\text{ MB}
+$$
+زيادة الـ address bus بـ 4 pins تضاعف مدى الذاكرة الفعلية $2^4 = 16$ مرة، فيرتفع الحد من 1 MB إلى 16 MB.
+
+2. عرض الـ data bus هو 16 bit. ولأن الـ byte الواحد 8 bits، فإن 16 bit تساوي 2 bytes. إذن يستطيع المعالج نقل حتى **2 bytes** (أي word واحدة من 16 bit) في read cycle أو write cycle واحدة.
+</ModelAnswer>
+
+### المسألة 2: عمل الـ queue أثناء الـ branch
+
+معالج 8086 ينفّذ loop. والـ instruction queue ذو الـ 6 bytes ممتلئ، ويحمل bytes متسلسلة من الـ offset `0105h` إلى `010Ah`. تفك الـ EU شفرة تعليمة near jump من 3 bytes عند `0102h` إلى `0104h` وتنفّذها: `JMP 0250h`.
+
+اشرح خطوة بخطوة ما يحدث للـ instruction queue وللـ BIU وللـ EU. ولماذا تستغرق هذه التعليمة وقتًا أطول من تعليمة حسابية مثل `ADD AX, BX`؟
+
+<ModelAnswer>
+التسلسل خطوة بخطوة:
+
+1. **Queue flush**: التعليمة `JMP 0250h` تغيّر هدف التنفيذ. والـ bytes الستة المخزنة في الـ queue (من الـ offset `0105h` إلى `010Ah`) تنتمي إلى المسار المتسلسل الذي لن يُنفّذ، فتفرّغ الـ BIU الـ queue.
+2. **تحديث العنوان**: يتحدث الـ [instruction pointer (IP)](/courses/microprocessors/registers#ip-and-flags) إلى offset الهدف `0250h`.
+3. **الجلب عبر الـ bus**: تبدأ الـ BIU memory bus cycle خارجية، وتضع على الـ address bus الـ physical address ذا الـ 20 bit المقابل للـ offset `0250h`.
+4. **توقف الـ EU**: لا تستطيع الـ EU تنفيذ أي تعليمة والـ queue فارغ، فتتوقف طوال مدة الـ memory read cycle (أربع clock cycles بالإضافة إلى أي wait states).
+5. **الاستئناف**: بمجرد وصول أول bytes من `0250h` إلى الـ queue، تفك الـ EU شفرتها، وتستأنف الـ BIU الـ prefetching في الخلفية لـ `0251h` و`0252h` وما بعدها.
+
+يستغرق الـ jump وقتًا أطول من `ADD AX, BX` لأن `ADD AX, BX` تعمل داخل الـ chip على registers بعد أن جُلب الـ [opcode](/courses/computer-organization/machine-cycle#the-machine-cycle) الخاص بها مسبقًا إلى الـ queue. أما تعليمة الـ branch فتدفع الـ **branch penalty**: تُبطل الـ queue المجلوب مسبقًا، وتجبر الـ EU على الانتظار بينما تقرأ الـ BIU تعليمة الهدف الجديدة عبر الـ memory bus الخارجي الأبطأ.
+</ModelAnswer>
