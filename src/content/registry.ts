@@ -1087,8 +1087,8 @@ export const courses: Course[] = [
         title: "The Execution",
         blurb: "What stress does to recall, and how to get through exam day.",
         lessons: [
-          { slug: "stress-and-anxiety", title: "Stress & Anxiety", duration: "8 min", Component: ExamMindLesson03 },
-          { slug: "exam-day", title: "Exam Day", duration: "7 min", Component: ExamMindLesson04 },
+          { slug: "stress-and-anxiety", title: "Stress & Anxiety", duration: "10 min", Component: ExamMindLesson03 },
+          { slug: "exam-day", title: "Exam Day", duration: "9 min", Component: ExamMindLesson04 },
         ],
       },
     ],
