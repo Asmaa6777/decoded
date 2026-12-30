@@ -1,6 +1,7 @@
 import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
 import { Board } from "@/components/mdx/DoctorNote";
 import { BWTExplorer } from "@/components/mdx/AdsVisualizers";
+import { DecisionTree } from "@/components/mdx/DecisionTree";
 
 # The Burrows-Wheeler Transform
 
@@ -80,6 +81,16 @@ For `mississippi$`: j = 5 gives `$`, then j = L[5] = 0 gives `i`, then j = L[0] 
 Writing the characters from left to right. The first character you get is `$`, and it goes in the last place. Also, not every string is a transform of some text: if the jumps come back to the `$` row before visiting every row, no text has that B, so check your L.
 </Callout>
 
+All the arrays of this lesson in one place:
+
+| name | what entry $j$ (or $c$) holds | built from | used for |
+| --- | --- | --- | --- |
+| suffix array | the start of the suffix in place $j$ | sorting the suffixes | everything else |
+| B | the character just before the suffix in place $j$ | the text and the suffix array | the transform itself; compresses well |
+| L | the place of the suffix one character longer | sorting the pairs (B[r], r) | getting the text back |
+| C | how many characters are smaller than $c$ | counting the text's characters | the first row starting with $c$ |
+| Occ(c, i) | how many times $c$ is in $B[0..i]$ | counting along B | backward search |
+
 ## Backward search
 
 All the suffixes that start with a pattern P sit together in the sorted list, in rows First to Last. Backward search finds that range using only B, by adding the characters of P **from the last one to the first**. It needs two tables:
@@ -99,6 +110,22 @@ BackwardSearch(P[0 .. p−1])
 ```
 
 $c + 1$ means the next character of the text's alphabet; after the last one, use $n$. At the end, if First ≤ Last, P occurs Last − First + 1 times, in rows First to Last. If First > Last, P is not in the text.
+
+The loop as a decision, one round per character of P:
+
+<DecisionTree
+  title="Backward search, one round"
+  tree={{
+    q: "Is First > Last?",
+    yes: { do: "P is not in the text", end: "done" },
+    no: {
+      q: "Are there characters of P left to add (j > 0)?",
+      no: { do: "P occurs Last − First + 1 times", note: "In rows First to Last", end: "done" },
+      yes: { do: "Take c = P[j − 1]; First ← C[c] + Occ(c, First − 1); Last ← C[c] + Occ(c, Last) − 1", note: "Then j ← j − 1, and ask again", end: "repeat" },
+    },
+  }}
+  caption="Start with the last character of P: First = C[c], Last = C[next character] − 1."
+/>
 
 Why the formula works: $C[c]$ is the first row starting with $c$. The rows before First whose previous character is $c$ give longer suffixes that sort before the ones you want, and there are $\text{Occ}(c, \text{First} - 1)$ of them, so skip them. Up to Last there are $\text{Occ}(c, \text{Last})$ such rows, minus 1 because rows count from 0.
 
