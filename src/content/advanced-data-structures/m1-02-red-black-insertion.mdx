@@ -1,6 +1,7 @@
 import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
 import { DoctorNote } from "@/components/mdx/DoctorNote";
 import { RBTreeSteps } from "@/components/mdx/AdsVisualizers";
+import { DecisionTree } from "@/components/mdx/DecisionTree";
 
 # Red-Black Trees: Insertion
 
@@ -28,6 +29,33 @@ Call the new node $x$, its parent $p$ and its grandparent $g$. The parent is red
 | Case 4 | black | outer: the path $g, p, x$ is a **straight line** | **single rotation** at $g$: $p$ moves up and becomes black, $g$ becomes red | yes |
 
 A red uncle means only recoloring. Making $g$ red can put two reds next to each other one level higher, at $g$ and its parent, so the problem moves up and you look at the cases again from $g$. It moves up two levels each time, and the height is $O(\log n)$, so this ends in $O(\log n)$ steps. A black uncle means a rotation, and after a rotation the subtree's top node is black, so the fix is finished.
+
+The whole decision, from the new red node to the end of the repair. Follow it for the node you just inserted, and again from $g$ each time a recoloring sends the problem up:
+
+<DecisionTree
+  title="After inserting a red node x"
+  tree={{
+    q: "Is x the root?",
+    yes: { do: "Color x black", end: "done" },
+    no: {
+      q: "Is the parent p black?",
+      yes: { do: "Nothing is broken", end: "done" },
+      no: {
+        q: "Is the uncle red?",
+        yes: {
+          q: "Is x an inner grandchild?",
+          yes: { tag: "Case 1", do: "Recolor: p and the uncle black, g red", note: "Then start again from g", end: "repeat" },
+          no: { tag: "Case 2", do: "Recolor: p and the uncle black, g red", note: "Then start again from g", end: "repeat" },
+        },
+        no: {
+          q: "Is g, p, x a zig-zag?",
+          yes: { tag: "Case 3", do: "Double rotation", note: "x moves up and turns black, g turns red", end: "done" },
+          no: { tag: "Case 4", do: "Single rotation at g", note: "p moves up and turns black, g turns red", end: "done" },
+        },
+      },
+    },
+  }}
+/>
 
 In the lecture's drawings, the boxes with small letters are whole subtrees whose contents don't matter, and the top node isn't necessarily the root. Each case also has a mirror image, with left and right swapped, which works the same way.
 
