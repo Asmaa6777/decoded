@@ -29,7 +29,7 @@ const sideLeaf = (n: DecisionQuestion): Side | null =>
 const width = (n: DecisionNode): number => {
   if (!isQ(n)) return 1;
   const s = sideLeaf(n);
-  if (s) return Math.max(width(n[s === "yes" ? "no" : "yes"]), 4.2);
+  if (s) return Math.max(width(n[s === "yes" ? "no" : "yes"]), 4);
   return width(n.yes) + width(n.no);
 };
 

@@ -1,6 +1,7 @@
 import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
 import { DoctorNote } from "@/components/mdx/DoctorNote";
 import { BTreeSteps } from "@/components/mdx/AdsVisualizers";
+import { DecisionTree } from "@/components/mdx/DecisionTree";
 
 # B-Tree Deletion
 
@@ -61,6 +62,37 @@ Using the successor. Both keep a valid search tree, but they give different tree
 5. A sibling with only the minimum: merge the node, the parent key and the sibling into one node. The parent lost a key.
 6. If the parent is not the root and is now below the minimum, repeat from step 3 one level up.
 7. If the root is left with no keys, delete it; its only child becomes the root.
+
+The same procedure as a decision tree, from the moment a key has been removed from a leaf:
+
+<DecisionTree
+  title="After removing a key from a node"
+  tree={{
+    q: "Does the node still have enough keys? (the root needs 1, any other node ⌈m/2⌉ − 1)",
+    yes: { do: "Nothing to fix", end: "done" },
+    no: {
+      q: "Is the node the root?",
+      yes: { do: "Delete the empty root; its only child becomes the root", note: "The tree is one level shorter", end: "done" },
+      no: {
+        q: "Does the right sibling have more than the minimum?",
+        yes: { do: "Borrow from the right", note: "Line up node, parent key, sibling; the middle goes up; split", end: "done" },
+        no: {
+          q: "Does the left sibling have more than the minimum?",
+          yes: { do: "Borrow from the left", note: "The same line-up, with the left sibling", end: "done" },
+          no: { do: "Merge node, parent key and sibling (the right one if there is one)", note: "The parent lost a key: ask again for the parent", end: "repeat" },
+        },
+      },
+    },
+  }}
+  caption="If the key was in an internal node, first swap in its predecessor and remove that key from its leaf; then start here."
+/>
+
+| what you see | what you do | can it move up? |
+| --- | --- | --- |
+| the node still has the minimum or more | nothing | no |
+| a rich sibling (more than the minimum) | line up, middle up, split | no: the parent keeps its number of keys |
+| only poor siblings (exactly the minimum) | merge with a parent key | yes: the parent lost a key |
+| the root lost its last key | delete it | no: the tree is one level shorter |
 
 The lecture's two examples, run to the end. First the 2-3 tree: insert M, T, F, Q, P, then delete F, Q and T.
 
