@@ -104,6 +104,10 @@ Write links as ordinary markdown, `[words](/courses/<course>/<lesson>#<section>)
 
 **Hovering a link shows a preview** of how the linked lesson defines the idea, like a dictionary entry. The preview is read from the lesson itself: within the linked section (or the whole lesson, if the link has no section) it picks the paragraph where the link's words appear in **bold**, then one that mentions them, then the first paragraph. A paragraph ending in a colon brings along the formula or list after it. `src/test/lesson-preview.test.ts` checks that every link on the site produces a preview, and `src/test/lesson-links.test.ts` that every link points at a real lesson and heading, so a renamed lesson or heading fails the tests instead of leaving a dead link.
 
+## Arabic versions
+
+A lesson can also have an Arabic version, explained in Arabic with the technical terms kept in English, which readers pick with the language switch on the lesson page. It lives in an `ar/` folder next to the English file, with the same name and the same headings. How to write one: [writing-arabic.md](writing-arabic.md). When you change an English lesson's headings, change its Arabic version's to match.
+
 ## Facts and sources
 
 - Write in your own words. Never copy passages from slides or notes.

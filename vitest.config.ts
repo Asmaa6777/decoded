@@ -4,6 +4,7 @@ import path from "path";
 import rehypeSlug from "rehype-slug";
 import rehypeLeadIn from "./src/lib/rehypeLeadIn";
 import rehypeKatexHtml from "./src/lib/rehypeKatexHtml";
+import rehypeArabic from "./src/lib/rehypeArabic";
 import mdx from "@mdx-js/rollup";
 import type { Plugin } from "vite";
 import remarkMath from "remark-math";
@@ -29,7 +30,7 @@ export default defineConfig({
     mdxExceptRaw({
       providerImportSource: "@mdx-js/react",
       remarkPlugins: [remarkGfm, remarkMath],
-      rehypePlugins: [rehypeSlug, rehypeKatex, rehypeLeadIn, rehypeKatexHtml],
+      rehypePlugins: [rehypeArabic, rehypeSlug, rehypeKatex, rehypeLeadIn, rehypeKatexHtml],
     }),
     react(),
   ],

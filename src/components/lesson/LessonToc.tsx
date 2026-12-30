@@ -88,7 +88,7 @@ export function LessonToc({
                 href={`#${it.id}`}
                 onClick={(e) => jump(e, it.id)}
                 aria-current={isActive ? "location" : undefined}
-                className={`block border-l-2 py-1.5 text-[13px] leading-snug transition-colors ${it.level === 3 ? "pl-7" : "pl-4"} ${
+                className={`block border-l-2 py-1.5 text-[13px] [unicode-bidi:plaintext] leading-snug transition-colors ${it.level === 3 ? "pl-7" : "pl-4"} ${
                   isActive
                     ? `${accentBorder[accent]} text-foreground font-semibold`
                     : passed

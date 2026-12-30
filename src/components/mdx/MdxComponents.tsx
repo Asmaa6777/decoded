@@ -5,6 +5,8 @@ import { recordQuizScore } from "@/lib/progressSync";
 import { QuizAverage } from "@/components/LearnerCounts";
 import { FALLBACK_ICON, resolveToolIcon } from "@/components/tools/resolveToolIcon";
 import { ToolIcon } from "@/components/tools/ToolIcon";
+import { useInArabicContent } from "@/hooks/useLessonLanguage";
+import { isolateLatin } from "@/lib/bidi";
 
 type Tone = "neon" | "orange" | "sky" | "violet" | "mint";
 
@@ -168,10 +170,11 @@ export function Callout({
   children: ReactNode;
 }) {
   const t = toneMap[tone];
+  const ar = useInArabicContent();
   return (
-    <aside className={`my-8 border-l-[3px] rounded-r-xl px-5 py-4 ${t.bg}`} style={{ borderColor: `hsl(var(--${tone === "neon" ? "neon" : tone}) / 0.6)` }}>
+    <aside className={`my-8 border-s-[3px] rounded-e-xl px-5 py-4 ${t.bg}`} style={{ borderColor: `hsl(var(--${tone === "neon" ? "neon" : tone}) / 0.6)` }}>
       {label && (
-        <div className={`eyebrow mb-2 ${t.text}`}>{label}</div>
+        <div className={`eyebrow mb-2 ${t.text}`}>{ar ? isolateLatin(label) : label}</div>
       )}
       <div className="text-base leading-relaxed text-foreground/90 [&>p:last-child]:mb-0">
         {children}
@@ -242,14 +245,15 @@ export function Pillar({
   origin?: ReactNode;
   children: ReactNode;
 }) {
+  const ar = useInArabicContent();
   return (
-    <section className="my-12 not-prose">
+    <section className="my-12 not-prose" dir={ar ? "rtl" : undefined}>
       <div className="mb-4 flex items-baseline gap-4">
         <span className="font-mono text-xs text-muted-foreground tracking-widest">{number}</span>
         <h2 className="font-display text-2xl md:text-3xl font-bold">{title}</h2>
       </div>
       {origin && (
-        <div className="mb-4 border-l-2 border-orange/60 pl-4 italic text-sm text-muted-foreground">
+        <div className="mb-4 border-s-2 border-orange/60 ps-4 italic text-sm text-muted-foreground">
           <span className="not-italic font-semibold text-foreground">Origin: </span>{origin}
         </div>
       )}
@@ -1002,18 +1006,21 @@ export type QuizQuestion = {
 /** A written exam question's model answer, hidden behind a button so the reader can try first. */
 export function ModelAnswer({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const ar = useInArabicContent();
+  const label = ar ? (open ? "إخفاء الإجابة النموذجية" : "عرض الإجابة النموذجية") : open ? "Hide model answer" : "Show model answer";
   return (
     <div className="my-4">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
+        dir={ar ? "rtl" : undefined}
         className="not-prose inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-violet/40 bg-violet/[0.06] text-violet font-mono text-xs hover:bg-violet/[0.12] transition-colors"
       >
-        <span aria-hidden="true" className={`inline-block transition-transform duration-200 ${open ? "rotate-90" : ""}`}>▸</span>
-        {open ? "Hide model answer" : "Show model answer"}
+        <span aria-hidden="true" className={`inline-block transition-transform duration-200 ${open ? (ar ? "-rotate-90" : "rotate-90") : ""}`}>{ar ? "◂" : "▸"}</span>
+        {label}
       </button>
-      {open && <div className="mt-3 rounded-r-xl border-l-[3px] border-violet/50 bg-violet/[0.04] px-5 py-3 [&>p:last-child]:mb-0">{children}</div>}
+      {open && <div className="mt-3 rounded-e-xl border-s-[3px] border-violet/50 bg-violet/[0.04] px-5 py-3 [&>p:last-child]:mb-0">{children}</div>}
     </div>
   );
 }
@@ -1072,9 +1079,12 @@ export function Quiz(props: QuizProps) {
 
   const lessonSlugLocal = lessonSlug;
   const done = isComplete(lessonSlugLocal);
+  // In an Arabic lesson the question text runs right to left, with its English terms kept whole
+  const ar = useInArabicContent();
+  const text = (s: string) => (ar && s ? isolateLatin(s) : s);
 
   return (
-    <div className="not-prose my-8 space-y-6">
+    <div className="not-prose my-8 space-y-6" dir={ar ? "rtl" : undefined}>
       {questions.map((question) => {
         const isAnswered = submitted[question.id];
         const selectedOptionId = answers[question.id];
@@ -1082,8 +1092,8 @@ export function Quiz(props: QuizProps) {
 
         return (
           <div key={question.id} className="rounded-2xl border border-border/70 bg-card shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-border/60 bg-gradient-to-r from-violet/[0.07] to-transparent">
-              <p className="font-medium leading-relaxed">{question.prompt}</p>
+            <div className="px-5 py-4 border-b border-border/60 bg-gradient-to-r rtl:bg-gradient-to-l from-violet/[0.07] to-transparent">
+              <p className="font-medium leading-relaxed">{text(question.prompt)}</p>
             </div>
             {question.figure && <div className="px-5 pt-4 [&>*]:my-0">{question.figure}</div>}
             <div className="p-5 space-y-2.5">
@@ -1112,21 +1122,21 @@ export function Quiz(props: QuizProps) {
                     key={option.id}
                     onClick={() => selectAnswer(question.id, option.id)}
                     disabled={isAnswered}
-                    className={`w-full flex items-center gap-3 text-left px-4 py-3 rounded-xl border transition-colors ${borderClass} ${bgClass} ${
+                    className={`w-full flex items-center gap-3 text-start px-4 py-3 rounded-xl border transition-colors ${borderClass} ${bgClass} ${
                       isAnswered ? "cursor-default" : "hover:border-violet/50 hover:bg-violet/[0.04] cursor-pointer"
                     } text-[15px]`}
                   >
                     <span aria-hidden="true" className={`shrink-0 inline-flex h-7 w-7 items-center justify-center rounded-full font-mono text-xs transition-colors ${badge}`}>
                       {mark || String.fromCharCode(65 + oi)}
                     </span>
-                    <span>{option.text}</span>
+                    <span>{text(option.text)}</span>
                   </button>
                 );
               })}
 
               {isAnswered && question.explanation && (
-                <div className="mt-3 rounded-xl border-l-[3px] border-violet/50 bg-violet/[0.05] px-4 py-3 text-sm leading-relaxed text-foreground/85">
-                  {question.explanation}
+                <div className="mt-3 rounded-xl border-s-[3px] border-violet/50 bg-violet/[0.05] px-4 py-3 text-sm leading-relaxed text-foreground/85">
+                  {text(question.explanation)}
                 </div>
               )}
             </div>
@@ -1136,7 +1146,7 @@ export function Quiz(props: QuizProps) {
 
       {allAnswered && practice && (
         <div className="mt-6 inline-flex rounded-full bg-secondary px-4 py-1.5 font-mono text-sm text-muted-foreground">
-          {correctCount}/{questions.length} correct
+          {ar ? <><bdi dir="ltr">{correctCount}/{questions.length}</bdi> إجابات صحيحة</> : `${correctCount}/${questions.length} correct`}
         </div>
       )}
 
@@ -1155,7 +1165,7 @@ export function Quiz(props: QuizProps) {
           onClick={handleRetry}
           className="block px-4 py-2 rounded-full border border-border font-mono text-xs hover:border-violet/60 hover:bg-violet/[0.06] transition-colors"
         >
-          {practice ? "Try again" : "Retry quiz"}
+          {ar ? "حاول مرة أخرى" : practice ? "Try again" : "Retry quiz"}
         </button>
       )}
 

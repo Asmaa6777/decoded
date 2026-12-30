@@ -11,6 +11,7 @@ import rehypePrettyCode from "rehype-pretty-code";
 import rehypeSlug from "rehype-slug";
 import rehypeLeadIn from "./src/lib/rehypeLeadIn";
 import rehypeKatexHtml from "./src/lib/rehypeKatexHtml";
+import rehypeArabic from "./src/lib/rehypeArabic";
 
 /** The MDX compiler, except for `?raw` imports: those load a lesson's source text
  *  (for link previews), and @mdx-js/rollup would otherwise strip the query and compile it. */
@@ -68,6 +69,10 @@ export default defineConfig(({ mode }) => ({
       providerImportSource: "@mdx-js/react",
       remarkPlugins: [remarkGfm, remarkMath],
       rehypePlugins: [
+        // Arabic lessons only: English runs as isolated <bdi> islands, and the English
+        // headings' ids, so links into a section work in both languages. First, so
+        // rehype-slug keeps those ids and maths is still a plain code element.
+        rehypeArabic,
         // ids on headings, used by the lesson contents sidebar and deep links.
         // Before KaTeX, so "## Where $n \log n$ comes from" gets
         // where-n-log-n-comes-from, the same id vitest.config.ts produces.

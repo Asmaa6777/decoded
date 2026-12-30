@@ -18,6 +18,9 @@ import { reportMistakeUrl } from "@/lib/reportMistake";
 import { writeLastLesson } from "@/lib/progressStore";
 import { LessonLearners } from "@/components/LearnerCounts";
 import { scrollToSection } from "@/lib/scrollToSection";
+import { arabicLesson } from "@/content/arabic";
+import { ArabicContentContext, useLessonLanguage } from "@/hooks/useLessonLanguage";
+import { LanguageSwitch, NoArabicYet } from "@/components/lesson/LanguageSwitch";
 
 const SIDEBAR_KEY = "decoded:sidebar-open";
 
@@ -72,6 +75,7 @@ export default function LessonPage() {
   const [sidebarOpen, setSidebarOpen] = useState(readSidebarPref);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [loadedSlug, setLoadedSlug] = useState<string | null>(null);
+  const [lang, setLang] = useLessonLanguage();
 
   const toggleSidebar = () => {
     if (window.matchMedia("(min-width: 1024px)").matches) {
@@ -111,7 +115,10 @@ export default function LessonPage() {
 
   if (!data || !courseSlug || !lessonSlug) return <Navigate to="/404" replace />;
   const { course, module, lesson } = data;
-  const Lesson = lesson.Component;
+  // Arabic mode shows the Arabic version when there is one, and the English lesson otherwise
+  const ArabicLesson = lang === "ar" ? arabicLesson(course.slug, lesson.slug) : null;
+  const Lesson = ArabicLesson ?? lesson.Component;
+  const shown = `${lessonSlug}:${ArabicLesson ? "ar" : "en"}`;
   const { prev, next } = lessonNeighbors(courseSlug, lessonSlug);
   const done = isComplete(lessonSlug);
   const kind = lessonKind(lesson);
@@ -133,7 +140,7 @@ export default function LessonPage() {
   };
 
   const onLessonLoaded = () => {
-    setLoadedSlug(lessonSlug);
+    setLoadedSlug(shown);
     const hash = window.location.hash;
     if (hash && contentRef.current) scrollToSection(decodeURIComponent(hash.slice(1)), contentRef.current);
   };
@@ -190,10 +197,15 @@ export default function LessonPage() {
             <span>{module.title}</span>
           </div>
 
-          <div className="flex items-center gap-3 mb-2 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-3 mb-2 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
             <span>{lesson.duration} read</span>
             <LessonLearners course={course.slug} lesson={lesson.slug} />
+            <span className="ms-auto normal-case tracking-normal">
+              <LanguageSwitch value={lang} onChange={setLang} />
+            </span>
           </div>
+
+          {lang === "ar" && !ArabicLesson && <NoArabicYet />}
 
           {kind === "practical" && (
             <LabTimer key={`${course.slug}/${lesson.slug}`} id={`${course.slug}/${lesson.slug}`} accent={course.accent} />
@@ -201,13 +213,21 @@ export default function LessonPage() {
 
           <MDXProvider components={mdxComponents}>
             {/* delegates clicks on the links inside; they stay ordinary, keyboard-reachable <a>s */}
-            <div className="prose-reading" ref={contentRef} onClick={followInternalLink}>
+            <div
+              className={ArabicLesson ? "prose-reading lesson-ar" : "prose-reading"}
+              dir={ArabicLesson ? "rtl" : undefined}
+              lang={ArabicLesson ? "ar" : undefined}
+              ref={contentRef}
+              onClick={followInternalLink}
+            >
               {/* keyed by course too: two courses can share a lesson slug */}
-              <ChunkErrorBoundary key={`${courseSlug}/${lessonSlug}`}>
-                <Suspense fallback={<LessonSkeleton />}>
-                  <Lesson />
-                  <LessonLoaded onLoaded={onLessonLoaded} />
-                </Suspense>
+              <ChunkErrorBoundary key={`${courseSlug}/${shown}`}>
+                <ArabicContentContext.Provider value={!!ArabicLesson}>
+                  <Suspense fallback={<LessonSkeleton />}>
+                    <Lesson />
+                    <LessonLoaded onLoaded={onLessonLoaded} />
+                  </Suspense>
+                </ArabicContentContext.Provider>
               </ChunkErrorBoundary>
             </div>
           </MDXProvider>
@@ -299,7 +319,7 @@ export default function LessonPage() {
 
         <aside className="hidden xl:block w-56 shrink-0">
           <div className="sticky top-0 max-h-screen overflow-y-auto pt-24 pb-8">
-            <LessonToc contentRef={contentRef} contentKey={loadedSlug === lessonSlug ? lessonSlug : ""} accent={course.accent} />
+            <LessonToc contentRef={contentRef} contentKey={loadedSlug === shown ? shown : ""} accent={course.accent} />
           </div>
         </aside>
         </div>

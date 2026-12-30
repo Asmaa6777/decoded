@@ -1,0 +1,52 @@
+import { Callout, Epigraph } from "@/components/mdx/MdxComponents";
+import { ErasVisualizer, VonNeumannVisualizer } from "@/components/mdx/DatapathVisualizers";
+
+# العصور الأربعة وآلة Von Neumann
+
+<Epigraph quote="The term architecture is used here to describe the attributes of a system as seen by the programmer, i.e., the conceptual structure and functional behavior, as distinct from the organization of the data flow and controls, the logical design, and the physical implementation." by="Gene Amdahl, Gerrit Blaauw, and Frederick Brooks" source="Architecture of the IBM System/360, IBM Journal of Research and Development, 1964" />
+
+قبل عام 1945، كان تغيير ما تفعله آلة الحساب يعني إعادة توصيل الأسلاك في لوحات التوصيل (plugboards) وتحريك المفاتيح يدويًا. اقترح John von Neumann فكرة أبسط: نضع البرنامج في نفس الذاكرة التي تحمل الأرقام التي يعمل عليها. وما زال كل processor حديث يتبع هذا التصميم، الذي تشكّل عبر أربعة عصور من الـ hardware غيّر كل منها من يستخدم الآلة وكيف يستخدمها.
+
+## العصور الأربعة للحوسبة
+
+مرّ الـ hardware بأربعة أنماط تشغيل رئيسية:
+
+1. **Batch Era (من 1960 إلى 1968)**: كانت أجهزة mainframe الضخمة تملأ مراكز البيانات في الشركات. يسلّم المبرمجون الكود والبيانات على رزم من البطاقات المثقّبة (punched cards)، ويضعها المشغّلون في طابور لتعمل واحدة بعد الأخرى في دفعات (batches). وأجهزة مثل IBM System/360 جعلت الـ byte بطول 8 bits معيارًا، وأثبتت أن عائلة كاملة من الحواسيب يمكن أن تشترك في software architecture واحدة.
+2. **Time-Sharing Era (من 1961 إلى 1976)**: بدأ عام 1961 مع أول terminals تفاعلية، وانتشر [time-sharing](/courses/operating-systems/os-architecture-and-operations#timesharing-multitasking) مع نضج ذاكرة أشباه الموصلات والـ integrated circuits. صار عشرات المبرمجين يعملون في الوقت نفسه من terminals متصلة بحاسوب مركزي واحد. ومشاركة آلة واحدة احتاجت إلى protection rings في الـ hardware وإلى أول أشكال [virtual memory](/courses/operating-systems/virtual-memory#virtual-memory)، حتى لا يقرأ مستخدم برامج غيره أو يوقفها.
+3. **Desktop Era (من 1977 إلى 1989)**: وضعت الـ microprocessors المصنوعة على chip واحدة، مع DRAM رخيصة الثمن، حاسوبًا كاملًا على مكتب كل شخص. وحوّلت أجهزة Apple وCommodore وTandy وIBM الـ processors إلى قطع تُباع للجميع.
+4. **Network Era (من 1990 حتى اليوم)**: صارت الشبكات المحلية والواسعة أهم من سرعة الـ clock في core واحدة. وانتقل العمل إلى clusters مترابطة، ومراكز بيانات بحجم المستودعات، وchips متعددة الـ cores، والـ GPUs التي تشغّل آلاف [threads](/courses/operating-systems/lab-java-threads#programs-processes-and-threads) على التوازي.
+
+<ErasVisualizer />
+
+## معمارية Von Neumann
+
+في عام 1945 اقترح عالم الرياضيات John von Neumann نموذج الـ stored-program computer. قبل هذا التصميم كانت آلات الحساب مصمّمة لمهمة واحدة، أو يُعاد ضبطها بتغيير أسلاك لوحات التوصيل.
+
+قسّم von Neumann الحاسوب إلى خمسة أجزاء:
+
+1. **Central Processing Unit (CPU)**: تضم الـ [arithmetic logic unit](/courses/computer-organization/inside-the-cpu) (ALU)، والـ [registers](/courses/computer-organization/inside-the-cpu#the-registers-that-matter-most) الداخلية، ودوائر التحكم التي تنفّذ تعليمات الآلة (machine instructions).
+2. **Input Unit**: تُدخل التعليمات والبيانات إلى الآلة من لوحة المفاتيح أو الحساسات أو وحدات التخزين.
+3. **Output Unit**: تُخرج النتائج إلى الشاشات أو الطابعات أو الشبكة.
+4. **Working Storage**: ذاكرة رئيسية سريعة، نسميها اليوم [RAM](/courses/computer-organization/ram-and-rom)، تحمل التعليمات النشطة والبيانات المؤقتة أثناء تشغيل البرنامج.
+5. **Permanent Storage**: وحدات تخزين تحتفظ بالملفات بعد إطفاء الجهاز، مثل الأقراص المغناطيسية و[SSDs](/courses/computer-organization/ssds-and-optical)، وتتصل بالجهاز عبر الـ I/O subsystem.
+
+الفكرة الأساسية في **von Neumann machine** هي **[stored-program concept](/courses/computer-organization/whats-inside#the-idea-that-makes-it-all-work)**: التعليمات والبيانات الرقمية موجودة في نفس الـ working memory، وتنتقل عبر نفس الـ buses.
+
+<VonNeumannVisualizer />
+
+<Callout tone="violet" label="الـ von Neumann bottleneck">
+لأن كود البرنامج وبيانات التشغيل يشتركان في bus واحد بين الـ CPU والذاكرة، لا يستطيع الـ processor أن يجلب تعليمة ويقرأ أو يكتب بيانات في اللحظة نفسها. هذا الحد الذي يفرضه الـ bus المشترك هو **von Neumann bottleneck**. وتخفّف منه الـ processors الحديثة بطبقات من الـ [caches](/courses/computer-architecture/cache-mapping) السريعة الموضوعة على شريحة الـ CPU نفسها.
+</Callout>
+
+<Callout tone="orange" label="فخ: نسبة الـ von Neumann bottleneck إلى بطء حسابات الـ ALU">
+يظن كثير من الطلاب أن الـ von Neumann bottleneck يعني أن الـ CPU يحسب ببطء. لكن عنق الزجاجة هو المسار المشترك بين الـ CPU والـ RAM: حتى لو أنهى الـ ALU العملية في جزء من النانوثانية، فعليه أن ينتظر الـ memory bus ليوصل التعليمة التالية أو الـ operand التالي.
+</Callout>
+
+## دورة الآلة
+
+ينفّذ كل processor من نوع von Neumann التعليمات في دورة تتكرر:
+
+* **Instruction fetch**: تقرأ الـ control unit كلمة التعليمة التالية من الـ working storage، من العنوان الموجود في الـ [program counter](/courses/computer-organization/inside-the-cpu#the-registers-that-matter-most).
+* **Instruction decode**: تحوّل الـ [decoders](/courses/logic-design/comparators-decoders-encoders#decoders-pick-exactly-one) بِتّات الـ opcode في التعليمة إلى control signals.
+* **Operand read**: يجلب الـ CPU المدخلات من الـ registers الداخلية أو من الذاكرة.
+* **Execute and write-back**: ينفّذ الـ ALU العملية، ويكتب النتيجة في register الوجهة أو يعيدها عبر الـ bus إلى الذاكرة.

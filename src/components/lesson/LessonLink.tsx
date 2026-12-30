@@ -9,7 +9,8 @@ import { extractPreview, lessonKeyFromPath, type Excerpt } from "@/lib/lessonPre
    term without leaving the page. Touch screens skip the card and just follow
    the link. The linked lesson's source is fetched the first time it's needed. */
 
-const sources = import.meta.glob("/src/content/**/*.mdx", { query: "?raw", import: "default" }) as Record<string, () => Promise<string>>;
+// English lessons only: an Arabic version (…/ar/…) would otherwise add a source nobody previews.
+const sources = import.meta.glob(["/src/content/**/*.mdx", "!/src/content/*/ar/*.mdx"], { query: "?raw", import: "default" }) as Record<string, () => Promise<string>>;
 const loaderFor = new Map(Object.entries(sources).map(([file, load]) => [lessonKeyFromPath(file), load]));
 const cache = new Map<string, Promise<Excerpt | null>>();
 

@@ -13,9 +13,10 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ["Syne", "system-ui", "sans-serif"],
+        display: ["Syne", "IBM Plex Sans Arabic", "system-ui", "sans-serif"],
         mono: ["IBM Plex Mono", "ui-monospace", "monospace"],
-        body: ["Lora", "Georgia", "serif"],
+        body: ["Lora", "IBM Plex Sans Arabic", "Georgia", "serif"],
+        arabic: ["IBM Plex Sans Arabic", "Tahoma", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",
