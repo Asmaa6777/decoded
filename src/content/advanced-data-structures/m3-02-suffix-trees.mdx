@@ -1,0 +1,139 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { DoctorNote } from "@/components/mdx/DoctorNote";
+import { SuffixTreeView } from "@/components/mdx/AdsVisualizers";
+
+# Suffix Trees
+
+The [suffix trie](/courses/advanced-data-structures/tries-and-suffix-tries#suffix-tries) answers "where does this pattern occur?" by walking down the pattern, but it has about $n^2/2$ nodes. Most of them are boring: a node with one child just passes the walk along to the next character. Remove those and the tree shrinks to fewer than $2n$ nodes, while every search still works.
+
+## From suffix trie to suffix tree
+
+A **suffix tree** is a suffix trie with every one-child node removed. It holds all the suffixes of the string (with its `$`), **no node has exactly one child**, and every suffix ends at its own leaf.
+
+To compact the trie, find a node with one child, remove it, and join the edge above it and the edge below it into one edge whose label is both labels together (`n` and `a` become `na`). Repeat until no node has one child. Edges now carry whole substrings instead of single characters.
+
+<DoctorNote id="L3-6" />
+
+Storing those substrings on the edges would bring back the $O(n^2)$ size. So each edge stores a pair **[start, length]**: where its label starts in the original string, and how long it is. The original string has to be kept, and the length can even be left out and worked out from the children.
+
+<SuffixTreeView text="banana" />
+
+## Why it takes O(n) space
+
+Each node holds one or two integers and a few pointers, so it takes $O(1)$ space. The question is how many nodes there are. There are $n$ leaves, one per suffix. And a tree with no one-child nodes has **at most $n - 1$ internal nodes**.
+
+To see why, build the tree bottom-up from its $n$ leaves. Each step picks at least two nodes that have no parent yet and gives them a new parent, so the number of parentless nodes drops by at least one. You stop when only the root is left. That takes at most $n - 1$ steps, and each step makes one internal node. So the tree has at most $2n - 1$ nodes and needs $O(n)$ space.
+
+<DoctorNote id="L3-7" />
+
+You should never build the $O(n^2)$ trie first just to compact it. **Ukkonen's algorithm** builds the suffix tree directly in $O(n)$ time and space. Its details are outside this course.
+
+<DoctorNote id="L3-8" />
+
+## Searching
+
+To find a pattern of length $m$, walk down from the root along its characters, possibly stopping partway along an edge. Then visit the leaves below that point; their IDs are the positions where the pattern occurs. The walk costs $O(m)$ and the visit costs $O(\text{occ})$, one step per occurrence, so a search costs $O(m + \text{occ})$, however long the text is.
+
+Where does `ana` occur in `banana$`? Walk `a`, then `na`: you are at the node for `ana`. The leaves below it are 3 and 1, so `ana` starts at positions 1 and 3.
+
+<DoctorNote id="L3-9" />
+
+| question | answer | why |
+| --- | --- | --- |
+| leaves | $n$, one per suffix, `$` included | `$` makes every suffix end at its own leaf |
+| internal nodes | at most $n - 1$ | no node has one child |
+| space | $O(n)$ | edges store [start, length], not the letters |
+| building | $O(n)$ with Ukkonen's algorithm | never build the trie first |
+| searching for a pattern of length $m$ | $O(m + \text{occ})$ | walk down, then visit the leaves below |
+
+## Counting nodes on paper
+
+The exams give a short string and ask how many nodes its suffix tree has, how many have exactly 2 children, how many have 3 or more, and the depth of some leaves. You can answer without drawing the trie, because sorting the suffixes puts suffixes that start the same way next to each other.
+
+1. Write the string with `$`, number the positions from 0, and write all $n$ suffixes with their IDs. $n$ is the number of leaves.
+2. Sort the suffixes, with `$` smallest.
+3. The root splits the suffixes by their first letter. Each group is one child of the root. The `$` group is always a single leaf.
+4. In a group of 2 or more suffixes, read along while they all agree. Where they first differ, there is an internal node. Split the group by the next letter; each smaller group is one child.
+5. A group of one suffix is a leaf. Repeat step 4 until every group is a single suffix.
+6. Count: nodes = 1 (the root) + the other internal nodes + $n$ leaves. A node with 2 children split into exactly 2 groups; a node with 3 or more split into 3 or more. The root counts too.
+7. The depth of leaf $i$ is the number of splits suffix $i$ went through, which is the number of edges from the root to it.
+
+For `banana$`: sorted, the suffixes are `$`, `a$`, `ana$`, `anana$`, `banana$`, `na$`, `nana$`. The root splits them into 4 groups: `$`, the three starting with `a`, `banana$`, and the two starting with `na`. The `a` group splits right after `a` into `$` and `na`, and the `ana` group splits after `ana` into `$` and `na$`. The `na` group splits after `na`. So there are 3 internal nodes besides the root and 7 leaves: $1 + 3 + 7 = 11$ nodes, 3 with 2 children, and 1 (the root) with 4.
+
+<Callout tone="orange" label="The usual mistake">
+Putting a node after every letter, as in the trie. A node goes only where a group splits. In `banana$`, `na$` and `nana$` share `na`, so there is one node after `na`, not one after `n` and another after `a`. And depth counts edges, not letters: leaf 0 (`banana$`) hangs straight from the root by one long edge, at depth 1.
+</Callout>
+
+## Past exam practice
+
+Every paper asks the same six questions about one string. Type the string into the simulator above to check your work.
+
+<Quiz
+  courseSlug="advanced-data-structures"
+  lessonSlug="suffix-trees"
+  practice
+  questions={[
+    {
+      id: "m21-15",
+      prompt: "(Midterm 2021) The suffix tree of papatpaptpa$ has how many nodes?",
+      options: [
+        { id: "a", text: "16" },
+        { id: "b", text: "17" },
+        { id: "c", text: "18" },
+        { id: "d", text: "19" },
+        { id: "e", text: "20" },
+      ],
+      correctOptionId: "d",
+      explanation: "12 leaves (the string has 12 characters with $), the root, and 6 other internal nodes: 1 + 6 + 12 = 19. Leaving out the root or the $ leaf gives 18.",
+    },
+    {
+      id: "m21-16",
+      prompt: "(Midterm 2021) How many nodes of the suffix tree of papatpaptpa$ have exactly 2 children?",
+      options: [
+        { id: "a", text: "0" },
+        { id: "b", text: "1" },
+        { id: "c", text: "2" },
+        { id: "d", text: "3" },
+        { id: "e", text: "4" },
+      ],
+      correctOptionId: "e",
+      explanation: "There are 7 internal nodes, the root included: the root, a, ap, p, pa, pap and tpa. Four of them (ap, p, pap, tpa) have exactly 2 children; the root, a and pa have 3 or more.",
+    },
+    {
+      id: "m21-17",
+      prompt: "(Midterm 2021) How many nodes of the suffix tree of papatpaptpa$ have at least 3 children?",
+      options: [
+        { id: "a", text: "0" },
+        { id: "b", text: "1" },
+        { id: "c", text: "2" },
+        { id: "d", text: "3" },
+        { id: "e", text: "4" },
+      ],
+      correctOptionId: "d",
+      explanation: "Three nodes split three ways: the root ($, a, p, tpa), the node for a ($, p, tpaptpa$) and the node for pa ($, p, tpaptpa$). The other four internal nodes (ap, p, pap, tpa) split two ways.",
+    },
+    {
+      id: "m21-18",
+      prompt: "(Midterm 2021) In the suffix tree of papatpaptpa$, what is the depth of the leaf for suffix 2?",
+      options: [
+        { id: "a", text: "1" },
+        { id: "b", text: "2" },
+        { id: "c", text: "3" },
+        { id: "d", text: "4" },
+        { id: "e", text: "5" },
+      ],
+      correctOptionId: "c",
+      explanation: "Suffix 2 is patpaptpa$. From the root it goes into the p group (edge 1), then the pa group (edge 2), and leaves the pa node by the edge tpaptpa$ (edge 3). Depth 3. Counting letters instead of edges gives a much bigger number.",
+    },
+  ]}
+/>
+
+**Written question.** (Midterm 2022) For the suffix tree of `papatpappa$`, find the number of nodes, the number with exactly 2 children, the number with at least 3 children, and the depths of leaves 3, 4 and 6.
+
+<ModelAnswer>
+**17** nodes, **3** with exactly 2 children, **3** with at least 3 children. Leaf 3 is at depth **2**, leaf 4 at depth **1** and leaf 6 at depth **3**.
+
+Leaf 4 is `tpappa$`, the only suffix that starts with `t`, so it hangs straight from the root. Type `papatpappa` into the simulator to see every split.
+
+<SuffixTreeView text="papatpappa" />
+</ModelAnswer>

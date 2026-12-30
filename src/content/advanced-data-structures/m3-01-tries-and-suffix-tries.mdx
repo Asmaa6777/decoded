@@ -1,0 +1,106 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { DoctorNote } from "@/components/mdx/DoctorNote";
+import { TrieView, SuffixTreeView } from "@/components/mdx/AdsVisualizers";
+
+# Tries and Suffix Tries
+
+A genome is a string of about three billion letters, and a biologist wants to know every place a 20-letter pattern occurs in it. Scanning the whole string for each pattern takes billions of steps per search. If the string is fixed and searched many times, it pays to build an index once, so that each search costs about as much as reading the pattern. This lecture builds that index from a simple tree of words.
+
+## Tries
+
+A **trie** stores a set of small strings (the dataset) so that a query string can be looked up quickly. It is a tree in which each edge is labeled with **one character**, and the edges leaving a node all carry different characters. Reading the characters from the root down to a node spells a string. A string's number (its ID) is stored in the node its spelling reaches.
+
+To **insert** a string, start at the root and take its characters one at a time: if the current node has an edge with that character, follow it; if not, create a new child. When the string ends, write its ID in the node you stopped at. **Search** is the same walk without creating nodes: if a character is missing, the string isn't stored. Both walk at most $m$ edges for a string of length $m$, so they cost $O(m)$, assuming moving to the right child takes $O(1)$.
+
+The lecture's example stores 0) AGAAT, 1) AG, 2) AAGGC, 3) GAAG and 4) TCGAGG. AG is the start of AGAAT, so its ID sits on an internal node.
+
+<TrieView words={["AGAAT", "AG", "AAGGC", "GAAG", "TCGAGG"]} />
+
+<DoctorNote id="L3-1" />
+
+How a node finds the child for a character depends on how it stores its children. With an alphabet of $|\Sigma|$ characters:
+
+| children stored as | time per node | space per node |
+| --- | --- | --- |
+| an array of length $\lvert\Sigma\rvert$, entry $i$ for the $i$-th character | $O(1)$ | $O(\lvert\Sigma\rvert)$ |
+| a linked list of (character, child) pairs | $O(\lvert\Sigma\rvert)$ | $O(1)$ |
+| a [red-black tree](/courses/advanced-data-structures/red-black-rules-and-height) keyed by character | $O(\log \lvert\Sigma\rvert)$ | $O(1)$ |
+| one [hash table](/courses/advanced-data-structures/extendible-hashing#hash-tables-briefly) for the whole trie, keyed by (parent, character) | $O(1)$ | $O(1)$, but with cache misses |
+
+<DoctorNote id="L3-2" />
+
+The [Data Structures course](/courses/data-structures/tries) covers tries for autocomplete. This lecture uses them for something bigger: indexing every substring of one long string.
+
+## Suffixes
+
+A **suffix** of a string is an ending of it: start at position $i$ and read to the end. Its ID is $i$, the position it **starts** at, counting from 0. A string of length $n$ has exactly $n$ suffixes. The suffixes of `banana$` are 0 `banana$`, 1 `anana$`, 2 `nana$`, 3 `ana$`, 4 `na$`, 5 `a$` and 6 `$`.
+
+<DoctorNote id="L3-3" />
+
+<Callout tone="orange" label="The usual mistake">
+Taking the ID to be the suffix's length. Suffix 4 of `banana$` is `na$`, the one that starts at position 4, not a suffix with 4 letters.
+</Callout>
+
+Every substring of a string is the beginning of some suffix: `nan` is the start of suffix 2, `nana$`. So an index of all the suffixes is an index of every substring.
+
+## Suffix tries
+
+A **suffix trie** is a trie of all the suffixes of one long string. To find where a pattern occurs, walk from the root along the pattern; the IDs in the subtree below the node you reach are its positions. In `banana$`, searching `an` or `ana` gives $\{3, 1\}$, and `a` gives $\{5, 3, 1\}$.
+
+The trouble is the size. The suffixes have lengths $n + (n-1) + \dots + 1$, so the trie needs about $n^2/2$ nodes, and the same time to build. For a genome that is impossible. The next lesson fixes it.
+
+<DoctorNote id="L3-4" />
+
+<SuffixTreeView text="banana" mode="trie" />
+
+## The sentinel $
+
+Before building anything, a **sentinel** character `$` is added to the end of the string. It appears nowhere else, and by convention it is smaller than every letter. It holds no data. Its only job is to mark "the string ends here", like `'\0'` at the end of a C string.
+
+Without it, a suffix can stop partway along another suffix's path. In `banana`, the suffix `a` is the start of `ana`, which is the start of `anana`. Its ID would sit on an internal node instead of a leaf. This happens whenever the end of the string appears earlier in it. With `$`, two suffixes always differ by the time one of them reaches its `$`, because `$` occurs only once. So every suffix ends at its own leaf, and a string of length $n$ (counting `$`) has exactly $n$ leaves.
+
+<DoctorNote id="L3-5" />
+
+A few strings show when it matters:
+
+- `banana`: `ana`, `na` and `a` all appear earlier, so without `$` only 3 of the 6 suffixes reach a leaf. `banana$` has 7 suffixes and 7 leaves.
+- `aaa`: each suffix is the start of the one before it. Without `$` the trie is a single path with one leaf. `aaa$` has 4 leaves.
+- `abc`: no ending appears earlier, so nothing is stuck. `$` only adds one more leaf, the suffix `$` itself, under the root.
+
+You always add `$`, so the rules work for every string. The exams always print the string with its `$`.
+
+<Callout tone="orange" label="The usual mistake">
+Forgetting the suffix `$` on its own. It is a leaf directly under the root, at depth 1, and it counts in every node count.
+</Callout>
+
+## Past exam practice
+
+**Written question.** Draw the trie of the strings 0) CAT, 1) CAR, 2) CA, 3) DOG. How many nodes does it have, and where is ID 2?
+
+<ModelAnswer>
+From the root, C and D. Under C, A. Under CA, T and R. Under D, O, then G.
+
+Nodes: the root, C, CA, CAT, CAR, D, DO, DOG, so **8 nodes**. ID 2 is on the node CA, which is an internal node, because CA is the start of CAT and CAR.
+
+<TrieView words={["CAT", "CAR", "CA", "DOG"]} />
+</ModelAnswer>
+
+<Quiz
+  courseSlug="advanced-data-structures"
+  lessonSlug="tries-and-suffix-tries"
+  practice
+  questions={[
+    {
+      id: "sentinel",
+      prompt: "Why is $ added to the end of the string before building a suffix trie?",
+      options: [
+        { id: "a", text: "So that the trie is sorted" },
+        { id: "b", text: "So that no suffix is the start of another, and every suffix ends at its own leaf" },
+        { id: "c", text: "So that the trie uses less memory" },
+        { id: "d", text: "So that search becomes O(1)" },
+      ],
+      correctOptionId: "b",
+      explanation: "$ occurs only at the end, so a suffix that reaches it can't continue into a longer suffix's path. Adding a character makes the trie slightly bigger, not smaller, and search still costs O(m).",
+    },
+  ]}
+/>

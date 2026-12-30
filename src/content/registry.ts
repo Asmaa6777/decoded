@@ -78,6 +78,9 @@ const AdsBDelete = lesson(() => import("@/content/advanced-data-structures/m2-02
 const AdsIndexes = lesson(() => import("@/content/advanced-data-structures/m2-03-indexes-and-b-plus-trees.mdx"));
 const AdsExtHash = lesson(() => import("@/content/advanced-data-structures/m2-04-extendible-hashing.mdx"));
 const AdsBQuiz = lesson(() => import("@/content/advanced-data-structures/m2-05-b-tree-quiz.mdx"));
+const AdsTries = lesson(() => import("@/content/advanced-data-structures/m3-01-tries-and-suffix-tries.mdx"));
+const AdsSuffixTrees = lesson(() => import("@/content/advanced-data-structures/m3-02-suffix-trees.mdx"));
+const AdsStQuiz = lesson(() => import("@/content/advanced-data-structures/m3-03-suffix-tree-quiz.mdx"));
 // ADS-IMPORTS
 const AseAgeOfAi = lesson(() => import("@/content/advanced-software-engineering/m1-01-engineering-in-the-age-of-ai.mdx"));
 const AsePid = lesson(() => import("@/content/advanced-software-engineering/m1-02-case-study-ai-generated-pid.mdx"));
@@ -607,6 +610,15 @@ export const courses: Course[] = [
           { slug: "indexes-and-b-plus-trees", title: "Multi-Level Indexes and B+ Trees", duration: "12 min", Component: AdsIndexes },
           { slug: "extendible-hashing", title: "Hash Tables and Extendible Hashing", duration: "16 min", Component: AdsExtHash },
           { slug: "b-tree-quiz", title: "Quiz: B-Trees and Disk Indexes", duration: "10 min", kind: "quiz", Component: AdsBQuiz },
+        ],
+      },
+      {
+        title: "Suffix Trees",
+        blurb: "Lecture 3: a tree of every ending of a text finds any pattern in time proportional to the pattern.",
+        lessons: [
+          { slug: "tries-and-suffix-tries", title: "Tries and Suffix Tries", duration: "16 min", Component: AdsTries },
+          { slug: "suffix-trees", title: "Suffix Trees", duration: "18 min", Component: AdsSuffixTrees },
+          { slug: "suffix-tree-quiz", title: "Quiz: Suffix Trees", duration: "10 min", kind: "quiz", Component: AdsStQuiz },
         ],
       },
       // ADS-MODULES

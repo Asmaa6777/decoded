@@ -2,7 +2,7 @@ import { ReactNode, useMemo, useState } from "react";
 import { Stepper, Panel, Toggle, btn, inputCls } from "./vizKit";
 import { RB_PSEUDO, fmtKey, parseRBOps, rbRun, type RBTreeSnap } from "@/lib/ads/redBlack";
 import { BTREE_PSEUDO, bRun, parseBOps, type BSnap } from "@/lib/ads/bTree";
-import { bwtB, bwtC, bwtSearch, charCmp, prefixDoubling, suffixTree, withSentinel, type STNode } from "@/lib/ads/strings";
+import { bwtB, bwtC, bwtSearch, charCmp, prefixDoubling, suffixTree, suffixTrie, trie, withSentinel, type STNode } from "@/lib/ads/strings";
 import { canonical, fmtIv, intervalSearches, intervalTree, segmentTree, type Interval, type SegNode } from "@/lib/ads/intervals";
 import { fmtPt, inRect, kdTree, type KdNode, type Point, type Rect } from "@/lib/ads/geometry";
 import { DisjointSets, bloomFalsePositive, bloomPositions, ehRun } from "@/lib/ads/sets";
@@ -207,48 +207,79 @@ export function BTreeSteps({ m = 5, ops: ops0 = "", start = "" }: { m?: number; 
 
 /* ---------------- suffix trees ---------------- */
 
-/** Draw the suffix tree (or, with `trie`, the suffix trie) of a string and count its nodes. */
-export function SuffixTreeView({ text: text0 = "banana" }: { text?: string }) {
-  const [text, setText] = useState(text0);
-  const s = withSentinel(text.replace(/\$/g, "").slice(0, 16) || "a");
-  const { root, stats } = useMemo(() => suffixTree(s), [s]);
+function TreeOfStrings({ root, labels }: { root: STNode; labels: (n: STNode) => string }) {
   const { nodes, w, h } = layout<STNode>(root, (n) => n.kids, 34, 70);
   return (
-    <Panel title={`Suffix tree of ${s}`} legend={[["bg-violet", "internal node"], ["bg-mint", "leaf: suffix start"]]}>
+    <Svg w={w} h={h} label="Tree">
+      {nodes.map(
+        (p, i) =>
+          p.parent && (
+            <g key={`e${i}`}>
+              <line x1={p.parent.x} y1={p.parent.y} x2={p.x} y2={p.y} className={edgeCls} strokeWidth={1.5} />
+              <text x={(p.parent.x + p.x) / 2 + 3} y={(p.parent.y + p.y) / 2} fontSize={10} className="fill-sky font-mono">
+                {labels(p.node)}
+              </text>
+            </g>
+          ),
+      )}
+      {nodes.map((p, i) =>
+        p.node.leaf !== undefined ? (
+          <g key={i} transform={`translate(${p.x},${p.y})`}>
+            <rect x={-10} y={-9} width={20} height={18} rx={3} className="fill-mint/25 stroke-mint" />
+            <text textAnchor="middle" dominantBaseline="central" fontSize={10} className={nodeText}>
+              {p.node.leaf}
+            </text>
+          </g>
+        ) : (
+          <circle key={i} cx={p.x} cy={p.y} r={6} className="fill-violet/30 stroke-violet" strokeWidth={1.5} />
+        ),
+      )}
+    </Svg>
+  );
+}
+
+/** A trie of words: one character per edge, the word's number where its spelling ends. */
+export function TrieView({ words }: { words: string[] }) {
+  const root = useMemo(() => trie(words), [words]);
+  return (
+    <Panel title="Trie" legend={[["bg-violet", "node"], ["bg-mint", "word number"]]}>
+      <p className="mb-3 font-mono text-xs text-muted-foreground">{words.map((w, i) => `${i}) ${w}`).join("   ")}</p>
+      <div className="overflow-x-auto">
+        <TreeOfStrings root={root} labels={(n) => n.label} />
+      </div>
+    </Panel>
+  );
+}
+
+/** The suffix trie or the suffix tree of a string, with the counts the exams ask for. */
+export function SuffixTreeView({ text: text0 = "banana", mode: mode0 = "tree" }: { text?: string; mode?: "tree" | "trie" }) {
+  const [text, setText] = useState(text0);
+  const [mode, setMode] = useState<"tree" | "trie">(mode0);
+  const [pairs, setPairs] = useState(false);
+  const s = withSentinel(text.replace(/\$/g, "").slice(0, 16) || "a");
+  const { root, stats } = useMemo(() => suffixTree(s), [s]);
+  const tr = useMemo(() => suffixTrie(s), [s]);
+  return (
+    <Panel title={`${mode === "tree" ? "Suffix tree" : "Suffix trie"} of ${s}`} legend={[["bg-violet", "internal node"], ["bg-mint", "leaf: where the suffix starts"]]}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <input aria-label="string" className={`${inputCls} w-48`} value={text} onChange={(e) => setText(e.target.value)} />
-        <span className="font-mono text-xs text-muted-foreground">up to 16 characters; $ is added</span>
+        <Toggle<"tree" | "trie"> value={mode} options={[["trie", "suffix trie"], ["tree", "suffix tree"]]} onChange={setMode} />
+        {mode === "tree" && (
+          <button type="button" className={btn} aria-pressed={pairs} onClick={() => setPairs((v) => !v)}>
+            {pairs ? "show letters" : "show [start, length]"}
+          </button>
+        )}
       </div>
       <div className="overflow-x-auto">
-        <Svg w={w} h={h} label="Suffix tree">
-          {nodes.map(
-            (p, i) =>
-              p.parent && (
-                <g key={`e${i}`}>
-                  <line x1={p.parent.x} y1={p.parent.y} x2={p.x} y2={p.y} className={edgeCls} strokeWidth={1.5} />
-                  <text x={(p.parent.x + p.x) / 2 + 3} y={(p.parent.y + p.y) / 2} fontSize={10} className="fill-sky font-mono">
-                    {p.node.label}
-                  </text>
-                </g>
-              ),
-          )}
-          {nodes.map((p, i) =>
-            p.node.leaf !== undefined ? (
-              <g key={i} transform={`translate(${p.x},${p.y})`}>
-                <rect x={-10} y={-9} width={20} height={18} rx={3} className="fill-mint/25 stroke-mint" />
-                <text textAnchor="middle" dominantBaseline="central" fontSize={10} className={nodeText}>
-                  {p.node.leaf}
-                </text>
-              </g>
-            ) : (
-              <circle key={i} cx={p.x} cy={p.y} r={6} className="fill-violet/30 stroke-violet" strokeWidth={1.5} />
-            ),
-          )}
-        </Svg>
+        <TreeOfStrings root={mode === "tree" ? root : tr} labels={(n) => (mode === "tree" && pairs ? `[${n.start},${n.label.length}]` : n.label)} />
       </div>
-      <p className="mt-3 font-mono text-xs text-muted-foreground">
-        {stats.nodes} nodes: {stats.leaves} leaves and {stats.internal} internal ({stats.two} with 2 children, {stats.three} with 3 or more).
-      </p>
+      {mode === "tree" ? (
+        <p className="mt-3 font-mono text-xs text-muted-foreground">
+          {stats.nodes} nodes: the root, {stats.internal - 1} other internal nodes and {stats.leaves} leaves. {stats.two} with exactly 2 children, {stats.three} with 3 or more (the root counts).
+        </p>
+      ) : (
+        <p className="mt-3 font-mono text-xs text-muted-foreground">One character per edge: about n²/2 nodes. The suffix tree squeezes every chain of one-child nodes into one edge.</p>
+      )}
     </Panel>
   );
 }
