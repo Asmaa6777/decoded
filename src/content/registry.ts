@@ -90,6 +90,8 @@ const AdsItQuiz = lesson(() => import("@/content/advanced-data-structures/m5-03-
 const AdsRangeTrees = lesson(() => import("@/content/advanced-data-structures/m6-01-range-trees.mdx"));
 const AdsKdTrees = lesson(() => import("@/content/advanced-data-structures/m6-02-kd-trees.mdx"));
 const AdsKdQuiz = lesson(() => import("@/content/advanced-data-structures/m6-03-kd-tree-quiz.mdx"));
+const AdsDisjointSets = lesson(() => import("@/content/advanced-data-structures/m7-01-disjoint-sets.mdx"));
+const AdsDsQuiz = lesson(() => import("@/content/advanced-data-structures/m7-02-disjoint-set-quiz.mdx"));
 // ADS-IMPORTS
 const AseAgeOfAi = lesson(() => import("@/content/advanced-software-engineering/m1-01-engineering-in-the-age-of-ai.mdx"));
 const AsePid = lesson(() => import("@/content/advanced-software-engineering/m1-02-case-study-ai-generated-pid.mdx"));
@@ -655,6 +657,14 @@ export const courses: Course[] = [
           { slug: "range-trees", title: "Range Trees", duration: "20 min", Component: AdsRangeTrees },
           { slug: "kd-trees", title: "Kd Trees", duration: "22 min", Component: AdsKdTrees },
           { slug: "kd-tree-quiz", title: "Quiz: Range Trees and Kd Trees", duration: "10 min", kind: "quiz", Component: AdsKdQuiz },
+        ],
+      },
+      {
+        title: "Disjoint Sets",
+        blurb: "Lecture 7: merging groups and asking which group an element is in, with one array and the weight rule.",
+        lessons: [
+          { slug: "disjoint-sets", title: "Disjoint Sets and the Weight Rule", duration: "16 min", Component: AdsDisjointSets },
+          { slug: "disjoint-set-quiz", title: "Quiz: Disjoint Sets", duration: "8 min", kind: "quiz", Component: AdsDsQuiz },
         ],
       },
       // ADS-MODULES
