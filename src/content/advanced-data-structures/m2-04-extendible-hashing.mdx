@@ -1,0 +1,119 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { Board } from "@/components/mdx/DoctorNote";
+import { ExtendibleHashSteps } from "@/components/mdx/AdsVisualizers";
+
+# Hash Tables and Extendible Hashing
+
+A hash table on disk has a fixed number of buckets, one disk block each. As the file grows, buckets overflow into chains and searches get slower. The usual cure, rehashing into a table twice as big, means reading and rewriting the whole file, which can take hours for a large database. Extendible hashing grows the table one bucket at a time instead, and still finds any key in at most two block reads.
+
+## Hash tables, briefly
+
+A hash table is the baseline every structure in this course is compared with. It stores keys in an array of $m$ slots, and a **hash function** $h$ sends each key to a slot, so a key is found by computing $h(k)$ and looking in one place. Search, insert and delete take $O(1)$ expected time. Two keys that land in the same slot are a **collision**, and the **load factor** $\alpha = n/m$ controls how often they happen.
+
+The ways to build $h$ (the [division method](/courses/advanced-algorithms/hashing#the-division-method) $k \bmod m$, the [multiplication method](/courses/advanced-algorithms/hashing#the-multiplication-method)) and to handle collisions ([separate chaining](/courses/advanced-algorithms/collision-resolution#separate-chaining), [linear](/courses/advanced-algorithms/collision-resolution#linear-probing) and [quadratic probing](/courses/advanced-algorithms/collision-resolution#quadratic-probing), [double hashing](/courses/advanced-algorithms/collision-resolution#double-hashing)) are taught in Advanced Algorithms. Under open addressing, a deleted slot has to be marked as deleted rather than emptied, or a later search stops early at the hole.
+
+What a hash table can't do is anything that needs order. Keys are scattered, so the minimum, the next key after $k$, or every key between 20 and 50 all cost $O(n)$. That is why the rest of this course is about trees.
+
+## The idea: use more bits as the file grows
+
+Each key gets a hash value written as a string of bits. Extendible hashing doesn't use all the bits at once. It starts with none and uses one more bit each time a bucket needs to split. The course reads the bits **from the right**: the last bit first, then the bit before it.
+
+**The trie version.** Build a binary trie on the hash bits (the board calls it the in-memory trie). At the root, look at the last bit: 0 is one branch and 1 is the other. At the next level, look at the bit before it. Every leaf is a bucket, one disk block that holds up to $b$ keys. A bucket at depth $j$ holds exactly the keys whose last $j$ bits spell its path. That depth is the bucket's **local depth**.
+
+- **Search:** follow the bits of $h(k)$ down to a leaf, then look inside that bucket.
+- **Insert:** walk to the leaf. If the bucket has room, add the key. If it is full, split it: the leaf becomes an internal node with two new buckets, and the keys are shared out by the next bit. If they all go the same way, split again.
+- **Delete:** remove the key. If a bucket and its neighbor leaf fit into one bucket together, merge them.
+
+The trie adapts to the data: crowded ranges of hash values get deep leaves and sparse ranges stay shallow. The cost is the walk down the trie.
+
+**The array version.** Replace the walk by one array lookup. The **global depth** $d$ is the depth of the deepest leaf. The **directory** is an array of $2^d$ pointers, and entry $j$ points to the bucket the trie walk for the bits of $j$ would reach. A search takes the last $d$ bits of $h(k)$ as an index, so it costs one directory access and one bucket read.
+
+A bucket with local depth $\ell \le d$ is shared by $2^{d - \ell}$ directory entries. When a full bucket must split:
+
+- If $\ell < d$, split it into two buckets of local depth $\ell + 1$ and point half of its entries at the new one. The directory stays the same size.
+- If $\ell = d$, **double the directory** first ($d$ becomes $d + 1$, and each old entry is copied into two), then split.
+
+| | trie version | array version |
+| --- | --- | --- |
+| lookup | walk up to $d$ trie nodes | one array index: at most 2 disk reads |
+| size | about one node per split | $2^d$ entries, even if only one bucket is that deep |
+| growth | split one leaf | split a bucket; double the directory when $\ell = d$ |
+| weakness | slower search | skewed hash values make the directory grow very large |
+
+<Callout tone="orange" label="The usual mistake">
+Taking the first (leftmost) bits. Many books do, and the method works the same way, but the buckets come out different. The course takes the last bits, so read the question, and if it doesn't say, use the last bits.
+</Callout>
+
+## The example from the board
+
+<Board title="Extendible hashing, bucket capacity 3">
+
+Five keys with 4-bit hash values (the board labels them with names): 6 = `0110`, 7 = `0111`, 11 = `1011`, 5 = `0101`, 9 = `1001`.
+
+1. 6, 7 and 11 fill the only bucket (3 of 3).
+2. 5: the bucket is full. Split it on the **last bit**: 0 gives `{6}`, 1 gives `{7, 11, 5}`.
+3. 9 (`1001`): its last bit is 1, and that bucket is full. Split only this bucket on the **next bit from the right**: 0 gives `{5, 9}`, 1 gives `{7, 11}`.
+
+As an array, the global depth is 2, so there are 4 entries. 6's bucket uses only 1 bit, so two entries point to it:
+
+| entry (last 2 bits) | bucket | local depth |
+| --- | --- | --- |
+| `00` and `10` | `{6}` | 1 |
+| `01` | `{5, 9}` | 2 |
+| `11` | `{7, 11}` | 2 |
+
+**When the array doubles.** A directory of 4 entries: `00` and `01` point to bucket A, `10` to B, `11` to C. B fills up. B uses 2 bits, as many as the directory, so the directory doubles to 8 entries and only B splits: `000` to `011` all point to A, `100` to B1, `101` to B2, and `110`, `111` to C.
+
+</Board>
+
+In the second drawing the board writes each entry label as the path, so its first digit is the hash's last bit (the hash `0010` goes to entry `01`). In the first example the label is the last 2 bits as written. Both reach the same bucket; pick one way and say which in your answer.
+
+Step through the board's example, or type your own keys:
+
+<ExtendibleHashSteps cap={3} keys="6 7 11 5 9" bits={4} />
+
+## Past exam practice
+
+**Written question.** Bucket capacity 2, hash $h(k) = k$ on 4 bits, last bits first. Insert 1, 4, 5, 7, 8, 10, 12, 15. Give the global depth at the end, the number of buckets, and the local depth of the bucket that holds 4.
+
+<ModelAnswer>
+Work it in the simulator below, one key at a time. The keys in binary: 1 = `0001`, 4 = `0100`, 5 = `0101`, 7 = `0111`, 8 = `1000`, 10 = `1010`, 12 = `1100`, 15 = `1111`.
+
+The even keys (last bit 0) are 4, 8, 10, 12: four keys for buckets of 2, so that side splits on the second-last bit (`00`: 4, 8, 12; `10`: 10) and then the third-last (`000`: 8; `100`: 4, 12). The odd keys 1, 5, 7, 15 split on the second-last bit into `01`: 1, 5 and `11`: 7, 15.
+
+The final global depth is **3**, there are **5 buckets**, and 4 is in the bucket `{4, 12}` with local depth **3**.
+
+<ExtendibleHashSteps cap={2} keys="1 4 5 7 8 10 12 15" bits={4} />
+</ModelAnswer>
+
+<Quiz
+  courseSlug="advanced-data-structures"
+  lessonSlug="extendible-hashing"
+  practice
+  questions={[
+    {
+      id: "pointers",
+      prompt: "The global depth is 3 and a bucket has local depth 1. How many directory entries point to it?",
+      options: [
+        { id: "a", text: "1" },
+        { id: "b", text: "2" },
+        { id: "c", text: "4" },
+        { id: "d", text: "8" },
+      ],
+      correctOptionId: "c",
+      explanation: "2^(d − ℓ) = 2^(3 − 1) = 4. The bucket uses only 1 bit, so the 4 entries that agree on that bit all lead to it. 2 would be the count for local depth 2.",
+    },
+    {
+      id: "double",
+      prompt: "When does an insert double the directory?",
+      options: [
+        { id: "a", text: "Whenever a bucket is full" },
+        { id: "b", text: "When the full bucket's local depth equals the global depth" },
+        { id: "c", text: "When the load factor passes 0.75" },
+        { id: "d", text: "Never; only buckets grow" },
+      ],
+      correctOptionId: "b",
+      explanation: "A full bucket with local depth below the global depth already has two or more entries pointing to it, so it can split without new entries. Only when ℓ = d is there no spare entry, and the directory must double first.",
+    },
+  ]}
+/>

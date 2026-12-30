@@ -1,0 +1,93 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { DoctorNote } from "@/components/mdx/DoctorNote";
+
+# Multi-Level Indexes and B+ Trees
+
+A file of a million sorted records, 10 to a disk block, fills 100,000 blocks. Binary search over the blocks needs $\lceil \log_2 100{,}000 \rceil = 17$ block reads, and every one is a slow seek. A database answers the same search in 3 or 4 reads. This lesson shows how, first with a static index built once, then with the B+ tree, the dynamic version that databases actually use.
+
+## A single-level index
+
+Build a second sorted file of `(key, block pointer)` entries. A **sparse index** has one entry per data block (the first key in that block); a **dense index** has one entry per record. An entry is much smaller than a record, so one block holds many entries. The number of entries per block is the **fan-out** $f$.
+
+The index is much smaller than the data, but it is still a big sorted file, and searching it with binary search is still slow.
+
+## A multi-level index
+
+Treat the index as a sorted file and build a sparse index on it, then an index on that, until the top level fits in one block. Each level is $f$ times smaller than the one below, so
+
+$$\text{levels} = \lceil \log_f(\text{entries in the first level}) \rceil, \qquad \text{block reads per search} = \text{levels} + 1$$
+
+(one read per index level, then one for the data block).
+
+For the million records above, with fan-out 100 and a sparse first level:
+
+| level | entries | blocks |
+| --- | --- | --- |
+| 1 | 100,000 (one per data block) | 1,000 |
+| 2 | 1,000 | 10 |
+| 3 | 10 | 1 (the top) |
+
+That is $\lceil \log_{100} 100{,}000 \rceil = 3$ levels, so 4 block reads per search instead of 17.
+
+A multi-level index is an **$m$-way search tree**: each node holds up to $m - 1$ sorted keys and up to $m$ children, and the keys in child $i$ lie between key $i - 1$ and key $i$ of the node. A plain $m$-way tree is not balanced; a [B-tree](/courses/advanced-data-structures/b-tree-insertion#b-trees-of-order-m) is an $m$-way tree that keeps every leaf on one level and every node at least half full.
+
+<DoctorNote id="L2-13" />
+
+The static index is perfectly packed and built bottom-up from sorted data. Because every node is full and has a fixed size, a node's position on disk can be computed with a formula, so no pointers are needed. But inserts don't fit: new records go into overflow chains, and searches slow down until the whole index is rebuilt.
+
+## B+ trees
+
+A **B+ tree** is a B-tree with two changes:
+
+- **All keys are in the leaves.** The keys in internal nodes are only copies, used as signposts to steer the search.
+- **Each leaf links to the next leaf**, so the leaves form a sorted list.
+
+It is the dynamic multi-level index. Its nodes are at worst half full, and splits and merges keep it balanced as records come and go, with no rebuild.
+
+<DoctorNote id="L2-14" />
+
+Compared with a B-tree:
+
+- An internal node holds only signposts, not records, so it fits more of them. The fan-out is larger and the tree is shorter.
+- Every search ends at a leaf, so every search costs the same number of reads.
+- A **range query** (every key from 20 to 50) is one descent to the leaf that holds 20, then a walk along the leaf links. A B-tree would have to climb back up and down the tree between keys.
+- A B-tree stores each key once and can stop early at an internal node; a B+ tree stores some keys twice.
+
+The lecture's B+ tree for the letters A to T has the signposts K, then C G and N R, above leaves that hold every letter, linked left to right.
+
+<Callout tone="orange" label="The usual mistake">
+Mixing up the two when splitting. In a B-tree, a split moves the middle key up and out of the leaf. In a B+ tree, a leaf split copies the middle key up as a signpost, and the key stays in the leaf. The exam's B-tree questions are always plain B-trees.
+</Callout>
+
+## Past exam practice
+
+**Written question.** A file has 50,000 records, 20 records per block, and the index has fan-out 50 with a sparse first level. How many index levels are there, and how many block reads does one search take? How many would binary search over the data blocks take?
+
+<ModelAnswer>
+The data fills 50,000 / 20 = 2,500 blocks, so the first index level has 2,500 entries.
+
+- Level 1: 2,500 entries / 50 = 50 blocks.
+- Level 2: 50 entries, which fit in 1 block (the top).
+
+So there are $\lceil \log_{50} 2{,}500 \rceil = 2$ levels, and a search reads 2 index blocks plus 1 data block: **3 reads**. Binary search over the data blocks needs $\lceil \log_2 2{,}500 \rceil = 12$ reads.
+</ModelAnswer>
+
+<Quiz
+  courseSlug="advanced-data-structures"
+  lessonSlug="indexes-and-b-plus-trees"
+  practice
+  questions={[
+    {
+      id: "range",
+      prompt: "Why do databases prefer B+ trees to B-trees for range queries such as \"every order between 20 and 50\"?",
+      options: [
+        { id: "a", text: "A B+ tree stores each key only once" },
+        { id: "b", text: "After one descent to the first key, the rest are read by following the links between leaves" },
+        { id: "c", text: "A B+ tree is always a binary tree" },
+        { id: "d", text: "A B+ tree never needs to split a node" },
+      ],
+      correctOptionId: "b",
+      explanation: "Every key is in a leaf and the leaves are linked in order, so a range scan is one descent plus a walk along the leaves. A B+ tree actually stores some keys twice (the signposts), and it splits nodes just like a B-tree.",
+    },
+  ]}
+/>

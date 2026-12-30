@@ -1,0 +1,150 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { DoctorNote } from "@/components/mdx/DoctorNote";
+import { BTreeSteps } from "@/components/mdx/AdsVisualizers";
+
+# B-Tree Deletion
+
+Delete a key from a leaf of an order-5 B-tree and the leaf may be left with one key, below the minimum of two. You can't just leave it: the minimum is what guarantees the tree's height stays about $\log_{m/2} n$. Deletion is insertion run backwards. Where insertion splits a node that is too full, deletion borrows keys for a node that is too empty, or merges it with a neighbor.
+
+## Delete from a leaf
+
+Remove the key from its leaf. If the leaf still has at least $\lceil m/2 \rceil - 1$ keys (2 for order 5, 1 for order 3), you are done. Deleting E from the leaf `[D E F]` leaves `[D F]`, which has the minimum of 2 keys.
+
+If the leaf drops below the minimum, that is an **underflow**. Look at a **sibling**, a neighboring node with the same parent. What happens next depends on how many keys the sibling has.
+
+<DoctorNote id="L2-8" />
+
+## A rich sibling: line up, middle up, split
+
+If the sibling has **more** than the minimum, line up three things in one sorted row: the short node, the parent key between the two nodes, and the sibling. The **middle key** of the row goes up into the parent, in the old parent key's place, and the rest is split into the two nodes.
+
+The lecture's Delete(F): the leaf `[D F]` becomes `[D]`, an underflow. The parent key between it and its right sibling `[H I J]` is G. The row is D G H I J, its middle key H goes up, and the leaves become `[D G]` and `[I J]`. The parent `[C G]` becomes `[C H]`.
+
+<DoctorNote id="L2-9" />
+
+One parent key came down and one went up, so the parent has the same number of keys as before. A borrow never causes another underflow higher up.
+
+<Callout tone="orange" label="The usual mistake">
+Using the left sibling when the right one could help. The course uses the **right sibling first**, and the left one only when there is no right sibling or it can't help. A different choice gives a different tree, and in the exam every later question builds on it.
+</Callout>
+
+In the lecture and in every past paper the row has an odd number of keys, so its middle is clear. If you ever get an even row, the simulators on this site take the left of the two middle keys.
+
+## A poor sibling: merge into one node
+
+If the sibling has **only the minimum**, there is nothing to borrow. Join the short node, the parent key between them and the sibling into **one** node. The parent has lost a key, so check it next: if it is not the root and is now below the minimum, repeat the same steps one level up, with its children moving along with its keys.
+
+The lecture's Delete(G): the leaf `[D G]` becomes `[D]`. Its right sibling `[I J]` has only 2 keys, so D, the parent key H, I and J merge into `[D H I J]`. The parent `[C H]` lost H and is now `[C]`, an underflow one level up. Its sibling `[N R]` has only 2 keys too, so C, the root key K, N and R merge into `[C K N R]`. The root is now empty and disappears: the tree is one level shorter.
+
+<DoctorNote id="L2-10" />
+
+The minimum applies to every node except the root. A root with 1 key is fine. The root disappears only when a merge takes its last key, and that is the only way a B-tree gets shorter.
+
+## Deleting a key in an internal node
+
+If the key is in an internal node, do what you do in a [binary search tree](/courses/data-structures/binary-search-trees): replace it with its **immediate predecessor**, the largest key smaller than it. To find it, go down the child just left of the key, then keep taking the rightmost child until you reach a leaf; its last key is the predecessor. Then delete the predecessor from that leaf with the steps above.
+
+The lecture's Delete(K): K is in the root `[C K N R]`. The child left of K is the leaf `[D H I J]`, and its last key is J. J replaces K, the root becomes `[C J N R]`, and the leaf `[D H I]` still has 3 keys.
+
+<DoctorNote id="L2-11" />
+
+<Callout tone="orange" label="The usual mistake">
+Using the successor. Both keep a valid search tree, but they give different trees: in the order-5 example the successor would put L in the root instead of J. The lecture's example uses the predecessor, and so does every past answer.
+</Callout>
+
+## The whole procedure
+
+1. Find $k$. If it is in an internal node, replace it with its predecessor and delete that key from its leaf instead.
+2. Remove the key from the leaf. If the leaf has at least $\lceil m/2 \rceil - 1$ keys, you are done.
+3. Underflow: look at the right sibling first, then the left one.
+4. A sibling with more than the minimum: line up the node, the parent key and the sibling; the middle key goes up and the rest splits into two nodes. Done.
+5. A sibling with only the minimum: merge the node, the parent key and the sibling into one node. The parent lost a key.
+6. If the parent is not the root and is now below the minimum, repeat from step 3 one level up.
+7. If the root is left with no keys, delete it; its only child becomes the root.
+
+The lecture's two examples, run to the end. First the 2-3 tree: insert M, T, F, Q, P, then delete F, Q and T.
+
+<DoctorNote id="L2-12" />
+
+<BTreeSteps m={3} ops="+M +T +F +Q +P Delete(F) Delete(Q) Delete(T)" />
+
+Then the order-5 tree from [the last lesson](/courses/advanced-data-structures/b-tree-insertion#b-tree-insertion), with Delete(E), Delete(F), Delete(G) and Delete(K).
+
+<BTreeSteps m={5} ops="+G +I +B +J +C +A +K +E +D +S +T +R +L +F +H +M +N +P +Q Delete(E) Delete(F) Delete(G) Delete(K)" />
+
+## Past exam practice
+
+The midterms continue the block from [the insertion lesson](/courses/advanced-data-structures/b-tree-insertion#past-exam-practice). The tree after Insert 8, 3, 2, 1, 7, 9, 5, 6, 4 is `3-7 / 1-2 4-5-6 8-9`.
+
+<Quiz
+  courseSlug="advanced-data-structures"
+  lessonSlug="b-tree-deletion"
+  practice
+  questions={[
+    {
+      id: "m21-11",
+      prompt: "(Midterm 2021) Order 5, then Delete(2). One node contains exactly and only the keys:",
+      options: [
+        { id: "a", text: "7-8" },
+        { id: "b", text: "6-7" },
+        { id: "c", text: "7-8-9" },
+        { id: "d", text: "5-6-7" },
+        { id: "e", text: "4-7" },
+      ],
+      correctOptionId: "e",
+      explanation: "[1 2] becomes [1], an underflow. The right sibling [4 5 6] has 3 keys, one more than the minimum: line up 1, 3, 4, 5, 6. The middle key 4 goes up in place of 3, giving 4-7 / 1-3 5-6 8-9. Moving only one key (3 down, 4 up) happens to give the same tree here.",
+    },
+    {
+      id: "m21-12",
+      prompt: "(Midterm 2021) Then Insert(0). One node contains exactly and only the keys:",
+      options: [
+        { id: "a", text: "0" },
+        { id: "b", text: "0-1" },
+        { id: "c", text: "0-1-3" },
+        { id: "d", text: "0-1-3-4" },
+        { id: "e", text: "0-4" },
+      ],
+      correctOptionId: "c",
+      explanation: "0 < 4, so it goes into the leaf [1 3]: [0 1 3]. 4 is in the root, not the leaf.",
+    },
+    {
+      id: "m21-13",
+      prompt: "(Midterm 2021) Then Delete(9). One node contains exactly and only the keys:",
+      options: [
+        { id: "a", text: "7-8" },
+        { id: "b", text: "6-7-8" },
+        { id: "c", text: "5-6-7-8" },
+        { id: "d", text: "5-7" },
+        { id: "e", text: "4-7" },
+      ],
+      correctOptionId: "c",
+      explanation: "[8 9] becomes [8], an underflow. There is no right sibling, and the left sibling [5 6] has only the minimum, so merge 5, 6, the parent key 7 and 8 into [5 6 7 8]. The root [4 7] keeps 4, which is fine for a root: 4 / 0-1-3 5-6-7-8.",
+    },
+    {
+      id: "m21-14",
+      prompt: "(Midterm 2021) Then Delete(8). One node contains exactly and only the keys:",
+      options: [
+        { id: "a", text: "4-7" },
+        { id: "b", text: "4-6" },
+        { id: "c", text: "4-5" },
+        { id: "d", text: "4" },
+        { id: "e", text: "3-4" },
+      ],
+      correctOptionId: "d",
+      explanation: "8 is in a leaf with 4 keys, so removing it leaves [5 6 7], above the minimum. Nothing else changes, and the root is still [4].",
+    },
+  ]}
+/>
+
+**Written question.** (Final 2024, order 3.) Insert 8, 3, 2, 1, 7, 9, 5, 6, 4 into an empty B-tree of order 3, then Delete(9), Insert(0), Delete(8), Delete(2). Draw the tree after each operation from Delete(9) on.
+
+<ModelAnswer>
+After the inserts: `6 / 3 8 / 1-2 4-5 7 9`.
+
+- **Delete(9):** the leaf `[9]` is empty. There is no right sibling and the left sibling `[7]` has only the minimum (1), so merge 7 and the parent key 8 into `[7 8]`. The parent is now empty, so look at its sibling `[3]`: it has only the minimum, so merge 3 and the root key 6 into `[3 6]`. The root is empty and disappears: `3-6 / 1-2 4-5 7-8`.
+- **Insert(0):** `[0 1 2]` splits with 1 going up, so the root becomes `[1 3 6]`, which splits with 3 going up: `3 / 1 6 / 0 2 4-5 7-8`.
+- **Delete(8):** `[7 8]` becomes `[7]`, which is the minimum for order 3: `3 / 1 6 / 0 2 4-5 7`.
+- **Delete(2):** `[2]` is empty. No right sibling, and the left sibling `[0]` has only the minimum: merge into `[0 1]`. The parent `[1]` is now empty; its right sibling `[6]` has only the minimum, so merge with the root key 3 into `[3 6]`. The root disappears: `3-6 / 0-1 4-5 7`.
+
+<BTreeSteps m={3} start="8 3 2 1 7 9 5 6 4" ops="Delete(9) Insert(0) Delete(8) Delete(2)" />
+</ModelAnswer>

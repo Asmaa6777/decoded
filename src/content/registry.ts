@@ -73,6 +73,11 @@ const AdsRbRules = lesson(() => import("@/content/advanced-data-structures/m1-01
 const AdsRbInsert = lesson(() => import("@/content/advanced-data-structures/m1-02-red-black-insertion.mdx"));
 const AdsRbDelete = lesson(() => import("@/content/advanced-data-structures/m1-03-red-black-deletion.mdx"));
 const AdsRbQuiz = lesson(() => import("@/content/advanced-data-structures/m1-04-red-black-quiz.mdx"));
+const AdsBInsert = lesson(() => import("@/content/advanced-data-structures/m2-01-b-tree-insertion.mdx"));
+const AdsBDelete = lesson(() => import("@/content/advanced-data-structures/m2-02-b-tree-deletion.mdx"));
+const AdsIndexes = lesson(() => import("@/content/advanced-data-structures/m2-03-indexes-and-b-plus-trees.mdx"));
+const AdsExtHash = lesson(() => import("@/content/advanced-data-structures/m2-04-extendible-hashing.mdx"));
+const AdsBQuiz = lesson(() => import("@/content/advanced-data-structures/m2-05-b-tree-quiz.mdx"));
 // ADS-IMPORTS
 const AseAgeOfAi = lesson(() => import("@/content/advanced-software-engineering/m1-01-engineering-in-the-age-of-ai.mdx"));
 const AsePid = lesson(() => import("@/content/advanced-software-engineering/m1-02-case-study-ai-generated-pid.mdx"));
@@ -591,6 +596,17 @@ export const courses: Course[] = [
           { slug: "red-black-insertion", title: "Red-Black Trees: Insertion", duration: "18 min", Component: AdsRbInsert },
           { slug: "red-black-deletion", title: "Red-Black Trees: Deletion", duration: "20 min", Component: AdsRbDelete },
           { slug: "red-black-quiz", title: "Quiz: Red-Black Trees", duration: "10 min", kind: "quiz", Component: AdsRbQuiz },
+        ],
+      },
+      {
+        title: "B-Trees and Disk Indexes",
+        blurb: "Lecture 2: nodes with many keys keep a tree a few levels deep, which is what disks need.",
+        lessons: [
+          { slug: "b-tree-insertion", title: "2-3 Trees and B-Tree Insertion", duration: "20 min", Component: AdsBInsert },
+          { slug: "b-tree-deletion", title: "B-Tree Deletion", duration: "20 min", Component: AdsBDelete },
+          { slug: "indexes-and-b-plus-trees", title: "Multi-Level Indexes and B+ Trees", duration: "12 min", Component: AdsIndexes },
+          { slug: "extendible-hashing", title: "Hash Tables and Extendible Hashing", duration: "16 min", Component: AdsExtHash },
+          { slug: "b-tree-quiz", title: "Quiz: B-Trees and Disk Indexes", duration: "10 min", kind: "quiz", Component: AdsBQuiz },
         ],
       },
       // ADS-MODULES

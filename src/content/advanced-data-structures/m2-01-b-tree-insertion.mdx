@@ -1,0 +1,151 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { DoctorNote } from "@/components/mdx/DoctorNote";
+import { BTreeSteps } from "@/components/mdx/AdsVisualizers";
+
+# 2-3 Trees and B-Tree Insertion
+
+A [red-black tree](/courses/advanced-data-structures/red-black-rules-and-height) with a million keys is about 20 to 40 levels deep. In memory that is fine. On a disk, every step down to a new node can mean a separate read, and one disk read takes as long as thousands of memory reads, so 30 levels means 30 slow reads for one search. A B-tree keeps the tree balanced in a different way: each node holds many keys, so the tree is only a few levels deep.
+
+## A node with many keys
+
+A node can hold several keys in sorted order, with a child in every gap between them. A node with keys `[3 7]` has 3 children: the first holds the keys smaller than 3, the second the keys between 3 and 7, and the third the keys bigger than 7. So a node always has **one child more than it has keys**.
+
+To search for a key $k$, start at the root and read its keys from left to right. If one of them is $k$, you have found it. Otherwise find the gap where $k$ fits (left of the first key bigger than $k$, or the last gap) and go down to that child. If you reach a leaf without finding $k$, it is not in the tree. Searching for 5 in the tree with root `[3 7]` and leaves `[1 2]`, `[4 5 6]`, `[8 9]`: $3 < 5 < 7$, so take the middle gap, and the leaf `[4 5 6]` holds 5.
+
+## 2-3 trees
+
+A **2-3 tree** is a search tree of these nodes with two rules:
+
+- Every internal node has 2 or 3 children, so every node has 1 or 2 keys.
+- **All leaves are on the same level.**
+
+The second rule is the balancing rule, and it is simpler than the red-black rules. Instead of coloring nodes to keep a binary tree balanced, the 2-3 tree relaxes "binary": some nodes may have three children, and that is enough to keep every leaf at the same depth.
+
+<DoctorNote id="L2-1" />
+
+## Inserting: split, and push the middle up
+
+A new key always goes into a **leaf**, in its sorted place. If the leaf now has 3 keys, it is too full, so it is **split**: the smallest key stays in one leaf, the largest goes to a new leaf next to it, and the **middle key moves up** into the parent. If that makes the parent too full, the parent splits the same way. If there is no parent, the middle key becomes a new root.
+
+<DoctorNote id="L2-2" />
+
+The tree never grows at the bottom. A full leaf never gets a new child; it splits sideways. The only way the tree gets taller is a split of the root, which adds a level above every leaf at once. That is why every leaf always stays on the same level.
+
+<Callout tone="orange" label="The usual mistake">
+Putting the new key into an internal node because it "fits" there. A new key always walks down to a leaf first. Root `[3]`, insert 5: the root has room, but 5 still goes down to the right leaf.
+</Callout>
+
+The lecture's example inserts M, T, F, Q and P into an empty 2-3 tree. M, T, F fill the root, which splits with M going up. Q joins T. P makes `[P Q T]`, which splits with Q going up next to M.
+
+<BTreeSteps m={3} ops="Insert(M) Insert(T) Insert(F) Insert(Q) Insert(P)" />
+
+<DoctorNote id="L2-3" />
+
+How tall can a 2-3 tree get? It is tallest when every node holds just one key, so it is a full binary tree: $1 + 2 + 4 + \dots + 2^{h-1} = 2^h - 1 \le n$ nodes on $h$ levels, which gives $h \le \log_2(n+1)$.
+
+## B-trees of order m
+
+A **B-tree of order $m$** is the same idea with bigger nodes. A 2-3 tree is a B-tree of order 3.
+
+- Each node holds at most $m - 1$ keys, so it has at most $m$ children.
+- Each node except the root holds at least $\lceil m/2 \rceil - 1$ keys, so each internal node except the root has at least $\lceil m/2 \rceil$ children. The root may hold just 1 key.
+- All leaves are on the same level, and the keys in a node are in ascending order.
+
+| order $m$ | most keys ($m - 1$) | fewest keys, not the root ($\lceil m/2 \rceil - 1$) | splits when a node reaches | key that moves up |
+| --- | --- | --- | --- | --- |
+| 3 (a 2-3 tree) | 2 | 1 | 3 keys | the 2nd |
+| 5 | 4 | 2 | 5 keys | the 3rd |
+
+<DoctorNote id="L2-4" />
+
+<Callout tone="orange" label="The usual mistake">
+Splitting at $m - 1$ keys. Order 5 allows 4 keys in a node. A leaf with 4 keys is full but legal; it splits only when a 5th key arrives.
+</Callout>
+
+## B-tree insertion
+
+Insertion works exactly as in the 2-3 tree:
+
+1. Walk down from the root, choosing the gap where $k$ fits, until you reach a leaf.
+2. Write $k$ into the leaf in sorted order. If the leaf has at most $m - 1$ keys, you are done.
+3. If it has $m$ keys, split it: the middle key (the 3rd of 5, the 2nd of 3) goes up into the parent, in its sorted place, and the keys left and right of it become two nodes. If the node had children, the left half of the children go with the left node and the right half with the right node.
+4. If the parent now has $m$ keys, split it the same way. If the root splits, its middle key becomes a new root on its own.
+
+<DoctorNote id="L2-5" />
+
+The lecture's order-5 example inserts G I B J C A K E D S T R L F H M N P Q. At the very end, Insert(Q) splits a leaf, which makes the root full, so the root splits too and the tree gets a third level.
+
+<BTreeSteps m={5} ops="Insert(G) Insert(I) Insert(B) Insert(J) Insert(C) Insert(A) Insert(K) Insert(E) Insert(D) Insert(S) Insert(T) Insert(R) Insert(L) Insert(F) Insert(H) Insert(M) Insert(N) Insert(P) Insert(Q)" />
+
+<DoctorNote id="L2-6" />
+
+<Callout tone="orange" label="The usual mistake">
+Keeping a copy of the middle key in the leaf. After a split, the middle key is only in the parent: order 5, leaf `[1 2 3 7 8]` gives `[1 2]` and `[7 8]` with 3 in the parent. Keeping every key in the leaves is what a [B+ tree](/courses/advanced-data-structures/indexes-and-b-plus-trees#b-trees) does, not a B-tree.
+</Callout>
+
+## Why B-trees suit disks
+
+A B-tree of order $m$ has about $\log_{\lceil m/2 \rceil} n$ levels, so the bigger $m$ is, the fewer levels it has. On a disk, moving to another node costs a slow seek, while the keys inside one node sit together in one block and are cheap to read. So large B-trees are the standard index for files and databases. They also beat red-black trees in memory, because reading one big node causes fewer cache misses than chasing many small ones. The price is unused space: nodes may be only half full.
+
+<DoctorNote id="L2-7" />
+
+## Past exam practice
+
+Every paper has a B-tree block: one long sequence, one more operation per question, and the answer is "one node contains exactly and only the keys...". Draw the tree after every operation, because the next question starts from it. Write a tree level by level, like `3 / 1-2 7-8-9` for a root `[3]` over leaves `[1 2]` and `[7 8 9]`.
+
+<Quiz
+  courseSlug="advanced-data-structures"
+  lessonSlug="b-tree-insertion"
+  practice
+  questions={[
+    {
+      id: "m21-8",
+      prompt: "(Midterm 2021) B-tree of order 5: Insert(8), Insert(3), Insert(2), Insert(1), Insert(7), Insert(9). One node contains exactly and only the keys:",
+      options: [
+        { id: "a", text: "9" },
+        { id: "b", text: "8-9" },
+        { id: "c", text: "7-8-9" },
+        { id: "d", text: "2-7-8-9" },
+        { id: "e", text: "2-7" },
+      ],
+      correctOptionId: "c",
+      explanation: "8, 3, 2, 1 fill the root as [1 2 3 8]. 7 makes 5 keys, [1 2 3 7 8], so it splits with the 3rd key, 3, going up: 3 / 1-2 7-8. Then 9 joins the right leaf: [7 8 9].",
+    },
+    {
+      id: "m21-9",
+      prompt: "(Midterm 2021) Then Insert(5). One node contains exactly and only the keys:",
+      options: [
+        { id: "a", text: "9" },
+        { id: "b", text: "8-9" },
+        { id: "c", text: "7-8-9" },
+        { id: "d", text: "5-7-8-9" },
+        { id: "e", text: "5-7" },
+      ],
+      correctOptionId: "d",
+      explanation: "5 > 3, so it goes to the right leaf, which becomes [5 7 8 9]: 4 keys, still legal for order 5. Splitting here would be the mistake of splitting at m − 1 keys.",
+    },
+    {
+      id: "m21-10",
+      prompt: "(Midterm 2021) Then Insert(6), Insert(4). One node contains exactly and only the keys:",
+      options: [
+        { id: "a", text: "6" },
+        { id: "b", text: "5-6" },
+        { id: "c", text: "6-7" },
+        { id: "d", text: "4-5-6" },
+        { id: "e", text: "3-4-5-6" },
+      ],
+      correctOptionId: "d",
+      explanation: "6 makes the right leaf [5 6 7 8 9], which splits with 7 going up: 3-7 / 1-2 5-6 8-9. Then 4 goes between 3 and 7, into [5 6], giving [4 5 6]. 3 stays in the root, so 3-4-5-6 is not a node.",
+    },
+  ]}
+/>
+
+**Written question.** Insert 1 to 9 in order into an empty B-tree of order 5. Draw the final tree.
+
+<ModelAnswer>
+1 to 4 fill the root: `[1 2 3 4]`. 5 makes 5 keys, so the root splits with 3 going up into a new root: `3 / 1-2 4-5`. 6 and 7 join the right leaf: `[4 5 6 7]`. 8 makes `[4 5 6 7 8]`, which splits with 6 going up: `3-6 / 1-2 4-5 7-8`. 9 joins the last leaf.
+
+Final tree: `3-6 / 1-2 4-5 7-8-9`.
+
+<BTreeSteps m={5} ops="+1 +2 +3 +4 +5 +6 +7 +8 +9" />
+</ModelAnswer>

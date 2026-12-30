@@ -8,6 +8,7 @@ import { doctorNotes } from "@/content/advanced-data-structures/doctorNotes";
 import { questions } from "@/content/advanced-data-structures/questions";
 import { DoctorNote } from "@/components/mdx/DoctorNote";
 import { rbRun, parseRBOps } from "@/lib/ads/redBlack";
+import GithubSlugger from "github-slugger";
 
 const SLUG = "advanced-data-structures";
 const dir = path.resolve(__dirname, "../content", SLUG);
@@ -86,6 +87,21 @@ describe("Advanced Data Structures course", () => {
         expect(p.en, id).not.toContain("\u2014");
       }
     }
+  });
+
+  it("points every bank question at a real lesson and heading", () => {
+    const lessons = flattenLessons(course);
+    for (const q of questions) {
+      expect(q.id.startsWith(`${SLUG}/`), q.id).toBe(true);
+      const lesson = lessons.find((l) => l.slug === q.lesson);
+      expect(lesson, q.id).toBeTruthy();
+      if (!q.section) continue;
+      const file = sources.find((s) => s.text.replace(/\r/g, "").includes(`\n# ${lesson!.title}\n`))!;
+      const slugger = new GithubSlugger();
+      const ids = [...file.text.replace(/\r/g, "").matchAll(/^#{2,4} (.+)$/gm)].map((m) => slugger.slug(m[1].replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*_]/g, "").trim()));
+      expect(ids, q.id).toContain(q.section);
+    }
+    expect(new Set(questions.map((q) => q.id)).size).toBe(questions.length);
   });
 
   it("links to the courses it builds on", () => {
