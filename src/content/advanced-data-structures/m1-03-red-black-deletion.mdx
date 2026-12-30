@@ -1,0 +1,114 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { DoctorNote } from "@/components/mdx/DoctorNote";
+import { RBTreeSteps } from "@/components/mdx/AdsVisualizers";
+
+# Red-Black Trees: Deletion
+
+Remove a black node from a red-black tree and every path that went through it now has one black node fewer than the paths next to it. Rule 4 is broken, and unlike insertion, there is no color you can choose for the removed node to avoid it. Deletion has to move that missing black somewhere else in the tree, again in $O(\log n)$ steps.
+
+## Which node is really removed
+
+Deleting from a [binary search tree](/courses/data-structures/binary-search-trees) removes a key **logically** from one node, but may remove a different node **physically**. If the node with the key has two children, its key is replaced by its **immediate predecessor** (the largest key in its left subtree), and the node that held the predecessor is removed instead. That node has at most one child. (Some books use the successor. The course uses the predecessor; both keep the tree a valid search tree.)
+
+What matters for the colors is the node that is physically removed:
+
+- If it was **red**, no black count changes. The delete is done.
+- If it was **black**, its child takes its place and gets an **extra black**, so that rule 4 holds again. Now the child is "black twice" or "red and black", which breaks rule 1.
+- If that child is red, color it black and the extra black is used up. If it is the root, drop the extra black, since that removes one black from every path at once.
+- Otherwise the child is **double black**, and the four cases below remove the extra black.
+
+<DoctorNote id="L1-5" />
+
+## The four cases
+
+Call the double-black node $x$ and its parent $p$. Look at the **sibling** $s$ (the other child of $p$). The sibling's two children are the **nephews**: the **inner** one is on the side nearest $x$, the **outer** one is on the far side.
+
+| case | the sibling is | what to do | done? |
+| --- | --- | --- | --- |
+| Case 1 | **red** | rotate at $p$ so $s$ moves up, and swap the colors of $p$ and $s$. Now $x$ has a black sibling. | no, look again |
+| Case 2 | black, with **two black children** | take one black from $x$ and one from $s$: $s$ becomes red, and the extra black moves up to $p$. A red $p$ becomes black and absorbs it. | only if $p$ was red |
+| Case 3 | black, with a **red inner child** | double rotation: the inner nephew moves up to $p$'s place and takes $p$'s color, and $p$ becomes black | yes |
+| Case 4 | black, with a red outer child and a black inner child | single rotation at $p$: $s$ moves up and takes $p$'s color, and $p$ and the outer nephew become black | yes |
+
+Check **Case 3 before Case 4**. If both nephews are red, the course uses Case 3, because Case 3 only needs the inner child to be red and the other child's color doesn't matter. In the drawings a node whose color doesn't matter is marked with a different color (green in the notes).
+
+Case 2 is the only one that can move the problem up, and it moves one level each time, so the whole repair is $O(\log n)$. Case 1 never repeats: after it, the sibling is black, and the next case is 2, 3 or 4. If Case 1 leads to Case 2, the parent is red and absorbs the extra black.
+
+<Callout tone="sky" label="Two names for the same cases">
+Textbooks often number these differently. In the textbook order of the [Advanced Algorithms lesson](/courses/advanced-algorithms/red-black-insert-delete), Cases 1 and 2 are the same, but Case 3 there is "black sibling, red inner child, black outer child", which rotates into Case 4 "red outer child". When both nephews are red, that order uses the single rotation, while this course uses the double rotation, so the trees can differ. In an exam, follow this course: check the inner nephew first.
+</Callout>
+
+<Callout tone="orange" label="The usual mistake">
+Looking at the color of the deleted key's node instead of the node that is physically removed. When the key has two children, the removed node is its predecessor, and its color is the one that decides whether there is an extra black.
+</Callout>
+
+## The lecture's example, continued
+
+Start from the tree built in the last lesson (M, T, F, Q, P) and delete F, then Q, then T.
+
+- **Delete(F).** F is a black leaf, so its sentinel becomes double black. The sibling Q is black, and its inner child P is red (its outer child T is red too): Case 3. P moves up to the root and takes M's black color, and M becomes black. The tree is P, with M on the left and Q on the right, and T red under Q.
+- **Delete(Q).** Q is black with one red child, T. T takes Q's place and is colored black.
+- **Delete(T).** T is a black leaf, so its sentinel is double black. The sibling M is black with two black (sentinel) children: Case 2. M becomes red and the extra black moves up to P, which is the root, so it is dropped.
+
+<RBTreeSteps start="M T F Q P" ops="Delete(F) Delete(Q) Delete(T)" />
+
+## Past exam practice
+
+The midterms continue the insertion block from [the last lesson](/courses/advanced-data-structures/red-black-insertion#past-exam-practice) with three deletes. The tree after Insert(5), Insert(1), Insert(6), Insert(2), Insert(3), Insert(4) is 5 at the root (black), with 2 (red) and 6 (black) as children, 1 and 3 (black) under 2, and 4 (red) right of 3.
+
+<Quiz
+  courseSlug="advanced-data-structures"
+  lessonSlug="red-black-deletion"
+  practice
+  questions={[
+    {
+      id: "m21-5",
+      prompt: "(Midterm 2021) Then Delete(6). Which nodes are red, as (key, distance from the root)?",
+      options: [
+        { id: "a", text: "(4,1)" },
+        { id: "b", text: "(4,1), (1,1)" },
+        { id: "c", text: "(3,2)" },
+        { id: "d", text: "(3,1), (1,2)" },
+        { id: "e", text: "(1,2)" },
+      ],
+      correctOptionId: "a",
+      explanation: "6 is a black leaf, so its place is double black. The sibling 2 is red: Case 1, rotate at 5, and 2 becomes the black root. The new sibling is 3, black, with a red inner child 4: Case 3. 4 moves up into 5's old place and takes its color, which is red after the swap; 3 and 5 become its black children. Red: 4 at distance 1.",
+    },
+    {
+      id: "m21-6",
+      prompt: "(Midterm 2021) Then Delete(3). Which nodes are red?",
+      options: [
+        { id: "a", text: "(5,2)" },
+        { id: "b", text: "(4,1)" },
+        { id: "c", text: "(4,1), (1,1)" },
+        { id: "d", text: "(1,1)" },
+        { id: "e", text: "no red nodes" },
+      ],
+      correctOptionId: "a",
+      explanation: "3 is a black leaf, so its place under 4 is double black. The sibling 5 is black with two black sentinel children: Case 2. 5 becomes red, and the extra black moves to the parent 4, which is red, so 4 becomes black. Red: 5 at distance 2.",
+    },
+    {
+      id: "m21-7",
+      prompt: "(Midterm 2021) Then Delete(1). Which nodes are red?",
+      options: [
+        { id: "a", text: "(5,1)" },
+        { id: "b", text: "(5,1), (2,1)" },
+        { id: "c", text: "(4,0)" },
+        { id: "d", text: "(2,1)" },
+        { id: "e", text: "no red nodes" },
+      ],
+      correctOptionId: "e",
+      explanation: "1 is a black leaf, so its place under 2 is double black. The sibling 4 is black, its inner child is a black sentinel and its outer child 5 is red: Case 4. Rotate at 2: 4 becomes the root, taking 2's black, and 2 and 5 become black. No node is red. (4,0) is impossible: the root is always black.",
+    },
+  ]}
+/>
+
+**Written question.** In the tree 20 (black) with children 10 and 30 (black), where 15 (red) is right of 10 and 25 (red) is left of 30, delete 20.
+
+<ModelAnswer>
+20 has two children, so its key is replaced by its predecessor, the largest key in its left subtree: 15. The node that held 15 is removed. It is red, so no black count changes and no case is needed.
+
+The tree is 15 (black) at the root, with 10 and 30 (black) as children and 25 (red) left of 30.
+
+<RBTreeSteps start="20 10 30 15 25" ops="Delete(20)" />
+</ModelAnswer>

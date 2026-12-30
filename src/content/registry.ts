@@ -69,6 +69,11 @@ const AaSecurity = lesson(() => import("@/content/advanced-algorithms/m5-01-secu
 const AaSubstitution = lesson(() => import("@/content/advanced-algorithms/m5-02-substitution-ciphers.mdx"));
 const AaPolyTransposition = lesson(() => import("@/content/advanced-algorithms/m5-03-polyalphabetic-one-time-and-transposition.mdx"));
 const AaRsa = lesson(() => import("@/content/advanced-algorithms/m5-04-public-key-and-rsa.mdx"));
+const AdsRbRules = lesson(() => import("@/content/advanced-data-structures/m1-01-red-black-rules-and-height.mdx"));
+const AdsRbInsert = lesson(() => import("@/content/advanced-data-structures/m1-02-red-black-insertion.mdx"));
+const AdsRbDelete = lesson(() => import("@/content/advanced-data-structures/m1-03-red-black-deletion.mdx"));
+const AdsRbQuiz = lesson(() => import("@/content/advanced-data-structures/m1-04-red-black-quiz.mdx"));
+// ADS-IMPORTS
 const AseAgeOfAi = lesson(() => import("@/content/advanced-software-engineering/m1-01-engineering-in-the-age-of-ai.mdx"));
 const AsePid = lesson(() => import("@/content/advanced-software-engineering/m1-02-case-study-ai-generated-pid.mdx"));
 const AseL1Practice = lesson(() => import("@/content/advanced-software-engineering/m1-03-lecture-1-practice.mdx"));
@@ -565,6 +570,30 @@ export const courses: Course[] = [
           { slug: "public-key-and-rsa", title: "Public-Key Cryptography and RSA", duration: "16 min", Component: AaRsa },
         ],
       },
+    ],
+  },
+  {
+    slug: "advanced-data-structures",
+    title: "Advanced Data Structures",
+    tagline: "The structures behind databases, search engines and maps, one lecture at a time.",
+    description:
+      "Red-black trees, B-trees and disk indexes, extendible hashing, suffix trees and suffix arrays, the Burrows-Wheeler transform, interval and segment trees, range and Kd trees, disjoint sets, Bloom filters and signature files. Each lecture is explained with what was said in class, in Arabic with an English translation, the worked steps from the board, and simulators that run the same procedures the exams ask for.",
+    accent: "sky",
+    status: "available",
+    rounds: 1,
+    authors: [asmaaFarouq],
+    modules: [
+      {
+        title: "Red-Black Trees",
+        blurb: "Lecture 1: one color bit per node keeps a search tree's height logarithmic.",
+        lessons: [
+          { slug: "red-black-rules-and-height", title: "Red-Black Trees: The Rules and the Height", duration: "16 min", Component: AdsRbRules },
+          { slug: "red-black-insertion", title: "Red-Black Trees: Insertion", duration: "18 min", Component: AdsRbInsert },
+          { slug: "red-black-deletion", title: "Red-Black Trees: Deletion", duration: "20 min", Component: AdsRbDelete },
+          { slug: "red-black-quiz", title: "Quiz: Red-Black Trees", duration: "10 min", kind: "quiz", Component: AdsRbQuiz },
+        ],
+      },
+      // ADS-MODULES
     ],
   },
   {

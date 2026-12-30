@@ -97,12 +97,12 @@ export function RBTreeView({ snap }: { snap: RBTreeSnap }) {
   );
 }
 
-/** Step through red-black inserts and deletes with the course's case numbers. Ops: "Insert(M) Delete(F)" or "+M -F". */
+/** Step through red-black inserts and deletes with the course's case numbers. Ops: "Insert(M) Delete(F)" or "+M -F"; start: keys already inserted, "M T F". */
 export function RBTreeSteps({ ops: ops0 = "", start = "" }: { ops?: string; start?: string }) {
   const [text, setText] = useState(ops0);
   const [ops, setOps] = useState(ops0);
   const frames = useMemo(() => {
-    const st = start ? parseRBOps(start).map((o) => o.key) : [];
+    const st = start.split(/[\s,]+/).filter(Boolean).map((k) => (/^-?\d+$/.test(k) ? Number(k) : k));
     return rbRun(parseRBOps(ops), st).frames;
   }, [ops, start]);
   return (
@@ -186,7 +186,7 @@ export function BTreeSteps({ m = 5, ops: ops0 = "", start = "" }: { m?: number; 
   const [order, setOrder] = useState(m);
   const [text, setText] = useState(ops0);
   const [ops, setOps] = useState(ops0);
-  const frames = useMemo(() => bRun(order, parseBOps(ops), start ? parseBOps(start).map((o) => o.key) : []).frames, [order, ops, start]);
+  const frames = useMemo(() => bRun(order, parseBOps(ops), (start.match(/-?\d+/g) ?? []).map(Number)).frames, [order, ops, start]);
   return (
     <Stepper
       title={`B-tree of order ${order}`}

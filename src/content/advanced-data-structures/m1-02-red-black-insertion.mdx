@@ -1,0 +1,124 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { DoctorNote } from "@/components/mdx/DoctorNote";
+import { RBTreeSteps } from "@/components/mdx/AdsVisualizers";
+
+# Red-Black Trees: Insertion
+
+Insert a new key into the tree from [the last lesson](/courses/advanced-data-structures/red-black-rules-and-height). It goes where the binary search tree rules put it, at the bottom. Then you have to color it. Color it black and one path now has an extra black node, so rule 4 breaks. Color it red and rule 4 is safe, but if its parent is red too, rule 3 breaks. Every insert has this problem, and the fix has to take $O(\log n)$ time, or the balanced tree is no better than a list.
+
+## Insert red, then repair
+
+The new node replaces a sentinel. It gets two black sentinel children of its own and is colored **red**. A red node adds nothing to any black count, so rule 4 still holds. Then there are three possibilities:
+
+- The parent is black. Nothing is broken, and the insert is done.
+- The new node is the root. Color it black. That adds one black node to every path from the root, so rule 4 still holds.
+- The parent is red. Now two red nodes are adjacent, and one of the four cases below repairs it.
+
+<DoctorNote id="L1-4" />
+
+## The four cases
+
+Call the new node $x$, its parent $p$ and its grandparent $g$. The parent is red, so $g$ is black (rule 3 held before the insert). The **uncle** is $g$'s other child. Look at the uncle first.
+
+| case | the uncle is | $x$ is | what to do | done? |
+| --- | --- | --- | --- | --- |
+| Case 1 | red | an **inner** grandchild ($p$ is a left child and $x$ a right child, or the mirror) | recolor: $p$ and the uncle black, $g$ red | no, continue from $g$ |
+| Case 2 | red | an **outer** grandchild ($p$ and $x$ on the same side) | the same recoloring | no, continue from $g$ |
+| Case 3 | black | inner: the path $g, p, x$ is a **zig-zag** | **double rotation**: $x$ moves up to $g$'s place and becomes black, $g$ becomes red | yes |
+| Case 4 | black | outer: the path $g, p, x$ is a **straight line** | **single rotation** at $g$: $p$ moves up and becomes black, $g$ becomes red | yes |
+
+A red uncle means only recoloring. Making $g$ red can put two reds next to each other one level higher, at $g$ and its parent, so the problem moves up and you look at the cases again from $g$. It moves up two levels each time, and the height is $O(\log n)$, so this ends in $O(\log n)$ steps. A black uncle means a rotation, and after a rotation the subtree's top node is black, so the fix is finished.
+
+In the lecture's drawings, the boxes with small letters are whole subtrees whose contents don't matter, and the top node isn't necessarily the root. Each case also has a mirror image, with left and right swapped, which works the same way.
+
+<Callout tone="sky" label="Two names for the same cases">
+These are the course's case numbers. Many textbooks, including the one behind the [red-black lesson in Advanced Algorithms](/courses/advanced-algorithms/red-black-insert-delete), number them differently: their Case 1 is the red uncle (both of this course's Cases 1 and 2), their Case 2 is the zig-zag rotation that turns into their Case 3, and their Case 3 is the straight-line rotation. The trees you get are the same. In an exam, use this course's numbers.
+</Callout>
+
+<Callout tone="orange" label="The usual mistake">
+Rotating when the uncle is red. A red uncle never needs a rotation; recoloring fixes it. Look at the uncle's color before anything else, and remember that a missing uncle is a black sentinel.
+</Callout>
+
+## The lecture's example
+
+Insert M, T, F, Q and P into an empty tree. M becomes the black root, and T and F are red children under a black parent, so nothing breaks. Q goes left of T: its parent T and its uncle F are both red, and Q is an inner grandchild, so Case 1 recolors T and F black and M red, and then M is the root, so it goes back to black. P goes left of Q: the uncle (T's right child) is a black sentinel and P, Q, T form a straight line, so Case 4 rotates at T. Q moves up and becomes black, and T becomes red.
+
+<RBTreeSteps ops="Insert(M) Insert(T) Insert(F) Insert(Q) Insert(P)" />
+
+## Past exam practice
+
+Both midterms use the same block of questions. Redraw the tree after every operation, because each question starts from the tree the last one left. The answer is the list of red nodes as pairs (key, distance from the root), where the distance counts edges and the root is at distance 0.
+
+<Quiz
+  courseSlug="advanced-data-structures"
+  lessonSlug="red-black-insertion"
+  practice
+  questions={[
+    {
+      id: "m21-1",
+      prompt: "(Midterm 2021) Insert(5), Insert(1), Insert(6) into an empty red-black tree. Which nodes are red, as (key, distance from the root)?",
+      options: [
+        { id: "a", text: "(6,1)" },
+        { id: "b", text: "(6,1), (1,1)" },
+        { id: "c", text: "(5,0)" },
+        { id: "d", text: "(1,1)" },
+        { id: "e", text: "no red nodes" },
+      ],
+      correctOptionId: "b",
+      explanation: "5 is the root, so it is black. 1 and 6 are inserted red under a black parent, so no repair is needed. The root is never red, which rules out (5,0).",
+    },
+    {
+      id: "m21-2",
+      prompt: "(Midterm 2021) Then Insert(2). Which nodes are red?",
+      options: [
+        { id: "a", text: "(6,1)" },
+        { id: "b", text: "(6,1), (2,2)" },
+        { id: "c", text: "(6,1), (1,1)" },
+        { id: "d", text: "(2,2)" },
+        { id: "e", text: "(1,1)" },
+      ],
+      correctOptionId: "d",
+      explanation: "2 goes right of 1. Its parent 1 is red and its uncle 6 is red: Case 1 (inner grandchild). 1 and 6 become black, 5 becomes red and then black again because it is the root. Only 2 is red, at distance 2.",
+    },
+    {
+      id: "m21-3",
+      prompt: "(Midterm 2021) Then Insert(3). Which nodes are red?",
+      options: [
+        { id: "a", text: "(6,1), (2,1)" },
+        { id: "b", text: "(6,1), (2,2)" },
+        { id: "c", text: "(6,1), (1,1)" },
+        { id: "d", text: "(3,2), (2,2)" },
+        { id: "e", text: "(3,2), (1,2)" },
+      ],
+      correctOptionId: "e",
+      explanation: "3 goes right of 2, which is right of 1. The uncle (1's left child) is a black sentinel and the path is a straight line: Case 4. Rotate at 1, so 2 moves up as a black node with red children 1 and 3, both at distance 2. 6 is black since the last step.",
+    },
+    {
+      id: "m21-4",
+      prompt: "(Midterm 2021) Then Insert(4). Which nodes are red?",
+      options: [
+        { id: "a", text: "(6,1), (1,2)" },
+        { id: "b", text: "(4,3), (2,1)" },
+        { id: "c", text: "(4,1), (1,2)" },
+        { id: "d", text: "(3,1), (2,1)" },
+        { id: "e", text: "(3,1), (1,1)" },
+      ],
+      correctOptionId: "b",
+      explanation: "4 goes right of 3. Its parent 3 and its uncle 1 are red, and 4 is an outer grandchild: Case 2. 3 and 1 become black and 2 becomes red. 2's parent 5 is black, so the repair stops. Red: 2 at distance 1 and 4 at distance 3.",
+    },
+  ]}
+/>
+
+**Written question.** Insert 10, 20, 30, 15, 25 into an empty red-black tree, naming the case used at each step.
+
+<ModelAnswer>
+- **10** is the root: black.
+- **20** goes right of 10, red, under a black parent: no repair.
+- **30** goes right of 20. The uncle is a black sentinel and 10, 20, 30 is a straight line: **Case 4**. Rotate at 10: 20 becomes the black root with red children 10 and 30.
+- **15** is less than 20 and more than 10, so it goes right of 10. Its parent 10 and uncle 30 are red, and 15 is an inner grandchild: **Case 1**. 10 and 30 become black, 20 red, then black as the root.
+- **25** goes left of 30, under a black parent: no repair.
+
+Final tree: 20 (black) with children 10 and 30 (black); 15 (red) is 10's right child and 25 (red) is 30's left child.
+
+<RBTreeSteps ops="+10 +20 +30 +15 +25" />
+</ModelAnswer>

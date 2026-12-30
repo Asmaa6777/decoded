@@ -1,0 +1,125 @@
+import { Callout, Epigraph, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { DoctorNote, Board } from "@/components/mdx/DoctorNote";
+import { RBTreeSteps } from "@/components/mdx/AdsVisualizers";
+
+# Red-Black Trees: The Rules and the Height
+
+<Epigraph quote="Bad programmers worry about the code. Good programmers worry about data structures and their relationships." by="Linus Torvalds" source="Message to the Git mailing list, 2006" />
+
+Insert the keys 1, 2, 3, ..., 1000 into an ordinary [binary search tree](/courses/data-structures/binary-search-trees) in that order. Every new key is bigger than all the others, so it always goes to the right. The tree becomes a line 1000 nodes long, and searching it is no faster than searching a list. A **balanced** search tree prevents this: whatever order the keys arrive in, its height stays about $\log n$, so search, insert and delete all take $O(\log n)$.
+
+This course starts with one way to keep a tree balanced, the red-black tree, and then builds other structures on it. This lesson gives the four rules and proves that they keep the height logarithmic. The next two lessons show how insert and delete keep the rules true.
+
+## The four rules
+
+A **red-black tree** is a binary search tree in which every node has a color, red or black. The color is one extra bit per node, and it is there only to help keep the tree balanced.
+
+The **height** of a node $x$, written $H(x)$, is the number of edges on the longest path from $x$ down to a leaf. The height of the tree is the height of its root.
+
+A binary search tree is a red-black tree when it keeps these four rules:
+
+1. Every node is red or black, and the **root is black**.
+2. Every internal node (a node that is not a leaf) has **exactly two children**.
+3. The tree never has **two adjacent red nodes**: a red node's parent and children are black.
+4. Every path from a node $x$ down to a leaf below it passes the **same number of black nodes**. That number is the **black height** of $x$, written $B(x)$.
+
+<DoctorNote id="L1-1" />
+
+Rule 2 sounds impossible, since a real tree has nodes with one child. The trick is the **sentinel**: every node that holds data gets two extra black children that hold nothing. The sentinels are the leaves, so every node with data is an internal node with exactly two children. Drawings often leave the sentinels out, but they count as black nodes when you count black heights. (The suffix structures in [Lecture 3](/courses/advanced-data-structures/tries-and-suffix-tries) use the word sentinel for the `$` character. It is the same idea: a dummy that holds no data and saves special cases.)
+
+<Callout tone="orange" label="The usual mistake">
+Counting $B(x)$ with $x$ itself included, or forgetting the sentinels. In this course a path's black count includes the black sentinel at the bottom, and the leaf case of the proof below needs that: a sentinel has $B = 0$ and a real leaf has $B = 1$ or $0$.
+</Callout>
+
+## Why red nodes are allowed
+
+Rules 2 and 4 do the balancing. If every node had to be black, rule 4 would force every path from the root to have the same length, so the tree would be perfectly full: 1 node, 3 nodes, 7 nodes, 15 nodes. That works only for $n = 2^k - 1$ keys. Red nodes relax rule 4: they don't count toward the black height, so paths can differ in length. Rule 3 limits how much they can differ. A path can't have more red nodes than black ones, so the longest path is at most twice the shortest.
+
+<DoctorNote id="L1-2" />
+
+## Proving the height is logarithmic
+
+The proof uses **mathematical induction**, so the lecture starts with a simple example of it.
+
+<Board title="Induction, on a small example first">
+
+**Prove:** $P(n)$: $2^0 + 2^1 + 2^2 + \dots + 2^n = 2^{n+1} - 1$.
+
+**Base step**, $n = 0$: the left side is $2^0 = 1$ and the right side is $2^{0+1} - 1 = 1$.
+
+**Induction step:** assume the proposition is true for all $0 \le k \le n$, and prove it for $n + 1$. That proves "if $P(0), P(1), \dots, P(n)$ are true, then $P(n+1)$ is true".
+
+$P(n+1) = (2^0 + 2^1 + \dots + 2^n) + 2^{n+1} = P(n) + 2^{n+1}$
+
+Apply the inductive hypothesis: $= 2^{n+1} - 1 + 2^{n+1} = 2 \cdot 2^{n+1} - 1 = 2^{n+2} - 1$.
+
+</Board>
+
+The tree proof has two parts. First a count of nodes, then the height.
+
+**Proposition.** The subtree rooted at any node $x$ has at least $N(x) \ge 2^{B(x)} - 1$ nodes.
+
+<Board title="Proof of the proposition, by induction on H(x)">
+
+**Base step:** $x$ is a leaf, so $N(x) = 1$. $B(x)$ is 0 or 1, so $2^{B(x)} - 1$ is 0 or 1, and $N(x) \ge 2^{B(x)} - 1$ holds.
+
+**Induction step:** $x$ is an internal node with $H(x) \ge 1$ and two children $y$ and $z$. A child's black height is $B(x)$ if the child is red, or $B(x) - 1$ if it is black. So $B(y), B(z) \ge B(x) - 1$.
+
+Since $H(y), H(z) < H(x)$, apply the inductive hypothesis: $N(y), N(z) \ge 2^{B(x)-1} - 1$.
+
+Thus $N(x) \ge 2\left(2^{B(x)-1} - 1\right) + 1 = 2^{B(x)} - 1$.
+
+</Board>
+
+**Lemma.** A red-black tree with $n$ nodes has height $H(\text{root}) \le 2\log_2(n + 1)$.
+
+<Board title="Proof of the lemma">
+
+Since there cannot be two adjacent red nodes, at least half of the nodes on any simple path from the root to a leaf must be black. Thus $B(\text{root}) \ge H(\text{root})/2$.
+
+Applying the proposition: $N(\text{root}) \ge 2^{B(\text{root})} - 1 \ge 2^{H(\text{root})/2} - 1$.
+
+Thus $N(\text{root}) + 1 \ge 2^{H(\text{root})/2}$, so $\log_2(N(\text{root}) + 1) \ge H(\text{root})/2$ and $H(\text{root}) \le 2\log_2(N(\text{root}) + 1)$. The height is $O(\log n)$.
+
+</Board>
+
+<DoctorNote id="L1-3" />
+
+## Try it
+
+Here is the tree from the lecture notes being built. Step through the inserts and look at the rules after each one: is the root black, does any red node have a red child, and does every path have the same black count?
+
+<RBTreeSteps ops="Insert(M) Insert(T) Insert(F) Insert(Q) Insert(P)" />
+
+## Past exam practice
+
+The finals ask one theory question about this lesson.
+
+<Quiz
+  courseSlug="advanced-data-structures"
+  lessonSlug="red-black-rules-and-height"
+  practice
+  questions={[
+    {
+      id: "f21-40",
+      prompt: "(Final 2021) The following red-black tree property is essential:",
+      options: [
+        { id: "a", text: "each black node is connected to a black node" },
+        { id: "b", text: "each red node is connected to a red node" },
+        { id: "c", text: "the number of black and red nodes are equal" },
+        { id: "d", text: "the tree does not contain two adjacent black nodes" },
+        { id: "e", text: "the tree does not contain two adjacent red nodes" },
+      ],
+      correctOptionId: "e",
+      explanation: "Rule 3. Two adjacent black nodes are fine (a tree of all black nodes can be a red-black tree), and nothing asks the colors to be equal in number.",
+    },
+  ]}
+/>
+
+**Written question.** Prove that a red-black tree with $n$ nodes has height at most $2\log_2(n+1)$.
+
+<ModelAnswer>
+First prove $N(x) \ge 2^{B(x)} - 1$ by induction on $H(x)$. A leaf has $N = 1$ and $B$ equal to 0 or 1, so it holds. An internal node $x$ has two children whose black heights are at least $B(x) - 1$; by the hypothesis each child's subtree has at least $2^{B(x)-1} - 1$ nodes, so $N(x) \ge 2(2^{B(x)-1} - 1) + 1 = 2^{B(x)} - 1$.
+
+Then, because no two red nodes are adjacent, at least half the nodes on any root-to-leaf path are black, so $B(\text{root}) \ge H/2$. Substituting, $n \ge 2^{H/2} - 1$, so $H \le 2\log_2(n + 1)$.
+</ModelAnswer>
