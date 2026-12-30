@@ -103,7 +103,9 @@ export class BTree {
 
   insert(k: number): boolean {
     const path = this.path(k);
-    let [n, i] = path[path.length - 1];
+    const last = path[path.length - 1];
+    let n = last[0];
+    const i = last[1];
     if (n.keys[i] === k) {
       this.log(0, `${k} is already in the tree.`);
       return false;
@@ -134,7 +136,9 @@ export class BTree {
 
   remove(k: number): boolean {
     let path = this.path(k);
-    let [n, i] = path[path.length - 1];
+    const last = path[path.length - 1];
+    let n = last[0];
+    const i = last[1];
     if (n.keys[i] !== k) {
       this.log(5, `${k} is not in the tree.`);
       return false;
