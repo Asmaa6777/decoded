@@ -92,6 +92,9 @@ const AdsKdTrees = lesson(() => import("@/content/advanced-data-structures/m6-02
 const AdsKdQuiz = lesson(() => import("@/content/advanced-data-structures/m6-03-kd-tree-quiz.mdx"));
 const AdsDisjointSets = lesson(() => import("@/content/advanced-data-structures/m7-01-disjoint-sets.mdx"));
 const AdsDsQuiz = lesson(() => import("@/content/advanced-data-structures/m7-02-disjoint-set-quiz.mdx"));
+const AdsBloom = lesson(() => import("@/content/advanced-data-structures/m8-01-bloom-filters.mdx"));
+const AdsSignatures = lesson(() => import("@/content/advanced-data-structures/m8-02-signature-files.mdx"));
+const AdsBloomQuiz = lesson(() => import("@/content/advanced-data-structures/m8-03-bloom-filter-quiz.mdx"));
 // ADS-IMPORTS
 const AseAgeOfAi = lesson(() => import("@/content/advanced-software-engineering/m1-01-engineering-in-the-age-of-ai.mdx"));
 const AsePid = lesson(() => import("@/content/advanced-software-engineering/m1-02-case-study-ai-generated-pid.mdx"));
@@ -665,6 +668,15 @@ export const courses: Course[] = [
         lessons: [
           { slug: "disjoint-sets", title: "Disjoint Sets and the Weight Rule", duration: "16 min", Component: AdsDisjointSets },
           { slug: "disjoint-set-quiz", title: "Quiz: Disjoint Sets", duration: "8 min", kind: "quiz", Component: AdsDsQuiz },
+        ],
+      },
+      {
+        title: "Bloom Filters and Signature Files",
+        blurb: "Lecture 8: a few bits per element that answer \"definitely not\" for sure and \"possibly\" the rest of the time.",
+        lessons: [
+          { slug: "bloom-filters", title: "Bloom Filters", duration: "16 min", Component: AdsBloom },
+          { slug: "signature-files", title: "Signature Files", duration: "12 min", Component: AdsSignatures },
+          { slug: "bloom-filter-quiz", title: "Quiz: Bloom Filters and Signature Files", duration: "8 min", kind: "quiz", Component: AdsBloomQuiz },
         ],
       },
       // ADS-MODULES

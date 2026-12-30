@@ -1,0 +1,148 @@
+import { Callout, Quiz, ModelAnswer } from "@/components/mdx/MdxComponents";
+import { Board } from "@/components/mdx/DoctorNote";
+
+# Signature Files
+
+A library has a million documents on disk, and a reader wants the ones about "database". Opening every document to look costs a million disk reads. A signature file keeps a short row of bits for each document, its signature, built the same way as a [Bloom filter](/courses/advanced-data-structures/bloom-filters). The search reads only the signatures and opens just the documents whose signature says "possibly".
+
+## A signature for each document
+
+The lecture gave this topic on the board only. To make the signature of a document:
+
+1. Select at most $n$ words that distinguish the document: its important words, not "the" or "is".
+2. For each word, generate a **word signature** of $m$ bits, with exactly $k$ of them set to 1.
+3. OR all the word signatures together. The result is the **document signature**.
+
+OR puts a 1 in a column when at least one of the rows has a 1 there.
+
+<Board title="Signature files">
+
+Select at most $n$ words that distinguish the document. For each word, generate a signature containing $m$ bits such that exactly $k$ of these bits are set to 1.
+
+| word | signature |
+| --- | --- |
+| SGML | `010000100110` |
+| database | `100010010100` |
+| information | `010100011000` |
+| the document, OR of the three | `110110111110` |
+
+On the left of the same board, the Bloom filter formulas: $fp = (1 - e^{-nk/m})^k$, the best $k = \frac{m}{n} \ln 2$, and $m = -n \ln fp / \ln^2 2$.
+
+</Board>
+
+Here $n = 3$ words, $m = 12$ bits and $k = 4$. Three words with four 1s each make twelve 1s, but the document signature has only nine, because some words share a column.
+
+## The query
+
+To find the documents that may contain a word $w$:
+
+1. Generate the signature of $w$ the same way.
+2. For each document, look only at the columns where $w$ has a 1.
+3. If any of them is 0 in the document, $w$ is definitely not one of the document's selected words. Skip it.
+4. If all of them are 1, the document possibly contains $w$. Open it and check.
+
+As a formula: possibly, if ($w$ AND document) $= w$. For two words together, OR their signatures first and test the result the same way.
+
+On the board's document `110110111110`:
+
+| query word | its signature | columns it needs | result |
+| --- | --- | --- | --- |
+| SGML | `010000100110` | 1, 6, 9, 10 | all 1: possibly, and correct |
+| network | `001000010010` | 2, 7, 10 | column 2 is 0: definitely not |
+| index | `100100001010` | 0, 3, 8, 10 | all 1: possibly, but it was never selected, a false positive |
+
+The signatures of "network" and "index" are made up for this example, to show the other two cases.
+
+<Callout tone="orange" label="The usual mistake">
+Expecting the two signatures to be equal. Only the word's 1s matter; the document has many other 1s from its other words. The other slip is adding instead of OR-ing: 1 OR 1 is 1, never 2. And "definitely not" is about the selected words: a word written in the document but not selected isn't in its signature.
+</Callout>
+
+As with a Bloom filter, there are no false negatives: a selected word's $k$ ones were put in by OR, and OR never turns a 1 into 0.
+
+## Choosing k and m
+
+The Bloom filter formulas apply with the same letters, where $n$ is now the number of words per document.
+
+| you have | you want | formula |
+| --- | --- | --- |
+| $m$, $n$, $k$ | the false-positive probability | $fp = (1 - e^{-nk/m})^k$ |
+| $m$, $n$ | the best $k$ | $k = \frac{m}{n} \ln 2$ |
+| $n$ and a target $fp$ | the size $m$ | $m = -n \ln fp / (\ln 2)^2$ |
+
+For at most 40 words per document and a 1% target: $m = 40 \times 4.605 / 0.4805 \approx 383.4$, so 384 bits, 48 bytes per document. Then $k = (384 / 40) \times 0.693 \approx 6.65$, so 7 ones per word.
+
+The board example's best $k$ would be $(12 / 3) \times 0.693 \approx 2.8$, so 3; it uses 4 to keep the drawing clear.
+
+<Callout tone="orange" label="The usual mistake">
+Setting many bits per word "to make words more different". After a few words almost every bit of the document is 1, and every query says "possibly". The best $k$ is $\frac{m}{n} \ln 2$, which leaves about half the bits of a document at 0.
+</Callout>
+
+## Signature file or Bloom filter?
+
+| | Bloom filter | signature file |
+| --- | --- | --- |
+| question | is this element in the set? | which documents contain this word? |
+| rows of bits | one for the whole set | one for each document |
+| bits for one element | $k$ hash values, which may repeat, so at most $k$ ones | exactly $k$ ones |
+| adding | set the $k$ bits to 1 | OR with the word signature, the same thing |
+| "no" | always right | always right |
+| "yes" | only possibly | only possibly |
+
+## Practice
+
+No past final on file asks about signature files, so these questions are practice.
+
+<Quiz
+  courseSlug="advanced-data-structures"
+  lessonSlug="signature-files"
+  practice
+  questions={[
+    {
+      id: "or",
+      prompt: "The word signatures are 010000100110, 100010010100 and 010100011000. The document signature is:",
+      options: [
+        { id: "a", text: "110110111110" },
+        { id: "b", text: "110010110110" },
+        { id: "c", text: "000000000000" },
+        { id: "d", text: "110110110110" },
+        { id: "e", text: "100110101010" },
+      ],
+      correctOptionId: "a",
+      explanation: "OR the three rows: a 1 in every column where at least one row has a 1. This is the board's example.",
+    },
+    {
+      id: "test",
+      prompt: "A document signature is 11001011. The query word has signature 01100010. The answer is:",
+      options: [
+        { id: "a", text: "the word is definitely in the document" },
+        { id: "b", text: "the word is possibly in the document" },
+        { id: "c", text: "the word is definitely not one of the selected words" },
+        { id: "d", text: "the signatures cannot be compared" },
+        { id: "e", text: "a false negative" },
+      ],
+      correctOptionId: "c",
+      explanation: "The word needs columns 1, 2 and 6. Column 2 of the document is 0, so the word was not selected.",
+    },
+    {
+      id: "k",
+      prompt: "In a signature file, the signature of one word has m bits, and the number of bits set to 1 is:",
+      options: [
+        { id: "a", text: "exactly n" },
+        { id: "b", text: "exactly k" },
+        { id: "c", text: "at least m/2" },
+        { id: "d", text: "exactly m" },
+        { id: "e", text: "any number" },
+      ],
+      correctOptionId: "b",
+      explanation: "The board: generate a signature containing m bits such that exactly k of these bits are set to 1.",
+    },
+  ]}
+/>
+
+**Written question.** With $m = 8$ and $k = 3$, a document's selected words are tree = `01001010` and graph = `10001001`. (a) Find the document signature. (b) Test heap = `01100010` and list = `11001000`.
+
+<ModelAnswer>
+**(a)** `01001010` OR `10001001` = **`11001011`**.
+
+**(b)** heap needs columns 1, 2 and 6. Column 2 of the document is 0, so heap is **definitely not** a selected word. list needs columns 0, 1 and 4, and all three are 1, so the answer is **possibly**. list was not selected, so this is a false positive, found only when the document is opened.
+</ModelAnswer>

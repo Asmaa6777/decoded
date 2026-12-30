@@ -1,0 +1,155 @@
+import { Callout, Quiz } from "@/components/mdx/MdxComponents";
+import { DoctorNote, Board } from "@/components/mdx/DoctorNote";
+import { BloomFilterPlay } from "@/components/mdx/AdsVisualizers";
+
+# Bloom Filters
+
+A database keeps a billion keys on disk, and most of the lookups it gets are for keys that don't exist: mistyped usernames, links that were never there. Each lookup that goes to disk costs milliseconds, even when the answer is "no". A [hash table](/courses/advanced-data-structures/extendible-hashing#hash-tables-briefly) of the keys in memory would answer at once, but it would hold every key and need gigabytes. A Bloom filter answers "definitely not here" from a few bits per key, and sends only the rest of the lookups to the disk.
+
+## Possibly in the set, or definitely not
+
+A **Bloom filter** tests whether an element belongs to a set. It is **probabilistic**: it can give a **false positive**, saying an element is in the set when it isn't. It never gives a **false negative**: if an element was inserted, the filter always says so. So it answers either "possibly in the set" or "definitely not in the set".
+
+<DoctorNote id="L8-1" />
+
+That is why it is called a filter. It sits in front of the real structure, often a hash table or a file on disk. A "definitely not" answer is final and costs nothing more. Only the "possibly" answers go on to the real structure. It helps most when most queries are for elements that aren't there.
+
+## Insert and query
+
+The filter is an array of $m$ bits, all 0 at the start, plus $k$ fixed hash functions. Each hash function takes an element and returns a position from $0$ to $m - 1$, and every position is equally likely.
+
+- **Insert** $x$: compute its $k$ hash values and set those $k$ bits to 1. A bit that is already 1 stays 1. The element itself is not stored at all.
+- **Query** $y$: compute its $k$ hash values. If any of those bits is 0, $y$ is definitely not in the set. If all $k$ are 1, it is possibly in the set.
+
+<DoctorNote id="L8-2" />
+
+<Board title="The idea">
+
+"Test element belongs to set or not." A row of $m$ circles, with three of them shaded, and "number of hash functions $= k$". On the right: allows false positives, does not allow false negatives; possibly $\in$ set, definitely $\notin$ set.
+
+</Board>
+
+A small example by hand, with $m = 10$ and $k = 2$: $h_1(x)$ is the last digit of $x$, and $h_2(x)$ is the sum of its digits, mod 10.
+
+| step | $h_1$ | $h_2$ | bits that are 1 afterwards |
+| --- | --- | --- | --- |
+| insert 12 | 2 | 3 | 2, 3 |
+| insert 27 | 7 | 9 | 2, 3, 7, 9 |
+| insert 31 | 1 | 4 | 1, 2, 3, 4, 7, 9 |
+| insert 21 | 1 | 3 | no change |
+| query 27 | 7 | 9 | both 1: possibly, and correct |
+| query 40 | 0 | 4 | bit 0 is 0: definitely not |
+| query 39 | 9 | 2 | both 1: possibly, but 39 was never inserted, a false positive |
+
+Insert your own words and query others, and watch for a false positive:
+
+<BloomFilterPlay m={20} k={3} />
+
+<Callout tone="orange" label="The usual mistake">
+Mixing up the two errors. A false positive says "yes" when the answer is no, and a Bloom filter can make it, as with 39. A false negative says "no" when the answer is yes, and it can't happen: an inserted element set all its $k$ bits, and bits never go back to 0.
+</Callout>
+
+## Why you can't delete
+
+To delete an element, you would clear its $k$ bits. But a bit can belong to several elements. In the example, 12 set bits 2 and 3, and 21 set bits 1 and 3. Clearing bit 3 to delete 12 makes the query for 21 find a 0 and answer "definitely not", although 21 is in the set. That is a false negative, the one mistake a Bloom filter must never make. So an element can't be removed.
+
+<DoctorNote id="L8-3" />
+
+## How often it is wrong
+
+The more bits you give the filter, the fewer false positives it makes. The lecture works out exactly how many, in four steps.
+
+1. One hash call sets a given bit with probability $1/m$, so the bit stays 0 with probability $q = 1 - 1/m$.
+2. Inserting one element is $k$ independent hash calls: $q = (1 - 1/m)^k$.
+3. Inserting $n$ elements is $nk$ calls: $q = (1 - 1/m)^{nk}$, and the bit is 1 with probability $p = 1 - (1 - 1/m)^{nk}$.
+4. An element that isn't in the set is a false positive when all its $k$ bits happen to be 1: $fp = p^k$.
+
+$$fp = \left(1 - \left(1 - \frac{1}{m}\right)^{nk}\right)^k \approx \left(1 - e^{-nk/m}\right)^k$$
+
+The approximation uses $1 - 1/m \approx e^{-1/m}$.
+
+<DoctorNote id="L8-4" />
+
+<Board title="The false-positive probability">
+
+Given $k$ and $m$, what is the probability of a false positive? $p$ = the probability that a certain bit is 1, $q = 1 - p$.
+
+After one hash function: $p = 1/m$, $q = 1 - 1/m$. After inserting one element, which is $k$ hash functions: $q = (1 - 1/m)^k$. After inserting $n$ elements: $q = (1 - 1/m)^{nk}$, and $p = 1 - (1 - 1/m)^{nk}$. Circled: $\left(1 - (1 - 1/m)^{nk}\right)^k$, with $(1 - 1/m) \approx e^{-1/m}$ beside it.
+
+Then: $fp = (1 - e^{-nk/m})^k$. Given $m$ and $n$, the optimal $k$ that minimizes $fp$ is $k = \frac{m}{n} \ln 2$, with $fp = \left((\tfrac{1}{2})^{\ln 2}\right)^{m/n}$. Given $n$ and a target $fp$: $m = \dfrac{-n \ln fp}{\ln^2 2}$.
+
+</Board>
+
+<Callout tone="sky" label="A slip on the board">
+In the exponent of $e$, the board's handwriting reads $-nk/n$. It is $-nk/m$, as the step before it shows: $n$ elements times $k$ hash calls, each $1/m$.
+</Callout>
+
+Two results follow, and the lecture leaves their proofs as reading:
+
+- For a given $m$ and $n$, the best number of hash functions is $k = \frac{m}{n} \ln 2$. Fewer leaves each element too few bits to check; more fills the array with 1s.
+- To keep the false-positive rate below a target $fp$, you need $m = \dfrac{-n \ln fp}{(\ln 2)^2}$ bits. That is about $1.44 \log_2(1/fp)$ bits per element, with $k = \log_2(1/fp)$.
+
+For example, 1 million keys and a 1% false-positive rate need $m = 10^6 \times 4.605 / 0.4805 \approx 9.6$ million bits, about 1.2 megabytes, and $k \approx 7$. A table of the keys themselves would be many times larger.
+
+Check the formula on the example: $m = 10$, $n = 4$, $k = 2$ gives $fp \approx (1 - e^{-0.8})^2 \approx 0.30$. In the table, 6 of the 10 bits ended up 1, so a random query hits two 1s with probability about $0.6 \times 0.6 = 0.36$. Close, for such a small filter.
+
+## Past exam practice
+
+<Quiz
+  courseSlug="advanced-data-structures"
+  lessonSlug="bloom-filters"
+  practice
+  questions={[
+    {
+      id: "f21-34",
+      prompt: "Final 2021, Q34. A bloom filter does not allow:",
+      options: [
+        { id: "a", text: "true positives" },
+        { id: "b", text: "true negatives" },
+        { id: "c", text: "false positives" },
+        { id: "d", text: "false negatives" },
+        { id: "e", text: "everything is allowed" },
+      ],
+      correctOptionId: "d",
+      explanation: "An inserted element set all its k bits, and bits never go back to 0, so it always passes the test. False positives do happen.",
+    },
+    {
+      id: "f21-35",
+      prompt: "Final 2021, Q35. A bloom filter has the following advantage over a hash table:",
+      options: [
+        { id: "a", text: "produces true positives" },
+        { id: "b", text: "produces true negatives" },
+        { id: "c", text: "produces false positives" },
+        { id: "d", text: "produces false negatives" },
+        { id: "e", text: "consumes less space" },
+      ],
+      correctOptionId: "e",
+      explanation: "It stores a few bits per element instead of the elements themselves. False positives are the price, not an advantage.",
+    },
+    {
+      id: "f22-34",
+      prompt: "Final 2022, Q34. Bloom filters have the following disadvantage compared to hash tables:",
+      options: [
+        { id: "a", text: "produce true positives" },
+        { id: "b", text: "produce true negatives" },
+        { id: "c", text: "produce false positives" },
+        { id: "d", text: "produce false negatives" },
+        { id: "e", text: "consume less space" },
+      ],
+      correctOptionId: "c",
+      explanation: "It may say an element is in the set when it isn't. A hash table holds the real elements and never makes that mistake.",
+    },
+    {
+      id: "delete",
+      prompt: "Why can't an element be removed from a Bloom filter?",
+      options: [
+        { id: "a", text: "Because the hash functions can't be reversed" },
+        { id: "b", text: "Because its bits may also belong to other elements, and clearing them would cause false negatives" },
+        { id: "c", text: "Because the array has a fixed size" },
+        { id: "d", text: "Because removing would make false positives more likely" },
+      ],
+      correctOptionId: "b",
+      explanation: "The 1s of different elements overlap. Clearing a shared bit would make another inserted element fail its test.",
+    },
+  ]}
+/>
