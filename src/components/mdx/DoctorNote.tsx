@@ -68,17 +68,17 @@ function Arabic({ text }: { text: string }) {
 export function DoctorNote({ id, title }: { id: string; title?: string }) {
   const [lang, setLang] = useNoteLang();
   const pairs = doctorNotes[id];
-  if (!pairs) throw new Error(`No lecture note with id ${id}`);
+  if (!pairs) throw new Error(`No doctor record with id ${id}`);
   const lecture = id.split("-")[0].slice(1);
 
   return (
     <figure className="not-prose my-8 overflow-hidden rounded-xl border border-sky/30 bg-sky/[0.04]" data-note={id}>
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-sky/20 px-5 py-2.5">
         <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-sky">
-          Doctor note: <span className="text-muted-foreground">Lecture {lecture}</span>
+          Doctor record: <span className="text-muted-foreground">Lecture {lecture}</span>
           {title && <span className="ml-2 normal-case tracking-normal text-foreground/80">{title}</span>}
         </div>
-        <div role="group" aria-label="Note language" className="flex gap-1 font-mono text-[10px] uppercase tracking-widest">
+        <div role="group" aria-label="Record language" className="flex gap-1 font-mono text-[10px] uppercase tracking-widest">
           {(["both", "en"] as const).map((l) => (
             <button
               key={l}
