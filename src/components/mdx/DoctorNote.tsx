@@ -119,11 +119,11 @@ export function DoctorNote({ id, title }: { id: string; title?: string }) {
 
 export function Board({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <figure className="not-prose my-8 overflow-hidden rounded-xl border border-mint/30 bg-[hsl(160_25%_12%)] text-white/90 shadow-inner">
-      <header className="border-b border-white/10 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.18em] text-mint">
-        From the board{title && <span className="ml-2 normal-case tracking-normal text-white/80">{title}</span>}
+    <figure className="not-prose my-8 overflow-hidden rounded-xl border border-mint/40 bg-mint/[0.06] text-foreground/90 shadow-inner dark:border-mint/30 dark:bg-[hsl(160_25%_12%)] dark:text-white/90">
+      <header className="border-b border-mint/25 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.18em] text-mint dark:border-white/10">
+        From the board{title && <span className="ml-2 normal-case tracking-normal text-foreground/80 dark:text-white/80">{title}</span>}
       </header>
-      <div className="board-body px-5 py-4 font-mono text-[0.9rem] leading-relaxed [&_code]:text-mint [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_strong]:text-white [&_table]:my-2 [&_td]:border [&_td]:border-white/15 [&_td]:px-2 [&_td]:py-0.5 [&_th]:border [&_th]:border-white/15 [&_th]:px-2 [&_th]:py-0.5 [&_th]:text-mint [&_ul]:list-disc [&_ul]:pl-5">
+      <div className="board-body px-5 py-4 font-mono text-[0.9rem] leading-relaxed [&_code]:text-mint [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_strong]:text-foreground dark:[&_strong]:text-white [&_table]:my-2 [&_td]:border [&_td]:border-mint/25 dark:[&_td]:border-white/15 [&_td]:px-2 [&_td]:py-0.5 [&_th]:border [&_th]:border-mint/25 dark:[&_th]:border-white/15 [&_th]:px-2 [&_th]:py-0.5 [&_th]:text-mint [&_ul]:list-disc [&_ul]:pl-5">
         {children}
       </div>
     </figure>
