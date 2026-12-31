@@ -5,8 +5,8 @@ import { doctorNotes } from "@/content/advanced-data-structures/doctorNotes";
 import { splitLatinRuns } from "@/lib/bidi";
 
 /* ============================================================
-   DoctorNote: what was said in a lecture, in the Egyptian Arabic it
-   was said in, each part followed by its English translation. The
+   DoctorNote: what was said in a lecture, in Modern Standard Arabic,
+   each part followed by its English translation. The
    reader can hide the Arabic; the choice is shared by every note.
 
    Board: what was written on the board in class, typed out, so a
